@@ -84,7 +84,7 @@ test('saves round-trip and damaged saves are kept, not overwritten',()=>{
 
 test('shops: data, hours and cut-outs',()=>{
  assert.equal(new Set([...data.stores,...data.stalls].map(s=>s.id)).size,data.stores.length+data.stalls.length)
- for(const s of data.stalls)assert.ok(['market','temple','walk','ropeA','ropeB','snow','zoo'].includes(s.place))
+ for(const s of data.stalls)assert.ok(['market','temple','walk','ropeA','ropeB','snow','zoo','golf'].includes(s.place))
  for(const s of [...data.stores,...data.stalls]){
   assert.ok(s.name&&s.sign&&s.keeper&&s.hello&&s.bye&&(s.place||s.at.every(Number.isFinite)),s.id);assert.ok(s.opens>=0&&s.closes<=24&&s.opens<s.closes,s.id)
   assert.ok(s.items.length&&s.items.length<9)

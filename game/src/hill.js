@@ -1,6 +1,8 @@
 // Ropeway stations, the Snow View terrace and the zoo. Traders and prices are data in missions.json.
 // Buildings, paths and enclosures are representative. Only the sites themselves are mapped.
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import {works} from './works.js'
+import {strollers} from './folk.js'
 const {sin,cos,hypot,PI,atan2,max,min,abs,ceil,round}=Math
 // Station platforms. The mapped cable ends were moved 8 m and 4 m so the platforms clear the lane, the road and houses.
 const STATIONS=[{c:[-866,-1421],lift:4.2},{c:[-295,-1684.5],lift:4}],HALF=3.5,REACH=4.9
@@ -38,49 +40,9 @@ export function profile(line,ground){
 }
 export function hill(w){
  const {T,stamp,solid,ground,floorY,roadAt,obstacle,sign,scene,mat,cube,cyl,sphere,cone,rock,chance,lamp,traders,stall,deck,deckAt,rope,line}=w
- const uses=[],pieces=[],edges=[],stone=[0x9b9283,0xa79c8a,0x8b8272],rail=0x2c4a42,pens=[]
+ const uses=[],pens=[]
  const from=place=>traders.filter(d=>d.place===place)
- const frame=(x,z,a)=>(u,v)=>[x+cos(a)*u+sin(a)*v,z-sin(a)*u+cos(a)*v]
- // ---- stepped ways. Each piece is a ramp for walking on, drawn as stone steps.
- function piece(p,q,width,yp,yq){
-  const l=hypot(q[0]-p[0],q[1]-p[1]),a=atan2(q[0]-p[0],q[1]-p[1]),x=(p[0]+q[0])/2,z=(p[1]+q[1])/2,at=frame(x,z,a);let low=1e9
-  for(const u of [-1,1])for(const v of [-1,0,1])low=min(low,floorY(...at(u*width/2,v*l/2)))
-  return {x,z,a,at,l,width,yp,yq,low}
- }
- function lay(p){
-  deck(p.x,p.z,p.a,p.width,p.l,p.yp,p.yq);pieces.push(p)
-  const n=max(1,round(abs(p.yq-p.yp)/.17)),bottom=min(p.low,p.yp,p.yq)-.5
-  for(let i=0;i<n;i++){const t=(i+.5)/n,y=p.yp+(p.yq-p.yp)*t,[X,Z]=p.at(0,(t-.5)*p.l);stamp(X,(y+bottom)/2,Z,p.width,y-bottom,p.l/n+.02,stone[(i+pieces.length)%3],p.a)}
- }
- function way(points,{width=2.4,first,last}={}){
-  // Sharp corners become level landings: three nodes that share one height.
-  const nodes=[],y=[],turns=[],add=(x,z,g)=>{if(g==null){g=y.length;y.push(-9)}y[g]=max(y[g],floorY(x,z)+.04);nodes.push([x,z,g]);return g}
-  const run=(a,b)=>{const n=max(1,ceil(hypot(b[0]-a[0],b[1]-a[1])/3));for(let k=1;k<n;k++)add(a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n)}
-  let from=points[0];add(...from)
-  for(let i=1;i<points.length;i++){
-   const p=points[i],o=points[i-1],l=hypot(p[0]-o[0],p[1]-o[1]),d=[(p[0]-o[0])/l,(p[1]-o[1])/l],q=points[i+1];let e=null
-   if(q){const m=hypot(q[0]-p[0],q[1]-p[1]);e=[(q[0]-p[0])/m,(q[1]-p[1])/m];if(d[0]*e[0]+d[1]*e[1]>.88)e=null}
-   if(!e){run(from,p);add(...p);from=p;continue}
-   const h=width/2,a=[p[0]-d[0]*h,p[1]-d[1]*h],b=[p[0]+e[0]*h,p[1]+e[1]*h];run(from,a);const g=add(...a);add(...p,g);add(...b,g);turns.push([p,atan2(...d),g]);from=b
-  }
-  const G=n=>nodes[n][2],end=nodes.length-1,held=y.map((_,g)=>first!=null&&g===G(0)||last!=null&&g===G(end));if(first!=null)y[G(0)]=first;if(last!=null)y[G(end)]=last
-  const parts=[];for(let i=1;i<nodes.length;i++){const p=piece(nodes[i-1],nodes[i],width,0,0),g=[];for(const t of [0,.25,.5,.75,1])for(const u of [-.5,0,.5])g.push([t,floorY(...p.at(u*width,(t-.5)*p.l))+.05]);parts.push([G(i-1),G(i),g])}
-  for(const [p,a,g] of turns){const at=frame(...p,a);for(const u of [-.5,0,.5])for(const v of [-.5,0,.5])if(!held[g])y[g]=max(y[g],floorY(...at(u*width,v*width))+.05)}
-  // Lift the way until the slope never shows through it.
-  for(let k=0;k<60;k++)for(const [a,b,g] of parts)for(const [t,h] of g){const d=h-(y[a]*(1-t)+y[b]*t);if(d<=0)continue;if(!held[a])y[a]+=d*(1-t);if(!held[b])y[b]+=d*t}
-  const lows=turns.map(([p,a])=>piece([p[0]-sin(a)*width/2,p[1]-cos(a)*width/2],[p[0]+sin(a)*width/2,p[1]+cos(a)*width/2],width,0,0).low-.5)
-  for(let i=1;i<nodes.length;i++)lay(piece(nodes[i-1],nodes[i],width,y[G(i-1)],y[G(i)]))
-  turns.forEach(([p,a,g],i)=>{deck(...p,a,width,width,y[g],y[g]);stamp(p[0],(y[g]-.02+lows[i])/2,p[1],width,y[g]-.02-lows[i],width,stone[0],a)})
-  return nodes.map(p=>({x:p[0],z:p[1],y:y[p[2]]}))
- }
- // Railings go in last, wherever a path or platform stands above open ground.
- function guard(X,Z,ox,oz,a,l,y,tilt=0){
-  for(const t of [-.5,0,.5])for(const o of [.45,1.1])if(deckAt(X+ox*o+sin(a)*l*t,Z+oz*o+cos(a)*l*t)!=null)return
-  const drop=y-min(floorY(X+ox*.45,Z+oz*.45),floorY(X+ox*.9,Z+oz*.9));if(drop<.5)return
-  solid(X+ox*.12,Z+oz*.12,.16,l,a,drop+1.3)
-  for(const h of [.5,1.02])stamp(X-ox*.06,y+h,Z-oz*.06,.055,.055,hypot(l,tilt)+.03,rail,a,cube,-atan2(tilt,l));stamp(X-ox*.06,y+.5,Z-oz*.06,.07,1.08,.07,rail)
- }
- function rim(x,z,a,W,L,y){const at=frame(x,z,a);for(const [n,len,side] of [[ceil(L/1.2),L,0],[ceil(W/1.2),W,1]])for(let i=0;i<n;i++)for(const s of [-1,1]){const t=((i+.5)/n-.5)*len,[X,Z]=side?at(t,s*L/2):at(s*W/2,t),o=side?[sin(a)*s,cos(a)*s]:[cos(a)*s,-sin(a)*s];edges.push([X,Z,...o,a+(side?PI/2:0),len/n+.02,y])}}
+ const {frame,stone,piece,lay,way,rim,finish,fence}=works(w)
 
  // ---- ropeway stations
  const ends=rope.decks.map((d,i)=>{
@@ -138,10 +100,7 @@ export function hill(w){
  const X0=377,X1=520,Z0=-122,Z1=-64,ZM=-78.6,XM=405,within=(x,z)=>x>X0&&x<X1&&z>Z0&&z<(x<XM?ZM:Z1)
  const walk=way([[359,-88],[376,-90],[380,-91],[385.5,-111],[391,-87],[397.5,-110],[404,-92],[424,-91.4],[450,-92.2],[476,-91.4],[506,-92]],{width:2.6})
  const board=[[X0,-91.8],[X0,Z0],[X1,Z0],[X1,Z1],[XM,Z1],[XM,ZM],[X0,ZM],[X0,-88.4]]
- for(let i=1;i<board.length;i++){const [a,b]=board[i-1],[c,d]=board[i],l=hypot(c-a,d-b),n=ceil(l/2.4),t=atan2(c-a,d-b);for(let k=0;k<n;k++){
-  const x=a+(c-a)*k/n,z=b+(d-b)*k/n,u=a+(c-a)*(k+1)/n,v=b+(d-b)*(k+1)/n,y=ground(x,z),q=ground(u,v),s=l/n;solid((x+u)/2,(z+v)/2,.24,s+.05,t,3)
-  if(obstacle((x+u)/2,(z+v)/2,.2)?.h!==3)continue
-  stamp(x,y+1.15,z,.09,2.5,.09,0x3c5a48);for(const h of [.3,.95,1.6,2.25])stamp((x+u)/2,(y+q)/2+h,(z+v)/2,.03,.03,hypot(s,q-y),0x5a6f63,t,cube,-atan2(q-y,s))}}
+ fence(board)
  const gy=floorY(X0,-90),gate=solid(X0,-90.1,.3,3.4,0,3)
  for(const s of [-1,1]){const z=-90.1+s*2.2;stamp(X0,gy+1.4,z,1,4.4,1,0xb9a68a);stamp(X0,gy+3.7,z,1.2,.2,1.2,0x5a3f2c);solid(X0,z,1.05,1.05,0,5)}
  stamp(X0,gy+4,-90.1,.7,.5,5.6,0x6b4a2f);stamp(X0,gy+4.9,-90.1,1.9,.14,6.4,0x3f5f45);stamp(X0,gy+4.6,-90.1,.3,.6,6,0x6b4a2f);sign('NAINITAL ZOO',X0-.4,-90.1,-PI/2,'#2f5d33',3.6,gy+4.02);sign('THANK YOU · DHANYAVAAD',X0+.4,-90.1,PI/2,'#2f5d33',3.2,gy+4.02)
@@ -207,8 +166,7 @@ export function hill(w){
  }
  // Lamps along both new paths
  for(const [nodes,gap] of [[walk,5],[trail,5]])for(let i=2;i<nodes.length-1;i+=gap){const p=nodes[i],q=nodes[i+1],l=hypot(q.x-p.x,q.z-p.z),X=p.x+(q.z-p.z)/l*1.65,Z=p.z-(q.x-p.x)/l*1.65;if(obstacle(X,Z,.3)||deckAt(X,Z)!=null||roadAt(X,Z).gap<.4)continue;const y=floorY(X,Z),h=max(3,p.y-y+3);stamp(X,y+h/2,Z,.055,h,.055,0x1b332f,0,cyl);stamp(X,y+h+.1,Z,.2,.4,.2,0xffebbc);stamp(X,y+h+.4,Z,.3,.22,.3,0x183533,0,cone);solid(X,Z,.2,.2,0,h);lamp(X,y+h+.1,Z)}
- for(const p of pieces)for(const s of [-1,1]){const [X,Z]=p.at(s*p.width/2,0);guard(X,Z,cos(p.a)*s,-sin(p.a)*s,p.a,p.l,(p.yp+p.yq)/2,p.yq-p.yp)}
- for(const e of edges)guard(...e)
+ finish()
  // Trees stay off the new paths, out of the pens and out of the view of the peaks.
  const eye=level+1.7
  function keep(x,z){
@@ -217,13 +175,11 @@ export function hill(w){
   const u=x-VIEW.x,v=VIEW.z-z,d=hypot(u,v),b=atan2(u,v)*180/PI;return d<700&&b>-4&&b<56&&ground(x,z)+17>eye+d*.004
  }
  // ---- people strolling the new paths while they are open
- let folk=[],closing=false
+ const crowd=strollers();let closing=false
  function populate({human,park}){
-  const spots=[[walk.slice(1),7,zooOpen],[trail,3,h=>h>=7&&h<19.5]]
-  for(const [nodes,n,when] of spots){const cum=[0];for(let i=1;i<nodes.length;i++)cum.push(cum[i-1]+hypot(nodes[i].x-nodes[i-1].x,nodes[i].z-nodes[i-1].z))
-   for(let i=0;i<n;i++){const g=human(false);g.visible=false;folk.push({g,nodes,cum,when,park,s:cum[cum.length-1]*(i+.5)/n,d:i%2?1:-1,t:i*1.3,rest:0,off:i%2?.55:-.55})}}
+  crowd.add({human,park},walk.slice(1),7,zooOpen);crowd.add({human,park},trail,3,h=>h>=7&&h<19.5)
  }
- return {uses,ends,beasts,pens,trail,walk,level,range,state,keep,populate,within,get folk(){return folk},gate,
+ return {uses,ends,beasts,pens,trail,walk,level,range,state,keep,populate,within,folk:crowd.folk,gate,
   admit(){state.admitted=true},
   update(dt,p,hour,weather,sun,toast,playing){
    const open=zooOpen(hour),inside=within(p.x,p.z);if(!open&&!inside)state.admitted=false
@@ -246,12 +202,6 @@ export function hill(w){
      const swing=step?sin(b.stride*6)*.5:0;b.legs[0].rotation.x=swing;b.legs[1].rotation.x=-swing;b.g.position.set(b.x,ground(b.x,b.z)+.02+abs(swing)*.03,b.z)
      b.g.rotation.set(max(-.4,min(.4,-atan2(ground(b.x+sin(b.a),b.z+cos(b.a))-ground(b.x,b.z),1))),b.a,0,'YXZ')
     }}
-   for(const f of folk){
-    const n=f.nodes.length,end=f.cum[n-1],near=hypot(f.nodes[n>>1].x-p.x,f.nodes[n>>1].z-p.z)<150;if(!near||!f.when(hour)){f.g.visible=false;continue}
-    f.t+=dt*5.7;if(f.rest>0)f.rest-=dt;else{f.s+=f.d*dt*1.05;if(f.s<.5||f.s>end-.5){f.d*=-1;f.s=max(.5,min(end-.5,f.s));f.rest=3}else if(Math.random()<dt*.03)f.rest=4+Math.random()*7}
-    let i=1;while(i<n-1&&f.cum[i]<f.s)i++;const a=f.nodes[i-1],b=f.nodes[i],l=f.cum[i]-f.cum[i-1],k=(f.s-f.cum[i-1])/l,ux=(b.x-a.x)/l,uz=(b.z-a.z)/l,x=a.x+(b.x-a.x)*k-uz*f.off,z=a.z+(b.z-a.z)*k+ux*f.off
-    f.x=x;f.z=z;f.g.visible=hypot(x-p.x,z-p.z)<76;if(!f.g.visible)continue
-    const face=f.rest>0?atan2(-uz*f.off,-ux*f.off):atan2(ux*f.d,-uz*f.d);f.park(f.g,x,z,face);f.g.pose(f.t,f.rest>0?.02:.5,false,false,false)
-   }
+   crowd.update(dt,p,hour)
   }}
 }

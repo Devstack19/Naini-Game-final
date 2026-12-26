@@ -132,11 +132,12 @@ export function createGame(w){
   if(S.active&&p.items.every(i=>i.rest!=null))return say([[p.keeper,'Finish what you started, then I will find you a room.']])
   const price=i=>p.deal?Math.round(i.price*.8/5)*5||i.price:i.price
   say([[p.keeper,line||p.hello]],null,[...p.items.map(i=>({label:i.name+'  '+inr(price(i)),run(){
+   if(i.pass==='golf'&&S.active)return say([[p.keeper,'Finish what you started first. The holes are not going anywhere.']])
    if(!pay(price(i),i.name))return
    if(i.heal)w.heal(i.heal)
    if(i.keep)S.items[i.id]=(S.items[i.id]||0)+1
    if(i.lamp)w.light()
-   if(i.pass)w.admit()
+   if(i.pass)w.admit(i.pass)
    if(i.rest!=null)sleep(i.rest);else save()
   }})),...(p.haggle&&!p.asked?[{label:'Bargain',run(){p.asked=true;p.deal=Math.random()<.7;trade(p,p.deal?'For you, a little less. Do not tell the others.':'At that price I would be paying you.')}}]:[]),{label:'Leave',run:end}])
  }
@@ -162,7 +163,7 @@ export function createGame(w){
   for(const p of people)if(p.here&&dist(a,p)<d){d=dist(a,p);best=p}
   if(best)return {label:'Talk to '+best.name,run:()=>speak(best)}
   for(const p of shops){
-   if(p.room.open){if(dist(a,p)<2.7&&(p.room.stall||w.roomAt(a.x,a.z)===p.room))return {label:p.kind==='offerings'?'Speak to the priest':p.kind==='tickets'?'Buy a zoo ticket':p.kind==='hotel'?'Ask at reception':'Shop at '+p.name,run:()=>trade(p)}}
+   if(p.room.open){if(dist(a,p)<2.7&&(p.room.stall||w.roomAt(a.x,a.z)===p.room))return {label:p.kind==='offerings'?'Speak to the priest':p.ask?p.ask:p.kind==='tickets'?'Buy a zoo ticket':p.kind==='hotel'?'Ask at reception':'Shop at '+p.name,run:()=>trade(p)}}
    else if(Math.hypot(a.x-p.room.door[0],a.z-p.room.door[1])<1.8)return {label:p.name+' is closed',run:()=>w.toast('Opens at '+clockText(p.opens))}
   }
   for(const u of w.uses)if(dist(a,u)<u.r){const label=typeof u.label==='function'?u.label(S.hour):u.label;if(label)return {label,run:()=>u.run({toast:w.toast,tone:w.tone,busy:!!S.active,hour:S.hour,weather:S.weather,pay,board:w.board,scope:w.scope,pass(h){S.hour=(S.hour+h)%24;w.heal(8);save()}})}}
@@ -175,7 +176,8 @@ export function createGame(w){
  }
  // ---- objective target and road guidance
  function target(){
-  const g=story.goal();if(!g||S.active.failed)return null
+  const g=story.goal(),R=!S.active&&w.round();if(R){const to=R.atBall?R.pin:R.ball;return {...to,direct:true,quiet:R.atBall&&dist(w.avatar,R.pin)<12}}
+  if(!g||S.active.failed)return null
   const kind=w.kind(),need=g.type==='enter'?g.vehicle:g.vehicle&&kind!==g.vehicle?g.vehicle:null
   if(need){const v=w.closest(need);return v&&{x:v.position.x,z:v.position.z,note:g.type==='enter'?null:'Get back in a '+(need==='car'?'car':'two-wheeler')}}
   if(g.type==='talk'){const p=people.find(p=>p.id===g.npc);return {x:p.x,z:p.z}}
@@ -187,7 +189,7 @@ export function createGame(w){
   if(!guide||guideIn<=0||dist(guide.to,to)>2){
    const mode=w.kind()?'car':'foot',old=guide,direct=dist(a,to)
    guide={to:{x:to.x,z:to.z},mode,path:null};guideIn=6
-   if(direct>28){
+   if(direct>28&&!to.direct){
     const r=net.route(a,to,mode)
     // Ignore the road when it is a silly detour for somebody on foot.
     if(r&&(mode==='car'||r.length<direct*2.6+60))guide.path=r.points
@@ -275,10 +277,11 @@ export function createGame(w){
   if(on&&S.active&&!S.active.failed)story.fail('You were hurt')
  }
  function hud(){
-  const g=story.goal(),t=on&&target(),r=reach(),A=S.active
+  const g=story.goal(),t=on&&target(),r=reach(),A=S.active,R=on&&!A&&w.round()
   $('money').textContent=inr(S.money);$('time').textContent=clockText(S.hour)+'  ·  '+WEATHER[S.weather].label
-  $('goal').hidden=!on||!g||!!A?.failed
-  if(g&&!A.failed){
+  $('goal').hidden=!R&&(!on||!g||!!A?.failed)
+  if(R){$('goalTitle').textContent=R.title;$('goalText').textContent=R.text;$('goalMore').textContent=R.more}
+  if(g&&!A?.failed){
    const extra=[]
    if(A.left!=null&&!A.late)extra.push((g.time.optional?'Bonus ':'')+Math.floor(A.left/60)+':'+String(Math.floor(A.left%60)).padStart(2,'0'))
    if(g.comfort)extra.push('Passenger comfort '+Math.round(A.comfort)+'%')
@@ -287,7 +290,7 @@ export function createGame(w){
   }
   $('act').hidden=!r;if(r)$('act').innerHTML='<b>E</b> '+esc(r.label)
   for(const [id,p] of Object.entries(props)){p.visible=!!g&&g.type==='use'&&!!g.gives?.includes(id);if(p.visible){const s=where(g.at);p.position.set(s.x,w.floorY(s.x,s.z),s.z)}}
-  beacon.visible=!!t&&!w.waypoint
+  beacon.visible=!!t&&!t.quiet&&!w.waypoint
   if(t){const big=w.kind()?3.4:1.1;beacon.scale.set(big,14,big);beacon.position.set(t.x,w.floorY(t.x,t.z)+7,t.z)}
   if(on)for(const [name,x,z] of w.places)if(!S.found.includes(name)&&Math.hypot(a0().x-x,a0().z-z)<38){S.found.push(name);if(!talk&&!S.active)w.toast('Found '+name)}
  }

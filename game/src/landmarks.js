@@ -37,7 +37,7 @@ export const SITES=[
  {id:'sariya',name:'Sariyatal',x:-3208,z:41,near:110,star:1},
  {id:'ropeA',name:'Ropeway, Mallital',x:-869,z:-1417,near:24,star:1},
  {id:'ropeB',name:'Ropeway, Snow View',x:-297,z:-1686,near:24},
- {id:'golf',name:'Raj Bhavan Golf Course',x:-973,z:439,near:120,star:1}
+ {id:'golf',name:'Raj Bhavan Golf Course',x:-740,z:512,near:125,star:1}
 ]
 export const DISTRICTS=[['Tallital',-60,60],['Mallital',-960,-1290],['Mall Road',-300,-790],['Ayarpatta',-900,-250],['Sukha Tal',-1880,-1330],['Snow View',-260,-1740],['Stoneleigh',-640,-1560],['Raj Bhavan',-690,560],['Zoo hill',420,-120],['Durgapur',250,1300],['Hanuman Garhi',119,849],['Manora',-587,2200],['Khurpatal',-3400,850],['Sariyatal',-3200,60],['Narayan Nagar',-3000,-800],['Kailakhan',1406,451],['Pines',1597,-950],['Bhumiadhar',2950,-300],['Jeolikote',1750,3700],['Gethia',2300,2350],['Takula',-1354,1584],['Naina Peak',-2280,-2800],['Kilbury road',-1740,-3500],['Barapathar',-2350,-700]]
 export function landmarks(w){
@@ -126,9 +126,6 @@ export function landmarks(w){
   }
   post(s.name,s.x,s.z,/Hospital/.test(s.name)?'#8f2a28':/Police/.test(s.name)?'#1f3d72':'#23483f',4.6)
  }
- { // flag and lawn at Raj Bhavan
-  const f=spot(S.raj.x+8,S.raj.z-34,3)||S.raj,y=ground(f.x,f.z);stamp(f.x,y+6,f.z,.08,12,.08,0xe6e6e0,0,cyl);for(const [i,c] of [0xe98a2f,0xf5f3ea,0x2e7d45].entries())stamp(f.x+1.1,y+11.6-i*.42,f.z,2.1,.42,.04,c)
- }
  for(const [s,t] of [[S.francis,5]]){const q=spot(s.x,s.z,3.4)
   if(q){const h=house(q.x,q.z,.4,4.6,4.6,16);h.piece(0,6.5,0,4.4,13,4.4,0xb5ad9d);h.piece(0,13.2,0,5,.4,5,0xe3dcc9);h.piece(0,16.6,0,2.9,7,2.9,0x69352c,0,cone);h.piece(0,20.9,0,.12,1.7,.12,0xe9e2cf);h.piece(0,21.1,0,.9,.12,.12,0xe9e2cf);for(let y=3;y<12;y+=4)for(const v of [-1,1])h.piece(0,y,v*2.23,1.1,2.2,.12,0x25343c)}}
  if(S.mosque.top){const {cx:x,cz:z,top:y}=S.mosque;stamp(x,y+.7,z,3.3,1.5,3.3,0xf1efe4,0,cyl);stamp(x,y+2.4,z,3.1,2.9,3.1,0x3f7a5e,0,sphere);stamp(x,y+5.8,z,.09,1.4,.09,0xd9b45a)
@@ -156,9 +153,8 @@ export function landmarks(w){
   post(s.name,q.x,q.z,'#a5431c',4.4);if(p)s.idol=[p.x,p.z]}
  // ---- market rows
  for(const [s,n,label] of [[S.bhotia,0,'Bhotia Market'],[S.bada,8,'Bara Bazaar']]){for(let i=0;i<n;i++){const q=spot(s.x+(i%7-3)*4.2,s.z+(i<7?-4:4),1.9,34);if(q)stall(q.x,q.z,(i<7?0:PI)+.12,i)}post(label,s.x,s.z,'#7b2f2c',4)}
- // ---- lakeside kiosks at the small lakes, golf pins
+ // ---- signs at the small lakes
  for(const s of [S.khurpa,S.sariya])post(s.name,s.x,s.z,'#1f5568',4.4)
- for(let i=0;i<6;i++){const q=spot(S.golf.x+cos(i*1.1)*70,S.golf.z+sin(i*1.1)*55,2,30);if(q){const y=ground(q.x,q.z);stamp(q.x,y+1.2,q.z,.035,2.5,.035,0xf3f1e6,0,cyl);stamp(q.x+.32,y+2.2,q.z,.62,.4,.03,0xd23b2f)}}
  // ---- green direction boards where each outlying district begins
  for(const [name,x,z] of DISTRICTS)if(hypot(x+470,z+640)>900||/Raj|Zoo|Snow/.test(name)){const r=nearRoad(x,z,2);post(name,r.x,r.z,'#14613c',4.2)}
  for(const [name,x,z] of city.places)if(/School|Inter Coll/.test(name)&&!SITES.some(s=>hypot(s.x-x,s.z-z)<70))post(name.split(',')[0],x,z,'#1d4a7a',4.8)

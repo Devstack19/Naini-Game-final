@@ -35,6 +35,8 @@ svg{width:55%;height:55%;fill:none;stroke:currentColor;stroke-width:1.75;stroke-
 #aim svg{width:100%;height:100%}
 #toast,#marker{position:absolute;bottom:6vh;left:50%;transform:translateX(-50%);border-radius:1vh;background:#111e26cc;padding:1.7vh 3vh;opacity:0;transition:opacity .16s}
 #marker{top:5vh;bottom:auto;opacity:1;color:#ffe2a4}
+#swing{--p:0%;--m:0%;position:absolute;bottom:26.5vh;left:50%;transform:translateX(-50%);width:62vh;height:3vh;border-radius:1.5vh;background:linear-gradient(90deg,#f2d497,#e0a045) 0/var(--p) 100% no-repeat #0f1c23d9;border:.3vh solid #fffc}
+#swing::after{content:'';position:absolute;left:var(--m);top:-1vh;bottom:-1vh;width:.6vh;margin-left:-.3vh;border-radius:.3vh;background:#8ae0b4;box-shadow:0 0 .6vh #000}
 #hit{pointer-events:none;background:radial-gradient(transparent 50%,#b52a2190);opacity:0}
 #atlas{background:#172829}
 #map{width:100%;height:100%;position:absolute}
@@ -97,6 +99,7 @@ button:focus-visible{outline:.4vh solid #ffd58c;outline-offset:.4vh}
 <div id="loc"><span id="place">Tallital</span><div id="life"><svg viewBox="0 0 20 20"><path d="M3 10h14M10 3v14"/></svg><div class="track"><i id="hp"></i></div></div><div id="money"></div><div id="time"></div></div>
 <div id="goal" hidden><div id="goalTitle"></div><div id="goalText"></div><div id="goalMore"></div></div>
 <div id="keys">WASD move · E use · Space jump<br>M map · J journal · C mouse look · Esc pause</div>
+<div id="swing" aria-hidden="true" hidden></div>
 <button id="act" hidden></button>
 <div id="talk" hidden><div id="speaker"></div><div id="speech"></div><div id="choices"></div></div>
 <button id="info" aria-label="Reload"></button>

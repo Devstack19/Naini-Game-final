@@ -3,6 +3,7 @@ import {heightField,elevationAt,inside,ground,valid,tarns,graded,X0,Z0,WIDTH,DEP
 import {landmarks,SITES,DISTRICTS} from './landmarks.js'
 import {lakefront} from './lakefront.js'
 import {hill,ropeline,profile,running,ROPE} from './hill.js'
+import {estate,SCHOOLS} from './estate.js'
 import * as T from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
@@ -237,7 +238,7 @@ function roads(){
  let p=edges[2*k-2+(side>0?1:0)],q=edges[2*k+(side>0?1:0)];if(!p[3]||!q[3])continue
  let ox=side*dz/len,oz=-side*dx/len,gp=ground(p[0]+ox*.4,p[2]+oz*.4),gq=ground(q[0]+ox*.4,q[2]+oz*.4),drop=(p[1]+q[1]-gp-gq)/2
  if(drop<.4)continue
- let mx=(p[0]+q[0])/2+ox,mz=(p[2]+q[2])/2+oz,open=!foot&&drop>1.25&&roadAt(mx,mz).gap>.75&&roadAt(p[0],p[2]).gap>-.2&&roadAt(q[0],q[2]).gap>-.2&&!mouths.some(m=>hypot(m[0]-mx,m[1]-mz)<10),c=masonry.at(mx,mz)
+ let mx=(p[0]+q[0])/2+ox,mz=(p[2]+q[2])/2+oz,open=!foot&&drop>1.25&&roadAt(mx,mz).gap>.75&&roadAt(p[0],p[2]).gap>-.2&&roadAt(q[0],q[2]).gap>-.2&&!mouths.some(m=>hypot(m[0]-mx,m[1]-mz)<10)&&!SCHOOLS.some(s=>hypot(s.road[0]-mx,s.road[1]-mz)<5.5),c=masonry.at(mx,mz)
  function quad(A,B,yA,yB,YA,YB,shade){
  let i=c.pos.length/3,l=hypot(A[0]-B[0],A[1]-B[1]);c.pos.push(A[0],yA,A[1],B[0],yB,B[1],B[0],YB,B[1],A[0],YA,A[1])
  c.uv.push(0,yA*.4,l*.4,yB*.4,l*.4,YB*.4,0,YA*.4);for(let j=0;j<4;j++)c.cols.push(...shade);c.faces.push(i,i+1,i+2,i,i+2,i+3)
@@ -656,6 +657,7 @@ const front=lakefront({T,stamp,block,ground,floorY,roadAt,inside,obstacle,sign:b
  solid})
 const upland=hill({T,stamp,solid,ground,floorY,roadAt,obstacle,sign:board,scene,mat,cube,cyl,sphere,cone:pine,rock:oak,chance,traders:data.stalls,stall:front.stall,deck,deckAt,rope,line:city.cable,lamp:(...p)=>lamps.push(p)})
 const cableway=landmarks({rope,T,stamp,block,ground,roadAt,inside,obstacle,within,floorY,tree,sign:board,scene,mat,part,grp,cube,cyl,sphere,cone:pine,details,city,chance,BAZAARS})
+const grounds=estate({T,stamp,solid,ground,floorY,roadAt,obstacle,within,sign:board,scene,mat,cube,cyl,sphere,cone:pine,rock:oak,chance,traders:data.stalls,stall:front.stall,deck,deckAt,course:city.golf,$,lamp:(...p)=>lamps.push(p)})
 for(let t of tarns){
  let g=new T.ShapeGeometry(new T.Shape(t.shore.map(([x,z])=>new T.Vector2(x,-z))));g.rotateX(-PI/2)
  let o=new T.Mesh(g,new T.MeshStandardMaterial({color:0x1d4b4c,roughness:.12,metalness:.35}));o.position.y=t.y+.12;scene.add(o);indexPoly(t.shore,'water',2)
@@ -666,7 +668,7 @@ const woods=city.woods.map(p=>({p,x0:min(...p.map(v=>v[0])),x1:max(...p.map(v=>v
 const wooded=(x,z)=>woods.some(w=>x>w.x0&&x<w.x1&&z>w.z0&&z<w.z1&&within(x,z,w.p))
 for(let i=0;i<(hd?118000:52000);i++){
  let x=-3920+rnd()*6940,z=-4130+rnd()*8600,h=ground(x,z)
- if(abs(h)<1||rnd()>.74&&!wooded(x,z)||roadAt(x,z).gap<2.6||obstacle(x,z,2)||SITES.some(t=>hypot(x-t.x,z-t.z)<(t.open||0))||upland.keep(x,z)||rnd()>.06&&within(x,z,city.golf))continue
+ if(abs(h)<1||rnd()>.74&&!wooded(x,z)||roadAt(x,z).gap<2.6||obstacle(x,z,2)||SITES.some(t=>hypot(x-t.x,z-t.z)<(t.open||0))||upland.keep(x,z)||grounds.keep(x,z)||rnd()>.06&&within(x,z,city.golf))continue
  tree(x,h-.6,z,1.21+rnd()*1.53,true)
  block(x,z,.45,.45,0,'tree')
 }
@@ -1518,6 +1520,7 @@ function step(dt){
  cableway.update(dt,avatar,sun.intensity)
  front.update(dt,avatar,game.on?game.S.hour:12,tone)
  upland.update(dt,avatar,game.on?game.S.hour:12,game.on?game.S.weather:'clear',sun.intensity,toast,game.on)
+ grounds.update(dt,avatar,{hour:game.on?game.S.hour:12,yaw,busy:game.locked,ride,moving:hypot(dx,dz)>.1,playing:game.on,toast,tone,player})
  if(scope>0){scope-=dt;if(abs(dx)+abs(dz)>.1||ride)scope=0;yaw+=delta(yaw,bearing)*min(1,dt*5)}
  for(let e of pool)if(e.life>0){
  e.life-=dt;e.obj.position.addScaledVector(e.v,dt);e.v.y-=e.gravity*dt
@@ -1593,7 +1596,7 @@ const game=createGame({
  T,scene,cam,sun,hemi,dome:skyDome,water,canopy,asphalt,night,lamps,hd,$,storage:localStorage,roads:city.roads,places:[...city.places.filter(p=>!SITES.some(s=>hypot(s.x-p[1],s.z-p[2])<45)),...SITES.map(s=>[s.name,s.x,s.z])],
  blocked:(x,z)=>!!obstacle(x,z,.95,true)||inside(x,z),
  prop(parts){let g=grp();for(let [c,...p] of parts)box(g,c,...p);weld(g);g.visible=false;return g},
- rooms,roomAt,stalls:front.stalls,uses:[...front.uses,...upland.uses],light:front.light,admit:upland.admit,board:board_,scope(a,t){scope=8;bearing=a;tilt=t},human,park,safe,floorY,toast,tone,travel,screenMode,clearInput,restore,player,
+ rooms,roomAt,stalls:front.stalls,uses:[...grounds.uses,...front.uses,...upland.uses],light:front.light,admit:what=>what==='golf'?grounds.links.start():upland.admit(),round:grounds.links.card,board:board_,scope(a,t){scope=8;bearing=a;tilt=t},human,park,safe,floorY,toast,tone,travel,screenMode,clearInput,restore,player,
  kind:()=>ride?ride.userData.bike?'bike':'car':null,slot:()=>vehicles.indexOf(ride),
  closest(kind){let best=null,d=1e9;for(let v of vehicles)if(!!v.userData.bike===(kind==='bike')&&v.userData.integrity>0&&dist(v.position,avatar)<d){best=v;d=dist(v.position,avatar)}return best},
  supply(i){repair(i);if(i)park(vehicles[1],-68.1,-42.26,1.62);else park(vehicles[0],-74.7,-42.15,-1.5)},
@@ -1606,6 +1609,7 @@ const game=createGame({
  get avatar(){return avatar},get ride(){return ride},get wet(){return wet},get speed(){return speed},get heading(){return heading},get yaw(){return yaw},get health(){return health},get waypoint(){return waypoint}
 })
 upland.populate({human,park})
+grounds.populate({human,park})
 $('loading').hidden=true
 requestAnimationFrame(frame)
 game.menu()
