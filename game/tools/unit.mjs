@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {network,progress} from '../src/routes.js'
 import {create,makeJob} from '../src/missions.js'
+import {openAt,clip} from '../src/shops.js'
 import {fresh,parse,load,store,KEY} from '../src/save.js'
 const read=f=>JSON.parse(fs.readFileSync(new URL('../src/'+f,import.meta.url)))
 const data=read('missions.json'),city=read('city.json'),net=network(city.roads)
@@ -79,4 +80,17 @@ test('saves round-trip and damaged saves are kept, not overwritten',()=>{
  assert.equal(parse(JSON.stringify({save_version:1,money:5,hour:3,done:[]})).rep.town,0,'missing fields are filled')
  box[KEY]='{"save_version":1,"money":-4}';assert.equal(load(box),null);assert.ok(box[KEY+'.damaged'])
  assert.throws(()=>parse('{"save_version":99}'))
+})
+
+test('shops: data, hours and cut-outs',()=>{
+ assert.equal(new Set(data.stores.map(s=>s.id)).size,data.stores.length)
+ for(const s of data.stores){
+  assert.ok(s.name&&s.sign&&s.keeper&&s.hello&&s.bye&&s.at.every(Number.isFinite),s.id);assert.ok(s.opens>=0&&s.closes<=24&&s.opens<s.closes,s.id)
+  assert.ok(s.items.length&&s.items.length<9)
+  for(const i of s.items){assert.ok(i.price>0);assert.equal([i.heal!=null,!!i.keep,i.rest!=null].filter(Boolean).length,1,i.id+' needs one effect');if(i.keep)assert.ok(data.items[i.id],i.id+' has no name')}
+ }
+ const day={opens:9,closes:21},late={opens:18,closes:2},always={opens:0,closes:24}
+ assert.deepEqual([8.9,9,20.9,21].map(h=>openAt(day,h)),[false,true,true,false])
+ assert.deepEqual([17,18,1.9,2].map(h=>openAt(late,h)),[false,true,true,false]);assert.ok(openAt(always,0)&&openAt(always,23.99))
+ assert.deepEqual(clip([[0,0],[2,0],[2,2],[0,2]],1,0,1),[[0,0],[1,0],[1,2],[0,2]])
 })

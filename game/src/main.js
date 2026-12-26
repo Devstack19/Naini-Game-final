@@ -6,7 +6,8 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import geo from './geo.json'
-import {createGame} from './game.js'
+import {createGame,data} from './game.js'
+import {fit,frame as frontage,solids,furnish,HEIGHT} from './shops.js'
 import {welder} from './weld.js'
 const $=id=>document.getElementById(id),{sin,cos,hypot,PI,abs,min,max,sqrt,atan2}=Math,TAU=PI*2,clamp=(x,a,b)=>max(a,min(b,x))
 import city from './city.json'
@@ -148,7 +149,18 @@ function shelf(e,t){
 }
 const settle=h=>h>=0?h+.16:h>-.25?0:h>-1?mix(0,-.84,(-.25-h)/.75):h+.16
 // The shore band sits level with the lake. Ground beyond it may fall away below lake level.
+const rooms=[],roomCells=new Set(),markRoom=(x,z)=>roomCells.add(cell(x,z))
+function roomAt(x,z,step=0){ // the shop room at a point, optionally with its doorstep
+ if(!roomCells.has(cell(x,z)))return null
+ for(let r of rooms){let [u,v]=r.f.in(x,z);if(abs(u-r.u)<=r.W/2&&v>=-step*r.stoop&&v<=r.D)return r}
+ return null
+}
 function floorY(x,z){
+ let r=roomAt(x,z,1)
+ if(!r)return streetY(x,z)
+ let v=r.f.in(x,z)[1];return v>=0?r.y:mix(r.y,streetY(x,z),-v/r.stoop)
+}
+function streetY(x,z){
  let h=settle(ground(x,z)),r=roadAt(x,z)
  if(r.gap>=1)return h
  let {a,b,w}=r.segment,u=b[0]-a[0],v=b[1]-a[1],t=clamp(((x-a[0])*u+(z-a[1])*v)/(u*u+v*v),0,1),[k,deck]=shelf(r.segment,t)
@@ -162,6 +174,7 @@ function chunks(m,reach){
  done(shadow){for(let {pos,uv,cols,faces} of all.values()){let o=mesh(pos,uv,faces,m);if(cols.length)o.geometry.setAttribute('color',new T.Float32BufferAttribute(cols,3));o.castShadow=!!shadow;o.geometry.computeBoundingSphere();far.push([o,reach])}}
  }
 }
+const lanes=[],OLD_TOWN=[-1200,-880,-1500,-1180],oldTown=(x,z)=>x>OLD_TOWN[0]&&x<OLD_TOWN[1]&&z>OLD_TOWN[2]&&z<OLD_TOWN[3]
 function roads(){
  const meets=new Map(),mouths=[]
  for(let [w,,line] of city.roads)if(w>=2)line.forEach((p,i)=>{let k=p[0]+','+p[1];meets.set(k,(meets.get(k)||0)+(i&&i<line.length-1?2:1))})
@@ -180,7 +193,8 @@ function roads(){
  if((w<2)!==foot)continue
  for(let j=1;j<line.length;j++){
  let a=line[j-1],b=line[j],dx=b[0]-a[0],dz=b[1]-a[1],len=hypot(dx,dz),n=Math.ceil(len/3),{pos,uv,faces}=deckMesh.at((a[0]+b[0])/2,(a[1]+b[1])/2),first=pos.length/3
- let edges=[],deckLine={ya:graded.deck(a),yb:graded.deck(b)}
+ let edges=[],deckLine={ya:graded.deck(a),yb:graded.deck(b)},stepped=foot&&oldTown((a[0]+b[0])/2,(a[1]+b[1])/2)
+ if(stepped)lanes.push([a,b,w,len])
  for(let k=0;k<=n;k++){
  let t=k/n,cx=a[0]+dx*t,cz=a[1]+dz*t,[hill,deck]=shelf(deckLine,t)
  for(let side of [-1,0,1]){
@@ -194,7 +208,7 @@ function roads(){
  let h=ground(x,z),y=h>-.25?max(foot?-.048:-.013,h+.18):settle(h)+.02
  y=mix(y,settle(deck)+.02,hill)
  pos.push(x,y,z);uv.push(x/6,z/6);if(side)edges.push([x,y,z,hill])
- if(k&&side>-1){let i=pos.length/3-1;faces.push(i-4,i-1,i,i-4,i,i-3)}
+ if(k&&side>-1&&!stepped){let i=pos.length/3-1;faces.push(i-4,i-1,i,i-4,i,i-3)}
  }
  }
  // Retaining walls hold the downhill edge. Tall ones carry a parapet that stops vehicles.
@@ -299,6 +313,7 @@ function onRoad(p){
 // Stable per-place variation that does not disturb the seeded sequence.
 const chance=(x,z,k=0)=>{let v=sin(x*12.9898+z*78.233+k*37.719)*43758.5453;return v-Math.floor(v)}
 const BAZAARS=[[-1047,-1386,170],[-60,60,150],[-960,-1090,60],[-930,-1330,120]]
+const fronts=[]
 const built=new Map(),density=(x,z)=>built.get(Math.floor(x/96)+':'+Math.floor(z/96))||0
 function architecture(){
  let groups=new Map()
@@ -342,6 +357,8 @@ function architecture(){
  for(let pt of p)for(let k=0;k<8&&roadAt(...pt).gap<.1;k++){pt[0]=mix(pt[0],x,.13);pt[1]=mix(pt[1],z,.13)}
  // A corner over the carriageway pulls the whole house back a little before it is dropped.
  for(let k=0;k<7&&overhang(p);k++)for(let pt of p){pt[0]=mix(pt[0],x,.05);pt[1]=mix(pt[1],z,.05)}
+ // The same for corners that would close a stair or footway in the old town.
+ if(oldTown(x,z))for(let k=0;k<9&&p.some((q,i)=>{let b=p[(i+1)%p.length],n=Math.ceil(hypot(q[0]-b[0],q[1]-b[1]));for(let j=0;j<n;j++){let X=mix(q[0],b[0],j/n),Z=mix(q[1],b[1],j/n);if(lanes.some(l=>edgeDist(X,Z,l[0],l[1])<.8))return true}});k++)for(let q of p){q[0]=mix(q[0],x,.05);q[1]=mix(q[1],z,.05)}
  if(onRoad(p))continue
  let floors=1+Math.floor(rnd()*2.9)+(hypot(x+470,z+640)<800?1:0),ys=p.map(v=>ground(...v)),bottom=min(...ys)-1,top=max(...ys)+floors*3.14
  let col=new T.Color(pick([0xebe1cf,0xc2b7a3,0xe4dcd3,0xd3cbb9,0xf1e4c9,0xb5997a,0xafbdb7,0xd9a28a,0xf3e5da,0xd6d7bf,0xdbba86]))
@@ -355,21 +372,42 @@ function architecture(){
  let area=0
  for(let i=0;i<p.length;i++){let a=p[i],b=p[(i+1)%p.length];area+=a[0]*b[1]-b[0]*a[1]}
  if(area>0)p.reverse()
+ let shopEdge=-1,mine=[]
+ if(p.length===4&&oldTown(x,z))for(let i=0;i<4;i++){
+ let f=frontage(p[i],p[(i+1)%4]);for(let s of data.stores)if(hypot(f.x-s.at[0],f.z-s.at[1])<2){let r=fit(p,f,s,within);if(r){mine.push(r);shopEdge=i}}
+ }
+ if(mine.length){
+ // One level floor for every room of the house, clear of the ground beneath it.
+ let f=mine[0].f,y=-9;for(let r of mine)for(let i=0;i<=6;i++)for(let j=0;j<=6;j++)y=max(y,streetY(...f.out(r.u+(i/6-.5)*r.W,j/6*r.D)))
+ for(let r of mine){r.y=y+.03;r.stoop=clamp((r.y-streetY(...f.out(r.u,-1.2)))*1.6,1,1.8);r.rise=r.y-streetY(...f.out(r.u,-r.stoop));rooms.push(r)
+ for(let i=0;i<=8;i++)for(let j=0;j<=8;j++)markRoom(...f.out(r.u+(i/8-.5)*r.W,-r.stoop+j/8*(r.D+r.stoop)))}
+ top=max(top,y+HEIGHT+.9)
+ }
  for(let i=0;i<p.length;i++){
  let a=p[i],b=p[(i+1)%p.length],len=hypot(a[0]-b[0],a[1]-b[1]),n=max(1,Math.round(len/2.93)),j=pos.length/3,o=8+Math.floor(rnd()*13),t=o+(top-bottom)/3.14
+ if(i===shopEdge){
+ // The street wall is built around the open shop fronts.
+ let f=mine[0].f,at=-len/2,panel=(u0,u1,y0,y1)=>{let j=pos.length/3,q=v=>(v/len+.5)*n,r=y=>o+(y-bottom)/3.14;for(let [u,y] of [[u0,y0],[u1,y0],[u1,y1],[u0,y1]])vertex(f.out(u,0),y,q(u),r(y),col,y===bottom?.53:1);faces.push(j,j+1,j+2,j,j+2,j+3)}
+ for(let r of mine.sort((a,b)=>a.u-b.u)){panel(at,r.u-r.W/2,bottom,top);panel(r.u-r.W/2,r.u+r.W/2,bottom,r.y);panel(r.u-r.W/2,r.u+r.W/2,r.y+HEIGHT-.1,top);at=r.u+r.W/2}
+ panel(at,len/2,bottom,top)
+ }else{
  vertex(a,bottom,0,o,col,.53);vertex(b,bottom,n,o,col,.53);vertex(b,top,n,t,col);vertex(a,top,0,t,col)
  faces.push(j,j+1,j+2,j,j+2,j+3)
+ }
  let mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2,ang=atan2(a[1]-b[1],b[0]-a[0])
  let market=BAZAARS.some(([u,v,R])=>hypot(mx-u,mz-v)<R),base=ground(mx,mz)
  if(len>3&&roadAt(mx,mz).gap<10&&(market||hypot(mx+440,mz+610)<1450)){
  if(len>(market?3:5)&&roadAt(mx,mz).gap<6.5&&(market||base<1.2&&hypot(mx+465,mz+600)<798)){
  if(base<1.2)base=0
+ if(i===shopEdge)base=mine[0].y
+ else if(hypot(mx+1047,mz+1386)<230)fronts.push({x:mx,z:mz,ang,len,base})
  let face=(d,y,w,h,D,c,tilt=0)=>stamp(mx+sin(ang)*d,base+y,mz+cos(ang)*d,w,h,D,c,ang,cube,tilt)
- face(.04,1.25,len-.26,2.58,.14,0x223333)
+ if(i!==shopEdge)face(.04,1.25,len-.26,2.58,.14,0x223333)
  let burgundy=pick([0x3b584c,0x803a32,0x263b48,0xa3774e])
  face(.24,2.75,len-.08,.69,.43,burgundy)
- face(.76,2.41,len,.084,1.5,burgundy,.19)
- for(let i=.18;i<len;i+=1.7)stamp(a[0]+i*cos(ang)+.2*sin(ang),base+1.24,a[1]-i*sin(ang)+.2*cos(ang),.087,2.5,.078,0x99735b,ang)
+ // No awning where a raised lane or stair passes at that height.
+ let tip=[mx+sin(ang)*1.4,mz+cos(ang)*1.4];if(roadAt(...tip).gap>.2||floorY(...tip)<base+.3)face(.76,2.41,len,.084,1.5,burgundy,.19)
+ if(i!==shopEdge)for(let i=.18;i<len;i+=1.7)stamp(a[0]+i*cos(ang)+.2*sin(ang),base+1.24,a[1]-i*sin(ang)+.2*cos(ang),.087,2.5,.078,0x99735b,ang)
  }
  for(let f=0;f<floors;f++){
  let y=top-f*3.14
@@ -396,7 +434,8 @@ function architecture(){
  if(chance(x,z,5)>.5)stamp(x+1.7,top+.4,z,1,.8,.42,0xd9dad2)
  }
  }
- indexPoly(p,'wall',top-ground(x,z));count++
+ if(mine.length)for(let q of solids(p,mine[0].f,mine))indexPoly(q,'wall',top-ground(x,z));else indexPoly(p,'wall',top-ground(x,z))
+ count++
  }
  for(let {pos,uv,faces,cols} of groups.values()){
  let o=mesh(pos,uv,faces,walls);o.geometry.setAttribute('color',new T.Float32BufferAttribute(cols,3));o.castShadow=true;o.geometry.computeBoundingSphere();far.push([o,2100])
@@ -519,13 +558,77 @@ function mallital(){
 mallital()
 
 
+// Stairs, drains, bunting, signs and goods for the lanes of Mallital and Bara Bazaar.
+function oldMarket(){
+ const stone=[0xa79c8a,0x9b917f,0xb0a593,0x948b7c]
+ for(let [a,b,w,len] of lanes){
+ let dx=(b[0]-a[0])/len,dz=(b[1]-a[1])/len,ang=atan2(dx,dz),grade=abs(floorY(...b)-floorY(...a))/len,tread=clamp(.17/max(grade,.01),.34,.95),n=max(1,Math.round(len/tread))
+ for(let i=0;i<n;i++){let t=(i+.5)/n,x=mix(a[0],b[0],t),z=mix(a[1],b[1],t);if((streets.get(cell(x,z))||[]).some(e=>e.w>=2&&sqrt(edgeDist(x,z,e.a,e.b))<e.w-.1))continue;stamp(x,floorY(x,z)-.21,z,w*2,.5,len/n+(grade<.1?-.02:.03),stone[Math.floor(chance(x,z,6)*4)],ang)}
+ if(grade<.16)continue
+ // A handrail climbs beside the steep flights.
+ let m=max(1,Math.round(len/2.4)),o=w-.12,last=null
+ for(let i=0;i<=m;i++){
+ let x=mix(a[0],b[0],i/m)+dz*o,z=mix(a[1],b[1],i/m)-dx*o,y=floorY(x,z),clear=lanes.every(l=>l[0]===a&&l[1]===b||sqrt(edgeDist(x,z,l[0],l[1]))>l[2])&&(roadAt(x,z).segment?.w<2||roadAt(x,z).gap>0)
+ if(clear){stamp(x,y+.5,z,.05,1.02,.05,0x2f5a4c);if(last){let l=hypot(x-last[0],z-last[2]);stamp((x+last[0])/2,(y+last[1])/2+1,(z+last[2])/2,.055,.055,hypot(l,y-last[1])+.02,0x2f5a4c,ang,cube,-atan2(y-last[1],l))}}
+ last=clear?[x,y,z]:null
+ }
+ }
+ const flags=[0xc93f2c,0xe6b23a,0x3f7f5a,0x2f5c9a,0xf0e6cf]
+ for(let [w,,line] of city.roads){
+ if(w<2)continue
+ let run=0,string=9
+ for(let j=1;j<line.length;j++){
+ let [x,z]=line[j-1],[u,v]=line[j],len=hypot(u-x,v-z),dx=(u-x)/len,dz=(v-z)/len;if(!oldTown((x+u)/2,(z+v)/2)||len<.5)continue
+ // Covered drain on the uphill side.
+ let side=ground(x+dz*(w+2),z-dx*(w+2))>ground(x-dz*(w+2),z+dx*(w+2))?1:-1
+ for(let d=.6;d<len;d+=1.2){
+ let px=x+dx*d+side*dz*(w+.24),pz=z+dz*d-side*dx*(w+.24),y=floorY(px,pz)
+ if(roadAt(px,pz).gap<.14||obstacle(px,pz,.2)||roomAt(px,pz,1)||abs(y-floorY(x+dx*d,z+dz*d))>.4)continue
+ let i=Math.floor((run+d)/1.2),tilt=-atan2((floorY(px+dx*.5,pz+dz*.5)-floorY(px-dx*.5,pz-dz*.5)),1)
+ if(i%5===4)stamp(px,y+.03,pz,.4,.07,1.12,0x4b5152,atan2(dx,dz),cube,tilt);else stamp(px,y+.03,pz,.42,.07,1.16,stone[i%4],atan2(dx,dz),cube,tilt)
+ }
+ run+=len
+ for(;string<run;string+=17){
+ let d=len-(run-string),cx=x+dx*d,cz=z+dz*d;if(hypot(cx+1047,cz+1386)>125)continue
+ let top=floorY(cx,cz)+5.1,h=w+1.6
+ for(let i=0;i<=12;i++){let t=i/6-1;stamp(cx+dz*t*h,top-.5*(1-t*t),cz-dx*t*h,.24,.3,.015,flags[i%5],atan2(-dz,-dx)+PI)}
+ }
+ }
+ }
+ // Trade signs on the mapped frontages. Every name is invented.
+ const names=[['VERMA CLOTH HOUSE','#6b2f3a'],['SAH & SONS TAILORS','#2f4a6b'],['NEW HILL FOOTWEAR','#3b5a3a'],['BAZAAR WATCH CO.','#5a3a22'],['GAUR UTENSILS','#23405a'],['श्री फल भण्डार','#7a4a1c'],['PAHARI SPICES','#8a3a22'],['TOY CORNER','#2c5a5a'],['MODERN STATIONERS','#4a3a6b'],['उत्तराखण्ड हस्तशिल्प','#6b2f3a']]
+ let used=[]
+ for(let f of fronts){
+ let nx=sin(f.ang),nz=cos(f.ang),i=used.length
+ if(f.len>4&&i<26&&!used.some(q=>hypot(q[0]-f.x,q[1]-f.z)<7)){
+ used.push([f.x,f.z]);let o=board(names[i%10][0],f.x+nx*.48,f.z+nz*.48,f.ang,names[i%10][1],min(f.len-.6,3.7),f.base+2.76);o.userData.reach=95;o.clear()
+ }
+ // Crates of produce where the pavement is deep enough to walk past.
+ for(let e of [-1,1]){
+ let u=e*(f.len/2-.9),x=f.x+cos(f.ang)*u+nx*.75,z=f.z-sin(f.ang)*u+nz*.75
+ if(chance(x,z,8)<.35||roadAt(x,z).gap<1.1||obstacle(x,z,.5)||roomAt(x,z,1)||rooms.some(r=>hypot(r.door[0]-x,r.door[1]-z)<2.6))continue
+ let y=floorY(x,z),c=pick([0xc9502c,0xe0a92e,0x5f8a3a,0xb03038,0xe8ddc0])
+ stamp(x,y+.22,z,1,.44,.62,0x8a6844,f.ang);stamp(x,y+.45,z,.9,.03,.52,0x4b3726,f.ang)
+ for(let a=0;a<5;a++)for(let b=0;b<3;b++)stamp(x+cos(f.ang)*(a-2)*.17+nx*(b-1)*.16,y+.5,z-sin(f.ang)*(a-2)*.17+nz*(b-1)*.16,.09,.085,.09,c,a+b,oak)
+ block(x,z,1,.62,f.ang,'wall',.6)
+ }
+ }
+}
 const details=[] // signs and other single objects, hidden beyond a short distance
 const board=(...a)=>{let o=sign(...a);o.material.side=T.FrontSide;let back=new T.Mesh(o.geometry,o.material);back.rotation.y=PI;back.position.z=-.03;o.add(back);details.push(o);return o}
+for(let r of rooms)furnish(r,{stamp,cyl,sphere,pine,chance,sign:board,bright:c=>new T.Color(c).multiplyScalar(1.45),lamp:(...p)=>lamps.push(p),
+ solid(p,h,type='wall'){indexPoly(p,type,h);return lastEntry},
+ shutter(x,y,z,w,h,a){
+ let parts=[[0,0,0,w,h,.05],[0,-h/2+.1,.06,.5,.05,.05]];for(let i=0;i<14;i++)parts.push([0,(i/13-.5)*(h-.12),.035,w-.04,.06,.05])
+ let o=new T.Mesh(mergeGeometries(parts.map(([X,Y,Z,W,H,D])=>new T.BoxGeometry(W,H,D).translate(X,Y,Z))),mat(0x7c868a));o.position.set(x,y,z);o.rotation.y=a;o.visible=false;scene.add(o);return o
+ }})
+oldMarket()
 const cableway=landmarks({T,stamp,block,ground,roadAt,inside,obstacle,within,floorY,tree,sign:board,scene,mat,part,grp,cube,cyl,sphere,cone:pine,details,city,chance,BAZAARS})
 for(let t of tarns){
  let g=new T.ShapeGeometry(new T.Shape(t.shore.map(([x,z])=>new T.Vector2(x,-z))));g.rotateX(-PI/2)
  let o=new T.Mesh(g,new T.MeshStandardMaterial({color:0x1d4b4c,roughness:.12,metalness:.35}));o.position.y=t.y+.12;scene.add(o);indexPoly(t.shore,'water',2)
 }
+for(let r of rooms)r.settled()
 // Mapped woodland is dense, open hillside is scattered and villages stay clear.
 const woods=city.woods.map(p=>({p,x0:min(...p.map(v=>v[0])),x1:max(...p.map(v=>v[0])),z0:min(...p.map(v=>v[1])),z1:max(...p.map(v=>v[1]))}))
 const wooded=(x,z)=>woods.some(w=>x>w.x0&&x<w.x1&&z>w.z0&&z<w.z1&&within(x,z,w.p))
@@ -1057,7 +1160,7 @@ function nearby(){
 function safe(x,z,allowWater=true){
  for(let r=0;r<320;r+=r<48?.75:6)for(let i=0;i<18;i++){
  let a=x+r*cos(i*TAU/18),b=z+r*sin(i*TAU/18)
- if(valid(a,b)&&!obstacle(a,b,.45)&&!vehicleAt(a,b,.39)&& (allowWater||!inside(a,b)))return {x:a,z:b}
+ if(valid(a,b)&&!roomAt(a,b)&&!obstacle(a,b,.45)&&!vehicleAt(a,b,.39)&& (allowWater||!inside(a,b)))return {x:a,z:b}
  }
  return {x:-71,z:-43}
 }
@@ -1324,7 +1427,7 @@ function step(dt){
  player.pose(phase,ride?0:min(1,hypot(dx,dz)),!!ride,aim>0,wet)
  gun.visible=aim>0&&!ride&&!wet;muzzle.visible=cool>.145
  let q=near(avatar),homes=0;for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)homes+=density(avatar.x+i*96,avatar.z+j*96)
- let people=dist(q,avatar)<60?13:min(13,2+Math.floor(homes*.55))+(SITES.some(s=>s.star&&dist(s,avatar)<90)?5:0)
+ let people=dist(q,avatar)<60?13:min(13,2+Math.floor(homes*.55))+(SITES.some(s=>s.star&&dist(s,avatar)<90)?5:0)+(!game.quiet&&BAZAARS.some(([x,z,R])=>hypot(avatar.x-x,avatar.z-z)<R)?4:0)
  for(let g of traffic){
  if(g.roams){
  if(rove(g,dt)&&!ride&&!cable&&dist(avatar,g.position)<(g.need>=3?2.3:1.63)&&g.v>1&&immunity<=0){hurt(19);avatar=safe(avatar.x+cos(g.face)*2.4,avatar.z+sin(g.face)*2.4)}
@@ -1369,7 +1472,7 @@ function step(dt){
  n.panic-=dt
  let pace=n.panic>0?4.9:1.26
  n.s=wrap(n.s+dt*pace*n.dir);n.t+=dt*(pace>3?10.4:5.7)
- n.g.visible=crowd.indexOf(n)<people&&dist(avatar,p)<76&&!(game.quiet&&n.s2)&&!inside(p.x,p.z)&&!obstacle(p.x,p.z,.18)
+ n.g.visible=crowd.indexOf(n)<people&&dist(avatar,p)<76&&!(game.quiet&&n.s2)&&!inside(p.x,p.z)&&!obstacle(p.x,p.z,.18)&&!roomAt(p.x,p.z)
  if(!n.g.visible)continue
  n.x=p.x;n.z=p.z
  park(n.g,p.x,p.z,p.a+(n.dir<0?PI:0));n.g.pose(n.t,pace>3?1:.51,false,false,false)
@@ -1393,7 +1496,9 @@ function render(){
  if(obstacle(x,z,.23,false,h+t*pitch-floorY(x,z))){d=max(.22,t-.24);break}
  }
  let x=a.x-sin(yaw)*d+cos(yaw)*side,z=a.z+cos(yaw)*d+sin(yaw)*side
- cam.position.set(x,max(floorY(x,z)+.45,h+d*Math.tan(pitch)+(ride?1.28:aim>0?.1:.37)),z)
+ let level=h+d*Math.tan(pitch)+(ride?1.28:aim>0?.1:.37),room=!ride&&roomAt(a.x,a.z,.3)
+ if(room)level=min(level,room.y+2.12) // stay below the lintel and the ceiling
+ cam.position.set(x,max(floorY(x,z)+.45,level),z)
  cam.rotation.order='YXZ';cam.rotation.set(-pitch-(ride?.095:aim>0?.018:.042),-yaw,0)
  if(d<.65)player.visible=false
  skyDome.position.copy(cam.position)
@@ -1403,7 +1508,7 @@ function render(){
  if(clock>next){
  next=clock+.097;game.hud()
  for(let v of vehicles)v.visible=dist(a,v.position)<167
- for(let o of details)o.visible=dist(a,o.position)<240
+ for(let o of details)o.visible=dist(a,o.position)<(o.userData.reach||240)
  for(let [o,reach] of far){let c=o.geometry.boundingSphere;o.visible=hypot(c.center.x-a.x,c.center.z-a.z)<reach*(hd?1:.7)+c.radius}
  for(let o of batches){let c=o.boundingSphere.center;o.visible=hypot(c.x-a.x,c.z-a.z)<(o.geometry===grove?(hd?1220:770):305)+o.boundingSphere.radius}
  drawMap()
@@ -1447,7 +1552,7 @@ const game=createGame({
  T,scene,cam,sun,hemi,dome:skyDome,water,canopy,asphalt,night,lamps,hd,$,storage:localStorage,roads:city.roads,places:[...city.places.filter(p=>!SITES.some(s=>hypot(s.x-p[1],s.z-p[2])<45)),...SITES.map(s=>[s.name,s.x,s.z])],
  blocked:(x,z)=>!!obstacle(x,z,.95,true)||inside(x,z),
  prop(parts){let g=grp();for(let [c,...p] of parts)box(g,c,...p);weld(g);g.visible=false;return g},
- human,park,safe,floorY,toast,tone,travel,screenMode,clearInput,restore,player,
+ rooms,roomAt,human,park,safe,floorY,toast,tone,travel,screenMode,clearInput,restore,player,
  kind:()=>ride?ride.userData.bike?'bike':'car':null,slot:()=>vehicles.indexOf(ride),
  closest(kind){let best=null,d=1e9;for(let v of vehicles)if(!!v.userData.bike===(kind==='bike')&&v.userData.integrity>0&&dist(v.position,avatar)<d){best=v;d=dist(v.position,avatar)}return best},
  supply(i){repair(i);if(i)park(vehicles[1],-68.1,-42.26,1.62);else park(vehicles[0],-74.7,-42.15,-1.5)},

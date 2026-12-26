@@ -3,6 +3,7 @@ import data from './missions.json'
 import {create,makeJob} from './missions.js'
 import {network,progress} from './routes.js'
 import {fresh,load,store,KEY} from './save.js'
+import {openAt} from './shops.js'
 import {WEATHER,follow,daylight} from './sky.js'
 const inr=n=>'₹'+Math.round(n).toLocaleString('en-IN')
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c])
@@ -20,6 +21,9 @@ export function createGame(w){
   return spots.get(key)
  }
  const people=Object.entries(data.characters).map(([id,c])=>{const g=w.human(false,+c.coat);g.visible=false;return {id,...c,g,x:0,z:0,turn:0,t:Math.random()*6,at:undefined}})
+ // Shopkeepers stand behind the counters of the enterable shops.
+ const shops=w.rooms.map(r=>{const g=w.human(false,+r.store.coat);g.visible=false;return {...r.store,room:r,g,x:r.keeper[0],z:r.keeper[1],turn:Math.PI-r.face,t:Math.random()*6}})
+ for(const p of shops)w.park(p.g,p.x,p.z,p.turn)
  const beacon=new T.Mesh(new T.CylinderGeometry(1,1,1,20,1,true),new T.MeshBasicMaterial({color:0xffca70,transparent:true,opacity:.13,side:T.DoubleSide,depthWrite:false,fog:false}))
  beacon.visible=false;scene.add(beacon)
  // Something to see and pick up at every collection point.
@@ -123,6 +127,21 @@ export function createGame(w){
    say([['dev','Phone has not stopped. What do you want?']],null,[...c,bye])
   }
  }
+ function trade(p){
+  const end=()=>say([[p.keeper,p.bye]])
+  if(S.active&&p.items.every(i=>i.rest!=null))return say([[p.keeper,'Finish what you started, then I will find you a room.']])
+  say([[p.keeper,p.hello]],null,[...p.items.map(i=>({label:i.name+'  '+inr(i.price),run(){
+   if(!pay(i.price,i.name))return
+   if(i.heal)w.heal(i.heal)
+   if(i.keep)S.items[i.id]=(S.items[i.id]||0)+1
+   if(i.rest!=null)sleep(i.rest);else save()
+  }})),{label:'Leave',run:end}])
+ }
+ // Shutters follow the clock, but never close on a customer.
+ function hours(){
+  const a=w.avatar,here=w.roomAt(a.x,a.z,.6)
+  for(const p of shops){const open=openAt(p,S.hour)||here===p.room&&p.room.open;if(open!==p.room.open)p.room.gate(open);p.room.shutter.visible=!open&&dist(a,p)<190}
+ }
  function sleep(hour){S.hour=hour;S.weather=follow(S.weather);sky.set(S.weather);w.heal(100);w.toast('Rested until '+clockText(hour));save()}
  function speak(p){
   const g=story.goal(),offer=story.available().find(m=>m.giver===p.id)
@@ -138,7 +157,12 @@ export function createGame(w){
   if(g?.type==='use'&&dist(a,where(g.at))<2.8)return {label:g.label,run:()=>story.used('use')}
   let best=null,d=2.9
   for(const p of people)if(p.here&&dist(a,p)<d){d=dist(a,p);best=p}
-  return best&&{label:'Talk to '+best.name,run:()=>speak(best)}
+  if(best)return {label:'Talk to '+best.name,run:()=>speak(best)}
+  for(const p of shops){
+   if(p.room.open){if(dist(a,p)<2.7&&w.roomAt(a.x,a.z)===p.room)return {label:p.kind==='hotel'?'Ask at reception':'Shop at '+p.name,run:()=>trade(p)}}
+   else if(Math.hypot(a.x-p.room.door[0],a.z-p.room.door[1])<1.8)return {label:p.name+' is closed',run:()=>w.toast('Opens at '+clockText(p.opens))}
+  }
+  return null
  }
  function act(){
   if(talk){next();return true}
@@ -234,7 +258,14 @@ export function createGame(w){
    const want=d<6?Math.atan2(a.x-p.x,p.z-a.z):p.turn,now=-p.g.rotation.y
    p.g.rotation.y=-(now+Math.atan2(Math.sin(want-now),Math.cos(want-now))*Math.min(1,dt*5))
   }
-  sky.update(S.hour,S.weather,dt,w.player.position,w.ride,w.heading)
+  hours()
+  for(const p of shops){
+   const d=dist(a,p);p.g.visible=p.room.open&&d<26;if(!p.g.visible)continue
+   p.t+=dt*1.5;p.g.pose(p.t,.018,false,false,false)
+   const want=d<6?Math.atan2(a.x-p.x,p.z-a.z):p.turn,now=-p.g.rotation.y
+   p.g.rotation.y=-(now+Math.atan2(Math.sin(want-now),Math.cos(want-now))*Math.min(1,dt*5))
+  }
+  sky.update(S.hour,S.weather,dt,w.player.position,w.ride,w.heading,w.roomAt(a.x,a.z)?.lamp)
  }
  function down(){ // the player collapsed and was brought back to Tallital
   if(on&&S.active&&!S.active.failed)story.fail('You were hurt')
@@ -258,7 +289,7 @@ export function createGame(w){
  }
  const a0=()=>w.avatar
  return {
-  S,story,net,sky,where,people,data,pay,tick,hud,act,next,lead,markers,journal,menu,newGame,resume,save,down,job,say,retry,
+  S,story,net,sky,where,people,shops,reach,data,pay,tick,hud,act,next,lead,markers,journal,menu,newGame,resume,save,down,job,say,retry,
   hit(n){hits+=n},
   key(code){if(!talk)return false;if(/^Digit[1-9]$/.test(code))next(+code[5]-1);else if(['KeyE','Enter','Space'].includes(code))next();return true},
   get on(){return on},get talking(){return !!talk},get talk(){return talk},get grip(){return on?sky.now.grip:1},get rain(){return on?sky.now.rain:0},

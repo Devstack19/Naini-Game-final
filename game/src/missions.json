@@ -34,7 +34,8 @@
  ],
  "items": {
   "bag": "Travel bag", "room_key": "Lodge room key", "map": "Town map", "scooter_key": "Borrowed scooter key",
-  "milk": "Milk crate", "bread": "Bread tray", "parcel": "Parcel"
+  "milk": "Milk crate", "bread": "Bread tray", "parcel": "Parcel",
+  "candle": "Pine cone candle", "candle_set": "Box of lake candles", "sweetbox": "Gift box of singori", "cap": "Wool cap", "shawl": "Handwoven shawl", "postcards": "Old Nainital postcards", "trailbook": "Hill trails handbook", "pahadi_salt": "Pahadi pisyu loon"
  },
  "shops": {
   "tea": [
@@ -43,6 +44,16 @@
    {"id": "meal", "name": "Full thali", "price": 150, "heal": 100}
   ]
  },
+ "stores": [
+  {"id": "candles", "name": "Deepak Candles", "sign": "DEEPAK CANDLES", "at": [-994.5, -1407.6], "kind": "candles", "keeper": "Deepak Sah", "coat": "0x6b4a3a", "opens": 9, "closes": 21, "tint": "0xe9d8b4", "color": "#7a2f4d", "hello": "All poured by hand, upstairs. Mind the shelf.", "bye": "Come back before the season rush.", "items": [{"id": "candle", "name": "Pine cone candle", "price": 80, "keep": true}, {"id": "candle_set", "name": "Box of lake candles", "price": 240, "keep": true}]},
+  {"id": "sweets", "name": "Bisht Sweets", "sign": "BISHT SWEETS  ·  मिठाई", "at": [-1034.7, -1303.2], "kind": "sweets", "keeper": "Harsh Bisht", "coat": "0xd8d2c0", "opens": 8, "closes": 22, "tint": "0xf0dcc0", "color": "#a3501f", "hello": "Bal mithai came out ten minutes ago.", "bye": "Eat it today, it will not last until tomorrow.", "items": [{"id": "samosa", "name": "Two samosas", "price": 40, "heal": 25}, {"id": "balmithai", "name": "Bal mithai", "price": 90, "heal": 45}, {"id": "sweetbox", "name": "Gift box of singori", "price": 320, "keep": true}]},
+  {"id": "wool", "name": "Kumaon Woollens", "sign": "KUMAON WOOLLENS", "at": [-1021.7, -1382.7], "kind": "wool", "keeper": "Radha Mehra", "coat": "0x87415a", "opens": 10, "closes": 20, "tint": "0xd9ccb8", "color": "#2f4a6b", "hello": "Feel that one. It is from the weavers up in Munsiyari.", "bye": "You will thank me in January.", "items": [{"id": "cap", "name": "Wool cap", "price": 180, "keep": true}, {"id": "shawl", "name": "Handwoven shawl", "price": 950, "keep": true}]},
+  {"id": "books", "name": "Lakeside Books", "sign": "LAKESIDE BOOKS", "at": [-1030, -1342.6], "kind": "books", "keeper": "Imran Ali", "coat": "0x3e5a4c", "opens": 10, "closes": 19.5, "tint": "0xcfc4a6", "color": "#2c4a3a", "hello": "Browse as long as you like. Nobody hurries here.", "bye": "Tell me how it ends.", "items": [{"id": "postcards", "name": "Old Nainital postcards", "price": 60, "keep": true}, {"id": "trailbook", "name": "Hill trails handbook", "price": 350, "keep": true}]},
+  {"id": "hotel", "name": "Hotel Deodar", "sign": "HOTEL DEODAR", "at": [-1054.5, -1227.9], "kind": "hotel", "keeper": "Sunita Joshi", "coat": "0x3a4668", "opens": 0, "closes": 24, "tint": "0xe6dcc6", "color": "#23405a", "hello": "Welcome to the Deodar. The upper rooms see the Flats.", "bye": "Safe travels.", "items": [{"id": "night", "name": "Room until morning", "price": 700, "rest": 8}, {"id": "nap", "name": "Day room until evening", "price": 400, "rest": 18.2}]},
+  {"id": "chemist", "name": "Flats Medical Store", "sign": "FLATS MEDICAL STORE", "at": [-1109.9, -1311.2], "kind": "chemist", "keeper": "Nitin Arya", "coat": "0xe6e8e4", "opens": 8, "closes": 22.5, "tint": "0xdfe9e4", "color": "#1d6b4f", "hello": "Sprain, cough or height?", "bye": "Rest it. Truly.", "items": [{"id": "bandage", "name": "Bandage and balm", "price": 70, "heal": 50}, {"id": "firstaid", "name": "Full dressing", "price": 160, "heal": 100}]},
+  {"id": "kirana", "name": "Pant General Store", "sign": "PANT GENERAL STORE", "at": [-1140, -1371.3], "kind": "kirana", "keeper": "Mohan Pant", "coat": "0x8d7b52", "opens": 7, "closes": 21, "tint": "0xe3d3a8", "color": "#75521c", "hello": "Everything is here. Finding it is the trouble.", "bye": "Take care on the slope.", "items": [{"id": "biscuits", "name": "Biscuits", "price": 20, "heal": 12}, {"id": "pahadi_salt", "name": "Pahadi pisyu loon", "price": 110, "keep": true}, {"id": "buransh", "name": "Buransh squash", "price": 150, "heal": 60}]},
+  {"id": "cafe", "name": "Steps Cafe", "sign": "STEPS CAFE", "at": [-1049.3, -1299.6], "kind": "cafe", "keeper": "Pooja Rana", "coat": "0x4a6a72", "opens": 7.5, "closes": 22, "tint": "0xd8c7a4", "color": "#5a3a22", "hello": "Sit anywhere. The momos are fresh.", "bye": "See you on the steps.", "items": [{"id": "coffee", "name": "Coffee", "price": 60, "heal": 20}, {"id": "momos", "name": "Plate of momos", "price": 120, "heal": 60}]}
+ ],
  "missions": [
   {
    "id": "m01", "title": "The Last Bus Up", "chapter": "Arrival", "district": "Tallital", "requires": [], "giver": null,
