@@ -9,7 +9,7 @@ const LAT=29.38*PI/180,DEC=-23.3*PI/180,NOON=12.2
 // East is +x and north is -z.
 export function solar(hour){const H=(hour-NOON)*PI/12;return [-cos(DEC)*sin(H),sin(LAT)*sin(DEC)+cos(LAT)*cos(DEC)*cos(H),cos(H)*cos(DEC)*sin(LAT)-sin(DEC)*cos(LAT)]}
 export const SKIES={
- clear:{cover:.17,dark:0,storm:0,fog:.00012,mist:0,rain:0,snow:0,wind:.35},
+ clear:{cover:.28,dark:0,storm:0,fog:.00012,mist:0,rain:0,snow:0,wind:.35},
  cloudy:{cover:.66,dark:.25,storm:0,fog:.00025,mist:.00002,rain:0,snow:0,wind:.55},
  mist:{cover:.58,dark:.1,storm:0,fog:.0055,mist:.0011,rain:0,snow:0,wind:.18},
  fog:{cover:.85,dark:.25,storm:0,fog:.021,mist:.010,rain:0,snow:0,wind:.12},
