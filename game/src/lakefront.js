@@ -6,13 +6,14 @@ export const aartiAt=h=>h>=18&&h<19
 export function lakefront(w){
  const {T,stamp,block,solid,ground,floorY,roadAt,inside,obstacle,sign,scene,mat,cube,cyl,sphere,cone,rock,chance,lamp,traders,city}=w
  const uses=[],stalls=[],pick=(a,k)=>a[floor(k)%a.length]
- const wool=[0x8e2f3c,0x2f5070,0xc08a3a,0x4d6b45,0x7b4a78,0xc9b79a],stock={wool,shawls:wool,shoes:[0x3a2a22,0x7a4a2c,0x22262b,0xb08a5c],copper:[0xb5673a,0xd08a4a,0xc9a04a],trinkets:[0x2f8f9a,0xd9534a,0xe8b84c,0x8a5aa0,0xf0e6cf],spices:[0xc93f1c,0xe0a92e,0x7a8a3a,0x8a4a24,0xe8d8a8],momos:[0xc9ccca,0xf2ece0],toys:[0xd23b2f,0x2f6fb0,0xe8c13c,0x3f9a5a],flowers:[0xf08a1c,0xf6b81e,0xc92f3a,0xf3e6d0],corn:[0xe8c24a,0x9ab04a],tea:[0xb98d57,0xe9dcc2],offerings:[0xf08a1c,0xd6a244,0xc92f3a]}
+ const wool=[0x8e2f3c,0x2f5070,0xc08a3a,0x4d6b45,0x7b4a78,0xc9b79a],stock={wool,shawls:wool,shoes:[0x3a2a22,0x7a4a2c,0x22262b,0xb08a5c],copper:[0xb5673a,0xd08a4a,0xc9a04a],trinkets:[0x2f8f9a,0xd9534a,0xe8b84c,0x8a5aa0,0xf0e6cf],spices:[0xc93f1c,0xe0a92e,0x7a8a3a,0x8a4a24,0xe8d8a8],momos:[0xc9ccca,0xf2ece0],toys:[0xd23b2f,0x2f6fb0,0xe8c13c,0x3f9a5a],flowers:[0xf08a1c,0xf6b81e,0xc92f3a,0xf3e6d0],corn:[0xe8c24a,0x9ab04a],tea:[0xb98d57,0xe9dcc2],tickets:[0xf0e6cf,0xe6d2a0,0xcfe0cf],offerings:[0xf08a1c,0xd6a244,0xc92f3a]}
  // ---- one trader's stall. `a` points from the keeper to the customer.
  function stall(d,x,z,a){
-  const y=floorY(x,z),c=d.canopy?+d.canopy:0xb23a32,at=(u,v)=>[x+cos(a)*u+sin(a)*v,z-sin(a)*u+cos(a)*v]
+  const y=max(...[[0,0],[-1.6,-1],[1.6,-1],[-1.6,1],[1.6,1]].map(([u,v])=>floorY(x+cos(a)*u+sin(a)*v,z-sin(a)*u+cos(a)*v))),dip=y-min(...[[-1.6,-1],[1.6,-1],[-1.6,1],[1.6,1]].map(([u,v])=>floorY(x+cos(a)*u+sin(a)*v,z-sin(a)*u+cos(a)*v))),c=d.canopy?+d.canopy:0xb23a32,at=(u,v)=>[x+cos(a)*u+sin(a)*v,z-sin(a)*u+cos(a)*v]
   const put=(u,h,v,W,H,D,col,g,tilt)=>{const [X,Z]=at(u,v);stamp(X,y+h,Z,W,H,D,col,a,g,tilt)}
   const r={store:d,stall:true,keeper:at(0,-.35),front:at(0,1.6),door:at(0,1.6),face:a,lamp:[...at(0,.1)]};r.lamp.splice(1,0,y+2.1)
   const G=stock[d.kind]||stock.trinkets
+  if(dip>.12)put(0,-(dip+.2)/2-.01,0,3.4,dip+.2,2.4,0x8f8675) // level footing on a slope
   if(d.kind==='offerings'){ // the priest's low table, no canopy
    put(0,.3,.35,1.7,.6,.7,0x8d2f28);put(0,.62,.35,1.8,.06,.8,0xd6a244);solid(x,z,1.8,1.2,a,1)
    for(let i=0;i<9;i++)put(-.7+i*.17,.7,.35+(i%3-1)*.18,.07,.07,.07,G[i%3],rock);put(.6,.72,.3,.16,.05,.16,0xd6a244,cyl);r.shutter={visible:false}
@@ -30,7 +31,7 @@ export function lakefront(w){
    else if(d.kind==='momos'||d.kind==='tea'){for(const u of [-.8,.1])for(let i=0;i<(d.kind==='tea'?1:4);i++)put(u,1.05+i*.16,.6,.3,.14,.3,i%2?0xd9dcd8:0xb4b8b6,cyl);if(d.kind==='tea')put(-.8,1.3,.6,.2,.3,.2,0xc9ccca,cyl);for(let i=0;i<6;i++)put(.65+i%3*.22,1.02,.4+(i>2)*.3,.05,.1,.05,0xc98f5a,cyl)}
    else if(d.kind==='flowers'){flat(8,.17,.2,.17,rock);for(let i=0;i<7;i++)for(let j=0;j<7;j++)put(-1.3+i*.43,2.05-j*.13,-.7,.06,.07,.06,G[(i+(j>3))%3],rock)}
    else if(d.kind==='corn'){put(-.7,1.02,.55,.42,.14,.34,0x2b2b2b);put(-.7,1.1,.55,.36,.05,.28,0xe0521c);for(let i=0;i<9;i++)put(.1+i*.14,1.03,.55,.05,.07,.26,G[i%2],sphere)}
-   else flat(8,.13,.22,.13,d.kind==='toys'?undefined:rock)
+   else flat(8,.13,.22,.13,d.kind==='toys'||d.kind==='tickets'?undefined:rock)
    const [X,Z]=at(0,1.36);sign(d.sign,X,Z,a,d.color,2.7,y+2.72).userData.reach=70
    const g=new T.Mesh(new T.BoxGeometry(3.02,1.5,.06),mat(0x4f6a7a));g.position.set(at(0,1.02)[0],y+1.62,at(0,1.02)[1]);g.rotation.y=a;g.visible=false;scene.add(g);r.shutter=g;lamp(...r.lamp)
   }
@@ -115,7 +116,7 @@ export function lakefront(w){
  const birds=[0x2f5a44,0x7a5a3c].map(head=>mergeGeometries([ball(0,.08,0,.13,.11,.24,0x8d8478),ball(0,.1,.2,.06,.05,.09,0x3a3430),ball(0,.24,-.2,.065,.07,.075,head),ball(0,.225,-.29,.03,.015,.05,0xd9a02c)])),feather=new T.MeshLambertMaterial({vertexColors:true})
  const ducks=[];for(const f of [.22,.55,.83])for(let i=0;i<5;i++){const d=START+(END-START)*f,q=side(d,shore(d)+9),o=new T.Mesh(birds[i%2],feather);o.visible=false;scene.add(o);ducks.push({o,x:q.x,z:q.z,i})}
  let lit=0,time=0,ring=0
- return {uses,stalls,shelters,bars,benches,ducks,ledge,along,start:START,end:END,get lit(){return flames.count},
+ return {uses,stalls,stall,shelters,bars,benches,ducks,ledge,along,start:START,end:END,get lit(){return flames.count},
   light(){lit=min(ledge.length,lit+1)},
   update(dt,p,hour,tone){
    time+=dt;const d=hypot(p.x-C.x,p.z-C.z),aarti=aartiAt(hour);flames.visible=d<140;flames.count=aarti?flameAt.length:lit

@@ -6,7 +6,7 @@ const luck=Math.random
 for(const p of sellers){
  const r=p.room,mid=(p.opens+p.closes)/2;S().hour=mid;S().money=9000
  verify(!obstacle(...r.front,.32),p.id+' customer side is blocked');verify(!inside(...r.keeper)&&roadAt(...r.keeper).gap>0,p.id+' stands badly')
- avatar=point(...r.front);one();one();verify(r.open&&p.g.visible,p.id+' open');verify(game.reach()?.label.includes(p.kind==='offerings'?'priest':p.name),p.id+' reach '+game.reach()?.label)
+ avatar=point(...r.front);one();one();verify(r.open&&p.g.visible,p.id+' open');verify(game.reach()?.label.includes(p.kind==='offerings'?'priest':p.kind==='tickets'?'ticket':p.name),p.id+' reach '+game.reach()?.label)
  p.items.forEach((item,k)=>{S().hour=mid;health=40;const m=S().money,h=S().items[item.id]||0,lit=front.lit;press('KeyE');talkThrough(k);one();verify(S().money===m-item.price,item.id+' charged');if(item.keep)verify(S().items[item.id]===h+1);if(item.heal)verify(health>40);if(item.lamp)verify(front.lit===lit+1,'lamp lit')})
  if(p.haggle){for(const [roll,cut] of [[.1,true],[.9,false]]){p.asked=p.deal=false;Math.random=()=>roll;press('KeyE');talkThrough(p.items.length);Math.random=luck;const m=S().money;if(!game.talking)press('KeyE');talkThrough(0);const paid=m-S().money;verify(cut?paid<p.items[0].price&&paid>=p.items[0].price*.7:paid===p.items[0].price,p.id+' bargain '+paid)}p.asked=p.deal=false}
  S().hour=(p.closes+.5)%24;one();verify(!r.open&&!p.g.visible,p.id+' packs up');if(p.kind!=='offerings')verify(r.shutter.visible,p.id+' covered')

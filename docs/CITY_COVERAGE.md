@@ -18,12 +18,12 @@ Drives were checked leg by leg between neighbouring places. Some outer legs ran 
 | Bara Bazaar | Tested | Mapped | Driven, seen. Stepped lanes, drains, trade signs, two enterable shops |
 | Bhotia Market | Tested | **Approximate** | Not in OpenStreetMap. Eight stalls that sell and bargain, seen |
 | Naina Devi Temple surroundings | Tested | Mapped | Original shrine model kept. Court, gate, bells, priest, flower stall and evening aarti added, seen. Shrine is not enterable |
-| Snow View | Tested | Mapped | Driven, seen |
-| Ropeway | Tested | Mapped | Rideable, seen. Tower heights estimated |
+| Snow View | Tested | Mapped | Driven, seen. Terrace with five stalls, two telescopes, and a stair from the ropeway walked by the bot |
+| Ropeway | Tested | Mapped line | Both stations climbed and ridden both ways, 08:00 to 18:00, seen. Station design and tower heights are invented |
 | Naina Peak | Tested | Mapped | Road drive to 350 m away, then trail. Seen |
 | Tiffin Top | Implemented | Mapped | Trail only, as in reality. Seen |
 | Eco Cave Gardens | Tested | Mapped | Driven. Caves are not enterable |
-| Nainital Zoo, Zoo Road | Tested | Mapped | Driven, seen. 187 m of access road is inferred |
+| Nainital Zoo, Zoo Road | Tested | Mapped site | Driven, seen. Gate, ticket window, stepped path and nine enclosures with 26 moving animals, 10:00 to 17:00. Layout and species are invented. 187 m of access road is inferred |
 | Raj Bhavan, golf course | Tested | Mapped outline | Driven, seen |
 | High Court | Tested | **Approximate** | Driven. Not in OpenStreetMap, stands on a guessed building |
 | Hanuman Garhi | Tested | **Approximate** | Driven, seen. Not in OpenStreetMap |
@@ -42,7 +42,7 @@ Drives were checked leg by leg between neighbouring places. Some outer legs ran 
 | Road network | Tested | 113 km drivable, one connected network. 26 of 83,564 samples blocked |
 | Graded roads, retaining walls, parapets | Tested | 0.3% of length is steeper than 30%, 12.5% steeper than 15% |
 | Terrain | Tested | 30 m elevation data, reshaped beside roads |
-| Buildings | Tested | 6,117 from real footprints. Heights and facades estimated |
+| Buildings | Tested | 6,116 from real footprints. Heights and facades estimated |
 | Forest | Implemented | Mapped woodland, one tree image |
 | Street lights, poles, wires | Implemented | |
 | Signs | Implemented | Places, schools and districts |
@@ -52,7 +52,7 @@ Drives were checked leg by leg between neighbouring places. Some outer legs ran 
 | Stairs and covered drains | Tested in Mallital, Tallital and the Mall Road | 29 footway segments, none blocked. Drains are visual. Other districts not started |
 | Road markings beyond Mall Road | Not started | |
 | Shop hours | Tested | Eighteen shops open and shut by the clock, two hotels stay open. Other shopfronts are facades |
-| Market stalls | Tested | Twelve traders with opening hours: 8 at Bhotia Market, 2 at the temple, 2 on Thandi Sadak |
+| Market stalls | Tested | 21 traders with opening hours: 8 at Bhotia Market, 2 at the temple, 2 on Thandi Sadak, 2 at the ropeway, 5 at Snow View, 2 at the zoo |
 | Daily routines for residents | Not started | |
 | Hotel and shop interiors | Tested | Twenty single rooms: 8 in Mallital and Bara Bazaar, 5 in Tallital, 7 on the Mall Road. No upper floors or hotel bedrooms |
 | Levels of detail for buildings | Not started | Distance hiding only |
@@ -61,6 +61,10 @@ Drives were checked leg by leg between neighbouring places. Some outer legs ran 
 ## Left out or inferred
 - Every shop name, keeper, price and trade sign is invented. The buildings are mapped footprints, but what they really house is not known here.
 - The temple court layout, aarti time (18:00 to 19:00) and priest are representative, not a survey. So are the Thandi Sadak benches, shelters and bollards.
+- One mapped house beside the lower ropeway station, near (-856, -1430), was left out because the cabins would pass through it. Other houses under the line were lowered.
+- The mapped cable ends were moved about 8 m in Mallital and 4 m at Snow View so the platforms clear the lane, the road and houses.
+- The snow peaks are drawn from an invented outline, placed north to north-east where they are seen in reality. They show only from high ground in clear daylight.
+- Zoo and ropeway hours, prices and rules are invented. A zoo ticket lasts until closing and is not kept in the save.
 - Stairs are drawn on every mapped footway in Mallital and in Tallital above the stand. The source data has no footway joining the Upper and Lower Mall, so none was added. Which of them are stepped in reality is not in the source data.
 - Six short connectors, 2 to 187 m, join gaps in the source roads. They are listed under `joins` in `src/city.json`.
 - About 4.5 km of road in the north-east and west was left out because it only connects outside the map.
@@ -68,4 +72,4 @@ Drives were checked leg by leg between neighbouring places. Some outer legs ran 
 - Two planters at Tallital were moved because they stood on the mapped road.
 
 ## Next district
-Snow View and the zoo: ropeway station, viewpoint stalls and zoo enclosures with opening hours. Then correct positions for the High Court, Hanuman Garhi and Bhotia Market from someone who knows them.
+Raj Bhavan and the golf course: gate, gardens and golf links, with the schools on the ridge. Then correct positions for the High Court, Hanuman Garhi and Bhotia Market from someone who knows them.

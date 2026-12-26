@@ -136,6 +136,7 @@ export function createGame(w){
    if(i.heal)w.heal(i.heal)
    if(i.keep)S.items[i.id]=(S.items[i.id]||0)+1
    if(i.lamp)w.light()
+   if(i.pass)w.admit()
    if(i.rest!=null)sleep(i.rest);else save()
   }})),...(p.haggle&&!p.asked?[{label:'Bargain',run(){p.asked=true;p.deal=Math.random()<.7;trade(p,p.deal?'For you, a little less. Do not tell the others.':'At that price I would be paying you.')}}]:[]),{label:'Leave',run:end}])
  }
@@ -161,10 +162,10 @@ export function createGame(w){
   for(const p of people)if(p.here&&dist(a,p)<d){d=dist(a,p);best=p}
   if(best)return {label:'Talk to '+best.name,run:()=>speak(best)}
   for(const p of shops){
-   if(p.room.open){if(dist(a,p)<2.7&&(p.room.stall||w.roomAt(a.x,a.z)===p.room))return {label:p.kind==='offerings'?'Speak to the priest':p.kind==='hotel'?'Ask at reception':'Shop at '+p.name,run:()=>trade(p)}}
+   if(p.room.open){if(dist(a,p)<2.7&&(p.room.stall||w.roomAt(a.x,a.z)===p.room))return {label:p.kind==='offerings'?'Speak to the priest':p.kind==='tickets'?'Buy a zoo ticket':p.kind==='hotel'?'Ask at reception':'Shop at '+p.name,run:()=>trade(p)}}
    else if(Math.hypot(a.x-p.room.door[0],a.z-p.room.door[1])<1.8)return {label:p.name+' is closed',run:()=>w.toast('Opens at '+clockText(p.opens))}
   }
-  for(const u of w.uses)if(dist(a,u)<u.r)return {label:u.label,run:()=>u.run({toast:w.toast,tone:w.tone,busy:!!S.active,pass(h){S.hour=(S.hour+h)%24;w.heal(8);save()}})}
+  for(const u of w.uses)if(dist(a,u)<u.r){const label=typeof u.label==='function'?u.label(S.hour):u.label;if(label)return {label,run:()=>u.run({toast:w.toast,tone:w.tone,busy:!!S.active,hour:S.hour,weather:S.weather,pay,board:w.board,scope:w.scope,pass(h){S.hour=(S.hour+h)%24;w.heal(8);save()}})}}
   return null
  }
  function act(){

@@ -84,7 +84,7 @@ export function landmarks(w){
   }
  }
  const lookout=(s,view,r=11)=>{ // railing on the open side, benches and telescopes facing the view
-  railing(s.x,s.z,r,view-1.35,view+1.35);boulders(s.x-cos(view)*r,s.z-sin(view)*r,5,5)
+  railing(s.x,s.z,r,view-1.35,view+1.35);if(s.id!=='snow')boulders(s.x-cos(view)*r,s.z-sin(view)*r,5,5)
   for(const k of [-.7,0,.7]){const X=s.x+cos(view+k)*(r-3),Z=s.z+sin(view+k)*(r-3);if(roadAt(X,Z).gap>.8)bench(X,Z,PI/2-(view+k)+PI)}
   for(const k of [-.35,.35]){const X=s.x+cos(view+k)*(r-1),Z=s.z+sin(view+k)*(r-1),y=ground(X,Z);if(roadAt(X,Z).gap<.6)continue;stamp(X,y+.6,Z,.07,1.2,.07,0x33403d,0,cyl);stamp(X,y+1.32,Z,.13,.13,.75,0x24516a,PI/2-(view+k))}
   post(s.name,s.x,s.z,'#6b3b22',4)
@@ -101,11 +101,6 @@ export function landmarks(w){
   for(const u of [-1.3,1.3])for(const v of [-.9,.9]){const [X,Z]=at(u,v);stamp(X,h+1.2,Z,.06,2.4,.06,0x5e6361)}
   for(let i=0;i<5;i++){const [X,Z]=at(-1+i*.5,.1);stamp(X,h+1.13,Z,.36,.28,.6,[0xd8433b,0xe6c34a,0x4c86a8,0xe9e2d1,0x74a05a][(i+k)%5],a)}
   for(let i=0;i<4;i++){const [X,Z]=at(-1.05+i*.7,-.95);stamp(X,h+1.75,Z,.5,.75,.07,[0x9b2f45,0x355a86,0xc77f2f,0x5d7a45][(i+k)%4],a)}
- }
- function beast(x,z,a,c,k=1,stripe){
-  const y=ground(x,z);stamp(x,y+.72*k,z,.34*k,.36*k,.82*k,c,a,sphere);stamp(x+sin(a)*.95*k,y+.98*k,z+cos(a)*.95*k,.23*k,.24*k,.3*k,c,a,sphere)
-  for(const u of [-1,1])for(const v of [-.5,.5])stamp(x+cos(a)*u*.2*k+sin(a)*v*k,y+.28*k,z-sin(a)*u*.2*k+cos(a)*v*k,.13*k,.62*k,.13*k,c,a)
-  if(stripe)for(let i=-2;i<3;i++)stamp(x+sin(a)*i*.25*k,y+.76*k,z+cos(a)*i*.25*k,.7*k*(1-.07*i*i),.66*k*(1-.07*i*i),.05*k,stripe,a)
  }
 
  for(const s of [S.khurpa,S.sariya]){const r=nearRoad(s.x,s.z);s.x=round(r.x);s.z=round(r.z)}
@@ -145,15 +140,11 @@ export function landmarks(w){
  // ---- viewpoints. Angles point at what is actually visible: the lake basin or the snow line to the north.
  lookout(S.tiffin,.05,13);lookout(S.peak,1.0,14);lookout(S.nainiview,1.05,9);lookout(S.himalaya,-PI/2,11);lookout(S.lands,2.6,12);lookout(S.snow,-PI/2,13)
  {const q=spot(S.peak.x+16,S.peak.z+6,3.5);if(q){const h=house(q.x,q.z,.3,7,4.4,4);h.piece(0,1.5,0,7,3,4.4,0xd9d2bd);front(h,3,7,4.4);gable(h,7,4.4,3,0x4a6152);for(const u of [-5,5]){const [X,Z]=h.at(u,3.5);stamp(X,ground(X,Z)+5,Z,.07,10,.07,0xb9bfbd,0,cyl)}}}
- {const q=spot(S.snow.x+4,S.snow.z+20,4);if(q)shrine(q.x,q.z,2,3);for(let i=0;i<5;i++){const q=spot(S.snow.x-22+i*5,S.snow.z+14,1.7,24);if(q)stall(q.x,q.z,.2,i)}}
+ {const q=spot(S.snow.x+4,S.snow.z+20,4);if(q)shrine(q.x,q.z,2,3)}
 
  // ---- zoo: gate on the approach, fenced enclosures with animals
  {const s=S.zoo,r=nearRoad(s.x,s.z);post('Nainital Zoo · Tickets',r.x,r.z,'#2f5d33',5)
-  const herd=[[0xc9772d,1.1,0x201812,2],[0xc79a52,.95,0x4c3420,2],[0x2b2523,1.2,0,2],[0x9b6b43,1,0,5],[0x7c6a56,.85,0,4],[0x7d4a2c,.6,0x2a1a14,2]],names=['Bengal Tiger','Leopard','Himalayan Bear','Sambar Deer','Goral','Red Panda']
-  herd.forEach(([c,k,stripe,n],i)=>{const q=spot(s.x+cos(i*1.05)*32,s.z+sin(i*1.05)*30,7,36);if(!q)return
-   for(let j=0;j<12;j++){const a=j*PI/6,b=a+PI/6,X=q.x+cos(a)*6.4,Z=q.z+sin(a)*6.4,U=q.x+cos(b)*6.4,V=q.z+sin(b)*6.4,y=ground(X,Z),v=ground(U,V),l=hypot(U-X,V-Z),t=atan2(U-X,V-Z);stamp(X,y+1.2,Z,.12,2.6,.12,rail);for(const h of [.5,1.1,1.7,2.3])stamp((X+U)/2,(y+v)/2+h,(Z+V)/2,.04,.04,hypot(l,v-y),rail,t,cube,-atan2(v-y,l));block((X+U)/2,(Z+V)/2,.3,l,t,'wall',2.4)}
-   for(let j=0;j<n;j++)beast(q.x+cos(j*2.4+i)*2.8,q.z+sin(j*2.4+i)*2.8,j*1.9+i,c,k,stripe);boulders(q.x,q.z,2.4,3,.8)
-   sign(names[i],q.x,q.z+6.9,0,'#2f5d33',2.6,ground(q.x,q.z+6.9)+1.5)})}
+  }
  // ---- Eco Cave Gardens: gate, boulder caves, planted beds
  {const s=S.eco;post(s.name,s.x,s.z,'#6b4a22',5);for(let i=0;i<6;i++){const q=spot(s.x+cos(i)*24,s.z+sin(i)*22,3.6,34);if(!q)continue;const y=ground(q.x,q.z);block(q.x,q.z,5,4,i,'wall',4);for(const [u,v,k] of [[-1.6,0,1.9],[1.6,.2,2],[0,-.6,2.5],[0,.4,1.6]])stamp(q.x+cos(i)*u+sin(i)*v,y+(k>2.2?2:1.1),q.z-sin(i)*u+cos(i)*v,k,k*.95,k,0x7f7a6d,i+u,rock);stamp(q.x+sin(i)*2,y+1,q.z+cos(i)*2,1.3,2.1,.5,0x0c0d0c,i)}}
  {const s=S.botanic,q=spot(s.x,s.z,8,50);post(s.name,s.x,s.z,'#2f5d33',4.6);if(q){const h=house(q.x,q.z,.5,14,7,5);h.piece(0,1.5,0,14,3,7,0xa9cfc6);gable(h,14,7,3,0xbfe0da);for(let i=-7;i<=7;i+=2)for(const v of [-1,1])h.piece(i,1.6,v*3.55,.1,3.2,.1,0xf1f1ea)}
@@ -173,15 +164,10 @@ export function landmarks(w){
  for(const [name,x,z] of city.places)if(/School|Inter Coll/.test(name)&&!SITES.some(s=>hypot(s.x-x,s.z-z)<70))post(name.split(',')[0],x,z,'#1d4a7a',4.8)
 
  // ---- the ropeway follows its mapped line. Two cabins pass each other halfway.
- const line=city.cable,cum=[0];for(let i=1;i<line.length;i++)cum.push(cum[i-1]+hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1]))
- const heights=line.map((p,i)=>ground(...p)+(i&&i<line.length-1?17:7.5)),length=cum.at(-1)
- const straight=t=>{const d=t*length;let i=1;while(i<line.length-1&&cum[i]<d)i++;const k=(d-cum[i-1])/(cum[i]-cum[i-1]);return {i,k,x:line[i-1][0]+(line[i][0]-line[i-1][0])*k,z:line[i-1][1]+(line[i][1]-line[i-1][1])*k,y:heights[i-1]+(heights[i]-heights[i-1])*k}}
- for(let n=0;n<4;n++)for(let t=.02;t<.98;t+=.01){const p=straight(t),need=ground(p.x,p.z)+9-p.y;if(need>0)for(const j of [p.i-1,p.i])if(j&&j<line.length-1)heights[j]+=need*.8}
- const along=t=>{const p=straight(t),span=cum[p.i]-cum[p.i-1];return {x:p.x,z:p.z,y:p.y-4*p.k*(1-p.k)*span*.012}}
+ const line=city.cable,{heights,along,length}=w.rope
  const [A,B]=[line[0],line.at(-1)],dir=atan2(B[0]-A[0],B[1]-A[1])
  for(const e of [-1.7,1.7]){const v=[];for(let i=0;i<120;i++)for(const t of [i/120,(i+1)/120]){const p=along(t);v.push(p.x+cos(dir)*e,p.y,p.z-sin(dir)*e)}const o=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(v,3)),new T.LineBasicMaterial({color:0x22282b}));scene.add(o)}
- line.forEach(([x,z],i)=>{const g=ground(x,z),y=heights[i];if(i&&i<line.length-1){stamp(x,(y+g)/2,z,.55,y-g+2,.55,0x6d7a78,0,cyl);block(x,z,1.3,1.3,0,'wall',20)}stamp(x,y+.1,z,4.6,.35,.5,0x6d7a78,dir)
-  if(!i||i===line.length-1)for(const e of [-1,1])stamp(x+cos(dir)*e*2.1,(y+g)/2,z-sin(dir)*e*2.1,.35,y-g,.35,0x6d7a78)})
+ line.forEach(([x,z],i)=>{if(!i||i===line.length-1)return;const g=ground(x,z),y=heights[i];stamp(x,(y+g)/2,z,.55,y-g+2,.55,0x6d7a78,0,cyl);block(x,z,1.3,1.3,0,'wall',20);stamp(x,y+.1,z,4.6,.35,.5,0x6d7a78,dir)})
  for(const [s,p] of [[S.ropeA,A],[S.ropeB,B]])post(s.name,p[0],p[1],'#7a2f6a',4.6)
  const cabins=[0xc4392f,0xe0a52e].map(c=>{const g=grp();for(const [col,...a] of [[c,0,-2.75,0,1.9,.75,2.5],[c,0,-1.05,0,1.95,.16,2.55],[0x24333a,0,-1.75,0,1.82,1.25,2.42],[0x4d5553,0,-.5,0,.12,1.1,.12],[0x4d5553,0,0,0,.25,.2,.9],[0xe9e4d6,0,-2.42,0,1.94,.09,2.54]])part(g,cube,col,...a);g.rotation.y=dir;return g})
  // ---- langurs near the forest edge, kites overhead
@@ -194,10 +180,12 @@ export function landmarks(w){
  let time=0
  return {
   length,along,ends:[{x:A[0],z:A[1]},{x:B[0],z:B[1]}],troop,
-  phase:()=>{const c=time/150%2;return c<1?c:2-c},
+  ride:null,
+  // Cabins wait at each platform before turning back. A ride sets the pace of the pair.
+  phase:()=>{const c=time/150%2,t=c<1?c:2-c;return min(1,max(0,t*1.24-.12))},
   update(dt,p,day){
-   time+=dt
-   cabins.forEach((g,i)=>{const t=this.phase(),q=along(i?1-t:t),e=i?1.7:-1.7;g.position.set(q.x+cos(dir)*e,q.y,q.z-sin(dir)*e);g.visible=hypot(q.x-p.x,q.z-p.z)<1500})
+   if(this.ride)time=(min(1,this.ride.t)+.12)/1.24*150;else time+=dt
+   cabins.forEach((g,i)=>{const t=this.phase(),q=along(i?1-t:t),e=i?1.7:-1.7;g.position.set(q.x+cos(dir)*e,q.y,q.z-sin(dir)*e);g.visible=this.ride?.from!==i&&hypot(q.x-p.x,q.z-p.z)<1500})
    for(const m of troop){
     const d=hypot(m.x-p.x,m.z-p.z);m.g.visible=d<110;if(!m.g.visible)continue
     if(d<5&&m.run<=0){m.run=1.6;m.a=atan2(m.x-p.x,m.z-p.z)}

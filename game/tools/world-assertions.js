@@ -39,7 +39,7 @@ if(process.argv.includes('drive')){
  }
  for(const p of cableway.ends)verify(ground(p.x,p.z)<cableway.along(p===cableway.ends[0]?0:1).y,'station above ground')
  for(let t=0;t<=1;t+=.01){const p=cableway.along(t);verify(p.y-ground(p.x,p.z)>4,'cable clearance at '+t.toFixed(2)+' is '+(p.y-ground(p.x,p.z)).toFixed(1))}
- screen='hud';game.newGame();game.story.abandon();S().money=500;travel(cableway.ends[0].x+5,cableway.ends[0].z+5);step(1/60)
+ screen='hud';game.newGame();game.story.abandon();S().money=500;S().hour=11;avatar=point(upland.ends[0].gate.x,upland.ends[0].gate.z);step(1/60)
  changeRide();verify(cable,'boarded the ropeway');let top=0,n=0;while(cable&&n++<9000){step(1/60);if(n%6===0)render();top=max(top,air)}
  verify(!cable&&dist(avatar,cableway.ends[1])<20&&S().money===350,'ropeway arrives');console.log('Ropeway '+(cableway.length|0)+' m in '+(n/60|0)+' s, up to '+top.toFixed(0)+' m above ground')
  travel(1406,451);for(let i=0;i<900;i++)step(1/60);render();verify(traffic.some(g=>g.roams&&g.visible),'traffic reaches the outer districts')

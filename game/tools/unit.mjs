@@ -84,11 +84,11 @@ test('saves round-trip and damaged saves are kept, not overwritten',()=>{
 
 test('shops: data, hours and cut-outs',()=>{
  assert.equal(new Set([...data.stores,...data.stalls].map(s=>s.id)).size,data.stores.length+data.stalls.length)
- for(const s of data.stalls)assert.ok(['market','temple','walk'].includes(s.place))
+ for(const s of data.stalls)assert.ok(['market','temple','walk','ropeA','ropeB','snow','zoo'].includes(s.place))
  for(const s of [...data.stores,...data.stalls]){
   assert.ok(s.name&&s.sign&&s.keeper&&s.hello&&s.bye&&(s.place||s.at.every(Number.isFinite)),s.id);assert.ok(s.opens>=0&&s.closes<=24&&s.opens<s.closes,s.id)
   assert.ok(s.items.length&&s.items.length<9)
-  for(const i of s.items){assert.ok(i.price>0);assert.equal([i.heal!=null,!!i.keep,i.rest!=null,!!i.lamp].filter(Boolean).length,1,i.id+' needs one effect');if(i.keep)assert.ok(data.items[i.id],i.id+' has no name')}
+  for(const i of s.items){assert.ok(i.price>0);assert.equal([i.heal!=null,!!i.keep,i.rest!=null,!!i.lamp,!!i.pass].filter(Boolean).length,1,i.id+' needs one effect');if(i.keep)assert.ok(data.items[i.id],i.id+' has no name')}
  }
  const day={opens:9,closes:21},late={opens:18,closes:2},always={opens:0,closes:24}
  assert.deepEqual([8.9,9,20.9,21].map(h=>openAt(day,h)),[false,true,true,false])

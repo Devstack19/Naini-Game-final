@@ -2,6 +2,7 @@ import {lake} from './lake.js'
 import {heightField,elevationAt,inside,ground,valid,tarns,graded,X0,Z0,WIDTH,DEPTH} from './terrain.js'
 import {landmarks,SITES,DISTRICTS} from './landmarks.js'
 import {lakefront} from './lakefront.js'
+import {hill,ropeline,profile,running,ROPE} from './hill.js'
 import * as T from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
@@ -13,6 +14,7 @@ import {welder} from './weld.js'
 const $=id=>document.getElementById(id),{sin,cos,hypot,PI,abs,min,max,sqrt,atan2}=Math,TAU=PI*2,clamp=(x,a,b)=>max(a,min(b,x))
 import city from './city.json'
 import footprints from './buildings.json'
+city.cable=ropeline(city.cable)
 let hd=localStorage.hd!=='0'
 let seed=2771
 const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),pick=arr=>arr[Math.floor(rnd()*arr.length)],mix=(a,b,s)=>a+(b-a)*s,delta=(a,b)=>atan2(sin(b-a),cos(b-a))
@@ -112,6 +114,7 @@ function within(x,z,p){
  let [a,b]=p[i],[c,d]=p[j];if((b>z)!=(d>z)&&x<a+(z-b)*(c-a)/(d-b))hit=!hit
  }return hit
 }
+const rope=profile(city.cable,ground)
 const tiles=new Map(),cell=(x,z)=>Math.floor(x/32)*1000+Math.floor(z/32)
 let lastEntry=null
 function indexPoly(p,type='wall',h=9){
@@ -156,9 +159,19 @@ function roomAt(x,z,step=0){ // the shop room at a point, optionally with its do
  for(let r of rooms){let [u,v]=r.f.in(x,z);if(abs(u-r.u)<=r.W/2&&v>=-step*r.stoop&&v<=r.D)return r}
  return null
 }
+// Raised platforms, terraces and stepped paths: sloping rectangles that carry whoever is on them.
+const decks=new Map()
+function deck(x,z,a,w,d,y0,y1){
+ let r=hypot(w,d)/2,e={x,z,s:sin(a),c:cos(a),w:w/2+.01,d:d/2+.01,y0,y1}
+ for(let i=Math.floor((x-r)/32);i<=Math.floor((x+r)/32);i++)for(let j=Math.floor((z-r)/32);j<=Math.floor((z+r)/32);j++){let k=i*1000+j;if(!decks.has(k))decks.set(k,[]);decks.get(k).push(e)}
+}
+function deckAt(x,z){
+ for(let e of decks.get(cell(x,z))||[]){let u=(x-e.x)*e.c-(z-e.z)*e.s,v=(x-e.x)*e.s+(z-e.z)*e.c;if(abs(u)<=e.w&&abs(v)<=e.d)return mix(e.y0,e.y1,clamp(v/e.d/2+.5,0,1))}
+ return null
+}
 function floorY(x,z){
  let r=roomAt(x,z,1)
- if(!r)return streetY(x,z)
+ if(!r)return deckAt(x,z)??streetY(x,z)
  let v=r.f.in(x,z)[1];return v>=0?r.y:mix(r.y,streetY(x,z),-v/r.stoop)
 }
 function streetY(x,z){
@@ -372,7 +385,10 @@ function architecture(){
  let floors=1+Math.floor(rnd()*2.9)+(hypot(x+470,z+640)<800?1:0),ys=p.map(v=>ground(...v)),bottom=min(...ys)-1,top=max(...ys)+floors*3.14
  let col=new T.Color(pick([0xebe1cf,0xc2b7a3,0xe4dcd3,0xd3cbb9,0xf1e4c9,0xb5997a,0xafbdb7,0xd9a28a,0xf3e5da,0xd6d7bf,0xdbba86]))
  if(site){floors=site.floors;top=max(...ys)+floors*3.14;col.set(site.wall)}
+ // Houses under the ropeway stay low enough for the cabins to pass.
+ let limit=rope.ceiling(p,within);if(top>limit){floors=max(1,min(floors,Math.floor((limit-max(...ys))/3.14)));top=max(...ys)+floors*3.14}
  let roof=new T.Color(pick([0x7d3631,0x6c342d,0xa34634,0x6a7371,0x45584d,0x52665a,0x905343,0x948477,0x4f5958]));if(site)roof.set(site.roof)
+ if(top>limit+.5)continue // stands in the path of the cabins even at one storey
  let cell=Math.floor(x/96)+':'+Math.floor(z/96);built.set(cell,(built.get(cell)||0)+1)
  let key=Math.floor(x/256)*500+Math.floor(z/256)
  if(!groups.has(key))groups.set(key,{pos:[],uv:[],cols:[],faces:[]})
@@ -635,9 +651,11 @@ for(let r of rooms)furnish(r,{stamp,cyl,sphere,pine,oak,chance,sign:board,bright
  let o=new T.Mesh(mergeGeometries(parts.map(([X,Y,Z,W,H,D])=>new T.BoxGeometry(W,H,D).translate(X,Y,Z))),mat(0x7c868a));o.position.set(x,y,z);o.rotation.y=a;o.visible=false;scene.add(o);return o
  }})
 streetLife()
+const solid=(x,z,w,d,a,h)=>(block(x,z,w,d,a,'wall',h),lastEntry)
 const front=lakefront({T,stamp,block,ground,floorY,roadAt,inside,obstacle,sign:board,scene,mat,cube,cyl,sphere,cone:pine,rock:oak,chance,city,traders:data.stalls,lamp:(...p)=>lamps.push(p),
- solid:(x,z,w,d,a,h)=>block(x,z,w,d,a,'wall',h)})
-const cableway=landmarks({T,stamp,block,ground,roadAt,inside,obstacle,within,floorY,tree,sign:board,scene,mat,part,grp,cube,cyl,sphere,cone:pine,details,city,chance,BAZAARS})
+ solid})
+const upland=hill({T,stamp,solid,ground,floorY,roadAt,obstacle,sign:board,scene,mat,cube,cyl,sphere,cone:pine,rock:oak,chance,traders:data.stalls,stall:front.stall,deck,deckAt,rope,line:city.cable,lamp:(...p)=>lamps.push(p)})
+const cableway=landmarks({rope,T,stamp,block,ground,roadAt,inside,obstacle,within,floorY,tree,sign:board,scene,mat,part,grp,cube,cyl,sphere,cone:pine,details,city,chance,BAZAARS})
 for(let t of tarns){
  let g=new T.ShapeGeometry(new T.Shape(t.shore.map(([x,z])=>new T.Vector2(x,-z))));g.rotateX(-PI/2)
  let o=new T.Mesh(g,new T.MeshStandardMaterial({color:0x1d4b4c,roughness:.12,metalness:.35}));o.position.y=t.y+.12;scene.add(o);indexPoly(t.shore,'water',2)
@@ -648,7 +666,7 @@ const woods=city.woods.map(p=>({p,x0:min(...p.map(v=>v[0])),x1:max(...p.map(v=>v
 const wooded=(x,z)=>woods.some(w=>x>w.x0&&x<w.x1&&z>w.z0&&z<w.z1&&within(x,z,w.p))
 for(let i=0;i<(hd?118000:52000);i++){
  let x=-3920+rnd()*6940,z=-4130+rnd()*8600,h=ground(x,z)
- if(abs(h)<1||rnd()>.74&&!wooded(x,z)||roadAt(x,z).gap<2.6||obstacle(x,z,2)||SITES.some(t=>hypot(x-t.x,z-t.z)<(t.open||0))||rnd()>.06&&within(x,z,city.golf))continue
+ if(abs(h)<1||rnd()>.74&&!wooded(x,z)||roadAt(x,z).gap<2.6||obstacle(x,z,2)||SITES.some(t=>hypot(x-t.x,z-t.z)<(t.open||0))||upland.keep(x,z)||rnd()>.06&&within(x,z,city.golf))continue
  tree(x,h-.6,z,1.21+rnd()*1.53,true)
  block(x,z,.45,.45,0,'tree')
 }
@@ -662,7 +680,7 @@ for(let i=0;i<(hd?118000:52000);i++){
  let [x,z]=line[j-1],[u,v]=line[j],l=hypot(u-x,v-z)
  while(left<l){
  let t=left/l,px=mix(x,u,t)-(v-z)/l*(w+.75),pz=mix(z,v,t)+(u-x)/l*(w+.75);left+=38
- if(!density(px,pz)||inside(px,pz)||obstacle(px,pz,.3)||roadAt(px,pz).gap<.4||hypot(px+40,pz+20)<120){last=null;continue}
+ if(!density(px,pz)||deckAt(px,pz)!=null||inside(px,pz)||obstacle(px,pz,.3)||roadAt(px,pz).gap<.4||hypot(px+40,pz+20)<120){last=null;continue}
  let y=max(0,ground(px,pz)),top=max(y,floorY(mix(x,u,t),mix(z,v,t)))+6.1
  stamp(px,(y+top)/2-.3,pz,.075,top-y+.6,.075,0x59605f,0,cyl);block(px,pz,.2,.2,0,'tree')
  if(w>3){stamp(px+(v-z)/l*.5,top-.35,pz-(u-x)/l*.5,.24,.1,.5,0xffe9bd,-atan2(u-x,z-v)+PI/2);lamps.push([px+(v-z)/l*.6,top-.5,pz-(u-x)/l*.6])}
@@ -1179,7 +1197,7 @@ function safe(x,z,allowWater=true){
  return {x:-71,z:-43}
 }
 function travel(x,z){
- ride=null;cable=null;gondola.visible=false;speed=vy=air=0;avatar=safe(x,z);waypoint=null;wet=inside(avatar.x,avatar.z);pitch=.125
+ ride=null;cable=cableway.ride=null;scope=0;gondola.visible=false;speed=vy=air=0;avatar=safe(x,z);waypoint=null;wet=inside(avatar.x,avatar.z);pitch=.125
  if(dist(avatar,hub)>160)yaw=atan2(-460-avatar.x,avatar.z+620)
  heading=yaw;for(let npc of crowd)npc.s=near(avatar).s+(rnd()-.5)*115
 }
@@ -1197,10 +1215,13 @@ function restore(){
 }
 // Ropeway: board either station on foot and ride to the other.
 let cable=null
-const station_=()=>!ride&&!wet&&!cable?cableway.ends.findIndex(p=>dist(p,avatar)<14):-1
+// Telescope at Snow View: the view narrows on the peaks for a few seconds.
+let scope=0,bearing=0,tilt=0
+const station_=()=>!ride&&!wet&&!cable?upland.ends.findIndex(p=>dist(p.gate,avatar)<3.2):-1
 function board_(i){
  if(game.locked)return toast('Finish or set aside your mission first')
- if(!game.pay(150,'Ropeway ticket'))return
+ if(!running(game.S.hour))return toast('Cabins run from 08:00 to 18:00')
+ if(!game.pay(ROPE.fare,'Ropeway ticket'))return
  cable={t:0,from:i};air=vy=0;yaw=atan2(cableway.ends[1-i].x-avatar.x,avatar.z-cableway.ends[1-i].z);pitch=.1
 }
 function changeRide(){
@@ -1365,9 +1386,9 @@ function step(dt){
  if(stun>0||game.talking){dx=dz=0;trigger=false}
  let grip=game.grip
  if(cable){
- cable.t+=dt*9/cableway.length;let q=cableway.along(cable.from?1-min(1,cable.t):min(1,cable.t));avatar.x=q.x;avatar.z=q.z;air=max(0,q.y-3-floorY(q.x,q.z));vy=0;wet=false
+ cable.t+=dt*9/cableway.length;let q=cableway.along(cable.from?1-min(1,cable.t):min(1,cable.t)),lane=cable.from?1.7:-1.7;q.x+=cos(gondola.rotation.y)*lane;q.z-=sin(gondola.rotation.y)*lane;cableway.ride=cable;avatar.x=q.x;avatar.z=q.z;air=max(0,q.y-3-floorY(q.x,q.z));vy=0;wet=false
  gondola.position.set(q.x,q.y,q.z);gondola.visible=true
- if(cable.t>=1){let e=cableway.ends[1-cable.from];cable=null;air=0;gondola.visible=false;avatar=safe(e.x+4,e.z+4,false);toast('Arrived')}
+ if(cable.t>=1){let e=upland.ends[1-cable.from];cable=cableway.ride=null;air=0;gondola.visible=false;avatar=safe(e.gate.x,e.gate.z,false);yaw=heading=e.yaw;toast('Arrived')}
  }else if(ride){
  let bike=ride.userData.bike,throttle=game.talking?0:fire.y||dz
  if(ride.userData.integrity===0)throttle=0
@@ -1496,6 +1517,8 @@ function step(dt){
  }
  cableway.update(dt,avatar,sun.intensity)
  front.update(dt,avatar,game.on?game.S.hour:12,tone)
+ upland.update(dt,avatar,game.on?game.S.hour:12,game.on?game.S.weather:'clear',sun.intensity,toast,game.on)
+ if(scope>0){scope-=dt;if(abs(dx)+abs(dz)>.1||ride)scope=0;yaw+=delta(yaw,bearing)*min(1,dt*5)}
  for(let e of pool)if(e.life>0){
  e.life-=dt;e.obj.position.addScaledVector(e.v,dt);e.v.y-=e.gravity*dt
  e.obj.visible=e.life>0&&e.obj.position.y>floorY(e.obj.position.x,e.obj.position.z)-.1
@@ -1516,6 +1539,9 @@ function render(){
  cam.position.set(x,max(floorY(x,z)+.45,level),z)
  cam.rotation.order='YXZ';cam.rotation.set(-pitch-(ride?.095:aim>0?.018:.042),-yaw,0)
  if(d<.65)player.visible=false
+ let fov=mix(cam.fov,scope>0?9:55,scope>0?.12:.3)
+ if(abs(fov-cam.fov)>.02){cam.fov=fov;cam.updateProjectionMatrix()}
+ if(scope>0){player.visible=false;cam.position.set(a.x+sin(bearing)*.5,alt+1.72,a.z-cos(bearing)*.5);cam.rotation.set(tilt,-yaw,0)}
  skyDome.position.copy(cam.position)
  sun.target.position.set(a.x,alt,a.z)
  water.material.uniforms.tm.value=clock
@@ -1567,7 +1593,7 @@ const game=createGame({
  T,scene,cam,sun,hemi,dome:skyDome,water,canopy,asphalt,night,lamps,hd,$,storage:localStorage,roads:city.roads,places:[...city.places.filter(p=>!SITES.some(s=>hypot(s.x-p[1],s.z-p[2])<45)),...SITES.map(s=>[s.name,s.x,s.z])],
  blocked:(x,z)=>!!obstacle(x,z,.95,true)||inside(x,z),
  prop(parts){let g=grp();for(let [c,...p] of parts)box(g,c,...p);weld(g);g.visible=false;return g},
- rooms,roomAt,stalls:front.stalls,uses:front.uses,light:front.light,human,park,safe,floorY,toast,tone,travel,screenMode,clearInput,restore,player,
+ rooms,roomAt,stalls:front.stalls,uses:[...front.uses,...upland.uses],light:front.light,admit:upland.admit,board:board_,scope(a,t){scope=8;bearing=a;tilt=t},human,park,safe,floorY,toast,tone,travel,screenMode,clearInput,restore,player,
  kind:()=>ride?ride.userData.bike?'bike':'car':null,slot:()=>vehicles.indexOf(ride),
  closest(kind){let best=null,d=1e9;for(let v of vehicles)if(!!v.userData.bike===(kind==='bike')&&v.userData.integrity>0&&dist(v.position,avatar)<d){best=v;d=dist(v.position,avatar)}return best},
  supply(i){repair(i);if(i)park(vehicles[1],-68.1,-42.26,1.62);else park(vehicles[0],-74.7,-42.15,-1.5)},
@@ -1579,6 +1605,7 @@ const game=createGame({
  heal(n){health=min(100,health+n)},setHealth(n){health=n},look(a){heading=yaw=a},
  get avatar(){return avatar},get ride(){return ride},get wet(){return wet},get speed(){return speed},get heading(){return heading},get yaw(){return yaw},get health(){return health},get waypoint(){return waypoint}
 })
+upland.populate({human,park})
 $('loading').hidden=true
 requestAnimationFrame(frame)
 game.menu()
