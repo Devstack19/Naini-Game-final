@@ -164,7 +164,7 @@ export function landmarks(w){
    for(const e of [-1,1]){stamp(p.x+e*.62,y+3.1,p.z,.52,3.6,.52,o,0,cyl);stamp(p.x+e*1.45,y+6.6,p.z,.4,1.5,.42,o,0,sphere)};stamp(p.x,y+4.6,p.z,1.3,.9,.85,0xe8b43c,0,sphere);stamp(p.x,y+6.4,p.z,1.35,1.8,.85,o,0,sphere);stamp(p.x,y+8.7,p.z,.72,.85,.75,o,0,sphere);stamp(p.x,y+9.7,p.z,.6,1.2,.6,0xe8b43c,0,cone);stamp(p.x-1.75,y+5.2,p.z+.3,.13,3,.13,0xe8b43c,0,cyl);stamp(p.x-1.75,y+7.2,p.z+.3,.6,.65,.6,0xe8b43c,0,sphere)}
   post(s.name,q.x,q.z,'#a5431c',4.4);if(p)s.idol=[p.x,p.z]}
  // ---- market rows
- for(const [s,n,label] of [[S.bhotia,14,'Bhotia Market'],[S.bada,8,'Bara Bazaar']]){for(let i=0;i<n;i++){const q=spot(s.x+(i%7-3)*4.2,s.z+(i<7?-4:4),1.9,34);if(q)stall(q.x,q.z,(i<7?0:PI)+.12,i)}post(label,s.x,s.z,'#7b2f2c',4)}
+ for(const [s,n,label] of [[S.bhotia,0,'Bhotia Market'],[S.bada,8,'Bara Bazaar']]){for(let i=0;i<n;i++){const q=spot(s.x+(i%7-3)*4.2,s.z+(i<7?-4:4),1.9,34);if(q)stall(q.x,q.z,(i<7?0:PI)+.12,i)}post(label,s.x,s.z,'#7b2f2c',4)}
  // ---- lakeside kiosks at the small lakes, golf pins
  for(const s of [S.khurpa,S.sariya])post(s.name,s.x,s.z,'#1f5568',4.4)
  for(let i=0;i<6;i++){const q=spot(S.golf.x+cos(i*1.1)*70,S.golf.z+sin(i*1.1)*55,2,30);if(q){const y=ground(q.x,q.z);stamp(q.x,y+1.2,q.z,.035,2.5,.035,0xf3f1e6,0,cyl);stamp(q.x+.32,y+2.2,q.z,.62,.4,.03,0xd23b2f)}}

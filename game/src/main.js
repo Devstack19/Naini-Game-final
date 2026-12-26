@@ -1,6 +1,7 @@
 import {lake} from './lake.js'
 import {heightField,elevationAt,inside,ground,valid,tarns,graded,X0,Z0,WIDTH,DEPTH} from './terrain.js'
 import {landmarks,SITES,DISTRICTS} from './landmarks.js'
+import {lakefront} from './lakefront.js'
 import * as T from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
@@ -634,6 +635,8 @@ for(let r of rooms)furnish(r,{stamp,cyl,sphere,pine,oak,chance,sign:board,bright
  let o=new T.Mesh(mergeGeometries(parts.map(([X,Y,Z,W,H,D])=>new T.BoxGeometry(W,H,D).translate(X,Y,Z))),mat(0x7c868a));o.position.set(x,y,z);o.rotation.y=a;o.visible=false;scene.add(o);return o
  }})
 streetLife()
+const front=lakefront({T,stamp,block,ground,floorY,roadAt,inside,obstacle,sign:board,scene,mat,cube,cyl,sphere,cone:pine,rock:oak,chance,city,traders:data.stalls,lamp:(...p)=>lamps.push(p),
+ solid:(x,z,w,d,a,h)=>block(x,z,w,d,a,'wall',h)})
 const cableway=landmarks({T,stamp,block,ground,roadAt,inside,obstacle,within,floorY,tree,sign:board,scene,mat,part,grp,cube,cyl,sphere,cone:pine,details,city,chance,BAZAARS})
 for(let t of tarns){
  let g=new T.ShapeGeometry(new T.Shape(t.shore.map(([x,z])=>new T.Vector2(x,-z))));g.rotateX(-PI/2)
@@ -1492,6 +1495,7 @@ function step(dt){
  }
  }
  cableway.update(dt,avatar,sun.intensity)
+ front.update(dt,avatar,game.on?game.S.hour:12,tone)
  for(let e of pool)if(e.life>0){
  e.life-=dt;e.obj.position.addScaledVector(e.v,dt);e.v.y-=e.gravity*dt
  e.obj.visible=e.life>0&&e.obj.position.y>floorY(e.obj.position.x,e.obj.position.z)-.1
@@ -1563,7 +1567,7 @@ const game=createGame({
  T,scene,cam,sun,hemi,dome:skyDome,water,canopy,asphalt,night,lamps,hd,$,storage:localStorage,roads:city.roads,places:[...city.places.filter(p=>!SITES.some(s=>hypot(s.x-p[1],s.z-p[2])<45)),...SITES.map(s=>[s.name,s.x,s.z])],
  blocked:(x,z)=>!!obstacle(x,z,.95,true)||inside(x,z),
  prop(parts){let g=grp();for(let [c,...p] of parts)box(g,c,...p);weld(g);g.visible=false;return g},
- rooms,roomAt,human,park,safe,floorY,toast,tone,travel,screenMode,clearInput,restore,player,
+ rooms,roomAt,stalls:front.stalls,uses:front.uses,light:front.light,human,park,safe,floorY,toast,tone,travel,screenMode,clearInput,restore,player,
  kind:()=>ride?ride.userData.bike?'bike':'car':null,slot:()=>vehicles.indexOf(ride),
  closest(kind){let best=null,d=1e9;for(let v of vehicles)if(!!v.userData.bike===(kind==='bike')&&v.userData.integrity>0&&dist(v.position,avatar)<d){best=v;d=dist(v.position,avatar)}return best},
  supply(i){repair(i);if(i)park(vehicles[1],-68.1,-42.26,1.62);else park(vehicles[0],-74.7,-42.15,-1.5)},

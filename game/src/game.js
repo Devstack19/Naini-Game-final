@@ -21,8 +21,8 @@ export function createGame(w){
   return spots.get(key)
  }
  const people=Object.entries(data.characters).map(([id,c])=>{const g=w.human(false,+c.coat);g.visible=false;return {id,...c,g,x:0,z:0,turn:0,t:Math.random()*6,at:undefined}})
- // Shopkeepers stand behind the counters of the enterable shops.
- const shops=w.rooms.map(r=>{const g=w.human(false,+r.store.coat);g.visible=false;return {...r.store,room:r,g,x:r.keeper[0],z:r.keeper[1],turn:Math.PI-r.face,t:Math.random()*6}})
+ // Shopkeepers of the enterable shops and open stalls.
+ const shops=[...w.rooms,...w.stalls].map(r=>{const g=w.human(false,+r.store.coat);g.visible=false;return {...r.store,room:r,g,x:r.keeper[0],z:r.keeper[1],turn:Math.PI-r.face,t:Math.random()*6}})
  for(const p of shops)w.park(p.g,p.x,p.z,p.turn)
  const beacon=new T.Mesh(new T.CylinderGeometry(1,1,1,20,1,true),new T.MeshBasicMaterial({color:0xffca70,transparent:true,opacity:.13,side:T.DoubleSide,depthWrite:false,fog:false}))
  beacon.visible=false;scene.add(beacon)
@@ -127,15 +127,17 @@ export function createGame(w){
    say([['dev','Phone has not stopped. What do you want?']],null,[...c,bye])
   }
  }
- function trade(p){
+ function trade(p,line){
   const end=()=>say([[p.keeper,p.bye]])
   if(S.active&&p.items.every(i=>i.rest!=null))return say([[p.keeper,'Finish what you started, then I will find you a room.']])
-  say([[p.keeper,p.hello]],null,[...p.items.map(i=>({label:i.name+'  '+inr(i.price),run(){
-   if(!pay(i.price,i.name))return
+  const price=i=>p.deal?Math.round(i.price*.8/5)*5||i.price:i.price
+  say([[p.keeper,line||p.hello]],null,[...p.items.map(i=>({label:i.name+'  '+inr(price(i)),run(){
+   if(!pay(price(i),i.name))return
    if(i.heal)w.heal(i.heal)
    if(i.keep)S.items[i.id]=(S.items[i.id]||0)+1
+   if(i.lamp)w.light()
    if(i.rest!=null)sleep(i.rest);else save()
-  }})),{label:'Leave',run:end}])
+  }})),...(p.haggle&&!p.asked?[{label:'Bargain',run(){p.asked=true;p.deal=Math.random()<.7;trade(p,p.deal?'For you, a little less. Do not tell the others.':'At that price I would be paying you.')}}]:[]),{label:'Leave',run:end}])
  }
  // Shutters follow the clock, but never close on a customer.
  function hours(){
@@ -159,9 +161,10 @@ export function createGame(w){
   for(const p of people)if(p.here&&dist(a,p)<d){d=dist(a,p);best=p}
   if(best)return {label:'Talk to '+best.name,run:()=>speak(best)}
   for(const p of shops){
-   if(p.room.open){if(dist(a,p)<2.7&&w.roomAt(a.x,a.z)===p.room)return {label:p.kind==='hotel'?'Ask at reception':'Shop at '+p.name,run:()=>trade(p)}}
+   if(p.room.open){if(dist(a,p)<2.7&&(p.room.stall||w.roomAt(a.x,a.z)===p.room))return {label:p.kind==='offerings'?'Speak to the priest':p.kind==='hotel'?'Ask at reception':'Shop at '+p.name,run:()=>trade(p)}}
    else if(Math.hypot(a.x-p.room.door[0],a.z-p.room.door[1])<1.8)return {label:p.name+' is closed',run:()=>w.toast('Opens at '+clockText(p.opens))}
   }
+  for(const u of w.uses)if(dist(a,u)<u.r)return {label:u.label,run:()=>u.run({toast:w.toast,tone:w.tone,busy:!!S.active,pass(h){S.hour=(S.hour+h)%24;w.heal(8);save()}})}
   return null
  }
  function act(){
@@ -260,7 +263,7 @@ export function createGame(w){
   }
   hours()
   for(const p of shops){
-   const d=dist(a,p);p.g.visible=p.room.open&&d<26;if(!p.g.visible)continue
+   const d=dist(a,p);p.g.visible=p.room.open&&d<26;if(d>60)p.asked=p.deal=false;if(!p.g.visible)continue
    p.t+=dt*1.5;p.g.pose(p.t,.018,false,false,false)
    const want=d<6?Math.atan2(a.x-p.x,p.z-a.z):p.turn,now=-p.g.rotation.y
    p.g.rotation.y=-(now+Math.atan2(Math.sin(want-now),Math.cos(want-now))*Math.min(1,dt*5))

@@ -4,7 +4,7 @@ screen='hud';game.newGame();game.story.abandon();S().weather='clear'
 const walk=(to,label,limit=12)=>{let n=0;while(hypot(to[0]-avatar.x,to[1]-avatar.z)>.35){verify(n++<limit*60,label+' stuck at '+[avatar.x,avatar.z].map(v=>v.toFixed(1))+' going to '+to.map(v=>v.toFixed(1)));yaw=atan2(to[0]-avatar.x,avatar.z-to[1]);joy.y=.6;one()}joy.y=0;one()}
 // `shops 1/3` runs one third of them, so the parts can run side by side.
 const share=(process.argv.find(a=>/^\d+\/\d+$/.test(a))||'1/1').split('/').map(Number)
-for(const shop of game.shops.filter((_,i)=>i%share[1]===share[0]-1)){
+for(const shop of game.shops.filter(s=>!s.room.stall).filter((_,i)=>i%share[1]===share[0]-1)){
  const r=shop.room,mid=(shop.opens+min(shop.closes,24))/2,street=r.f.out(r.u,-1-r.stoop)
  // The floor must sit just above the street and above all soil.
  for(let i=0;i<=8;i++)for(let j=0;j<=8;j++){const p=r.f.out(r.u+(i/8-.5)*r.W*.98,(.01+j/8*.98)*r.D);verify(ground(...p)<r.y,shop.id+' soil through the floor');verify(roomAt(...p)===r,shop.id+' room lookup')}

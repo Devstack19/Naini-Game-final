@@ -14,10 +14,10 @@ Drives were checked leg by leg between neighbouring places. Some outer legs ran 
 | Mallital, The Flats | Tested | Mapped | Story bot drives here. Five enterable shops and a hotel lobby nearby, seen |
 | Upper and Lower Mall Road | Tested | Mapped | Driven, seen. Six enterable shops and a hotel lobby, drains, trade signs |
 | Naini Lake and shoreline | Tested | Mapped | Shoreline check |
-| Thandi Sadak | Implemented | Mapped | Walking path |
+| Thandi Sadak | Tested | Mapped | Walked end to end by the bot, 1,002 m, seen. 24 benches, two shelters, two stalls, bollards that stop cars |
 | Bara Bazaar | Tested | Mapped | Driven, seen. Stepped lanes, drains, trade signs, two enterable shops |
-| Bhotia Market | Implemented | **Approximate** | Not in OpenStreetMap |
-| Naina Devi Temple surroundings | Implemented | Mapped | Original model kept |
+| Bhotia Market | Tested | **Approximate** | Not in OpenStreetMap. Eight stalls that sell and bargain, seen |
+| Naina Devi Temple surroundings | Tested | Mapped | Original shrine model kept. Court, gate, bells, priest, flower stall and evening aarti added, seen. Shrine is not enterable |
 | Snow View | Tested | Mapped | Driven, seen |
 | Ropeway | Tested | Mapped | Rideable, seen. Tower heights estimated |
 | Naina Peak | Tested | Mapped | Road drive to 350 m away, then trail. Seen |
@@ -52,6 +52,7 @@ Drives were checked leg by leg between neighbouring places. Some outer legs ran 
 | Stairs and covered drains | Tested in Mallital, Tallital and the Mall Road | 29 footway segments, none blocked. Drains are visual. Other districts not started |
 | Road markings beyond Mall Road | Not started | |
 | Shop hours | Tested | Eighteen shops open and shut by the clock, two hotels stay open. Other shopfronts are facades |
+| Market stalls | Tested | Twelve traders with opening hours: 8 at Bhotia Market, 2 at the temple, 2 on Thandi Sadak |
 | Daily routines for residents | Not started | |
 | Hotel and shop interiors | Tested | Twenty single rooms: 8 in Mallital and Bara Bazaar, 5 in Tallital, 7 on the Mall Road. No upper floors or hotel bedrooms |
 | Levels of detail for buildings | Not started | Distance hiding only |
@@ -59,6 +60,7 @@ Drives were checked leg by leg between neighbouring places. Some outer legs ran 
 
 ## Left out or inferred
 - Every shop name, keeper, price and trade sign is invented. The buildings are mapped footprints, but what they really house is not known here.
+- The temple court layout, aarti time (18:00 to 19:00) and priest are representative, not a survey. So are the Thandi Sadak benches, shelters and bollards.
 - Stairs are drawn on every mapped footway in Mallital and in Tallital above the stand. The source data has no footway joining the Upper and Lower Mall, so none was added. Which of them are stepped in reality is not in the source data.
 - Six short connectors, 2 to 187 m, join gaps in the source roads. They are listed under `joins` in `src/city.json`.
 - About 4.5 km of road in the north-east and west was left out because it only connects outside the map.
@@ -66,4 +68,4 @@ Drives were checked leg by leg between neighbouring places. Some outer legs ran 
 - Two planters at Tallital were moved because they stood on the mapped road.
 
 ## Next district
-Naina Devi Temple, Bhotia Market and Thandi Sadak: temple court, market stalls you can buy from, and the lakeside walk. Then correct positions for the High Court, Hanuman Garhi and Bhotia Market from someone who knows them.
+Snow View and the zoo: ropeway station, viewpoint stalls and zoo enclosures with opening hours. Then correct positions for the High Court, Hanuman Garhi and Bhotia Market from someone who knows them.
