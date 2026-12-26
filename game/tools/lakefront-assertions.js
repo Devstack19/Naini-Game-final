@@ -6,7 +6,7 @@ const luck=Math.random
 for(const p of sellers){
  const r=p.room,mid=(p.opens+p.closes)/2;S().hour=mid;S().money=9000
  verify(!obstacle(...r.front,.32),p.id+' customer side is blocked');verify(!inside(...r.keeper)&&roadAt(...r.keeper).gap>0,p.id+' stands badly')
- avatar=point(...r.front);one();one();verify(r.open&&p.g.visible,p.id+' open');verify(game.reach()?.label.includes(p.kind==='offerings'?'priest':p.kind==='tickets'?'ticket':p.name),p.id+' reach '+game.reach()?.label)
+ avatar=point(...r.front);one();one();verify(r.open&&p.g.visible,p.id+' open');verify(game.reach()?.label.includes(p.kind==='offerings'?'priest':p.ask?p.ask:p.kind==='tickets'?'ticket':p.name),p.id+' reach '+game.reach()?.label)
  p.items.forEach((item,k)=>{S().hour=mid;health=40;const m=S().money,h=S().items[item.id]||0,lit=front.lit;press('KeyE');talkThrough(k);one();verify(S().money===m-item.price,item.id+' charged');if(item.keep)verify(S().items[item.id]===h+1);if(item.heal)verify(health>40);if(item.lamp)verify(front.lit===lit+1,'lamp lit')})
  if(p.haggle){for(const [roll,cut] of [[.1,true],[.9,false]]){p.asked=p.deal=false;Math.random=()=>roll;press('KeyE');talkThrough(p.items.length);Math.random=luck;const m=S().money;if(!game.talking)press('KeyE');talkThrough(0);const paid=m-S().money;verify(cut?paid<p.items[0].price&&paid>=p.items[0].price*.7:paid===p.items[0].price,p.id+' bargain '+paid)}p.asked=p.deal=false}
  S().hour=(p.closes+.5)%24;one();verify(!r.open&&!p.g.visible,p.id+' packs up');if(p.kind!=='offerings')verify(r.shutter.visible,p.id+' covered')
@@ -27,5 +27,5 @@ const seats=front.uses.filter(u=>u.seat);for(const u of seats){avatar=safe(u.x,u
 const h0=S().hour;act_('Sit and watch the lake');verify(abs(S().hour-h0-.5)<.02,'time passes')
 for(const [i,passes] of [[0,false],[1,true]]){const at=front.along(front.start-14),to=front.along(front.start);travel(at.x,at.z);ride=repair(i);avatar=point(at.x,at.z);heading=yaw=atan2(to.x-at.x,at.z-to.z);speed=0
  let through=false;for(let n=0;n<60*9;n++){const b=front.along(front.start+6),mid_=front.along(front.start-.0),off=.65,tx=dist(avatar,mid_)<5||through?mid_.x+mid_.dz*off+mid_.dx*8:mid_.x+mid_.dz*off,tz=dist(avatar,mid_)<5||through?mid_.z-mid_.dx*off+mid_.dz*8:mid_.z-mid_.dx*off;joy.x=clamp(wrapA(atan2(tx-avatar.x,avatar.z-tz)-heading)*2.5,-1,1);fire.y=.25;one();if((avatar.x-mid_.x)*mid_.dx+(avatar.z-mid_.z)*mid_.dz>2){through=true;break}}
- joy.x=fire.y=0;verify(through===passes,(i?'scooter':'car')+(through?' got':' did not get')+' through the bollards');ride=null}
+ joy.x=fire.y=0;verify(through===passes,(i?'scooter':'car')+(through?' got':' did not get')+' through the bollards');ride=null;park(vehicles[i],at.x-40,at.z-40,0)} // clear the way for the next one
 console.log('Lakefront OK in '+(ticks/60|0)+' simulated seconds')

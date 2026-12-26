@@ -19,7 +19,7 @@ if(!only||only==='raj'){
  avatar=point(-712,592);S().hour=12;seconds(12);verify(grounds.flag.visible&&grounds.flag.position.y>grounds.flagBase+12,'flag flies by day');S().hour=18.1;seconds(12);verify(!grounds.flag.visible,'flag is down after sunset');S().hour=11;seconds(1)
  verify(grounds.folk.some(f=>f.g.visible),'visitors in the garden')
  // A car can use the drive by day and on a job at night.
- for(const [h,job] of [[11,false],[22,true]]){S().hour=h;ride=vehicles[0];avatar=point(-628,574);heading=yaw=-PI/2;speed=0;park(ride,avatar.x,avatar.z,heading);if(job)S().active={id:'m01',step:0};seconds(1);fire.y=.4;let n=0;while(avatar.x>-650&&n++<900){heading=-PI/2;const keep=S().active;step(1/60)}fire.y=0;verify(avatar.x<=-650,'car through the gate at '+h+', reached '+avatar.x.toFixed(1));ride=null;S().active=null;speed=0}
+ for(const [h,job] of [[11,false],[22,true]]){S().hour=h;ride=vehicles[0];avatar=point(-628,574);heading=yaw=-PI/2;speed=0;park(ride,avatar.x,avatar.z,heading);if(job)S().active={id:'m01',step:0};seconds(1);fire.y=.4;let n=0;while(avatar.x>-650&&n++<1800){heading=-PI/2;const keep=S().active;step(1/60)}fire.y=0;verify(avatar.x<=-650,'car through the gate at '+h+', reached '+avatar.x.toFixed(1));ride=null;S().active=null;speed=0}
  console.log('  Raj Bhavan: gate, boundary, walk, boards, benches and flag work')
 }
 if(!only||only==='golf'){

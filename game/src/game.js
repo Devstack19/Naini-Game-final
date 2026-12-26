@@ -196,7 +196,7 @@ export function createGame(w){
     // Ignore the road when it is a silly detour for somebody on foot.
     if(r&&(mode==='car'||r.length<direct*2.6+60))guide.path=r.points
    }
-  }
+  }else guide.to={x:to.x,z:to.z} // a small move of the target needs no new route
   if(!guide.path)return {...guide,left:dist(a,to),next:guide.to}
   const p=progress(guide.path,a,ahead);if(p.gap>22)guideIn=Math.min(guideIn,.4)
   const tail=guide.path[guide.path.length-1]

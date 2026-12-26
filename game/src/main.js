@@ -1429,7 +1429,7 @@ function getUp(quiet=false){
  if(!quiet){avatar=valid(p.x,p.z)&&!obstacle(p.x,p.z,.3)?point(p.x,p.z):safe(p.x,p.z);rising=inside(avatar.x,avatar.z)?0:1.7}
 }
 // What a circle of the vehicle touches: walls, trees, the lake's edge or another vehicle.
-let strays=null
+let strays=null,wedged=0
 function contact(x,z,r){
  if(!valid(x,z)||inside(x,z)){
  let nx=0,nz=0;for(let i=0;i<12;i++){let a=i*TAU/12,u=x+cos(a)*1.4,v=z+sin(a)*1.4;if(valid(u,v)&&!inside(u,v)){nx+=cos(a);nz+=sin(a)}}
@@ -1440,6 +1440,7 @@ function contact(x,z,r){
  let a=v.rotation.y,c=cos(a),s=sin(a),dx=x-v.position.x,dz=z-v.position.z,u=dx*c-dz*s,b=dx*s+dz*c,h=v.userData.half||(v.userData.bike?[.35,1]:[.96,2.14]),pu=h[0]+r-abs(u),pb=h[1]+r-abs(b),nu=0,nb=0,depth
  if(pu<pb){nu=u<0?-1:1;depth=pu}else{nb=b<0?-1:1;depth=pb}
  let q=v.userData.push,moving=v.v||0,face=v.face??-v.rotation.y
+ if(!q&&clock-(v.freed??-9)<6&&hypot(rideV.x,rideV.z)<3)return {nx:nu*c+nb*s,nz:-nu*s+nb*c,depth:min(depth,.5),other:{x:v.position.x,z:v.position.z,vx:sin(face)*moving,vz:-cos(face)*moving,v}}
  if(!q)q=v.userData.push={x:v.position.x,z:v.position.z,h:-v.rotation.y,vx:v.roams||v.s!=null?sin(face)*moving:0,vz:v.roams||v.s!=null?-cos(face)*moving:0,w:0,fresh:true}
  return {nx:nu*c+nb*s,nz:-nu*s+nb*c,depth:min(depth,.5),other:{x:q.x,z:q.z,vx:q.vx,vz:q.vz,push:q,mass:v.userData.bike?210:kindOf(v)==='bus'||v.need===3?7400:980,v}}
  }
@@ -1454,7 +1455,7 @@ function shunt(dt){
  let on=slide(p,dt,(v.userData.bike&&d?.5:.62)*(.4+.6*game.grip),(x,z)=>!valid(x,z)||inside(x,z)||[-1.1,0,1.1].some(t=>obstacle(x+sin(p.h)*t*(v.userData.bike?.5:1),z-cos(p.h)*t*(v.userData.bike?.5:1),v.userData.bike?.3:.85,true)))
  if(d&&fx&&hypot(p.vx,p.vz)>1.5&&rnd()<.6)fx.sparks(p.x,v.position.y+.1,p.z,2,{speed:1.6,vx:p.vx*.6,vz:p.vz*.6,floor:v.position.y})
  park(v,p.x,p.z,p.h);p.t=(p.t||0)+dt
- if(!on&&(vehicles.includes(v)||p.t>1.6)){v.userData.push=null;if(traffic.includes(v)){v.v=0;v.shunted=2.2;v.face=p.h}}
+ if(vehicles.includes(v)?!on:p.t>1.6&&hypot(p.vx,p.vz)<.4&&abs(p.w)<.4){v.userData.push=null;if(traffic.includes(v)){v.v=0;v.shunted=2.2;v.face=p.h;v.freed=clock;if(v.roams&&dist(v.position,avatar)<9){v.wait=3;v.turned=-9}}} // the driver recovers and backs away, even with someone still leaning on the bumper
  }
 }
 function changeRide(){
@@ -1638,6 +1639,14 @@ function step(dt){
  let r=bike?.38:.93,away=roadAt(avatar.x,avatar.z).gap>-.3||[-1,0,1].some(s=>obstacle(avatar.x+sin(heading)*s*(bike?.67:1.27),avatar.z-cos(heading)*s*(bike?.67:1.27),r,true)?.parapet)
  strays=away?o=>o.parapet:null // from outside, a parapet lets a stray vehicle climb back onto the road
  let fast=speed;drive(body,dt,input,{floorY,contact})
+ // Hung up on a wall or a ledge: after two seconds of trying, back onto the nearest carriageway.
+ wedged=abs(throttle)>.3&&hypot(body.vx,body.vz)<.8&&(abs(body.pitch)>.42||roadAt(body.x,body.z).gap>-.3)?wedged+dt:max(0,wedged-dt*2)
+ if(wedged>2&&game.net){
+ wedged=0;const q=game.net.snap(body.x,body.z),n=game.net.nodes
+ if(q&&q.gap<26){let a=n[q.e.a],b=n[q.e.b],h=atan2(b.x-a.x,a.z-b.z);if(abs(delta(body.h,h))>PI/2)h+=PI
+ const free=[0,2,-2,4,-4,7,-7].map(k=>({x:q.x+sin(h)*k,z:q.z-cos(h)*k})).find(p=>[-1.3,0,1.3].every(k=>!obstacle(p.x+sin(h)*k,p.z-cos(h)*k,r,true)&&!vehicleAt(p.x+sin(h)*k,p.z-cos(h)*k,r,ride)))
+ if(free){place(body,kind,free.x,free.z,h,0,floorY);body.of=ride;body.u=0;fast=0;toast('Back on the road')}}
+ }
  avatar.x=body.x;avatar.z=body.z;heading=body.h;speed=body.u;rideV.x=body.vx;rideV.z=body.vz
  if(lookTimer<=0)yaw+=delta(yaw,heading+(abs(speed)>4?clamp(body.v/max(4,abs(speed)),-.5,.5)*.6:0))*min(1,dt*5.2)
  let worst=null;for(let h of body.hits)if(!worst||h.power>worst.power)worst=h
@@ -1797,7 +1806,7 @@ function render(){
  if(shake>0||rush>.45&&ride){let k=shake*shake*.07+max(0,rush-.45)*.0035;cam.rotation.x+=sin(clock*61)*k;cam.rotation.y+=sin(clock*47+2)*k;cam.rotation.z+=sin(clock*53+4)*k*.7;cam.position.y+=sin(clock*71)*k*.4}
  if(d<.65)player.visible=false
  let fov=mix(cam.fov,scope>0?9:aim>0&&!ride?47:55+rush*(ride?13:9),scope>0?.12:.10)
- if(abs(fov-cam.fov)>.02){cam.fov=fov;cam.updateProjectionMatrix()}
+ if(abs(fov-cam.fov)>.002){cam.fov=fov;cam.updateProjectionMatrix()}
  if(scope>0){player.visible=false;cam.position.set(a.x+sin(bearing)*.5,alt+1.72,a.z-cos(bearing)*.5);cam.rotation.set(tilt,-yaw,0)}
  skyDome.position.copy(cam.position)
  sun.target.position.set(a.x,alt,a.z)
