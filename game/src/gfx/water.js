@@ -31,6 +31,7 @@ void main(){
  if(gWet>.05&&d<60.)n+=rings(v.xz,gTime,gWet*.7)*.16*(1.-d/60.);
  vec3 N=normalize(vec3(n.x,1.,n.y));float nv=max(dot(-ray,N),.02),F=.02+.98*pow(1.-nv,5.);F*=1.-.25*clamp(length(n)*4.,0.,1.);
  vec3 r=reflect(ray,N);r.y=abs(r.y)+.004;vec3 ref=skyAt(normalize(r));
+ if(gMirrorOn<.5)ref=mix(ref,(gSunColor*.016*max(gSun.y,0.)+gHaze*.055)*vec3(.80,1.,.70)*(.35+1.3*vnoise(r.xz/max(length(r.xz),.01)*14.+r.y*9.)),.90*smoothstep(.46,.14,r.y)); // wooded slopes, without the mirror pass
  if(gMirrorOn>.5&&gMirrorPlane_()){vec4 c=gMirrorMatrix*vec4(v,1.);vec2 uv=c.xy/c.w+n*vec2(.22,.42)*clamp(18./d,.22,1.);vec2 k=smoothstep(vec2(-.06),vec2(.0),uv)*smoothstep(vec2(-.06),vec2(.0),1.-uv);float rough=clamp(length(fwidth(v.xz))*.35+w*.6,0.,3.);ref=mix(ref,min(textureLod(gMirror,clamp(uv,.002,.998),rough).rgb,vec3(20.)),k.x*k.y);}
  // Green water: the lake is deep and full of algae, with paler shallows along the wall.
  float shallow=smoothstep(.02,.5,bank);vec3 light=gSunColor*max(gSun.y,0.)*.32+gHaze*.85;vec3 body=mix(vec3(.014,.030,.024),vec3(.080,.095,.055),shallow)*light*1.25;

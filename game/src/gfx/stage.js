@@ -23,7 +23,7 @@ export function createStage(renderer,scene,cam,sun,hemi,WEATHER){
  const casc=cascades(scene,sun,q),sky=createSky(renderer,scene,q),pipe=createPipeline(renderer,q),mirror=createMirror(renderer,scene,q),probe=createProbe(renderer,scene,q),cover=createCover(renderer,scene)
  const climate=createClimate({scene,sun,hemi,sky,cam,q},WEATHER),look=new T.Vector3(),eye=new T.Vector3(),was=new T.Vector3(1e9,0,0),at=new T.Vector3(),size=new T.Vector2()
  let first=2,frame=0,scale=1,heavy=0
- const stage={q,want,auto,gpu,sky,pipe,mirror,probe,cover,climate,cascades:casc,U,
+ const stage={q,want,auto,gpu,renderer,sky,pipe,mirror,probe,cover,climate,cascades:casc,U,
   ready:loadLibrary(renderer,q.cell),
   hooks:[],               // (dt,cam) run before every frame
   moving:[],              // rigid boxes for motion blur

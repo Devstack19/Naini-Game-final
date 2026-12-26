@@ -42,11 +42,11 @@ float shape(vec3 p,float detail){
 void main(){
  float a=(vUv.x-.5)*6.2831853,b=(vUv.y-.5)*3.14159265;vec3 d=vec3(cos(b)*cos(a),sin(b),cos(b)*sin(a)),t;
  if(d.y<-.02){vec3 q=normalize(vec3(d.x,.03,d.z)),s=air(q,1.2e5,t);gl_FragColor=vec4(mix(s*(1.-cover*.4),ground,smoothstep(-.02,-.22,d.y)),0.);return;}
- vec3 sky=air(d,1e7,t);sky+=vec3(.0026,.0042,.0090)*night*(1.6-d.y);
+ vec3 sky=air(d,1e7,t);float dusk=smoothstep(-.24,-.02,sun.y)*(1.-smoothstep(-.01,.09,sun.y));sky+=vec3(.0036,.0056,.0112)*night*(1.6-d.y)+vec3(.022,.031,.056)*dusk*(1.5-d.y);
  float r=6372950.,s0=-r*d.y+sqrt(r*r*(d.y*d.y-1.)+(r+1250.)*(r+1250.)),s1=-r*d.y+sqrt(r*r*(d.y*d.y-1.)+(r+2950.)*(r+2950.)),clear_=1.;vec3 lit=vec3(0);
  if(cover>.02&&s0<60000.){
   float N=${steps}.,dt=(s1-s0)/N,c=dot(d,sun),far=0.;dt=min(dt,520.);float t0=s0+dt*ign(gl_FragCoord.xy,0.);
-  float ph=mix(.0796*(1.-.64)/pow(1.64-1.6*c,1.5)*1.,.0796*(1.-.09)/pow(1.09+.6*c,1.5),.45);vec3 sunC=sunTint*${SUN.toFixed(1)},amb=mix(vec3(.30,.42,.62),vec3(.4,.43,.48),cover)*(.12+.88*(1.-night))*(1.-dark*.45)*max(.05,smoothstep(-.12,.3,sun.y))+vec3(.003,.004,.007)*night;
+  float ph=mix(.0796*(1.-.64)/pow(1.64-1.6*c,1.5)*1.,.0796*(1.-.09)/pow(1.09+.6*c,1.5),.45);vec3 sunC=sunTint*${SUN.toFixed(1)},amb=mix(vec3(.30,.42,.62),vec3(.4,.43,.48),cover)*(.12+.88*(1.-night))*(1.-dark*.45)*max(.05,smoothstep(-.12,.3,sun.y))+vec3(.006,.0075,.0115)*night+vec3(.034,.042,.062)*smoothstep(-.24,-.02,sun.y)*(1.-smoothstep(-.01,.09,sun.y));
   vec3 moonC=vec3(.035,.045,.07)*night;float mc=pow(max(dot(d,moon),0.),8.);
   for(int i=0;i<${steps};i++){
    vec3 p=d*(t0+dt*float(i));p.y+=dot(p.xz,p.xz)/(2.*6372950.);float k=shape(p,1.);if(k<.003)continue;

@@ -24,7 +24,9 @@ export function createGame(w){
  // Shopkeepers of the enterable shops and open stalls.
  const shops=[...w.rooms,...w.stalls].map(r=>{const g=w.human(false,+r.store.coat);g.visible=false;return {...r.store,room:r,g,x:r.keeper[0],z:r.keeper[1],turn:Math.PI-r.face,t:Math.random()*6}})
  for(const p of shops)w.park(p.g,p.x,p.z,p.turn)
- const beacon=new T.Mesh(new T.CylinderGeometry(1,1,1,20,1,true),new T.MeshBasicMaterial({color:0xffca70,transparent:true,opacity:.13,side:T.DoubleSide,depthWrite:false,fog:false}))
+ const beacon=new T.Mesh(new T.CylinderGeometry(1,1,1,20,1,true),w.stage?new T.ShaderMaterial({transparent:true,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending,uniforms:{gNight:w.stage.U.gNight,gTime:w.stage.U.gTime},
+  vertexShader:'varying float h;varying vec3 n,v;void main(){h=position.y+.5;vec4 p=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=p.xyz;gl_Position=projectionMatrix*p;}',
+  fragmentShader:'varying float h;varying vec3 n,v;uniform float gNight,gTime;void main(){float rim=1.-abs(dot(normalize(n.xz),normalize(v.xz))),a=pow(1.-h,6.)*(.22+.78*rim*rim)*(.85+.15*sin(gTime*2.4))+.8*smoothstep(.012,.0,h);gl_FragColor=vec4(vec3(1.,.60,.18)*mix(.70,.022,smoothstep(0.,.4,gNight))*a,1.);}'}):new T.MeshBasicMaterial({color:0xffca70,transparent:true,opacity:.13,side:T.DoubleSide,depthWrite:false,fog:false}))
  beacon.visible=false;scene.add(beacon)
  // Something to see and pick up at every collection point.
  const props={bag:w.prop([[0x5a3a26,0,.27,0,.62,.42,.26],[0x2b1c14,0,.27,.135,.64,.05,.02],[0xb08d57,0,.52,0,.22,.07,.05]]),milk:w.prop([[0x3c6e9e,0,.2,0,.72,.4,.5],...[-.2,0,.2].flatMap(x=>[-.12,.12].map(z=>[0xf1efe6,x,.46,z,.13,.3,.13]))]),bread:w.prop([[0x8d6a3f,0,.08,0,.9,.12,.6],...[-.28,0,.28].flatMap(x=>[-.14,.14].map(z=>[0xc98d45,x,.2,z,.22,.14,.2]))]),parcel:w.prop([[0xb48a5a,0,.2,0,.55,.4,.45],[0xe2d6b4,0,.402,0,.56,.01,.08]])}

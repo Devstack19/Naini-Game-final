@@ -28,9 +28,9 @@ export function golf(w){
  // ---- the course: mown stripes, greens, sand, tees and flags
  const cloth=[]
  for(const h of holes){
-  sheet.ribbon([h.at(9,0),h.at(h.l+7,0)],s=>15*min(1,.45+5*min(s,1-s)),(i)=>(i>>2)&1?0x5f8a3c:0x6b9743,-.05)
-  sheet.disc(...h.pin,7.5,7.5,0,(i,j)=>(j&1)?0x74a94c:0x7db355);for(const s of h.sand)sheet.disc(...s.c,s.p,s.q,s.a,0xd9c690,.01)
-  sheet.rect(...h.tee,h.a,4.4,4.4,0x6fa048,.01)
+  sheet.ribbon([h.at(9,0),h.at(h.l+7,0)],s=>15*min(1,.45+5*min(s,1-s)),(i)=>(i>>2)&1?0x526438:0x5c6e3e,-.05)
+  sheet.disc(...h.pin,7.5,7.5,0,(i,j)=>(j&1)?0x5f763e:0x677f44);for(const s of h.sand)sheet.disc(...s.c,s.p,s.q,s.a,0xd9c690,.01)
+  sheet.rect(...h.tee,h.a,4.4,4.4,0x5a6d3d,.01)
   for(const s of h.sand)for(let k=0;k<9;k++){const t=k*2*PI/9,p=frame(...s.c,s.a)(sin(t)*(s.p+.25),cos(t)*(s.q+.25));stamp(p[0],floorY(...p)+.02,p[1],.5,.16,.5,k&1?0x557a38:0x4b6f33,k,rock)}
   for(const o of [-1.7,1.7]){const p=h.at(.6,o);stamp(p[0],floorY(...p)+.07,p[1],.09,.09,.09,0xd23b2f,0,sphere)}
   const y=floorY(...h.pin);stamp(h.pin[0],y+.012,h.pin[1],.13,.02,.13,0x11150f,0,cyl);stamp(h.pin[0],y+1.15,h.pin[1],.022,2.3,.022,0xf3f1e6,0,cyl)
@@ -107,7 +107,7 @@ export function golf(w){
   },
   update(dt,p,{yaw,busy,ride,moving,toast,tone,player}){
    const time=(this.time=(this.time||0)+dt),d=hypot(p.x+750,p.z-510);cloth.forEach((o,i)=>{o.visible=d<330;o.rotation.y=.6+sin(time*1.3+i)*.35})
-   const bar=$('swing');if(!play.on){if(this.shown){bar.hidden=true;this.shown=false;mesh.visible=aimDots.visible=club.visible=false}return}
+   const bar=$('swing');if(!play.on){if(this.shown){if(player.actor){player.actor.mood.swing=null;player.actor.root.position.set(0,0,0);player.actor.root.rotation.y=0}bar.hidden=true;this.shown=false;mesh.visible=aimDots.visible=club.visible=false}return}
    this.shown=true;play.look=yaw;play.near=hypot(ball.x-p.x,ball.z-p.z)<spot.r
    if(busy||d>420){stop();if(!busy)toast('You left the course. Round over');return}
    if(ball.mode==='air'||ball.mode==='roll'){
@@ -123,6 +123,16 @@ export function golf(w){
    bar.hidden=play.meter==null;if(play.meter!=null){bar.style.setProperty('--p',(play.meter*100).toFixed(1)+'%');bar.style.setProperty('--m',(play.mark*100).toFixed(1)+'%')}
    aimDots.visible=play.near&&ball.mode==='rest'&&!ride;if(aimDots.visible){const m=new T.Matrix4();for(let i=0;i<16;i++){const k=.5+i*.55,x=ball.x+sin(yaw)*k,z=ball.z-cos(yaw)*k;aimDots.setMatrixAt(i,m.makeTranslation(x,floorY(x,z)+.09,z))}aimDots.instanceMatrix.needsUpdate=true}
    // Club in hand beside the ball: back with the meter, through on the strike.
+   const actor=player.actor;if(actor){
+    play.swing=max(0,play.swing-dt);const ready=!ride&&!moving&&(play.near&&ball.mode==='rest'||play.swing>0);club.visible=ready;actor.mood.swing=null
+    if(ready){ // side on to the target line, ball in front, club following the hands
+     if(club.parent!==actor.root)actor.root.add(club);if(play.meter!=null)play.back=play.meter*1.5;else if(!play.swing)play.back=0
+     const t=min(1,(1-play.swing/.55)*1.7),e=t*t*(3-2*t),a=play.swing>0?(play.back||0)*(1-e)-1.9*e:play.back,face=yaw+PI/2,o=play.swing>0&&play.from?{x:play.from[0],z:play.from[1]}:ball,X=o.x-sin(face)*1.06,Z=o.z+cos(face)*1.06
+     actor.mood.swing=a;player.updateMatrixWorld();actor.root.position.copy(player.worldToLocal(new T.Vector3(X,floorY(X,Z),Z)));actor.root.rotation.y=-face-player.rotation.y;play.posed=true
+     club.position.set(sin(a)*.5,.86+(1-cos(a))*.55,-.42*cos(a*.7));club.rotation.set(.62,0,a*1.35)
+    }else if(play.posed){play.posed=false;actor.root.position.set(0,0,0);actor.root.rotation.y=0}
+    return
+   }
    if(!club.parent)player.add(club);play.swing=max(0,play.swing-dt);const ready=!ride&&!moving&&(play.near||play.swing>0);club.visible=ready
    if(ready){const back=play.meter!=null?play.meter*1.5:play.swing>0?-(1-play.swing/.55)*1.7:0;club.position.set(.05,1.02,-.3);club.rotation.set(-.32,0,back);for(const [i,a] of player.rig.arms.entries()){a.rotation.x=.62;a.rotation.z=(i?-.3:.3)+back*.35;a.elbow.rotation.x=.12}player.rig.torso.rotation.y=back*.35}
   }}

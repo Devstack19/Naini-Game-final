@@ -49,7 +49,7 @@ export function furnish(r,w){
  put(0,-.09,D/2,W,.18,D,s.kind==='hotel'?0x8c6f56:0x9a9184);put(0,H,D/2,W,.08,D,0xd9d3c4)
  put(0,H/2,D-.03,W,H,.06,tint);for(const e of [-1,1])put(e*(W/2-.03),H/2,D/2,.06,H,D,tint)
  for(let i=1;i<D/.6;i++)put(0,.004,i*.6,W,.006,.018,0x756d61)
- put(0,H-.09,D*.5,1.25,.05,.09,0xfff6df);{const [x,z]=f.out(U,D*.5);r.lamp=[x,Y+H-.35,z];w.lamp(...r.lamp)}
+ put(0,H-.09,D*.5,1.25,.05,.09,0xfff6df);{const [x,z]=f.out(U,D*.5);r.lamp=[x,Y+H-.35,z];w.lamp(...r.lamp,.34)}
  // Open front: two piers, a lintel, a doorway and a display bench.
  const door=1.5,side=roll(1)>.5?1:-1,dU=side*(W/2-.2-door/2),bU=-side*door/2,bW=W-.4-door
  for(const e of [-1,1]){put(e*(W/2-.1),H/2,.1,.2,H,.24,0x8d7f6b);solid(e*(W/2-.1)-.1,e*(W/2-.1)+.1,0,.22,9)}
@@ -119,7 +119,7 @@ export function furnish(r,w){
   put(a+.1,.79,v,.05,.09,.05,0xf2eee3,cyl)
  }
  // Fascia sign, and the rolling shutter used outside opening hours.
- const at=f.out(U,-.48);w.sign(s.sign,at[0],at[1],f.ang,s.color,min(W-.2,4.6),Y+2.78)
+ const at=f.out(U,-.48);w.sign(s.sign,at[0],at[1],f.ang,s.color,min(W-.2,4.6),Y+3)
  const mid=f.out(U,-.02),g=w.shutter(mid[0],Y+1.2,mid[1],W-.02,2.42,f.ang),bar=w.solid([[-W/2,-.05],[W/2,-.05],[W/2,.06],[-W/2,.06]].map(([u,v])=>f.out(U+u,v)),9)
  r.gate=open=>{r.open=open;bar.h=open?-9:9;r.shutter=g};r.gate(false)
  // Nothing else may be placed on the doorstep while the town is being built.

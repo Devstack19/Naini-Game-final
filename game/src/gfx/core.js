@@ -135,7 +135,7 @@ export function install({taps=12,lights=9}={}){
   float soak=.45;
   #endif
   float w=gWet*open*(.45+.55*smoothstep(-.2,.6,up.y));
-  diffuseColor.rgb*=1.-.52*soak*w;roughnessFactor=mix(roughnessFactor,min(roughnessFactor,mix(.12,.4,soak)),w*.85);
+  diffuseColor.rgb*=1.-.52*soak*w;roughnessFactor=mix(roughnessFactor,min(roughnessFactor,mix(.12,.70,soak*soak)),w*.85);
   float patchy=vnoise(vAir.xz*.9)*.5+vnoise(vAir.xz*5.7)*.25+vnoise(vAir.xz*.13)*.25,lie=smoothstep(.62,.86,up.y*.75+flatUp.y*.25+(patchy-.5)*.35)*open*smoothstep(1.-gSnow,1.25-gSnow,patchy+.42)*smoothstep(0.,.10,gSnow);
   #ifdef SNOWPROOF
   lie*=1.-SNOWPROOF;

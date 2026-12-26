@@ -29,13 +29,13 @@ export function terrainSkin(cover,box,reach){
  #endif
  Surf a=libFree(${f(L.leaves)},q),b=libFree(${f(L.dry)},q),g=lib(${f(L.ground)},q);
  Surf floor_=over(b,a,woods);floor_=over(floor_,g,clamp(bare*.42+town*.35,0.,1.));
- if(turf>.01)floor_=blend(floor_,libFree(${f(L.turf)},q),turf);
+ if(turf>.01){Surf t=libFree(${f(L.turf)},q);float l=dot(t.color,vec3(.3,.59,.11));t.color=mix(t.color,l*mix(vec3(1.25,1.12,.52),vec3(.92,1.18,.44),smoothstep(.35,.62,n2))*1.35,.8);floor_=blend(floor_,t,turf);}
  if(town>.05)floor_=over(floor_,lib(${f(L.gravel)},q),town*(.25+.5*n3));
  // Broad copies of the same scans hide repetition from far away.
  vec3 wide=blend(lib(${f(L.dry)},p*.085),lib(${f(L.leaves)},p*.07),woods).color;float away=smoothstep(18.,120.,dist);
  floor_.color=mix(floor_.color,wide,away*.65)*(.72+.5*n1+.16*(n2-.5));floor_.n*=1.-away*.8;
  // Winter scrub and dry grass hold these slopes: olive and straw, never bare pink earth.
- {float l=dot(floor_.color,vec3(.3,.59,.11)),wild=1.-turf;floor_.color=mix(floor_.color,l*mix(vec3(1.18,1.02,.58),vec3(.80,1.05,.50),smoothstep(.35,.65,n1)),wild*(.30+.45*away));float scrub=smoothstep(.46,.60,fbm(p*.085+7.)*.7+vnoise(p*.31)*.3)*away*wild*(1.-town*.45);floor_.color=mix(floor_.color,vec3(.040,.055,.022)*(.7+.8*n3),scrub*.8);}
+ {float l=dot(floor_.color,vec3(.3,.59,.11)),wild=1.-turf;floor_.color=mix(floor_.color,l*mix(vec3(1.02,.96,.52),vec3(.66,.92,.40),smoothstep(.30,.60,n1))*(1.-.30*away),wild*(.34+.56*away));float scrub=smoothstep(.46,.60,fbm(p*.085+7.)*.7+vnoise(p*.31)*.3)*away*wild*(1.-town*.45);floor_.color=mix(floor_.color,vec3(.040,.055,.022)*(.7+.8*n3),scrub*.8);}
  where=p;
  if(rocky>.01){vec3 w=abs(wn);vec2 rp=w.x>w.z?vAir.zy:vAir.xy;Surf r=libFree(${f(L.rock)},rp);Surf far_=lib(${f(L.rock)},rp*.13);r.color=mix(r.color,far_.color,away*.6);r.n=mix(r.n,far_.n,away*.7);r.color=mix(r.color,dot(r.color,vec3(.33))*vec3(1.02,1.,.92),.6);if(rocky>.5)where=rp;floor_=over(floor_,r,rocky);}
  // Beyond the drawn trees the slope itself takes the colour of the canopy.
@@ -43,7 +43,7 @@ export function terrainSkin(cover,box,reach){
  float leaf=fbm(p*.055)*.6+vnoise(p*.21)*.4;floor_.color=mix(floor_.color,mix(vec3(.018,.030,.014),vec3(.062,.082,.030),leaf*leaf*1.4),crown);
  diffuseColor.rgb=floor_.color*mix(1.,floor_.ao,.75);roughnessFactor=mix(floor_.rough,.95,crown);bump=floor_.n*(1.-crown)*1.1;}`)
    .replace(NORMAL,`normal=bend(normal,-vViewPosition,where,bump);\n${NORMAL}`)
- },{POROUS:'.75'})
+ },{POROUS:'.97'})
 }
 export function roadSkin(foot=false){
  const m=new T.MeshStandardMaterial({roughness:.9,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})
@@ -77,12 +77,12 @@ export function roadSkin(foot=false){
 export function masonrySkin(){
  const m=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.9})
  return recipe(m,'masonry',s=>{s.fragmentShader=s.fragmentShader.replace(PARS,PARS+'\n'+LIB+'vec2 bump,where_;\n').replace(ROUGH,`${ROUGH}
- {vec3 wn=inverseTransformDirection(normalize(vNormal),viewMatrix);float flat_=step(.7,abs(wn.y));vec2 t=normalize(vec2(-wn.z,wn.x)+1e-4),p=flat_>.5?vAir.xz:vec2(dot(vAir.xz,t),vAir.y);
+ {vec3 wn=inverseTransformDirection(normalize(vNormal),viewMatrix);float flat_=step(.7,abs(wn.y));vec2 t=normalize(vec2(-wn.z,wn.x)+1e-4),p=flat_>.5?vAir.xz:vec2(dot(vAir.xz,t),vAir.y);float paint=step(1.45,vColor.r)+step(vColor.r,.6);
  #ifdef RELIEF
- p=relief(${f(L.masonry)},p,-vViewPosition,normalize(vNormal),.06,1.-smoothstep(8.,22.,length(vViewPosition)));
+ p=relief(${f(L.masonry)},p,-vViewPosition,normalize(vNormal),.06*(1.-paint*.8),1.-smoothstep(8.,22.,length(vViewPosition)));
  #endif
- Surf a=lib(${f(L.masonry)},p);float paint=step(1.45,vColor.r)+step(vColor.r,.6),moss=smoothstep(.50,.72,fbm(vAir.xz*.8+vAir.y)*.7+.25*smoothstep(.4,1.,wn.y)+.12);
- vec3 tone=vColor.r>1.45?vec3(.70,.69,.64):vec3(.05);diffuseColor.rgb=mix(a.color,tone*(.7+.6*a.height),paint*.8);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.42,.52,.25),moss*.7)*mix(1.,a.ao,.8);roughnessFactor=a.rough;bump=a.n;where_=p;}`)
+ Surf a=lib(${f(L.masonry)},p);float chip=smoothstep(.30,.44,fbm(p*3.1+1.7)*.8+a.height*.25),moss=smoothstep(.50,.72,fbm(vAir.xz*.8+vAir.y)*.7+.25*smoothstep(.4,1.,wn.y)+.12);
+ vec3 tone=vColor.r>1.45?vec3(.62,.61,.56):vec3(.045);tone*=(.84+.22*a.height)*(.80+.34*fbm(p*.9+5.));diffuseColor.rgb=mix(a.color,tone,paint*.94*chip);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.42,.52,.25),moss*.7)*mix(1.,a.ao,.8);roughnessFactor=a.rough;bump=a.n*(1.-paint*chip*.55);where_=p;}`)
   .replace(NORMAL,`normal=bend(normal,-vViewPosition,where_,bump);\n${NORMAL}`)},{POROUS:'.8'})
 }
 // House fronts. `house` = seed, ground line, bay width, part (0 wall, 1 pitched roof, 2 flat roof).

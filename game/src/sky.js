@@ -22,7 +22,7 @@ export function daylight({T,scene,cam,sun,hemi,dome,water,canopy,asphalt,night,l
  const size=32,px=new Uint8Array(size*size*4)
  for(let i=0;i<size*size;i++){const r=Math.hypot(i%size-15.5,Math.floor(i/size)-15.5)/15.5;px.set([255,226,168,255*Math.max(0,1-r)**2.2],i*4)}
  const glow=new T.DataTexture(px,size,size);glow.needsUpdate=true
- const lights=new T.Points(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(lamps.flat(),3)),new T.PointsMaterial({map:glow,size:4.6,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:0}))
+ const lights=new T.Points(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(lamps.flatMap(l=>l.slice(0,3)),3)),new T.PointsMaterial({map:glow,size:4.6,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:0}))
  scene.add(lights)
  const lamp=new T.PointLight(0xffd596,0,23,1.4),head=new T.SpotLight(0xfff0cf,0,62,.52,.65,1.15)
  scene.add(lamp,head,head.target)
@@ -58,7 +58,7 @@ export function daylight({T,scene,cam,sun,hemi,dome,water,canopy,asphalt,night,l
    // One lamp light follows the closest post. Headlights belong to the current vehicle.
    let best=1e9,post=null
    if(night.value>.1)for(const l of lamps){const d=(l[0]-focus.x)**2+(l[2]-focus.z)**2;if(d<best){best=d;post=l}}
-   lamp.intensity=post&&best<1600?26*night.value:0;if(post)lamp.position.set(...post)
+   lamp.intensity=post&&best<1600?26*night.value:0;if(post)lamp.position.set(...post.slice(0,3))
    if(indoors){lamp.intensity=9;lamp.position.set(...indoors)}
    head.intensity=ride?120*night.value:0
    if(ride){const s=Math.sin(heading),c=Math.cos(heading);head.position.set(focus.x+s*1.9,focus.y+1.05,focus.z-c*1.9);head.target.position.set(focus.x+s*22,focus.y-.6,focus.z-c*22)}

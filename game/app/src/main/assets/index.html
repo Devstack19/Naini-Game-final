@@ -70,7 +70,14 @@ svg{width:55%;height:55%;fill:none;stroke:currentColor;stroke-width:1.75;stroke-
 #choices{display:flex;flex-wrap:wrap;gap:1.4vh}
 #choices button,#journal nav button,#start button{display:block;border-radius:1.2vh;padding:1.6vh 2.6vh;background:#23343d;font-size:2.8vh}
 #choices button:hover,#journal nav button:hover,#start button:hover{background:#385059}
-.desk .pad,.desk #jump,.desk #enter{display:none}
+.desk .pad,.desk #jump,.desk #enter,.desk #dash{display:none}
+#dash{bottom:50vh;right:16vh}
+#dash.on{background:#d79952e3}
+#fps{position:absolute;top:1vh;left:50%;transform:translateX(-50%);font:600 1.9vh Consolas,monospace;color:#d9f2df}
+.pc{display:none}
+.desk .touch{display:none}
+.desk .pc{display:grid;grid-template-columns:1fr 1fr;gap:.9vh 6vh;margin:0;font-size:2.5vh}
+.pc div{display:flex;gap:2vh}.pc dt{color:#ffd58c;font-weight:700;min-width:20vh}.pc dd{margin:0;color:#d8e0e4}
 #keys{display:none;position:absolute;right:4vh;bottom:4vh;font-size:2.4vh;line-height:1.7;text-align:right;color:#eef2ee}
 .desk #keys{display:block}
 #journal{background:#0a151ef2;overflow:auto;padding:5vh 7vh}
@@ -91,6 +98,8 @@ svg{width:55%;height:55%;fill:none;stroke:currentColor;stroke-width:1.75;stroke-
 #start small{position:absolute;bottom:3vh;font-size:2.1vh;color:#ced9d5}
 #prefs{display:flex;flex-wrap:wrap;gap:2vh 5vh;margin-top:3vh;font-size:2.8vh}
 #prefs label{display:flex;align-items:center;gap:1.4vh}
+#prefs select{font:inherit;color:#fff;background:#141f26;border:1px solid #fff4;border-radius:1vh;padding:.8vh 1.4vh}
+#prefs select{touch-action:auto;height:5.4vh}
 #prefs input{touch-action:auto;accent-color:#f2d497;height:3vh}
 button:focus-visible{outline:.4vh solid #ffd58c;outline-offset:.4vh}
 </style>
@@ -98,7 +107,7 @@ button:focus-visible{outline:.4vh solid #ffd58c;outline-offset:.4vh}
 <canvas id="mini" width="300" height="300" aria-label="Open map"></canvas>
 <div id="loc"><span id="place">Tallital</span><div id="life"><svg viewBox="0 0 20 20"><path d="M3 10h14M10 3v14"/></svg><div class="track"><i id="hp"></i></div></div><div id="breath"><div class="track"><i id="wind"></i></div></div><div id="money"></div><div id="time"></div></div>
 <div id="goal" hidden><div id="goalTitle"></div><div id="goalText"></div><div id="goalMore"></div></div>
-<div id="keys">WASD move · Shift sprint · E use · Space jump<br>M map · J journal · C mouse look · Esc pause</div>
+<div id="keys">Click to capture the mouse · Shift sprint · E use · Space jump or handbrake<br>M map · J journal · V camera distance · Esc pause and all controls</div><div id="fps" hidden></div>
 <div id="swing" aria-hidden="true" hidden></div>
 <button id="act" hidden></button>
 <div id="talk" hidden><div id="speaker"></div><div id="speech"></div><div id="choices"></div></div>
@@ -109,17 +118,19 @@ button:focus-visible{outline:.4vh solid #ffd58c;outline-offset:.4vh}
 <div id="aim"><svg viewBox="0 0 24 24"><path d="M12 3v5m0 8v5M3 12h5m8 0h5M12 12h.1"/></svg></div>
 <button class="round" id="enter" aria-label="Use vehicle" hidden></button>
 <button class="round" id="jump" aria-label="Jump"><svg viewBox="0 0 24 24"><circle cx="13" cy="5" r="2"/><path d="M5 9l5 1 5-2 4-5m-5 6-2 5 5-1 2 4M12 14l-2 5-6 1"/></svg></button>
+<button class="round" id="dash" aria-label="Sprint"></button>
 <div id="toast"></div><div id="marker" hidden></div><div id="hit"></div></div>
 <div id="atlas" hidden><canvas id="map"></canvas><div id="brand">NAINITAL<small>Drag to explore · Tap to mark</small></div>
 <button class="round" id="close" aria-label="Close map">✕</button><div id="tools"><button id="plus">+</button><button id="minus">−</button><button id="center" aria-label="Center on me">◎</button></div>
 <nav id="pin" hidden><button id="travel">Travel here</button><button id="guide">Set waypoint</button><button id="erase">Clear</button></nav><div id="credits">© OpenStreetMap contributors (ODbL) · Microsoft footprints (CDLA 2.0)</div></div>
 <div id="pause" hidden><button class="round" id="resume">✕</button><section><h1>Nainital</h1>
-<p>Move with the left stick. Drag the view to look around. Hold and drag the right stick to fire and aim. Tap the pistol to reload.</p>
-<p>Walk up to a vehicle to enter. Steer on the left, push up or down on the right to drive or reverse. Release to brake. Walk into the lake to swim.</p>
-<nav><button id="continue">Resume</button><button id="openMap">Map</button><button id="openJournal">Journal</button><button id="quality">HD</button><button id="reset">Back to Tallital</button></nav>
-<div id="prefs"><label>Volume <input id="volume" type="range" min="0" max="1" step=".05"></label><label>Look speed <input id="look" type="range" min=".3" max="2.5" step=".1"></label><label><input id="invert" type="checkbox"> Invert vertical look</label></div></section></div>
+<p class="touch">Move with the left stick. Drag the view to look around. Hold and drag the right stick to fire and aim. Tap the pistol to reload.</p>
+<p class="touch">The arrow button sprints on foot and is the handbrake while driving. Walk up to a vehicle to enter. Steer on the left, push up or down on the right to drive or reverse. Release to brake. Walk into the lake to swim.</p>
+<dl class="pc"><div><dt>W A S D</dt><dd>Walk, drive and steer</dd></div><div><dt>Mouse</dt><dd>Look around, wheel for camera distance</dd></div><div><dt>Shift</dt><dd>Sprint</dd></div><div><dt>Ctrl</dt><dd>Stroll</dd></div><div><dt>Space</dt><dd>Jump, or handbrake when driving</dd></div><div><dt>E</dt><dd>Enter, leave, talk and use</dd></div><div><dt>Right / left click</dt><dd>Aim and fire</dd></div><div><dt>R</dt><dd>Reload</dd></div><div><dt>M / J</dt><dd>Map and journal</dd></div><div><dt>V</dt><dd>Camera distance</dd></div><div><dt>Gamepad</dt><dd>Sticks, triggers for gas and brake, Y to enter</dd></div></dl>
+<nav><button id="continue">Resume</button><button id="openMap">Map</button><button id="openJournal">Journal</button><button id="full">Full screen</button><button id="reset">Back to Tallital</button></nav>
+<div id="prefs"><label>Graphics <select id="quality"><option value="auto">Auto</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label><label>Volume <input id="volume" type="range" min="0" max="1" step=".05"></label><label>Look speed <input id="look" type="range" min=".3" max="2.5" step=".1"></label><label><input id="invert" type="checkbox"> Invert vertical look</label><label><input id="showfps" type="checkbox"> Show frame rate</label></div></section></div>
 <div id="journal" hidden><button class="round" id="shut" aria-label="Close journal">✕</button><h1>Journal</h1><div id="journalBody"></div></div>
 <div id="start" hidden><h1>Nainital</h1><p>You arrive on the last bus with an old camera and one name to ask for.</p><button class="main" id="continue2">Continue</button><button id="newGame">New game</button><small>Map data © OpenStreetMap contributors (ODbL) · Buildings: Microsoft footprints (CDLA 2.0) · A fictional story in an interpreted town</small></div>
-<div id="loading">NAINITAL</div><script>window.onerror=(m,u,l,c)=>{let el=document.getElementById('loading');el.hidden=false;el.style.fontSize='3vh';el.textContent=m+' '+l+':'+c}</script><script src="run.js"></script></html>
+<div id="loading">NAINITAL</div><script>window.onerror=(m,u,l,c)=>{let el=document.getElementById('loading');if(el.hidden)return;el.style.fontSize='3vh';el.textContent=m+' '+l+':'+c}</script><script src="run.js"></script></html>
 
 
