@@ -18,7 +18,7 @@ if(process.argv.includes('export')){
  refs.set(g,geometry.length)
  geometry.push({v:Array.from(g.attributes.position.array),uv:Array.from(g.attributes.uv?.array||[]),c:Array.from(g.attributes.color?.array||[]),f:Array.from(g.index?.array||[])})
  }
- let kind=o===water?'lake':o.material===canopy?'oak':o.material===asphalt?'road':o.material===rock?'rock':o.material.vertexColors?'wall':o.material.map?.name||'surface'
+ let kind=o===water?'lake':o.material===canopy?'oak':o.material===asphalt?'road':o.material===rock?'rock':o.material.userData.kind||(o.material.vertexColors&&'wall')?o.material.userData.kind||'wall':o.material.map?.name||'surface'
  if(o.isInstancedMesh){
  let matrix=new T.Matrix4(),c=new T.Color()
  for(let i=0;i<o.count;i++){

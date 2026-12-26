@@ -1,0 +1,118 @@
+{
+ "characters": {
+  "dev": {"name": "Dev Rawat", "role": "Taxi driver", "home": "dev_stand", "coat": "0x8a6a34", "service": "work"},
+  "meera": {"name": "Meera Bisht", "role": "Tea stall owner", "home": "tea_stall", "coat": "0x8c3444", "service": "tea"},
+  "kabir": {"name": "Kabir Shah", "role": "Mechanic", "home": "garage", "coat": "0x3f5872", "service": "repair"},
+  "leela": {"name": "Leela Negi", "role": "Lodge keeper", "home": "lodge", "coat": "0x5d4a78", "service": "rest"},
+  "tara": {"name": "Tara Pant", "role": "Research student", "home": null, "coat": "0x3b7568"},
+  "guest": {"name": "Passenger", "role": "Visitor", "home": null, "coat": "0x9a5b3d"}
+ },
+ "places": {
+  "arrival": {"name": "Tallital bus stand", "at": [-38, -24]},
+  "bag_spot": {"name": "Luggage bay", "at": [-30, -34]},
+  "dev_stand": {"name": "Dev's taxi stand", "at": [-66, -40.6]},
+  "tea_stall": {"name": "Meera's tea stall", "at": [-86, -28.6]},
+  "lodge": {"name": "Negi Lodge", "at": [-20, 22]},
+  "garage": {"name": "Kabir's garage", "at": [9, 58]},
+  "milk": {"name": "Dairy crates", "at": [-150, -33]},
+  "bread": {"name": "Bakery van", "at": [-28, -92]},
+  "tara_wait": {"name": "Bus stand steps", "at": [-59, -26]},
+  "boat_club": {"name": "Mallital boat stand", "at": [-750.24, -1267.38]},
+  "boat_walk": {"name": "Mallital lakefront", "at": [-745, -1262]}
+ },
+ "stops": [
+  {"name": "Tallital stand", "at": [-66, -31], "district": "Tallital"},
+  {"name": "Tallital school lane", "at": [92.61, 428.09], "district": "Tallital"},
+  {"name": "Upper Mall Road", "at": [-42.44, -327.41], "district": "Mall Road"},
+  {"name": "Lake View bend", "at": [-159.96, -673.25], "district": "Mall Road"},
+  {"name": "Mallital boat stand", "at": [-750.24, -1267.38], "district": "Mallital"},
+  {"name": "The Flats", "at": [-1014.99, -1239.03], "district": "Mallital"},
+  {"name": "Bada Bazar", "at": [-1036.65, -1384.15], "district": "Mallital"},
+  {"name": "Snow View road", "at": [-270.74, -1623.95], "district": "Snow View"},
+  {"name": "Raj Bhavan road", "at": [-701.43, 589], "district": "Ayarpatta"},
+  {"name": "Sukha Tal", "at": [-1864.9, -1332.63], "district": "Sukha Tal"}
+ ],
+ "items": {
+  "bag": "Travel bag", "room_key": "Lodge room key", "map": "Town map", "scooter_key": "Borrowed scooter key",
+  "milk": "Milk crate", "bread": "Bread tray", "parcel": "Parcel"
+ },
+ "shops": {
+  "tea": [
+   {"id": "chai", "name": "Chai", "price": 20, "heal": 15},
+   {"id": "bun", "name": "Bun omelette", "price": 60, "heal": 40},
+   {"id": "meal", "name": "Full thali", "price": 150, "heal": 100}
+  ]
+ },
+ "missions": [
+  {
+   "id": "m01", "title": "The Last Bus Up", "chapter": "Arrival", "district": "Tallital", "requires": [], "giver": null,
+   "description": "The last bus drops you at Tallital in the evening rain. Find your bag, find Dev, find a bed.",
+   "scene": {"hour": 17.6, "weather": "rain"}, "start": "arrival",
+   "reward": {"money": 1000, "rep": 5, "items": ["room_key", "map"], "unlocks": ["rest"]},
+   "objectives": [
+    {"type": "use", "at": "bag_spot", "label": "Take your bag", "gives": ["bag"], "checkpoint": true, "text": "Collect your bag from the luggage bay"},
+    {"type": "talk", "npc": "dev", "checkpoint": true, "text": "Meet Dev by the white taxi", "lines": [
+     ["dev", "There you are! Every other bus turned back at the bend. You must be the last one up tonight."],
+     ["you", "It felt like it. Are you Dev? My aunt said you would know where I can stay."],
+     ["dev", "Leela-ji keeps a lodge just above the stand. She is expecting you. Go before the rain gets serious."],
+     ["dev", "And come and find me tomorrow. I could use another driver."]]},
+    {"type": "talk", "npc": "leela", "checkpoint": true, "text": "Walk up to Negi Lodge", "lines": [
+     ["leela", "So you are the one with the old camera. Come in, you are soaked."],
+     ["leela", "Room four. The window sticks, but it sees the whole lake."],
+     ["you", "Thank you. How much do I owe you?"],
+     ["leela", "Your aunt settled it. She sent a little money for you as well. Sleep. The town looks better in the morning."]]}
+   ],
+   "epilogue": {"hour": 8, "weather": "clear", "text": "Next morning"}
+  },
+  {
+   "id": "m02", "title": "Borrowed Wheels", "chapter": "Arrival", "district": "Tallital", "requires": ["m01"], "giver": "dev",
+   "description": "Dev has a scooter that mostly works. Prove you can handle it on the hill.",
+   "intro": [
+    ["dev", "You slept! Good. See that red scooter? Older than you, but the brakes are honest."],
+    ["dev", "Take it around the lower road and up the short climb. Then leave it with Kabir so he can fill the tank."]],
+   "reward": {"money": 300, "rep": 5, "items": ["scooter_key"], "unlocks": ["parcel"]},
+   "objectives": [
+    {"type": "enter", "vehicle": "bike", "supply": 1, "checkpoint": true, "text": "Get on the red scooter"},
+    {"type": "course", "vehicle": "bike", "r": 8, "text": "Ride the practice route", "points": [[-44, -75], [-8, -94], [9, -118], [-35, -96], [-14, -133]]},
+    {"type": "goto", "at": "garage", "vehicle": "bike", "stop": true, "r": 9, "checkpoint": true, "text": "Ride to Kabir's garage and stop"},
+    {"type": "exit", "text": "Get off the scooter"},
+    {"type": "talk", "npc": "kabir", "text": "Talk to Kabir", "lines": [
+     ["kabir", "Dev's scooter came back in one piece? That is new."],
+     ["kabir", "Tank is full. When you bend something, and you will, bring it here. I charge for parts, not for jokes."]]}
+   ]
+  },
+  {
+   "id": "m03", "title": "Chai Before Work", "chapter": "Arrival", "district": "Tallital", "requires": ["m02"], "giver": "meera",
+   "description": "Meera's supplies are scattered across Tallital and the morning crowd is coming.",
+   "intro": [
+    ["meera", "You are Leela-ji's new lodger. News travels faster than the bus here."],
+    ["meera", "My delivery boy is sick and the milk is sitting down the lake road. The bread van is parked the other way. Help me and I will feed you properly."]],
+   "reward": {"money": 250, "rep": 8, "unlocks": ["tea"]},
+   "objectives": [
+    {"type": "use", "at": "milk", "label": "Lift milk crate", "gives": ["milk"], "checkpoint": true, "text": "Collect the milk on the lake road"},
+    {"type": "use", "at": "bread", "label": "Take bread tray", "gives": ["bread"], "checkpoint": true, "text": "Collect bread from the bakery van"},
+    {"type": "talk", "npc": "meera", "takes": ["milk", "bread"], "checkpoint": true, "text": "Bring everything back to Meera", "lines": [
+     ["meera", "Still cold! You ran. Now sit, and order something. First customer is good luck."]]},
+    {"type": "buy", "shop": "tea", "at": "tea_stall", "text": "Buy something at Meera's stall"}
+   ]
+  },
+  {
+   "id": "m04", "title": "First Fare", "chapter": "Arrival", "district": "Mall Road", "requires": ["m03"], "giver": "dev",
+   "description": "Take Tara along the lake to Mallital. Arrive with the passenger still speaking to you.",
+   "intro": [
+    ["dev", "Real work today. A student needs to reach the Mallital boat stand."],
+    ["dev", "Fast is good. Smooth is better. If you scare the passenger, you walk home."]],
+   "reward": {"money": 600, "rep": 10, "unlocks": ["taxi"]},
+   "cast": {"tara": "tara_wait"},
+   "objectives": [
+    {"type": "enter", "vehicle": "car", "supply": 0, "checkpoint": true, "text": "Get in Dev's taxi"},
+    {"type": "goto", "at": "tara_wait", "vehicle": "car", "stop": true, "r": 10, "text": "Pick up Tara near the bus stand", "after": [
+     ["tara", "Mallital boat stand, please. I have a box of glass slides, so no heroics."]]},
+    {"type": "goto", "at": "boat_club", "vehicle": "car", "stop": true, "r": 10, "comfort": true, "checkpoint": true, "cast": {"tara": null},
+     "time": {"limit": 240, "optional": true, "bonus": 200}, "text": "Drive Tara to the Mallital boat stand", "after": [
+     ["tara", "Every slide survived. You are officially better than the bus."],
+     ["tara", "I am cataloguing old photographs of the lake. If you ever find any in that lodge, come and find me."]]}
+   ]
+  }
+ ]
+}

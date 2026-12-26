@@ -19,7 +19,7 @@ export function elevationAt(x,z){
  }
  let d=Math.sqrt(m),k=clamp((d-32)/65)
  k*=clamp((hypot(x+23,z+18)-94)/78)*clamp((hypot(x+930,z+1190)-156)/100)
- return mix(-.23,max(.6,h*.93),k)
+ return mix(-.23,h<0?h*.93:max(.6,h*.93),k)
 }
 let samples
 export function ground(x,z){

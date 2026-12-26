@@ -4,7 +4,7 @@
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 body{margin:0;background:#101d22;overflow:hidden;font:500 3.15vh Arial,sans-serif;color:#fff}
-body>canvas:first-child,#hud,#atlas,#pause,#loading,#hit{position:fixed;inset:0;width:100%;height:100%}
+body>canvas:first-child,#hud,#atlas,#pause,#journal,#start,#loading,#hit{position:fixed;inset:0;width:100%;height:100%}
 #hud{background:linear-gradient(#0b16254a,transparent 24%,transparent 74%,#0c111531);text-shadow:0 1px 4px #111}
 button{border:0;display:grid;place-items:center;font:inherit;color:white;background:#121d25a6;cursor:pointer}
 button:active{background:#d9ab59a8}
@@ -53,10 +53,52 @@ svg{width:55%;height:55%;fill:none;stroke:currentColor;stroke-width:1.75;stroke-
 #pause p{line-height:1.6;color:#d8e0e4}
 #pause nav{display:flex;gap:2vh;margin-top:5vh}
 #loading{background:#102327;letter-spacing:1.1vh;font-size:6vh}
+#money{font-weight:700;font-size:3.7vh;color:#ffe2a4;margin-top:.7vh}
+#time{font-size:2.5vh;color:#e6ece9;margin-top:.3vh}
+#goal{position:absolute;left:5.2vh;top:31vh;width:44vh;padding:1.7vh 2.2vh;background:#0f1c23c4;border-radius:1.2vh}
+#goalTitle{font-size:2.3vh;color:#ffd58c;font-weight:700}
+#goalText{font-size:2.9vh;line-height:1.3;margin-top:.5vh}
+#goalMore{font-size:2.4vh;color:#a9e8cb;margin-top:.7vh}
+#goalMore:empty{display:none}
+#act{position:absolute;bottom:17vh;left:50%;transform:translateX(-50%);display:block;padding:1.8vh 3.4vh;border-radius:1.4vh;background:#f2d497;color:#16201f;font-weight:700;text-shadow:none;white-space:nowrap}
+#act b,#choices b{display:inline-block;min-width:3.4vh;padding:.1vh .8vh;margin-right:1vh;border-radius:.6vh;background:#16201f;color:#f6e3bb;text-align:center}
+#talk{position:absolute;bottom:5vh;left:50%;transform:translateX(-50%);width:min(92vw,112vh);padding:3vh 4vh;border-radius:1.8vh;background:#0f1a21f2;text-shadow:none;z-index:3}
+#speaker{color:#ffd58c;font-weight:700;font-size:2.9vh}
+#speech{font-size:3.4vh;line-height:1.42;margin:1vh 0 2.4vh}
+#choices{display:flex;flex-wrap:wrap;gap:1.4vh}
+#choices button,#journal nav button,#start button{display:block;border-radius:1.2vh;padding:1.6vh 2.6vh;background:#23343d;font-size:2.8vh}
+#choices button:hover,#journal nav button:hover,#start button:hover{background:#385059}
+.desk .pad,.desk #jump,.desk #enter{display:none}
+#keys{display:none;position:absolute;right:4vh;bottom:4vh;font-size:2.4vh;line-height:1.7;text-align:right;color:#eef2ee}
+.desk #keys{display:block}
+#journal{background:#0a151ef2;overflow:auto;padding:5vh 7vh}
+#journal h1{margin:0 0 2vh;font-size:5.6vh}
+#journal h2{font-size:3.2vh;color:#ffd58c;margin:3vh 0 1vh}
+#journal p{line-height:1.5;color:#d8e0e4;max-width:75vh}
+#journal nav{display:flex;flex-wrap:wrap;gap:1.4vh}
+#journalBody{display:grid;grid-template-columns:repeat(auto-fit,minmax(52vh,1fr));gap:0 8vh;max-width:150vh}
+#journal ul{list-style:none;margin:0;padding:0}
+#journal li{display:flex;justify-content:space-between;gap:3vh;padding:.9vh 0;border-bottom:1px solid #ffffff1c;font-size:2.7vh}
+#journal li b{color:#dfe9e2;font-weight:600}
+#shut{top:4vh;right:5vh;width:10vh;height:10vh}
+#start{background:linear-gradient(90deg,#0b161de8,#0b161d73 60%,#0b161d1f);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:2vh;padding-left:9vh}
+#start h1{margin:0;font-size:12vh;letter-spacing:.02em}
+#start p{margin:0 0 3vh;font-size:3.2vh;max-width:70vh;line-height:1.5;color:#e2e9e6}
+#start button{font-size:3.6vh;padding:2vh 5vh;min-width:42vh}
+#start button.main{background:#f2d497;color:#16201f;font-weight:700}
+#start small{position:absolute;bottom:3vh;font-size:2.1vh;color:#ced9d5}
+#prefs{display:flex;flex-wrap:wrap;gap:2vh 5vh;margin-top:3vh;font-size:2.8vh}
+#prefs label{display:flex;align-items:center;gap:1.4vh}
+#prefs input{touch-action:auto;accent-color:#f2d497;height:3vh}
+button:focus-visible{outline:.4vh solid #ffd58c;outline-offset:.4vh}
 </style>
 <div id="hud">
 <canvas id="mini" width="300" height="300" aria-label="Open map"></canvas>
-<div id="loc"><span id="place">Tallital</span><div id="life"><svg viewBox="0 0 20 20"><path d="M3 10h14M10 3v14"/></svg><div class="track"><i id="hp"></i></div></div></div>
+<div id="loc"><span id="place">Tallital</span><div id="life"><svg viewBox="0 0 20 20"><path d="M3 10h14M10 3v14"/></svg><div class="track"><i id="hp"></i></div></div><div id="money"></div><div id="time"></div></div>
+<div id="goal" hidden><div id="goalTitle"></div><div id="goalText"></div><div id="goalMore"></div></div>
+<div id="keys">WASD move · E use · Space jump<br>M map · J journal · C mouse look · Esc pause</div>
+<button id="act" hidden></button>
+<div id="talk" hidden><div id="speaker"></div><div id="speech"></div><div id="choices"></div></div>
 <button id="info" aria-label="Reload"></button>
 <button class="round" id="menu" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
 <div id="left" class="pad" aria-label="Move"><svg viewBox="0 0 24 24"><path d="M11 2l1-1 1 1M11 22l1 1 1-1M2 11l-1 1 1 1M22 11l1 1-1 1"/></svg><div id="knob"></div></div>
@@ -71,7 +113,10 @@ svg{width:55%;height:55%;fill:none;stroke:currentColor;stroke-width:1.75;stroke-
 <div id="pause" hidden><button class="round" id="resume">✕</button><section><h1>Nainital</h1>
 <p>Move with the left stick. Drag the view to look around. Hold and drag the right stick to fire and aim. Tap the pistol to reload.</p>
 <p>Walk up to a vehicle to enter. Steer on the left, push up or down on the right to drive or reverse. Release to brake. Walk into the lake to swim.</p>
-<nav><button id="continue">Resume</button><button id="openMap">Map</button><button id="quality">HD</button><button id="reset">Back to Tallital</button></nav></section></div>
+<nav><button id="continue">Resume</button><button id="openMap">Map</button><button id="openJournal">Journal</button><button id="quality">HD</button><button id="reset">Back to Tallital</button></nav>
+<div id="prefs"><label>Volume <input id="volume" type="range" min="0" max="1" step=".05"></label><label>Look speed <input id="look" type="range" min=".3" max="2.5" step=".1"></label><label><input id="invert" type="checkbox"> Invert vertical look</label></div></section></div>
+<div id="journal" hidden><button class="round" id="shut" aria-label="Close journal">✕</button><h1>Journal</h1><div id="journalBody"></div></div>
+<div id="start" hidden><h1>Nainital</h1><p>You arrive on the last bus with an old camera and one name to ask for.</p><button class="main" id="continue2">Continue</button><button id="newGame">New game</button><small>Map data © OpenStreetMap contributors (ODbL) · Buildings: Microsoft footprints (CDLA 2.0) · A fictional story in an interpreted town</small></div>
 <div id="loading">NAINITAL</div><script>window.onerror=(m,u,l,c)=>{let el=document.getElementById('loading');el.hidden=false;el.style.fontSize='3vh';el.textContent=m+' '+l+':'+c}</script><script src="run.js"></script></html>
 
 

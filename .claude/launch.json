@@ -1,0 +1,23 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "naini-game",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "game/tools/serve.cjs",
+        "5178"
+      ],
+      "port": 5178
+    },
+    {
+      "name": "naini-game-test",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "game/tools/serve.cjs",
+        "5179"
+      ],
+      "port": 5179
+    }
+  ]
+}
