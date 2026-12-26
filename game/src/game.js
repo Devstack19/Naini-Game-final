@@ -20,7 +20,7 @@ export function createGame(w){
   return spots.get(key)
  }
  const people=Object.entries(data.characters).map(([id,c])=>{const g=w.human(false,+c.coat);g.visible=false;return {id,...c,g,x:0,z:0,turn:0,t:Math.random()*6,at:undefined}})
- const beacon=new T.Mesh(new T.CylinderGeometry(1,1,1,20,1,true),new T.MeshBasicMaterial({color:0xffca70,transparent:true,opacity:.27,side:T.DoubleSide,depthWrite:false,fog:false}))
+ const beacon=new T.Mesh(new T.CylinderGeometry(1,1,1,20,1,true),new T.MeshBasicMaterial({color:0xffca70,transparent:true,opacity:.13,side:T.DoubleSide,depthWrite:false,fog:false}))
  beacon.visible=false;scene.add(beacon)
  // Something to see and pick up at every collection point.
  const props={bag:w.prop([[0x5a3a26,0,.27,0,.62,.42,.26],[0x2b1c14,0,.27,.135,.64,.05,.02],[0xb08d57,0,.52,0,.22,.07,.05]]),milk:w.prop([[0x3c6e9e,0,.2,0,.72,.4,.5],...[-.2,0,.2].flatMap(x=>[-.12,.12].map(z=>[0xf1efe6,x,.46,z,.13,.3,.13]))]),bread:w.prop([[0x8d6a3f,0,.08,0,.9,.12,.6],...[-.28,0,.28].flatMap(x=>[-.14,.14].map(z=>[0xc98d45,x,.2,z,.22,.14,.2]))]),parcel:w.prop([[0xb48a5a,0,.2,0,.55,.4,.45],[0xe2d6b4,0,.402,0,.56,.01,.08]])}
@@ -205,13 +205,13 @@ export function createGame(w){
   const m=story.current(),stars=S.rating.count?(S.rating.sum/S.rating.count).toFixed(1)+' ★':'No fares yet'
   const row=(a,b)=>'<li><span>'+esc(a)+'</span><b>'+esc(b)+'</b></li>'
   $('journalBody').innerHTML='<div><h2>'+(m?esc(m.title):'No active mission')+'</h2><p>'+esc(m?m.description||story.goal().text:story.available().length?'Look for the gold ! on the map.':'You have finished every story mission so far. Dev has taxi and parcel work.')+'</p>'
-   +(m?'<nav><button data-do="retry">Restart from checkpoint</button><button data-do="quit">Set aside</button></nav>':'<nav>'+(S.unlocked.includes('taxi')?'<button data-do="taxi">Take a taxi fare</button>':'')+(S.unlocked.includes('parcel')?'<button data-do="parcel">Take a parcel</button>':'')+'</nav>')
+   +(m?'<nav><button data-do="retry">Restart from checkpoint</button><button data-do="quit">Set aside</button></nav>':'<nav>'+story.available().filter(x=>!x.giver).map(x=>'<button data-do="'+x.id+'">Start '+esc(x.title)+'</button>').join('')+(S.unlocked.includes('taxi')?'<button data-do="taxi">Take a taxi fare</button>':'')+(S.unlocked.includes('parcel')?'<button data-do="parcel">Take a parcel</button>':'')+'</nav>')
    +'<h2>Story</h2><ul>'+data.missions.map(x=>row(x.title,S.done.includes(x.id)?'Complete':m===x?'In progress':x.requires.every(r=>S.done.includes(r))?'Available':'Locked')).join('')+'</ul></div>'
    +'<div><h2>You</h2><ul>'+row('Money',inr(S.money))+row('Town reputation',S.rep.town)+Object.entries(S.rep.districts).map(([d,n])=>row(d,n)).join('')+row('Driver rating',stars)+row('Places found',S.found.length)+'</ul><h2>Carrying</h2><ul>'+(Object.entries(S.items).map(([i,n])=>row(data.items[i],n)).join('')||row('Nothing',''))+'</ul></div>'
  }
  $('journalBody').onclick=e=>{
   const k=e.target.closest('button')?.dataset.do;if(!k)return
-  if(k==='retry'){w.screenMode('hud');retry()}else if(k==='quit'){w.screenMode('hud');quit()}else job(k)
+  if(k==='retry'){w.screenMode('hud');retry()}else if(k==='quit'){w.screenMode('hud');quit()}else{const m=data.missions.find(m=>m.id===k);if(m){w.screenMode('hud');start(m)}else job(k)}
  }
  $('choices').onclick=e=>{const b=e.target.closest('button');if(b)next(+b.dataset.i)}
  $('act').onclick=act

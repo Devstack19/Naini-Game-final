@@ -41,7 +41,7 @@ export function daylight({T,scene,cam,sun,hemi,dome,water,canopy,asphalt,night,l
    sun.position.copy(sun.target.position).add(direction)
    sun.color.copy(e>-.03?mixed.copy(tones.low).lerp(tones.high,smooth(.04,.5,e)):tones.moon)
    sun.intensity=e>-.03?3.12*smooth(-.03,.28,e)*clear:.42*clear*smooth(.03,.2,-e)
-   hemi.intensity=(.24+1.38*day)*(1-now.cloud*.2)
+   hemi.intensity=(.34+1.28*day)*(1-now.cloud*.08)
    mixed.copy(tones.night).lerp(tones.day,day).lerp(tones.dusk,dusk*.55*(1-now.cloud*.7))
    mixed.lerp(tint.copy(grey).multiplyScalar(.12+.7*day),now.cloud*.7)
    scene.fog.color.copy(mixed);scene.background.copy(mixed);scene.fog.density=now.fog*(1+dark*.25)
@@ -51,7 +51,7 @@ export function daylight({T,scene,cam,sun,hemi,dome,water,canopy,asphalt,night,l
    night.value=smooth(.14,-.12,e)+(now.cloud>.7?.25*day:0)
    lights.material.opacity=night.value*.9;lights.visible=night.value>.02
    const u=water.material.uniforms;u.day.value=.13+.87*day;u.haze.value.copy(mixed);u.murk.value=now.fog;u.glint.value.copy(direction).normalize();u.shine.value=clear*(.25+.75*day)
-   asphalt.roughness=dry.rough-.5*now.rain;asphalt.color.copy(dry.color).multiplyScalar(1-.38*now.rain)
+   asphalt.roughness=dry.rough-.5*now.rain;asphalt.color.copy(dry.color).multiplyScalar(1-.18*now.rain)
    // One lamp light follows the closest post. Headlights belong to the current vehicle.
    let best=1e9,post=null
    if(night.value>.1)for(const l of lamps){const d=(l[0]-focus.x)**2+(l[2]-focus.z)**2;if(d<best){best=d;post=l}}

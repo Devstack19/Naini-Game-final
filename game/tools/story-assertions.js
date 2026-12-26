@@ -65,4 +65,6 @@ travelTo(()=>!S().active||game.talking,'drive to Mallital');talkThrough();verify
 for(let i=0;i<60;i++)one();changeRide();verify(!ride)
 game.job('taxi');verify(S().active.job);game.save();press('Escape');verify(screen==='pause')
 for(const w of ['clear','cloudy','mist','rain','storm'])for(let h=0;h<24;h+=3){S().weather=w;S().hour=h;screen='hud';one();render();verify([sun.intensity,hemi.intensity,scene.fog.density,...sun.position.toArray()].every(Number.isFinite))}
+// Setting the opening mission aside must not lose it.
+if(S().active)game.story.abandon();S().done=[];game.newGame();game.story.abandon();screenMode('hud');$('journalBody').onclick;verify(game.story.available()[0].id==='m01')
 console.log('Story, retry, shop, save and every weather at every hour OK in '+(ticks/60|0)+' simulated seconds')

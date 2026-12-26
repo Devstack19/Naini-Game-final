@@ -269,7 +269,7 @@ function architecture(){
  if(r.x>.268||r.y>.279||r.x<.013||abs(cell.y-.69)<.012)windowColor=vec3(.058,.046,.034);
  if(r.y>.301||r.x>.296)windowColor=diffuseColor.rgb*1.25;
  diffuseColor.rgb=windowColor;
- if(seed>.52&&r.x<.268&&r.y<.279)totalEmissiveRadiance+=mix(vec3(.95,.56,.24),vec3(.86,.76,.55),fract(seed*37.))*night*(.45+.5*cell.y);
+ if(seed>.64&&r.x<.268&&r.y<.279)totalEmissiveRadiance+=mix(vec3(.95,.56,.24),vec3(.86,.76,.55),fract(seed*37.))*night*(.45+.5*cell.y);
  }else if(r.x<.34 && cell.y<.225 && cell.y>.19)shade*=1.45;
  }else{
  shade*=.87+.13*sin(q.x*148.);
