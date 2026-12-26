@@ -4,6 +4,8 @@ Updated 26 December 2026. World frame: about 7.0 x 8.6 km, metres around 29.3798
 
 **Tested** means an automated check covers it. **Implemented** means it is in the game and has not had its own test. Nothing is marked **Completed**: no area has final art, interiors or a phone test. "Seen" means viewed in the browser on this computer.
 
+Drives were checked leg by leg between neighbouring places. Some outer legs ran shortly before the last cosmetic edits and were not repeated.
+
 ## Places you listed
 
 | Place | State | Position | Evidence and gaps |
@@ -55,7 +57,7 @@ Updated 26 December 2026. World frame: about 7.0 x 8.6 km, metres around 29.3798
 
 ## Left out or inferred
 - Six short connectors, 2 to 187 m, join gaps in the source roads. They are listed under `joins` in `src/city.json`.
-- About 6 km of road in the north-east and west was left out because it only connects outside the map.
+- About 4.5 km of road in the north-east and west was left out because it only connects outside the map.
 - Roads were moved from raw elevation to reach a drivable grade: 1.6 m at the median, 24 m at the 99th percentile. Heights are not survey accurate.
 - Two planters at Tallital were moved because they stood on the mapped road.
 
