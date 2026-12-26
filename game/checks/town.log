@@ -1,0 +1,57 @@
+C:\Projects\Naini-Game\game\tools\town_blend.py:17: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  sc.world.use_nodes=True
+C:\Projects\Naini-Game\game\tools\town_blend.py:22: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m=bpy.data.materials.new(kind);m.use_nodes=True
+lake 140 138
+forest-Diffuse.jpg 68121 135200
+road 53355 61952
+asphalt-Diffuse.jpg 17028 20280
+plaster-Diffuse.jpg 24 16
+wall 94570 49718
+surface 974335 539066
+oak 91748 45874
+01:20:42 | INFO: Data are loaded, start creating Blender stuff
+01:20:42 | INFO: Blender create Mesh node Bell tower • spire, ironwork & folded sheet roofs
+01:20:42 | INFO: Blender create Mesh node Canvas luggage & tiedowns
+01:20:42 | INFO: Blender create Mesh node Canvas luggage & tiedowns.001
+01:20:42 | INFO: Blender create Mesh node Chai shop • counter
+01:20:42 | INFO: Blender create Mesh node Coach 01 • pressed bodywork
+01:20:42 | INFO: Blender create Mesh node Coach 01 • running gear, roof carrier & routes
+01:20:42 | INFO: Blender create Mesh node Coach 02 • pressed bodywork
+01:20:42 | INFO: Blender create Mesh node Coach 02 • running gear, roof carrier & routes
+01:20:42 | INFO: Blender create Mesh node Coach 03 • pressed bodywork
+01:20:42 | INFO: Blender create Mesh node Coach 03 • running gear, roof carrier & routes
+01:20:42 | INFO: Blender create Mesh node Coach • badges and vents
+01:20:42 | INFO: Blender create Mesh node Coach • badges and vents.001
+01:20:42 | INFO: Blender create Mesh node Coach • badges and vents.002
+01:20:42 | INFO: Blender create Mesh node Hand-set rubble • nave, tower & aisle
+01:20:43 | INFO: Blender create Mesh node Hill lodging • 6 m
+01:20:43 | INFO: Blender create Mesh node Hill lodging • 7.48 m
+01:20:43 | INFO: Blender create Mesh node Hill lodging • 8 m
+01:20:43 | INFO: Blender create Mesh node Hill lodging • 9.28 m
+01:20:43 | INFO: Blender create Mesh node Hill lodging • 9.41 m
+01:20:43 | INFO: Blender create Mesh node Hill lodging • 10.88 m
+01:20:43 | INFO: Blender create Mesh node Lime arches • fanlights and leaded glazing
+01:20:43 | INFO: Blender create Mesh node School terrace • shuttered arcades
+01:20:43 | INFO: Blender create Mesh node Scooter
+01:20:43 | INFO: Blender create Mesh node Scooter.001
+01:20:43 | INFO: Blender create Mesh node Scooter.002
+01:20:43 | INFO: Blender create Mesh node Scooter.003
+01:20:43 | INFO: Blender create Mesh node Scooter.004
+01:20:43 | INFO: Blender create Mesh node Scooter.005
+01:20:43 | INFO: Blender create Mesh node Scooter.006
+01:20:43 | INFO: Blender create Mesh node Scooter.007
+01:20:43 | INFO: Blender create Mesh node Scooter.008
+01:20:43 | INFO: Blender create Mesh node Shopfront • hotel
+01:20:43 | INFO: Blender create Mesh node Shopfront • mills
+01:20:43 | INFO: Blender create Mesh node Shopfront • tea
+01:20:43 | INFO: Blender create Mesh node Shopfront • tel
+01:20:43 | INFO: Blender create Mesh node Shopfront • tours
+01:20:43 | INFO: Blender create Mesh node Transport office • steel cantilever & bilingual fascia
+01:20:43 | INFO: glTF import finished in 0.44s
+00:03.406  image.write      | ERROR OpenImageIO write failed: Could not open file "C:\Users\pande\.thumbnails\large\blender_8336_c99177e3f86d97459c6861094ead89d7.png.png"
+Info: Packed 5 file(s)
+Info: Saved as "Nainital.blend"
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:33:43)
+
+Blender quit

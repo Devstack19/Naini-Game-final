@@ -1,0 +1,9 @@
+00:01.375  blend            | Read blend: "C:\Projects\Naini-Game\Tallital.blend"
+00:04.422  cycles           | WARNING HIPEW initialization failed: Error opening HIP dynamic library
+00:04.891  image.write      | ERROR OpenImageIO write failed: Could not open file "C:\Users\pande\.thumbnails\large\blender_7728_d762130e57d532cf75b24acadc5e0107.png.png"
+00:59.235  render           | Saved: 'C:\Projects\Naini-Game\game\Tallital-Daylight.png'
+Info: Packed 7 file(s)
+Info: Saved as "Tallital-Daylight.blend"
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:33:43)
+
+Blender quit

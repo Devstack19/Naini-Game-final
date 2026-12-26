@@ -1,0 +1,18 @@
+00:02.969  cycles           | WARNING HIPEW initialization failed: Error opening HIP dynamic library
+C:\Projects\Naini-Game\source\tallital.py:30: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m=bpy.data.materials.new(name);m.use_nodes=True;m.diffuse_color=col(h)
+C:\Projects\Naini-Game\source\tallital.py:730: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  mist=bpy.data.materials.new('Mountain air');mist.use_nodes=True
+C:\Projects\Naini-Game\source\light.py:2: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  worldsky=bpy.data.worlds.new('Kumaon daylight');sc.world=worldsky;worldsky.use_nodes=True
+SCENE 423 709667
+00:05.687  image.write      | ERROR OpenImageIO write failed: Could not open file "C:\Users\pande\.thumbnails\large\blender_67424_d633f15bdbdf0865ced3c59ecae6036e.png.png"
+01:02.484  render           | Saved: 'C:\Projects\Naini-Game\Tallital.png'
+01:29.078  render           | Saved: 'C:\Projects\Naini-Game\Departure.png'
+01:54.531  render           | Saved: 'C:\Projects\Naini-Game\Square.png'
+Info: Packed 23 file(s)
+Info: Saved as "Tallital.blend"
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:33:43)
+
+Blender quit
+Error: Not freed memory blocks: 2, total unfreed memory 0.000046 MB

@@ -1,0 +1,10 @@
+build/
+app/build/
+.gradle/
+.gradle-cache/
+.idea/
+local.properties
+node_modules/
+*.jks
+*.idsig
+*.blend1

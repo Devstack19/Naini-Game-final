@@ -1,0 +1,81 @@
+00:01.782  blend            | Read blend: "C:\Projects\Naini-Game\Tallital.blend"
+INFO Draco is available, use library at C:\Program Files\Blender Foundation\Blender 5.3\blender.shared\bf_intern_draco_bridge.dll
+INFO MeshOptimizer is available, use library at C:\Program Files\Blender Foundation\Blender 5.3\blender.shared\bf_intern_meshopt_bridge.dll
+14:46:47 | INFO: Starting glTF 2.0 export
+14:46:47 | INFO: Extracting primitive: Bell tower • spire, ironwork & folded sheet roofs
+14:46:47 | INFO: Primitives created: 5
+14:46:47 | INFO: Extracting primitive: Canvas luggage & tiedowns
+14:46:47 | INFO: Primitives created: 4
+14:46:47 | INFO: Extracting primitive: Canvas luggage & tiedowns.001
+14:46:47 | INFO: Primitives created: 4
+14:46:47 | INFO: Extracting primitive: Chai shop • counter
+14:46:47 | INFO: Primitives created: 8
+14:46:47 | INFO: Extracting primitive: Coach 01 • pressed bodywork
+14:46:47 | INFO: Primitives created: 2
+14:46:47 | INFO: Extracting primitive: Coach 01 • running gear, roof carrier & routes
+14:46:47 | INFO: Primitives created: 17
+14:46:47 | INFO: Extracting primitive: Coach 02 • pressed bodywork
+14:46:47 | INFO: Primitives created: 2
+14:46:47 | INFO: Extracting primitive: Coach 02 • running gear, roof carrier & routes
+14:46:47 | INFO: Primitives created: 17
+14:46:47 | INFO: Extracting primitive: Coach 03 • pressed bodywork
+14:46:47 | INFO: Primitives created: 2
+14:46:47 | INFO: Extracting primitive: Coach 03 • running gear, roof carrier & routes
+14:46:47 | INFO: Primitives created: 17
+14:46:47 | INFO: Extracting primitive: Coach • badges and vents
+14:46:47 | INFO: Primitives created: 5
+14:46:47 | INFO: Extracting primitive: Coach • badges and vents.001
+14:46:47 | INFO: Primitives created: 4
+14:46:47 | INFO: Extracting primitive: Coach • badges and vents.002
+14:46:47 | INFO: Primitives created: 4
+14:46:47 | INFO: Extracting primitive: Hand-set rubble • nave, tower & aisle
+14:46:47 | INFO: Primitives created: 8
+14:46:47 | INFO: Extracting primitive: Hill lodging • 6 m
+14:46:47 | INFO: Primitives created: 9
+14:46:47 | INFO: Extracting primitive: Hill lodging • 7.48 m
+14:46:47 | INFO: Primitives created: 9
+14:46:47 | INFO: Extracting primitive: Hill lodging • 8 m
+14:46:47 | INFO: Primitives created: 8
+14:46:47 | INFO: Extracting primitive: Hill lodging • 9.28 m
+14:46:47 | INFO: Primitives created: 9
+14:46:47 | INFO: Extracting primitive: Hill lodging • 9.41 m
+14:46:47 | INFO: Primitives created: 9
+14:46:47 | INFO: Extracting primitive: Hill lodging • 10.88 m
+14:46:47 | INFO: Primitives created: 8
+14:46:47 | INFO: Extracting primitive: Lime arches • fanlights and leaded glazing
+14:46:47 | INFO: Primitives created: 6
+14:46:47 | INFO: Extracting primitive: School terrace • shuttered arcades
+14:46:47 | INFO: Primitives created: 9
+14:46:47 | INFO: Extracting primitive: Scooter
+14:46:47 | INFO: Primitives created: 6
+14:46:47 | INFO: Extracting primitive: Scooter.001
+14:46:47 | INFO: Primitives created: 7
+14:46:47 | INFO: Extracting primitive: Scooter.002
+14:46:47 | INFO: Primitives created: 6
+14:46:47 | INFO: Extracting primitive: Scooter.003
+14:46:47 | INFO: Primitives created: 6
+14:46:47 | INFO: Extracting primitive: Scooter.004
+14:46:47 | INFO: Primitives created: 7
+14:46:47 | INFO: Extracting primitive: Scooter.005
+14:46:47 | INFO: Primitives created: 6
+14:46:47 | INFO: Extracting primitive: Scooter.006
+14:46:47 | INFO: Primitives created: 6
+14:46:47 | INFO: Extracting primitive: Scooter.007
+14:46:47 | INFO: Primitives created: 7
+14:46:47 | INFO: Extracting primitive: Scooter.008
+14:46:47 | INFO: Primitives created: 6
+14:46:47 | INFO: Extracting primitive: Shopfront • hotel
+14:46:47 | INFO: Primitives created: 13
+14:46:47 | INFO: Extracting primitive: Shopfront • mills
+14:46:47 | INFO: Primitives created: 12
+14:46:47 | INFO: Extracting primitive: Shopfront • tea
+14:46:47 | INFO: Primitives created: 11
+14:46:47 | INFO: Extracting primitive: Shopfront • tel
+14:46:47 | INFO: Primitives created: 12
+14:46:47 | INFO: Extracting primitive: Shopfront • tours
+14:46:47 | INFO: Primitives created: 12
+14:46:47 | INFO: Extracting primitive: Transport office • steel cantilever & bilingual fascia
+14:46:47 | INFO: Primitives created: 13
+14:46:47 | INFO: Finished glTF 2.0 export in 0.5348618030548096 s
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:33:43)
+

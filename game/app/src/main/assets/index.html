@@ -1,0 +1,77 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="icon" href="data:,"><title>Nainital</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{margin:0;background:#101d22;overflow:hidden;font:500 3.15vh Arial,sans-serif;color:#fff}
+body>canvas:first-child,#hud,#atlas,#pause,#loading,#hit{position:fixed;inset:0;width:100%;height:100%}
+#hud{background:linear-gradient(#0b16254a,transparent 24%,transparent 74%,#0c111531);text-shadow:0 1px 4px #111}
+button{border:0;display:grid;place-items:center;font:inherit;color:white;background:#121d25a6;cursor:pointer}
+button:active{background:#d9ab59a8}
+svg{width:55%;height:55%;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#mini{position:absolute;left:5.2vh;top:4.2vh;border-radius:50%;width:23vh;height:23vh;box-shadow:0 0 0 .6vh #0c141cb5,0 .5vh 2vh #10171a70;border:.32vh solid #fcf4e2c9}
+#loc{position:absolute;top:5.7vh;left:31vh;font-size:3.65vh;font-weight:700}
+#life{display:flex;align-items:center;gap:1vh;margin-top:.65vh}
+#life svg{height:2.65vh;width:2.65vh;color:#c5ffe6;stroke-width:4}
+.track{background:#121b21ba;border-radius:1vh;padding:.38vh;height:1.78vh;width:21vh}
+.track i{background:#8ae0b4;height:100%;display:block;border-radius:1vh}
+#info{position:absolute;right:17vh;top:4.3vh;display:flex;align-items:center;gap:2vh;height:10vh;background:none;font-weight:bold;font-size:4.3vh;text-shadow:0 .3vh 1vh #171d20}
+#info svg{width:8vh;height:7vh;filter:drop-shadow(0 .35vh .6vh #131a1e)}
+#info small{font-size:2.65vh;color:#eee}
+.round,.pad,#knob,#trigger{border-radius:50%;border:.33vh solid #fffc;box-shadow:0 .36vh 1.3vh #10151e53,inset 0 0 1.4vh #fff1}
+.round{width:11vh;height:11vh;position:absolute;padding:0}
+#menu,#close,#resume{top:4vh;right:5vh;width:10vh;height:10vh}
+#menu svg{width:44%;stroke-width:3}
+.pad{position:absolute;bottom:8.2vh;width:27vh;height:27vh;display:grid;place-items:center;background:radial-gradient(#14212b45,#0c151c5e 67%,#10181c29);border-color:#fffa}
+.pad>svg{width:94%;height:94%;opacity:.82;stroke-width:.5;position:absolute}
+#left{left:9.2vh}
+#right{right:9.2vh}
+#knob,#trigger{width:46%;height:46%;background:#f6f5ed80;display:grid;place-items:center}
+#trigger{background:#14232ebb;width:56%;height:56%;border-color:#ffdaa0;color:#ffe6b3}
+#right.active #trigger{background:#d79952e3}
+#jump{bottom:37vh;right:6vh}
+#enter{right:26.5vh;bottom:37vh;color:#ffdf9f;background:#141b21b5;border-color:#fada9e}
+#aim{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:4vh;height:4vh;filter:drop-shadow(0 0 .3vh #000)}
+#aim svg{width:100%;height:100%}
+#toast,#marker{position:absolute;bottom:6vh;left:50%;transform:translateX(-50%);border-radius:1vh;background:#111e26cc;padding:1.7vh 3vh;opacity:0;transition:opacity .16s}
+#marker{top:5vh;bottom:auto;opacity:1;color:#ffe2a4}
+#hit{pointer-events:none;background:radial-gradient(transparent 50%,#b52a2190);opacity:0}
+#atlas{background:#172829}
+#map{width:100%;height:100%;position:absolute}
+#brand,#credits,#tools,#pin{position:absolute}
+#brand{left:5vh;top:5vh;font:bold 5vh Arial;letter-spacing:.7vh;text-shadow:0 1px 1vh #152123}
+#brand small{font:normal 2.8vh Arial;display:block;letter-spacing:0;margin-top:1vh;color:#ecf1e8}
+#tools{display:grid;gap:1.8vh;right:5vh;bottom:7vh}
+#tools button,#pin button,#pause button:not(.round){border-radius:1.7vh;background:#141f26e6;border:1px solid #fff3;padding:2.3vh 4vh}
+#tools button{width:11vh;height:11vh;padding:0;font-size:5.7vh}
+#credits{left:4vh;bottom:2vh;font:2.3vh Arial;color:#d2ded9;text-shadow:0 0 1vh #141d21}
+#pin{bottom:7vh;left:50%;transform:translateX(-50%);display:flex;white-space:nowrap;gap:1vh}
+#pin button:first-child,#pause #continue{color:#16201f;background:#f2d497;font-weight:bold}
+#pause,#loading{display:grid;place-items:center;background:#0a151ee0}
+#pause section{width:min(80vw,134vh)}
+#pause h1{font-size:7vh;letter-spacing:.08em;margin:0 0 4vh}
+#pause p{line-height:1.6;color:#d8e0e4}
+#pause nav{display:flex;gap:2vh;margin-top:5vh}
+#loading{background:#102327;letter-spacing:1.1vh;font-size:6vh}
+</style>
+<div id="hud">
+<canvas id="mini" width="300" height="300" aria-label="Open map"></canvas>
+<div id="loc"><span id="place">Tallital</span><div id="life"><svg viewBox="0 0 20 20"><path d="M3 10h14M10 3v14"/></svg><div class="track"><i id="hp"></i></div></div></div>
+<button id="info" aria-label="Reload"></button>
+<button class="round" id="menu" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+<div id="left" class="pad" aria-label="Move"><svg viewBox="0 0 24 24"><path d="M11 2l1-1 1 1M11 22l1 1 1-1M2 11l-1 1 1 1M22 11l1 1-1 1"/></svg><div id="knob"></div></div>
+<div id="right" class="pad" aria-label="Aim and fire"><div id="trigger"></div></div>
+<div id="aim"><svg viewBox="0 0 24 24"><path d="M12 3v5m0 8v5M3 12h5m8 0h5M12 12h.1"/></svg></div>
+<button class="round" id="enter" aria-label="Use vehicle" hidden></button>
+<button class="round" id="jump" aria-label="Jump"><svg viewBox="0 0 24 24"><circle cx="13" cy="5" r="2"/><path d="M5 9l5 1 5-2 4-5m-5 6-2 5 5-1 2 4M12 14l-2 5-6 1"/></svg></button>
+<div id="toast"></div><div id="marker" hidden></div><div id="hit"></div></div>
+<div id="atlas" hidden><canvas id="map"></canvas><div id="brand">NAINITAL<small>Drag to explore · Tap to mark</small></div>
+<button class="round" id="close" aria-label="Close map">✕</button><div id="tools"><button id="plus">+</button><button id="minus">−</button><button id="center" aria-label="Center on me">◎</button></div>
+<nav id="pin" hidden><button id="travel">Travel here</button><button id="guide">Set waypoint</button><button id="erase">Clear</button></nav><div id="credits">© OpenStreetMap contributors (ODbL) · Microsoft footprints (CDLA 2.0)</div></div>
+<div id="pause" hidden><button class="round" id="resume">✕</button><section><h1>Nainital</h1>
+<p>Move with the left stick. Drag the view to look around. Hold and drag the right stick to fire and aim. Tap the pistol to reload.</p>
+<p>Walk up to a vehicle to enter. Steer on the left, push up or down on the right to drive or reverse. Release to brake. Walk into the lake to swim.</p>
+<nav><button id="continue">Resume</button><button id="openMap">Map</button><button id="quality">HD</button><button id="reset">Back to Tallital</button></nav></section></div>
+<div id="loading">NAINITAL</div><script>window.onerror=(m,u,l,c)=>{let el=document.getElementById('loading');el.hidden=false;el.style.fontSize='3vh';el.textContent=m+' '+l+':'+c}</script><script src="run.js"></script></html>
+
+
