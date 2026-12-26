@@ -29,6 +29,150 @@
   "bytes": 1240122,
   "sha256": "42a1c381b53204e83a982db2864479a30bc127bbdeebb1006f8ee51bff099df3"
  },
+ "cards-color.webp": {
+  "source": "Poly Haven: fir_tree_01, fir_sapling_medium, tree_small_02, island_tree_02. Rendered by tools/blender/foliage.py, packed by tools/foliage.py",
+  "licence": "CC0",
+  "bytes": 600484,
+  "sha256": "b218b45c558cb46620e919590bfd9c1f2750409eae7177c81a9f4b41e188d97c"
+ },
+ "cards-normal.webp": {
+  "source": "Poly Haven: fir_tree_01, fir_sapling_medium, tree_small_02, island_tree_02. Rendered by tools/blender/foliage.py, packed by tools/foliage.py",
+  "licence": "CC0",
+  "bytes": 545198,
+  "sha256": "08bcb3d44f7155bfb12c02ab2ff537c263ab746fb312d141e76a6996832eab6a"
+ },
+ "cast-aunt-normal.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
+  "licence": "CC0",
+  "bytes": 48784,
+  "sha256": "7a3dec53f9c7942d41bff2181a04857f810c19a38511ac9a95ac07c542d39746"
+ },
+ "cast-aunt.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
+  "licence": "CC0",
+  "bytes": 323650,
+  "sha256": "940d766ac555a010110ad02f896990b7df36f18e3f4ae51451b369ea6c125ce6"
+ },
+ "cast-dev-normal.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
+  "licence": "CC0",
+  "bytes": 56952,
+  "sha256": "af13fc3e0708cf4b8c94d54c0238bc2982aa1a92b41e1201923cd072f0c2dad7"
+ },
+ "cast-dev.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
+  "licence": "CC0",
+  "bytes": 310378,
+  "sha256": "0d5c2bff81431765410f2e17b20d4d49aa64064b49ea3850dd2552a7e9958b00"
+ },
+ "cast-elder-normal.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
+  "licence": "CC0",
+  "bytes": 25196,
+  "sha256": "932ac5153006d3d6b155e3a27cdd2ed0adeee19f4f1834aec6f881605d4f4da4"
+ },
+ "cast-elder.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
+  "licence": "CC0",
+  "bytes": 215538,
+  "sha256": "71867283f25f87f7cdfb4a052fe1e2ce6bca56d82a21224b279838ad21501b5a"
+ },
+ "cast-hero-normal.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
+  "licence": "CC0",
+  "bytes": 58742,
+  "sha256": "14c2479a2a2fb4baf7c410e44e7b3f6f997237fcd57aafdc0a4cf1af23f05c0d"
+ },
+ "cast-hero.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
+  "licence": "CC0",
+  "bytes": 336264,
+  "sha256": "6f9108661ba0b1f9a9d99cd76b48b55a25c7e6954ced0b3fbf3eec89cc59beab"
+ },
+ "cast-kabir-normal.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
+  "licence": "CC0",
+  "bytes": 55732,
+  "sha256": "4b9080fe2b0bcb45bed4517ffbcfb0b378f39e9eaac7a86bd71c04771eca169e"
+ },
+ "cast-kabir.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
+  "licence": "CC0",
+  "bytes": 307562,
+  "sha256": "42f308b731a93cd4d622fe0753f45281e26dfc918650c0d104f1e91541eafc19"
+ },
+ "cast-leela-normal.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
+  "licence": "CC0",
+  "bytes": 64770,
+  "sha256": "1692a1c1572333174f8d0ef525471f1990d29c2aee41e9f777156480e09a3a72"
+ },
+ "cast-leela.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
+  "licence": "CC0",
+  "bytes": 473950,
+  "sha256": "520510958318824198a7f4747948b20ccb1406ecde8d693879f7205e836b89fa"
+ },
+ "cast-meera-normal.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
+  "licence": "CC0",
+  "bytes": 38834,
+  "sha256": "15a90ceb98dd32544bb3928c394f114405cd9c947fedb77257357cb8b84ac639"
+ },
+ "cast-meera.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
+  "licence": "CC0",
+  "bytes": 323844,
+  "sha256": "16e1c8cc19e88df10ac8e7a7a22f67cb29ee7fec7ec23ddd95f633706b50ad0b"
+ },
+ "cast-tara-normal.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
+  "licence": "CC0",
+  "bytes": 66102,
+  "sha256": "aa6e1c1c49db72613779f944c741c315e2bce7cb7099322adcb858e206bba6c4"
+ },
+ "cast-tara.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
+  "licence": "CC0",
+  "bytes": 362692,
+  "sha256": "feb87bd749314dd3e983d4b2842fb56b0c5e4456af4b4cfd982bd16384832095"
+ },
+ "cast-visitor-normal.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
+  "licence": "CC0",
+  "bytes": 57754,
+  "sha256": "1820aa8f4d5b2818fb25601c483896194820c7c5d903974cf998aacea354077c"
+ },
+ "cast-visitor.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
+  "licence": "CC0",
+  "bytes": 278028,
+  "sha256": "61745bb6837ef83f29ccdb0a22610c2b3f1ac8dc62cf27d76c2d2eee6ab720cb"
+ },
+ "cast-youth-normal.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
+  "licence": "CC0",
+  "bytes": 67284,
+  "sha256": "f17842f210abff5fbceeaa2d6bb4f547a429841246f6f4e6bb29638218447442"
+ },
+ "cast-youth.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
+  "licence": "CC0",
+  "bytes": 367112,
+  "sha256": "e54db991f6ebd59bdbfece1b0604748244c71508ce925af85f36ccc9db52abd2"
+ },
+ "cast.bin": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
+  "licence": "CC0",
+  "bytes": 8553504,
+  "sha256": "a23c336e6e08ca5e609848fac28ff7c416ce6c0698cdd6f784f70f034483f2f5"
+ },
+ "cast.json": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
+  "licence": "CC0",
+  "bytes": 20757,
+  "sha256": "fcfd536df4e763ae0b63e5ee6d28e9a28a83c7dff3673b950599007db3aeb4dd"
+ },
  "clouds.jpg": {
   "source": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
   "licence": "CC0",
@@ -53,11 +197,62 @@
   "bytes": 1326812,
   "sha256": "9c3a0200e02ce40edffbbf9f5f623ef08ea9b1b7812b556182ec978f88887151"
  },
+ "library-color.jpg": {
+  "source": "Poly Haven: asphalt_02, forest_leaves_02, forrest_ground_01, withered_grass, rock_face_03, rocky_trail, castle_wall_slates, painted_plaster_wall, worn_mossy_plasterwall, concrete_wall_006, corrugated_iron_02, rusty_corrugated_iron, pavement_02, weathered_brown_planks, pine_bark, snow_02, red_brick_03, bark_brown_02, aerial_grass_rock, stacked_stone_wall. Packed by tools/textures.py",
+  "licence": "CC0",
+  "bytes": 5615363,
+  "sha256": "7cf0b6cc1f5729c8d4fdbc9640de3e960add4a75ebb1af83a4557288071f562b"
+ },
+ "library-height.jpg": {
+  "source": "Poly Haven: asphalt_02, forest_leaves_02, forrest_ground_01, withered_grass, rock_face_03, rocky_trail, castle_wall_slates, painted_plaster_wall, worn_mossy_plasterwall, concrete_wall_006, corrugated_iron_02, rusty_corrugated_iron, pavement_02, weathered_brown_planks, pine_bark, snow_02, red_brick_03, bark_brown_02, aerial_grass_rock, stacked_stone_wall. Packed by tools/textures.py",
+  "licence": "CC0",
+  "bytes": 5266505,
+  "sha256": "894ad87d03caa562fdaec08de38eb6fb84cdc86ae1a88182c392daec0a1f07a6"
+ },
+ "library-normal.jpg": {
+  "source": "Poly Haven: asphalt_02, forest_leaves_02, forrest_ground_01, withered_grass, rock_face_03, rocky_trail, castle_wall_slates, painted_plaster_wall, worn_mossy_plasterwall, concrete_wall_006, corrugated_iron_02, rusty_corrugated_iron, pavement_02, weathered_brown_planks, pine_bark, snow_02, red_brick_03, bark_brown_02, aerial_grass_rock, stacked_stone_wall. Packed by tools/textures.py",
+  "licence": "CC0",
+  "bytes": 10010475,
+  "sha256": "c1573f9c6b8154bf8e6cfb3e3e18d4d86d6773391a7b36523cde23b32d9cad5a"
+ },
  "oak.png": {
   "source": "Generated by tools/foliage.py",
   "licence": "Project original",
   "bytes": 945304,
   "sha256": "5727d2dc1eb6fa0e331c88f4df7a5edf26c240083aba0c121f78b4e2b9791bfa"
+ },
+ "plant-fern.glb": {
+  "source": "https://polyhaven.com/a/fern_02 reduced by tools/blender/foliage.py",
+  "licence": "CC0",
+  "bytes": 374088,
+  "sha256": "b6bbd4e045b6f10c93e13ae172d4656bc9cec3ea5ddabcbb61fe3c996aca20f7",
+  "nodes": 2,
+  "meshes": 2,
+  "materials": 1,
+  "textures": 3,
+  "triangles": 1399
+ },
+ "plant-shrub.glb": {
+  "source": "https://polyhaven.com/a/shrub_02 reduced by tools/blender/foliage.py",
+  "licence": "CC0",
+  "bytes": 437604,
+  "sha256": "9c7ac0d7ad80c8b587cff7da120ca17b27c7a80508aff6b6612a7889e3958593",
+  "nodes": 2,
+  "meshes": 2,
+  "materials": 1,
+  "textures": 3,
+  "triangles": 1800
+ },
+ "plant-tuft.glb": {
+  "source": "https://polyhaven.com/a/grass_medium_02 reduced by tools/blender/foliage.py",
+  "licence": "CC0",
+  "bytes": 176352,
+  "sha256": "c4b0d13b1dfbc1b9a0774a6814c0437ce3af344631af1da82c447b691a90ea2e",
+  "nodes": 2,
+  "meshes": 2,
+  "materials": 1,
+  "textures": 3,
+  "triangles": 839
  },
  "plaster-Diffuse.jpg": {
   "source": "https://polyhaven.com/a/plastered_stone_wall",
@@ -77,6 +272,94 @@
   "bytes": 1041406,
   "sha256": "c64dc8d1ad382b8832e430e738f099343ed959b7ae7d9390919a497536d1191e"
  },
+ "prop-mossrock.glb": {
+  "source": "https://polyhaven.com/a/rock_moss_set_01 reduced by tools/blender/foliage.py",
+  "licence": "CC0",
+  "bytes": 164544,
+  "sha256": "d1c907c6bb66a8a8636ac664ea5367150480f3aa702675a2acef76ab8ffe8895",
+  "nodes": 3,
+  "meshes": 3,
+  "materials": 1,
+  "textures": 3,
+  "triangles": 2698
+ },
+ "prop-stone.glb": {
+  "source": "https://polyhaven.com/a/rock_moss_set_02 reduced by tools/blender/foliage.py",
+  "licence": "CC0",
+  "bytes": 142244,
+  "sha256": "331efab283dad55ac33df9ae24e3f5ec78f7745726ad5629b49bb7854ba375af",
+  "nodes": 2,
+  "meshes": 2,
+  "materials": 1,
+  "textures": 3,
+  "triangles": 839
+ },
+ "ride-bike.glb": {
+  "source": "Made for this project, tools/blender/vehicles.py",
+  "licence": "Project original",
+  "bytes": 1692472,
+  "sha256": "92c5b4b867757ec378a7732c40ca024315537034f26d86d932dea2b915975a3c",
+  "nodes": 19,
+  "meshes": 18,
+  "materials": 2,
+  "textures": 0,
+  "triangles": 41336
+ },
+ "ride-bus.glb": {
+  "source": "Made for this project, tools/blender/vehicles.py",
+  "licence": "Project original",
+  "bytes": 3101608,
+  "sha256": "c64aac90c83e0e07b91d59ca6ce6024b83635caea15ffdba023aee90c9dd3765",
+  "nodes": 25,
+  "meshes": 24,
+  "materials": 3,
+  "textures": 0,
+  "triangles": 73481
+ },
+ "ride-scooter.glb": {
+  "source": "Made for this project, tools/blender/vehicles.py",
+  "licence": "Project original",
+  "bytes": 1084640,
+  "sha256": "dac4b8fbe0edb7bb24e3b82f6905930c84fe01d9145d3976c739900f31d0a548",
+  "nodes": 19,
+  "meshes": 18,
+  "materials": 2,
+  "textures": 0,
+  "triangles": 28905
+ },
+ "ride-sedan.glb": {
+  "source": "Made for this project, tools/blender/vehicles.py",
+  "licence": "Project original",
+  "bytes": 3021108,
+  "sha256": "b7e1ec9079a0002fda75b3f5959c93191ad639b83ad1644ccdb89b554ebc88bd",
+  "nodes": 19,
+  "meshes": 18,
+  "materials": 3,
+  "textures": 0,
+  "triangles": 76416
+ },
+ "ride-suv.glb": {
+  "source": "Made for this project, tools/blender/vehicles.py",
+  "licence": "Project original",
+  "bytes": 3423400,
+  "sha256": "fd390dbb42c6ab9fd71a057891a5382ac45be72c21f77ee0df935a0583fcca7c",
+  "nodes": 19,
+  "meshes": 18,
+  "materials": 3,
+  "textures": 0,
+  "triangles": 85443
+ },
+ "ride-taxi.glb": {
+  "source": "Made for this project, tools/blender/vehicles.py",
+  "licence": "Project original",
+  "bytes": 2937640,
+  "sha256": "c7a7c3be7622c106385c70a87f851762a57127f88088800adab5ae05e803f90e",
+  "nodes": 19,
+  "meshes": 18,
+  "materials": 3,
+  "textures": 0,
+  "triangles": 74234
+ },
  "stand.glb": {
   "source": "Exported from ../Tallital.blend by tools/upgrade.py",
   "licence": "Project original; contains real business signs, see docs/LICENSING.md",
@@ -87,5 +370,23 @@
   "materials": 56,
   "textures": 22,
   "triangles": 166689
+ },
+ "trees-color.webp": {
+  "source": "Poly Haven: fir_tree_01, fir_sapling_medium, tree_small_02, island_tree_02. Rendered by tools/blender/foliage.py, packed by tools/foliage.py",
+  "licence": "CC0",
+  "bytes": 1774140,
+  "sha256": "c726ae634ee5f856840ceba0ef3d8af98afe346f3682fce1a2105865a82881d0"
+ },
+ "trees-normal.webp": {
+  "source": "Poly Haven: fir_tree_01, fir_sapling_medium, tree_small_02, island_tree_02. Rendered by tools/blender/foliage.py, packed by tools/foliage.py",
+  "licence": "CC0",
+  "bytes": 1641288,
+  "sha256": "54173dbfc27d08573d9453306ea03721815b497856eb963fff72c9c7505dda9c"
+ },
+ "trees.json": {
+  "source": "Poly Haven: fir_tree_01, fir_sapling_medium, tree_small_02, island_tree_02. Rendered by tools/blender/foliage.py, packed by tools/foliage.py",
+  "licence": "CC0",
+  "bytes": 433040,
+  "sha256": "1851426d79eeb127011dfef7f25eee502889bd3a622f887d6bfca1b1223d9c7b"
  }
 }

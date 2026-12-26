@@ -207,7 +207,8 @@ function roadAt(x,z){
 function shelf(e,t){
  let y=mix(e.ya,e.yb,t),k=clamp((abs(y)-2.5)/4,0,1);return [k,y]
 }
-const settle=h=>h>=0?h+.16:h>-.25?0:h>-1?mix(0,-.84,(-.25-h)/.75):h+.16
+// Walking height over the ground, without a step where the shore band meets the slope.
+const settle=h=>h>-.25?max(0,h+.16):h>-1?mix(0,-.84,(-.25-h)/.75):h+.16
 // The shore band sits level with the lake. Ground beyond it may fall away below lake level.
 const rooms=[],roomCells=new Set(),markRoom=(x,z)=>roomCells.add(cell(x,z))
 function roomAt(x,z,step=0){ // the shop room at a point, optionally with its doorstep
@@ -244,7 +245,7 @@ function chunks(m,reach){
  done(shadow){for(let {pos,uv,cols,faces,lane} of all.values()){let o=mesh(pos,uv,faces,m);if(lane.length)o.geometry.setAttribute('lane',new T.Float32BufferAttribute(lane,3));if(cols.length)o.geometry.setAttribute('color',new T.Float32BufferAttribute(cols,3));o.castShadow=!!shadow;o.geometry.computeBoundingSphere();far.push([o,reach])}}
  }
 }
-const lanes=[]
+const lanes=[],treads=new Map() // treads: the flat top of every stair, for feet
 // Districts with stairs, drains and enterable shops: 1 Mallital, 2 Tallital above the stand, 3 the Mall Road shore.
 function district(x,z){
  if(x>-1200&&x<-880&&z>-1500&&z<-1180)return 1
@@ -685,12 +686,16 @@ function mallital(){
 mallital()
 
 
+function tread(x,z){ // the stair a foot comes down on, if any
+ let y=null;for(let [a,b,u,v,w,d,top] of treads.get(cell(x,z))||[]){let f=abs((x-a)*u+(z-b)*v);if(f<=d+.02&&abs((x-a)*v-(z-b)*u)<=w)y=max(y??-1e9,top)}
+ return y
+}
 // Stairs, drains, bunting, signs and goods for the lanes of every built-up district().
 function streetLife(){
  const stone=[0xa79c8a,0x9b917f,0xb0a593,0x948b7c]
  for(let [a,b,w,len] of lanes){
  let dx=(b[0]-a[0])/len,dz=(b[1]-a[1])/len,ang=atan2(dx,dz),grade=abs(floorY(...b)-floorY(...a))/len,tread=clamp(.17/max(grade,.01),.34,.95),n=max(1,Math.round(len/tread))
- for(let i=0;i<n;i++){let t=(i+.5)/n,x=mix(a[0],b[0],t),z=mix(a[1],b[1],t);if((streets.get(cell(x,z))||[]).some(e=>e.w>=2&&sqrt(edgeDist(x,z,e.a,e.b))<e.w-.1))continue;stamp(x,floorY(x,z)-.21,z,w*2,.5,len/n+(grade<.1?-.02:.03),stone[Math.floor(chance(x,z,6)*4)],ang)}
+ for(let i=0;i<n;i++){let t=(i+.5)/n,x=mix(a[0],b[0],t),z=mix(a[1],b[1],t);if((streets.get(cell(x,z))||[]).some(e=>e.w>=2&&sqrt(edgeDist(x,z,e.a,e.b))<e.w-.1))continue;let y=floorY(x,z);stamp(x,y-.245,z,w*2,.5,len/n+(grade<.1?-.02:.03),stone[Math.floor(chance(x,z,6)*4)],ang);if(grade>.012)for(let k of new Set([-1.5,1.5].flatMap(u=>[-1.5,1.5].map(v=>cell(x+u,z+v))))){if(!treads.has(k))treads.set(k,[]);treads.get(k).push([x,z,dx,dz,w,len/n/2,y+.005])}}
  if(grade<.16)continue
  // A handrail climbs beside the steep flights.
  let m=max(1,Math.round(len/2.4)),o=w-.12,last=null
@@ -1893,7 +1898,7 @@ const game=createGame({
 })
 if(live)stage.ready.then(()=>loadCast(stage,renderer)).then(cast=>{
  const eye=vec(),head=vec(),aimAt=vec(),near_=vec(),off=vec(),turn=new T.Quaternion();window.dev&&(dev.cast=cast)
- const solid=(x,z,r,y)=>{const h=y-floorY(x,z);return !!obstacle(x,z,r,false,h)},level=(x,z)=>inside(x,z)?-.25:floorY(x,z)
+ const solid=(x,z,r,y)=>{const h=y-floorY(x,z);return !!obstacle(x,z,r,false,h)},level=(x,z)=>inside(x,z)?-.25:tread(x,z)??floorY(x,z)
  // Keep a falling body out of the cars around it: over the bonnet, against the doors or across the roof.
  const metal=[...vehicles.filter(g=>!g.userData.bike),...traffic.filter(g=>!g.userData.bike)]
  function shove(a,b,r){

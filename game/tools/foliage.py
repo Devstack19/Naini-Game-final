@@ -26,5 +26,6 @@ atlas('trees',8,6,512,lambda n,k,m:f'{n}-{m}-{k}.png',1)
 atlas('cards',CARDS,6,256,lambda n,k,m:f'{n}-card{k}-{m}.png',1)
 info=[json.loads((src/f'tree-{n}.json').read_text()) for n in NAMES]
 (dst/'trees.json').write_text(json.dumps(info,separators=(',',':')))
-for p in src.glob('*.glb'):shutil.copy(p,dst/('plant-'+p.name if p.stem in('fern','shrub','tuft','tall') else 'prop-'+p.name))
+# Only what forest.js loads is copied. The other models stay in raw/out.
+for n,k in (('fern','plant'),('shrub','plant'),('tuft','plant'),('mossrock','prop'),('stone','prop')):shutil.copy(src/f'{n}.glb',dst/f'{k}-{n}.glb')
 for p in sorted([*dst.glob('trees*'),*dst.glob('cards*'),*dst.glob('plant*'),*dst.glob('prop*')]):print(p.name,round(p.stat().st_size/1e3),'kB')

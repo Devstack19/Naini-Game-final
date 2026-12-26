@@ -23,7 +23,8 @@ function glb(name,b){
 const now={}
 for(const name of readdirSync(dir).sort()){
  if(generated.has(name))continue
- const b=readFileSync(dir+name)
+ let b=readFileSync(dir+name)
+ if(name.endsWith('.txt'))b=Buffer.from(b.toString('utf8').replaceAll('\r\n','\n')) // Git may check text out with Windows line ends
  now[name]={bytes:b.length,sha256:createHash('sha256').update(b).digest('hex')}
  if(name.endsWith('.glb'))try{Object.assign(now[name],glb(name,b))}catch(e){problems.push(`${name}: ${e.message}`)}
 }
