@@ -258,7 +258,7 @@ export function createGame(w){
  }
  const a0=()=>w.avatar
  return {
-  S,story,net,sky,where,people,data,tick,hud,act,next,lead,markers,journal,menu,newGame,resume,save,down,job,say,retry,
+  S,story,net,sky,where,people,data,pay,tick,hud,act,next,lead,markers,journal,menu,newGame,resume,save,down,job,say,retry,
   hit(n){hits+=n},
   key(code){if(!talk)return false;if(/^Digit[1-9]$/.test(code))next(+code[5]-1);else if(['KeyE','Enter','Space'].includes(code))next();return true},
   get on(){return on},get talking(){return !!talk},get talk(){return talk},get grip(){return on?sky.now.grip:1},get rain(){return on?sky.now.rain:0},

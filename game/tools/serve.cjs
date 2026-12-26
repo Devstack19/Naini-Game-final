@@ -4,7 +4,7 @@ const http=require('http'),fs=require('fs'),path=require('path'),esbuild=require
 const root=path.join(__dirname,'..'),assets=path.join(root,'app/src/main/assets'),port=+process.argv[2]||5178
 const types={'.html':'text/html','.js':'text/javascript','.png':'image/png','.jpg':'image/jpeg','.glb':'model/gltf-binary','.txt':'text/plain'}
 // Development handle for browser checks. It is never part of the shipped bundle.
-const hook=fs.existsSync(path.join(root,'src/game.js'))?'\nwindow.dev={game,scene,renderer,go(x,z,a){travel(x,z);yaw=heading=a??yaw},ride(i){avatar={x:vehicles[i].position.x+1.5,z:vehicles[i].position.z};if(!ride)changeRide()},get at(){return avatar}}\n':''
+const hook=fs.existsSync(path.join(root,'src/game.js'))?'\nwindow.dev={game,SITES,cableway,set pitch(p){pitch=p},scene,renderer,go(x,z,a){travel(x,z);yaw=heading=a??yaw},ride(i){avatar={x:vehicles[i].position.x+1.5,z:vehicles[i].position.z};if(!ride)changeRide()},get at(){return avatar}}\n':''
 http.createServer((req,res)=>{
  const name=decodeURIComponent(req.url.split('?')[0]).slice(1)||'index.html'
  if(!/^[\w.-]+$/.test(name)){res.writeHead(404).end();return}

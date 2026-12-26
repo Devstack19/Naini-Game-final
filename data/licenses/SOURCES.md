@@ -4,7 +4,7 @@ Taken from the credits in `game/README.md`. The linked licence pages were not re
 
 | Source | Used for | Licence |
 |---|---|---|
-| OpenStreetMap contributors | Roads, lake, places | ODbL 1.0 |
+| OpenStreetMap contributors | Roads, lake, places. `data/nainital.osm` fetched through Overpass on 26 December 2026 | ODbL 1.0 |
 | Microsoft Global ML Building Footprints | Buildings | CDLA Permissive 2.0 |
 | AWS Terrain Tiles, Skadi N29E079 | Elevation | See the registry page for source attributions |
 | Poly Haven: Asphalt 02, Plastered Stone Wall, Forest Ground 04, Kloofendal sky | Textures and sky | CC0 |

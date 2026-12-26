@@ -1,0 +1,63 @@
+# City coverage tracker
+
+Updated 26 December 2026. World frame: about 7.0 x 8.6 km, metres around 29.37986° N, 79.46407° E.
+
+**Tested** means an automated check covers it. **Implemented** means it is in the game and has not had its own test. Nothing is marked **Completed**: no area has final art, interiors or a phone test. "Seen" means viewed in the browser on this computer.
+
+## Places you listed
+
+| Place | State | Position | Evidence and gaps |
+|---|---|---|---|
+| Tallital, bus stand | Tested | Mapped | Story bot plays here |
+| Mallital, The Flats | Tested | Mapped | Story bot drives here |
+| Upper and Lower Mall Road | Tested | Mapped | Driven |
+| Naini Lake and shoreline | Tested | Mapped | Shoreline check |
+| Thandi Sadak | Implemented | Mapped | Walking path |
+| Bara Bazaar | Tested | Mapped | Driven, seen |
+| Bhotia Market | Implemented | **Approximate** | Not in OpenStreetMap |
+| Naina Devi Temple surroundings | Implemented | Mapped | Original model kept |
+| Snow View | Tested | Mapped | Driven, seen |
+| Ropeway | Tested | Mapped | Rideable, seen. Tower heights estimated |
+| Naina Peak | Tested | Mapped | Road drive to 350 m away, then trail. Seen |
+| Tiffin Top | Implemented | Mapped | Trail only, as in reality. Seen |
+| Eco Cave Gardens | Tested | Mapped | Driven. Caves are not enterable |
+| Nainital Zoo, Zoo Road | Tested | Mapped | Driven, seen. 187 m of access road is inferred |
+| Raj Bhavan, golf course | Tested | Mapped outline | Driven, seen |
+| High Court | Tested | **Approximate** | Driven. Not in OpenStreetMap, stands on a guessed building |
+| Hanuman Garhi | Tested | **Approximate** | Driven, seen. Not in OpenStreetMap |
+| Pangot Road | Implemented | Mapped | Ends at a checkpost. Pangot village is outside the map |
+| Land's End, Botanic Garden | Tested | Mapped | Driven |
+| Sherwood, St Joseph's | Tested | Mapped outline | Driven |
+| Khurpatal, Sariyatal | Tested | Mapped | Driven |
+| ARIES | Implemented | Mapped | Route exists, not driven end to end |
+| Kailakhan, Pines, Bhumiadhar, Durgapur, Takula, Jeolikote, Gethia | Tested | Mapped | Driven. Roads, houses and signs only |
+
+## Systems
+
+| System | State | Notes |
+|---|---|---|
+| Data pipeline | Tested | `python tools/world.py` rebuilds all map data |
+| Road network | Tested | 113 km drivable, one connected network. 26 of 83,564 samples blocked |
+| Graded roads, retaining walls, parapets | Tested | 0.3% of length is steeper than 30%, 12.5% steeper than 15% |
+| Terrain | Tested | 30 m elevation data, reshaped beside roads |
+| Buildings | Tested | 6,117 from real footprints. Heights and facades estimated |
+| Forest | Implemented | Mapped woodland, one tree image |
+| Street lights, poles, wires | Implemented | |
+| Signs | Implemented | Places, schools and districts |
+| Outer traffic, including a bus | Tested | Up to 5 vehicles near the player |
+| Wildlife | Implemented | Langurs, kites, zoo animals |
+| Map and guidance | Tested | Covers the full world |
+| Drainage, stairs, road markings beyond Mall Road | Not started | |
+| Shop hours, daily routines | Not started | |
+| Hotel and shop interiors | Not started | |
+| Levels of detail for buildings | Not started | Distance hiding only |
+| Unreal features: Lumen, Nanite, virtual shadow maps, World Partition, Niagara, PCG | Not started | Unavailable in this engine |
+
+## Left out or inferred
+- Six short connectors, 2 to 187 m, join gaps in the source roads. They are listed under `joins` in `src/city.json`.
+- About 6 km of road in the north-east and west was left out because it only connects outside the map.
+- Roads were moved from raw elevation to reach a drivable grade: 1.6 m at the median, 24 m at the 99th percentile. Heights are not survey accurate.
+- Two planters at Tallital were moved because they stood on the mapped road.
+
+## Next district
+Mallital and Bara Bazaar: stairs, lanes and the first enterable shops. Then correct positions for the High Court, Hanuman Garhi and Bhotia Market from someone who knows them.

@@ -8,7 +8,9 @@ let s=fs.readFileSync('src/main.js','utf8')
 .replace(/new T.WebGLRenderer\(.*\)/,'({shadowMap:{},setSize(){},render(){}})')
 .replace('const $=',"T.TextureLoader.prototype.load=function(name){let texture=new T.Texture();texture.name=name;return texture};const $=")
 .replace('\nstation()','\n// no async glTF in CPU checks')
-// node tools/check.cjs [export|story]: the story suite plays the missions with a bot.
-s+=fs.readFileSync(process.argv.includes('story')?'tools/story-assertions.js':'tools/assertions.js','utf8')
+// node tools/check.cjs [export|story|world|drive <site ids>]
+// story: a bot plays the missions. world: every road, site and the ropeway. drive: a bot drives to each site.
+const has=k=>process.argv.includes(k),read=f=>fs.readFileSync('tools/'+f,'utf8')
+s+=has('story')?read('bot.js')+read('story-assertions.js'):has('world')||has('drive')?read('bot.js')+read('world-assertions.js'):read('assertions.js')
 let {outputFiles}=esbuild.buildSync({stdin:{contents:s,resolveDir:path.resolve('src')},platform:'node',bundle:true,write:false,format:'cjs'})
 new Function('require',outputFiles[0].text)(require)

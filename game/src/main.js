@@ -1,5 +1,6 @@
 import {lake} from './lake.js'
-import {heightField,elevationAt,inside,ground} from './terrain.js'
+import {heightField,elevationAt,inside,ground,valid,tarns,graded,X0,Z0,WIDTH,DEPTH} from './terrain.js'
+import {landmarks,SITES,DISTRICTS} from './landmarks.js'
 import * as T from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
@@ -99,6 +100,7 @@ let skyDome=new T.Mesh(new T.SphereGeometry(2340,44,26),new T.MeshBasicMaterial(
 const water=lake(renderer,geo.lake);scene.add(water)
 
 heightField(T,scene,rock.map)
+for(let d of DISTRICTS)for(let t of tarns)if(hypot(d[1]-t.x,d[2]-t.z)<200)[d[1],d[2]]=t.shore[0]
 const hub={x:-5,z:4},stand=grp()
 stand.position.set(5,0,-11);stand.rotation.y=-.816
 const stadium=city.sports.find(v=>v[0]==='Nainital Stadium')[1]
@@ -109,8 +111,9 @@ function within(x,z,p){
  }return hit
 }
 const tiles=new Map(),cell=(x,z)=>Math.floor(x/32)*1000+Math.floor(z/32)
+let lastEntry=null
 function indexPoly(p,type='wall',h=9){
- let x=p.map(t=>t[0]),z=p.map(t=>t[1]),entry={p,type,h}
+ let x=p.map(t=>t[0]),z=p.map(t=>t[1]),entry={p,type,h};lastEntry=entry
  for(let i=Math.floor((min(...x)-4)/32);i<=Math.floor((max(...x)+4)/32);i++)
  for(let j=Math.floor((min(...z)-4)/32);j<=Math.floor((max(...z)+4)/32);j++){
  let key=i*1000+j;if(!tiles.has(key))tiles.set(key,[]);tiles.get(key).push(entry)
@@ -139,40 +142,85 @@ function roadAt(x,z){
  }
  return {gap:best,name:closest?.name,segment:closest}
 }
+// Deck height comes from the graded profile. Near the lake it follows the ground exactly, as before.
+function shelf(e,t){
+ let y=mix(e.ya,e.yb,t),k=clamp((abs(y)-2.5)/4,0,1);return [k,y]
+}
+const settle=h=>h>=0?h+.16:h>-.25?0:h>-1?mix(0,-.84,(-.25-h)/.75):h+.16
 // The shore band sits level with the lake. Ground beyond it may fall away below lake level.
-function floorY(x,z){let h=ground(x,z);return h>=0?h+.16:h>-.25?0:h>-1?mix(0,-.84,(-.25-h)/.75):h+.16}
+function floorY(x,z){
+ let h=settle(ground(x,z)),r=roadAt(x,z)
+ if(r.gap>=1)return h
+ let {a,b,w}=r.segment,u=b[0]-a[0],v=b[1]-a[1],t=clamp(((x-a[0])*u+(z-a[1])*v)/(u*u+v*v),0,1),[k,deck]=shelf(r.segment,t)
+ return k?mix(h,settle(deck),k*(1-max(0,r.gap))):h
+}
+const far=[] // merged scenery with its own viewing distance
+function chunks(m,reach){
+ let all=new Map()
+ return {
+ at(x,z,size=384){let key=Math.floor(x/size)+':'+Math.floor(z/size);if(!all.has(key))all.set(key,{pos:[],uv:[],cols:[],faces:[]});return all.get(key)},
+ done(shadow){for(let {pos,uv,cols,faces} of all.values()){let o=mesh(pos,uv,faces,m);if(cols.length)o.geometry.setAttribute('color',new T.Float32BufferAttribute(cols,3));o.castShadow=!!shadow;o.geometry.computeBoundingSphere();far.push([o,reach])}}
+ }
+}
 function roads(){
- for(let foot of [false,true]){
- let pos=[],uv=[],faces=[]
- for(let [w,name,line] of city.roads){
- if((w<2)!==foot)continue
- let s=0
- for(let j=1;j<line.length;j++){
- let a=line[j-1],b=line[j],dx=b[0]-a[0],dz=b[1]-a[1],len=hypot(dx,dz),n=Math.ceil(len/3),e={a,b,w,name}
+ const meets=new Map(),mouths=[]
+ for(let [w,,line] of city.roads)if(w>=2)line.forEach((p,i)=>{let k=p[0]+','+p[1];meets.set(k,(meets.get(k)||0)+(i&&i<line.length-1?2:1))})
+ for(let [k,n] of meets)if(n>2)mouths.push(k.split(',').map(Number))
+ for(let [w,name,line] of city.roads)for(let j=1;j<line.length;j++){
+ let a=line[j-1],b=line[j],e={a,b,w,name,ya:graded.deck(a),yb:graded.deck(b)}
  for(let i=Math.floor((min(a[0],b[0])-13)/32);i<=Math.floor((max(a[0],b[0])+13)/32);i++)
  for(let k=Math.floor((min(a[1],b[1])-13)/32);k<=Math.floor((max(a[1],b[1])+13)/32);k++){
  let key=i*1000+k;if(!streets.has(key))streets.set(key,[]);streets.get(key).push(e)
  }
+ }
+ const masonry=chunks(new T.MeshLambertMaterial({map:plaster,vertexColors:true,side:T.DoubleSide,emissive:0x15130f}),900)
+ for(let foot of [false,true]){
+ const deckMesh=chunks(foot?new T.MeshLambertMaterial({map:asphalt.map,side:T.DoubleSide,color:0xe0d4be}):asphalt,foot?800:2600)
+ for(let [w,name,line] of city.roads){
+ if((w<2)!==foot)continue
+ for(let j=1;j<line.length;j++){
+ let a=line[j-1],b=line[j],dx=b[0]-a[0],dz=b[1]-a[1],len=hypot(dx,dz),n=Math.ceil(len/3),{pos,uv,faces}=deckMesh.at((a[0]+b[0])/2,(a[1]+b[1])/2),first=pos.length/3
+ let edges=[],deckLine={ya:graded.deck(a),yb:graded.deck(b)}
  for(let k=0;k<=n;k++){
- let t=k/n
+ let t=k/n,cx=a[0]+dx*t,cz=a[1]+dz*t,[hill,deck]=shelf(deckLine,t)
  for(let side of [-1,0,1]){
- let x=a[0]+dx*t+side*w*dz/len,z=a[1]+dz*t-side*w*dx/len
+ let x=cx+side*w*dz/len,z=cz-side*w*dx/len
  let prev=k===0?line[j-2]:k===n?line[j+1]:null
  if(prev){
  let u=k===0?a[0]-prev[0]:prev[0]-b[0],v=k===0?a[1]-prev[1]:prev[1]-b[1]
  let m=clamp((u*dz-v*dx)/max(.01,hypot(u,v)*len+u*dx+v*dz),-1.45,1.45)
  x+=side*w*m*dx/len;z+=side*w*m*dz/len
  }
- let h=ground(x,z)
- pos.push(x,h>-.25?max(foot?-.048:-.013,h+.18):floorY(x,z)+.02,z);uv.push(x/6,z/6)
+ let h=ground(x,z),y=h>-.25?max(foot?-.048:-.013,h+.18):settle(h)+.02
+ y=mix(y,settle(deck)+.02,hill)
+ pos.push(x,y,z);uv.push(x/6,z/6);if(side)edges.push([x,y,z,hill])
  if(k&&side>-1){let i=pos.length/3-1;faces.push(i-4,i-1,i,i-4,i,i-3)}
  }
  }
- s+=len
+ // Retaining walls hold the downhill edge. Tall ones carry a parapet that stops vehicles.
+ for(let side of [-1,1])for(let k=1;k<=n;k++){
+ let p=edges[2*k-2+(side>0?1:0)],q=edges[2*k+(side>0?1:0)];if(!p[3]||!q[3])continue
+ let ox=side*dz/len,oz=-side*dx/len,gp=ground(p[0]+ox*.4,p[2]+oz*.4),gq=ground(q[0]+ox*.4,q[2]+oz*.4),drop=(p[1]+q[1]-gp-gq)/2
+ if(drop<.4)continue
+ let mx=(p[0]+q[0])/2+ox,mz=(p[2]+q[2])/2+oz,open=!foot&&drop>1.25&&roadAt(mx,mz).gap>.75&&roadAt(p[0],p[2]).gap>-.2&&roadAt(q[0],q[2]).gap>-.2&&!mouths.some(m=>hypot(m[0]-mx,m[1]-mz)<10),c=masonry.at(mx,mz)
+ function quad(A,B,yA,yB,YA,YB,shade){
+ let i=c.pos.length/3,l=hypot(A[0]-B[0],A[1]-B[1]);c.pos.push(A[0],yA,A[1],B[0],yB,B[1],B[0],YB,B[1],A[0],YA,A[1])
+ c.uv.push(0,yA*.4,l*.4,yB*.4,l*.4,YB*.4,0,YA*.4);for(let j=0;j<4;j++)c.cols.push(...shade);c.faces.push(i,i+1,i+2,i,i+2,i+3)
+ }
+ let P=[p[0]+ox*.62,p[2]+oz*.62],Q=[q[0]+ox*.62,q[2]+oz*.62],I=[p[0]+ox*.34,p[2]+oz*.34],J=[q[0]+ox*.34,q[2]+oz*.34],rise=open?.72:0,stone=[1.25,1.17,1.03]
+ quad(P,Q,gp-1.2,gq-1.2,p[1]+rise,q[1]+rise,stone)
+ if(open){
+ let paint=(j*7+k)%2?[1.7,1.64,1.45]:[.42,.42,.42]
+ quad(I,J,p[1]-.1,q[1]-.1,p[1]+rise,q[1]+rise,paint)
+ let i=c.pos.length/3;c.pos.push(I[0],p[1]+rise,I[1],J[0],q[1]+rise,J[1],Q[0],q[1]+rise,Q[1],P[0],p[1]+rise,P[1]);c.uv.push(0,0,1,0,1,.1,0,.1);for(let j=0;j<4;j++)c.cols.push(...paint);c.faces.push(i,i+1,i+2,i,i+2,i+3)
+ indexPoly([[(I[0]+P[0])/2,(I[1]+P[1])/2],[(J[0]+Q[0])/2,(J[1]+Q[1])/2]],'curb',.72);lastEntry.parapet=true
+ }else{let i=c.pos.length/3;c.pos.push(I[0],p[1],I[1],J[0],q[1],J[1],Q[0],q[1],Q[1],P[0],p[1],P[1]);c.uv.push(0,0,1,0,1,.1,0,.1);for(let j=0;j<4;j++)c.cols.push(...stone);c.faces.push(i,i+1,i+2,i,i+2,i+3)}
  }
  }
- mesh(pos,uv,faces,foot?new T.MeshLambertMaterial({map:asphalt.map,side:T.DoubleSide,color:0xe0d4be}):asphalt)
  }
+ deckMesh.done()
+ }
+ masonry.done()
 }
 roads()
 function paving(x,z,w,d,a=0,h=.003,m=asphalt){
@@ -240,13 +288,18 @@ function sign(msg,x,z,ang,color='#105247',width=5,y=3.2){
 }
 
 // Some satellite footprints overlap a mapped road. Those would wall off the carriageway.
+function overhang(p){for(let i=0;i<p.length;i++){let a=p[i],b=p[(i+1)%p.length],n=Math.ceil(hypot(a[0]-b[0],a[1]-b[1])/1.5);for(let k=0;k<n;k++){let r=roadAt(mix(a[0],b[0],k/n),mix(a[1],b[1],k/n));if(r.gap<.45&&r.segment.w>=2)return true}}return false}
 function onRoad(p){
  for(let i=0;i<p.length;i++){
  let a=p[i],b=p[(i+1)%p.length],n=Math.ceil(hypot(a[0]-b[0],a[1]-b[1])/1.5)
- for(let k=0;k<n;k++){let r=roadAt(mix(a[0],b[0],k/n),mix(a[1],b[1],k/n)),w=r.segment?.w;if(w>=2&&r.gap+w<1.5)return true}
+ for(let k=0;k<n;k++){let r=roadAt(mix(a[0],b[0],k/n),mix(a[1],b[1],k/n)),w=r.segment?.w;if(w>=2&&r.gap<-.7)return true}
  }
  return false
 }
+// Stable per-place variation that does not disturb the seeded sequence.
+const chance=(x,z,k=0)=>{let v=sin(x*12.9898+z*78.233+k*37.719)*43758.5453;return v-Math.floor(v)}
+const BAZAARS=[[-1047,-1386,170],[-60,60,150],[-960,-1090,60],[-930,-1330,120]]
+const built=new Map(),density=(x,z)=>built.get(Math.floor(x/96)+':'+Math.floor(z/96))||0
 function architecture(){
  let groups=new Map()
  const walls=new T.MeshLambertMaterial({vertexColors:true,map:plaster,side:T.DoubleSide})
@@ -281,15 +334,20 @@ function architecture(){
  let p=[],x=0,z=0
  for(let i=0;i<fp.length;i+=2){p.push([fp[i],fp[i+1]]);x+=fp[i];z+=fp[i+1]}
  x/=p.length;z/=p.length
- if(hypot(x+887,z+1139)<19||hypot(x+754,z+1244)<22||inside(x,z)||within(x,z,stadium)||hypot(x+937,z+1025)<16||hypot(x+81,z+22)<19||hypot(x+40,z+34)<17||hypot(x+51,z+46)<18||hypot(x+4,z+9)<34||hypot(x-18,z+18)<20)continue
+ if(hypot(x+887,z+1139)<19||hypot(x+754,z+1244)<22||inside(x,z)||within(x,z,stadium)||hypot(x+937,z+1025)<16||hypot(x+81,z+22)<19||hypot(x+40,z+34)<17||hypot(x+51,z+46)<18||hypot(x+4,z+9)<34||hypot(x-18,z+18)<20||SITES.some(t=>t.clear&&hypot(x-t.x,z-t.z)<t.clear)||tarns.some(t=>within(x,z,t.shore)))continue
+ let site=SITES.find(t=>hypot(x-t.x,z-t.z)<(t.hall||t.low||0))
  // Resolve obvious imagery offsets toward the pavement before making colliders.
  let clearance=roadAt(x,z).gap
  if(clearance<.4)continue
  for(let pt of p)for(let k=0;k<8&&roadAt(...pt).gap<.1;k++){pt[0]=mix(pt[0],x,.13);pt[1]=mix(pt[1],z,.13)}
+ // A corner over the carriageway pulls the whole house back a little before it is dropped.
+ for(let k=0;k<7&&overhang(p);k++)for(let pt of p){pt[0]=mix(pt[0],x,.05);pt[1]=mix(pt[1],z,.05)}
  if(onRoad(p))continue
  let floors=1+Math.floor(rnd()*2.9)+(hypot(x+470,z+640)<800?1:0),ys=p.map(v=>ground(...v)),bottom=min(...ys)-1,top=max(...ys)+floors*3.14
  let col=new T.Color(pick([0xebe1cf,0xc2b7a3,0xe4dcd3,0xd3cbb9,0xf1e4c9,0xb5997a,0xafbdb7,0xd9a28a,0xf3e5da,0xd6d7bf,0xdbba86]))
- let roof=new T.Color(pick([0x7d3631,0x6c342d,0xa34634,0x6a7371,0x45584d,0x52665a,0x905343,0x948477,0x4f5958]))
+ if(site){floors=site.floors;top=max(...ys)+floors*3.14;col.set(site.wall)}
+ let roof=new T.Color(pick([0x7d3631,0x6c342d,0xa34634,0x6a7371,0x45584d,0x52665a,0x905343,0x948477,0x4f5958]));if(site)roof.set(site.roof)
+ let cell=Math.floor(x/96)+':'+Math.floor(z/96);built.set(cell,(built.get(cell)||0)+1)
  let key=Math.floor(x/256)*500+Math.floor(z/256)
  if(!groups.has(key))groups.set(key,{pos:[],uv:[],cols:[],faces:[]})
  let {pos,uv,cols,faces}=groups.get(key)
@@ -302,14 +360,16 @@ function architecture(){
  vertex(a,bottom,0,o,col,.53);vertex(b,bottom,n,o,col,.53);vertex(b,top,n,t,col);vertex(a,top,0,t,col)
  faces.push(j,j+1,j+2,j,j+2,j+3)
  let mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2,ang=atan2(a[1]-b[1],b[0]-a[0])
- if(len>3&&roadAt(mx,mz).gap<10&&hypot(mx+440,mz+610)<1000){
- if(len>5&&ground(mx,mz)<1.2&&roadAt(mx,mz).gap<6.5&&hypot(mx+465,mz+600)<798){
- let face=(d,y,w,h,D,c,tilt=0)=>stamp(mx+sin(ang)*d,y,mz+cos(ang)*d,w,h,D,c,ang,cube,tilt)
+ let market=BAZAARS.some(([u,v,R])=>hypot(mx-u,mz-v)<R),base=ground(mx,mz)
+ if(len>3&&roadAt(mx,mz).gap<10&&(market||hypot(mx+440,mz+610)<1450)){
+ if(len>(market?3:5)&&roadAt(mx,mz).gap<6.5&&(market||base<1.2&&hypot(mx+465,mz+600)<798)){
+ if(base<1.2)base=0
+ let face=(d,y,w,h,D,c,tilt=0)=>stamp(mx+sin(ang)*d,base+y,mz+cos(ang)*d,w,h,D,c,ang,cube,tilt)
  face(.04,1.25,len-.26,2.58,.14,0x223333)
  let burgundy=pick([0x3b584c,0x803a32,0x263b48,0xa3774e])
  face(.24,2.75,len-.08,.69,.43,burgundy)
  face(.76,2.41,len,.084,1.5,burgundy,.19)
- for(let i=.18;i<len;i+=1.7)stamp(a[0]+i*cos(ang)+.2*sin(ang),1.24,a[1]-i*sin(ang)+.2*cos(ang),.087,2.5,.078,0x99735b,ang)
+ for(let i=.18;i<len;i+=1.7)stamp(a[0]+i*cos(ang)+.2*sin(ang),base+1.24,a[1]-i*sin(ang)+.2*cos(ang),.087,2.5,.078,0x99735b,ang)
  }
  for(let f=0;f<floors;f++){
  let y=top-f*3.14
@@ -319,13 +379,27 @@ function architecture(){
  }
  }
  }
+ // Four-sided houses get a pitched tin roof with eaves. The rest stay flat, some with a water tank.
+ let l0=hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]),l1=p.length>3?hypot(p[1][0]-p[2][0],p[1][1]-p[2][1]):0,small=min(l0,l1)
+ if(p.length===4&&small>3.4&&small<19&&(site||chance(x,z)>.3)){
+ let q=l0>=l1?p:[p[1],p[2],p[3],p[0]],out=q.map(([a,b])=>{let d=hypot(a-x,b-z);return [a+(a-x)/d*.62,b+(b-z)/d*.62]}),e=top-.12,rise=small*(site?.42:.24+.16*chance(x,z,1))
+ let m1=[(q[1][0]+q[2][0])/2,(q[1][1]+q[2][1])/2],m2=[(q[3][0]+q[0][0])/2,(q[3][1]+q[0][1])/2],in1=small/max(l0,l1)*.42*(chance(x,z,2)>.5)
+ let r1=[mix(m1[0],m2[0],in1),mix(m1[1],m2[1],in1)],r2=[mix(m2[0],m1[0],in1),mix(m2[1],m1[1],in1)]
+ function slope(...v){let j=pos.length/3;v.forEach(([t,y],i)=>vertex(t,y,(l0>=l1?1:1)*(i===1||i===2?max(l0,l1):0)*.26,-1200,roof,i>1?1.06:.93));for(let i=2;i<v.length;i++)faces.push(j,j+i,j+i-1)}
+ slope([out[0],e],[out[1],e],[r1,e+rise],[r2,e+rise]);slope([out[2],e],[out[3],e],[r2,e+rise],[r1,e+rise]);slope([out[1],e],[out[2],e],[r1,e+rise]);slope([out[3],e],[out[0],e],[r2,e+rise])
+ }else{
  let j=pos.length/3
  for(let v of p)vertex(v,top,v[0]*.26,-1200+v[1]*.26,roof)
  for(let tri of T.ShapeUtils.triangulateShape(p.map(a=>new T.Vector2(...a)),[]))faces.push(j+tri[2],j+tri[1],j+tri[0])
+ if(abs(area)>90&&within(x,z,p)&&chance(x,z,3)>.35){
+ stamp(x,top+.85,z,.66,1.5,.66,chance(x,z,4)>.3?0x15181a:0xd8dbd6,0,cyl);stamp(x,top+1.66,z,.27,.16,.27,0x15181a,0,cyl)
+ if(chance(x,z,5)>.5)stamp(x+1.7,top+.4,z,1,.8,.42,0xd9dad2)
+ }
+ }
  indexPoly(p,'wall',top-ground(x,z));count++
  }
  for(let {pos,uv,faces,cols} of groups.values()){
- let o=mesh(pos,uv,faces,walls);o.geometry.setAttribute('color',new T.Float32BufferAttribute(cols,3));o.castShadow=true;o.geometry.computeBoundingSphere()
+ let o=mesh(pos,uv,faces,walls);o.geometry.setAttribute('color',new T.Float32BufferAttribute(cols,3));o.castShadow=true;o.geometry.computeBoundingSphere();far.push([o,2100])
  }
  console.log('Mapped buildings '+count)
 }
@@ -357,7 +431,7 @@ function lakeside(){
  piece(0,4.13,-4.4,26.8,.18,1.64,0xe2d9c9)
  piece(0,5.11,-4.73,26.35,.077,.077,0x30281f)
  piece(0,6.52,-4.48,26.91,.21,1.36,0x623c30)
- for(let [x,z,d] of [[-61,-39.6,12],[-88,-38,15]]){
+ for(let [x,z,d] of [[-58.5,-36.4,9],[-88,-33.4,15]]){
  stamp(x,.13,z,d,.26,2.38,0xded7bf,.068,rounded)
  stamp(x,.275,z,d-1,.19,1.59,0x445837,.068,rounded)
  for(let i=-d/2+1;i<d/2-.7;i+=.65)stamp(x+i,.47,z-i*.068,.55,.27+rnd()*.22,.63,pick(greens),0,oak)
@@ -445,11 +519,58 @@ function mallital(){
 mallital()
 
 
-for(let i=0;i<(hd?36500:17500);i++){
- let x=-2590+rnd()*4220,z=-2760+rnd()*3990,h=ground(x,z)
- if(abs(h)<1||roadAt(x,z).gap<3.2||obstacle(x,z,2))continue
+const details=[] // signs and other single objects, hidden beyond a short distance
+const board=(...a)=>{let o=sign(...a);o.material.side=T.FrontSide;let back=new T.Mesh(o.geometry,o.material);back.rotation.y=PI;back.position.z=-.03;o.add(back);details.push(o);return o}
+const cableway=landmarks({T,stamp,block,ground,roadAt,inside,obstacle,within,floorY,tree,sign:board,scene,mat,part,grp,cube,cyl,sphere,cone:pine,details,city,chance,BAZAARS})
+for(let t of tarns){
+ let g=new T.ShapeGeometry(new T.Shape(t.shore.map(([x,z])=>new T.Vector2(x,-z))));g.rotateX(-PI/2)
+ let o=new T.Mesh(g,new T.MeshStandardMaterial({color:0x1d4b4c,roughness:.12,metalness:.35}));o.position.y=t.y+.12;scene.add(o);indexPoly(t.shore,'water',2)
+}
+// Mapped woodland is dense, open hillside is scattered and villages stay clear.
+const woods=city.woods.map(p=>({p,x0:min(...p.map(v=>v[0])),x1:max(...p.map(v=>v[0])),z0:min(...p.map(v=>v[1])),z1:max(...p.map(v=>v[1]))}))
+const wooded=(x,z)=>woods.some(w=>x>w.x0&&x<w.x1&&z>w.z0&&z<w.z1&&within(x,z,w.p))
+for(let i=0;i<(hd?118000:52000);i++){
+ let x=-3920+rnd()*6940,z=-4130+rnd()*8600,h=ground(x,z)
+ if(abs(h)<1||rnd()>.74&&!wooded(x,z)||roadAt(x,z).gap<2.6||obstacle(x,z,2)||SITES.some(t=>hypot(x-t.x,z-t.z)<(t.open||0))||rnd()>.06&&within(x,z,city.golf))continue
  tree(x,h-.6,z,1.21+rnd()*1.53,true)
  block(x,z,.45,.45,0,'tree')
+}
+// Lamp posts carrying overhead wires, along the wider roads wherever people live.
+{
+ let wires=new Map()
+ for(let [w,name,line] of city.roads){
+ if(w<2)continue
+ let left=20,last=null
+ for(let j=1;j<line.length;j++){
+ let [x,z]=line[j-1],[u,v]=line[j],l=hypot(u-x,v-z)
+ while(left<l){
+ let t=left/l,px=mix(x,u,t)-(v-z)/l*(w+.75),pz=mix(z,v,t)+(u-x)/l*(w+.75);left+=38
+ if(!density(px,pz)||inside(px,pz)||obstacle(px,pz,.3)||roadAt(px,pz).gap<.4||hypot(px+40,pz+20)<120){last=null;continue}
+ let y=max(0,ground(px,pz)),top=max(y,floorY(mix(x,u,t),mix(z,v,t)))+6.1
+ stamp(px,(y+top)/2-.3,pz,.075,top-y+.6,.075,0x59605f,0,cyl);block(px,pz,.2,.2,0,'tree')
+ if(w>3){stamp(px+(v-z)/l*.5,top-.35,pz-(u-x)/l*.5,.24,.1,.5,0xffe9bd,-atan2(u-x,z-v)+PI/2);lamps.push([px+(v-z)/l*.6,top-.5,pz-(u-x)/l*.6])}
+ if(last&&hypot(last[0]-px,last[2]-pz)<60){
+ let key=Math.floor(px/384)+':'+Math.floor(pz/384);if(!wires.has(key))wires.set(key,[])
+ for(let d of [0,.32])for(let k=0;k<4;k++)for(let t of [k/4,(k+1)/4])wires.get(key).push(mix(last[0],px,t),mix(last[1],top,t)-.12-d-t*(1-t)*2.6,mix(last[2],pz,t))
+ }
+ last=[px,top,pz]
+ }
+ left-=l
+ }
+ }
+ let wire=new T.LineBasicMaterial({color:0x1c2022,transparent:true,opacity:.6})
+ for(let v of wires.values()){let o=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(v,3)),wire);o.geometry.computeBoundingSphere();scene.add(o);far.push([o,190])}
+}
+// Roads that carry on beyond the map end at a visible checkpost.
+const links=new Map();for(let [w,,line] of city.roads)if(w>=2)line.forEach((p,i)=>{let k=p.join();links.set(k,(links.get(k)||0)+(i&&i<line.length-1?2:1))})
+for(let [w,name,line] of city.roads)if(w>=2)for(let [p,q] of [[line[0],line[1]],[line.at(-1),line.at(-2)]]){
+ if(links.get(p.join())>1)continue
+ if(valid(...p)&&p[0]>-3880&&p[0]<2980&&p[1]>-4090&&p[1]<4440)continue
+ let l=hypot(q[0]-p[0],q[1]-p[1]),a=-atan2(q[0]-p[0],p[1]-q[1]),k=1
+ let x=p[0],z=p[1];for(let j=0;j<120&&!valid(x,z);j++){x+=(q[0]-p[0])/l;z+=(q[1]-p[1])/l}
+ x+=(q[0]-p[0])/l*5;z+=(q[1]-p[1])/l*5
+ let y=floorY(x,z);stamp(x,y+1,z,w*2,.16,.13,0xc93f2c,a);for(let i=-2;i<=2;i+=2)stamp(x+cos(a)*i*w*.4,y+1,z-sin(a)*i*w*.4,w*.32,.17,.14,0xf2ead8,a)
+ stamp(x+cos(a)*w,y+.6,z-sin(a)*w,.2,1.2,.2,0x2c3233,a);block(x,z,w*2,.5,a,'wall',1.3)
 }
 for(let i=0;i<N;i++){
  let {s}=pts[i],w=wide(s)
@@ -672,23 +793,27 @@ function human(hero=false,wear=null){
 
 
 import heights from './elevation.json'
-const base=document.createElement('canvas');base.width=base.height=3072
-const ctx=base.getContext('2d'),scale=base.width/4800
+const base=document.createElement('canvas');base.width=3584;base.height=Math.round(3584*DEPTH/WIDTH)
+const ctx=base.getContext('2d'),scale=base.width/WIDTH
 function path(c,p){
  c.beginPath();for(let v of p)c.lineTo(...v)
 }
 function drawBase(){
- ctx.setTransform(scale,0,0,scale,2850*scale,3060*scale)
- for(let j=0;j<160;j++)for(let i=0;i<160;i++){
+ ctx.setTransform(scale,0,0,scale,-X0*scale,-Z0*scale)
+ let R=heights.length-1,C=heights[0].length-1
+ for(let j=0;j<R;j++)for(let i=0;i<C;i++){
  let h=heights[j][i],dx=heights[j][i+1]-h,dz=heights[j+1][i]-h
  let l=clamp(20+(dx+dz)*.37+h*.006,11,32)
  ctx.fillStyle='hsl('+Math.round(166-max(0,h)*.071)+',19%,'+l+'%)'
- ctx.fillRect(i*30-2850,j*30-3060,32,32)
+ ctx.fillRect(i*30+X0,j*30-4260,32,32)
  }
- let relief=document.createElement('canvas');relief.width=160;relief.height=160
- let rc=relief.getContext('2d');rc.drawImage(base,0,0,160,160)
+ let relief=document.createElement('canvas');relief.width=C;relief.height=R
+ let rc=relief.getContext('2d');rc.drawImage(base,0,0,C,R)
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high'
- ctx.drawImage(relief,-2850,-3060,4800,4800)
+ ctx.drawImage(relief,X0,Z0,WIDTH,DEPTH)
+ for(let {p} of woods){path(ctx,p);ctx.fillStyle='#1d3f2e66';ctx.fill()}
+ for(let t of tarns){path(ctx,t.shore);ctx.fillStyle='#2b7280';ctx.fill()}
+ path(ctx,city.golf);ctx.fillStyle='#6f8a52';ctx.fill()
  ctx.lineJoin=ctx.lineCap='round'
  for(let p of footprints){ctx.beginPath();for(let j=0;j<p.length;j+=2)ctx.lineTo(p[j],p[j+1]);ctx.fillStyle='#77817d';ctx.fill()}
  path(ctx,stadium);ctx.fillStyle='#8c8a64';ctx.fill()
@@ -706,9 +831,9 @@ function drawMap(big=false){
  let c=cv.getContext('2d'),W=cv.width,H=cv.height,k=big?H*zoom/4350:1.85,cx=big?mx:avatar.x,cz=big?mz:avatar.z
  let X=x=>W/2+(x-cx)*k,Y=z=>H/2+(z-cz)*k
  c.fillStyle='#1b302f';c.fillRect(0,0,W,H)
- c.drawImage(base,X(-2850),Y(-3060),4800*k,4800*k)
+ c.drawImage(base,X(X0),Y(Z0),WIDTH*k,DEPTH*k)
  if(big){
- let gradient=c.createLinearGradient(0,0,W,0),start=clamp(X(-2850)/W,0,1),end=clamp(X(1950)/W,0,1)
+ let gradient=c.createLinearGradient(0,0,W,0),start=clamp(X(X0)/W,0,1),end=clamp(X(X0+WIDTH)/W,0,1)
  gradient.addColorStop(0,'#101f24');gradient.addColorStop(start,'#172b2e');gradient.addColorStop(min(1,start+.12),'#172b2e00')
  gradient.addColorStop(max(0,end-.12),'#172b2e00');gradient.addColorStop(end,'#172b2e');gradient.addColorStop(1,'#101f24')
  c.fillStyle=gradient;c.fillRect(0,0,W,H)
@@ -727,7 +852,11 @@ function drawMap(big=false){
  word('TALLITAL',-58,111,3.55,'#ffdfa3');word('MALLITAL',-995,-1432,3.55,'#ffdfa3')
  word('Naini Lake',-458,-786,2.95,'#d4f6ff',.84)
  label('Mall Road',X(-80),Y(-730),H*.027,'#fff4d9',.98);label('Thandi Sadak',X(-780),Y(-573),H*.027,'#fff4d9',.67)
+ for(let [t,x,z] of DISTRICTS)if(!/llital/.test(t)&&(zoom>.9||/Khurpatal|Jeolikote|Naina Peak|Kailakhan/.test(t)))word(t.toUpperCase(),x,z,2.9,'#ffdfa3')
+ for(let t of SITES)if(zoom>1.4||t.star)word(t.name,t.x,t.z,2.55)
+ c.strokeStyle='#e8a08c';c.lineWidth=2;path(c,city.cable.map(p=>[X(p[0]),Y(p[1])]));c.stroke()
  for(let [t,x,z] of city.places){
+ if(SITES.some(o=>o.name===t||hypot(o.x-x,o.z-z)<45))continue
  if(['Mallital','Tallital','Nainital'].includes(t))continue
  if(!/Naini Peak|Eco Cave|Zoo|Raj Bhavan$|Sherwood|Snow View$|Dorthy Seat|Sukha Tal|Land's End|Birla Vidya|Kumaun University|Bada Bazar|Naina Devi|New Bus Station|Boat House Club|Capitol Cinema|Stadium/.test(t)&&zoom<3)continue
  word(t==='Dorthy Seat'?'Tiffin Top':t,x,z,2.55)
@@ -755,7 +884,7 @@ function drawMap(big=false){
  path(c,[[0,-1.21],[.79,1],[0,.61],[-.79,1]]);c.closePath();c.lineWidth=.18;c.strokeStyle='#14232a';c.stroke();c.fillStyle='#fcfff8';c.fill();c.restore()
 }
 $('map').onpointerdown=e=>{drag={x:e.clientX,z:e.clientY,mx,mz};e.target.setPointerCapture(e.pointerId)}
-$('map').onpointermove=e=>{if(drag){mx=clamp(drag.mx-(e.clientX-drag.x)*4350/innerHeight/zoom,-2600,1630);mz=clamp(drag.mz-(e.clientY-drag.z)*4350/innerHeight/zoom,-2770,1240);drawMap(true)}}
+$('map').onpointermove=e=>{if(drag){mx=clamp(drag.mx-(e.clientX-drag.x)*4350/innerHeight/zoom,-3900,3000);mz=clamp(drag.mz-(e.clientY-drag.z)*4350/innerHeight/zoom,-4110,4460);drawMap(true)}}
 $('map').onpointerup=e=>{
  if(drag&&hypot(e.clientX-drag.x,e.clientY-drag.z)<6){
  let x=mx+(e.clientX-innerWidth/2)*4350/innerHeight/zoom,z=mz+(e.clientY-innerHeight/2)*4350/innerHeight/zoom
@@ -765,7 +894,7 @@ $('map').onpointerup=e=>{
 }
 $('map').onpointercancel=()=>drag=null
 $('plus').onclick=()=>{zoom=min(24,zoom*1.9);drawMap(true)}
-$('minus').onclick=()=>{zoom=max(1,zoom/1.9);drawMap(true)}
+$('minus').onclick=()=>{zoom=max(.52,zoom/1.9);drawMap(true)}
 $('center').onclick=()=>{mx=avatar.x;mz=avatar.z;zoom=6;drawMap(true)}
 $('erase').onclick=()=>{selected=waypoint=null;$('pin').hidden=true;drawMap(true)}
 $('guide').onclick=()=>{waypoint=selected;screenMode('hud')}
@@ -796,6 +925,7 @@ const icons={
  bullet:svg('<g transform="rotate(38 12 12)"><path d="M8 18V9Q8 5 12 2Q16 5 16 9V18ZM8 11H16M8 21H16"/></g>'),
  car:svg('<path d="M3 16V11L6 5H18L21 11V16ZM3 11H21M5 16V19M19 16V19M6 13.5h2m8 0h2"/>'),
  bike:svg('<circle cx="5" cy="16" r="3.5"/><circle cx="19" cy="16" r="3.5"/><path d="M5 16l5-7h6l-5 7H5m6 0L7 7H4M19 16l-4-11h-3"/>'),
+ cable:svg('<path d="M2 7L22 3M12 5V9M5 9H19V19H5ZM5 14H19M12 9V14"/>'),
  exit:svg('<path d="M13 6V3H4V21H13V18M10 12H22L17 7M22 12L17 17"/>'),
  drive:svg('<path d="M6 9L12 3L18 9M6 15L12 21L18 15"/>')
 }
@@ -805,7 +935,6 @@ let muzzle=ball(gun,new T.MeshBasicMaterial({color:0xffcc66}),.155,1.4,-1.04,.09
 const car=motor(false,0xe3dfce),bike=motor(true,0x993021),vehicles=[car,bike]
 let avatar={x:-71.6,z:-44.3},yaw=-2.09,pitch=.052,phase=0,clock=0,ride=null,speed=0,heading=0,health=100,wet=false,air=0,vy=0,aim=0,ammo=12,reload=0,cool=0,immunity=0,stun=0,flash=0,screen='hud',fps=0
 let joy={x:0,y:0},fire={x:0,y:0},keys={},touch={},lookTimer=0
-const valid=(x,z)=>x>-2600&&x<1630&&z>-2770&&z<1240
 function park(g,x,z,a){g.position.set(x,floorY(x,z),z);g.rotation.y=-a}
 function depot(){park(car,-74.7,-42.15,-1.5);park(bike,-68.1,-42.26,1.62)}
 depot()
@@ -817,9 +946,57 @@ for(let [i,s] of [146,390,730,1060,1320,1512,1655,1912,2270,2670,3130,3340].entr
  let v=motor(isBike,pick([0xeae9dc,0x395268,0x8a3e31,0xadaba4]))
  park(v,p.x,p.z,p.a);vehicles.push(v)
 }
+// Parked vehicles in the outer districts, on flat verge clear of the carriageway.
+for(let [i,s] of SITES.filter(s=>s.star&&s.id!=='ropeA').entries()){
+ let done=false
+ for(let r=6;r<130&&!done;r+=5)for(let j=0;j<14&&!done;j++){
+ let x=s.x+cos(j*.449)*r,z=s.z+sin(j*.449)*r,q=roadAt(x,z),bike=i%3===0,e=q.segment
+ if(!e||q.gap<(bike?.5:1.05)||q.gap>2.6||e.w<2||abs(ground(x,z)-floorY(e.a[0],e.a[1]))>4)continue
+ let a=atan2(e.b[0]-e.a[0],e.a[1]-e.b[1]);if([-1.8,0,1.8].some(t=>{let u=x+sin(a)*t,v=z-cos(a)*t;return inside(u,v)||obstacle(u,v,bike?.5:1,true)||roadAt(u,v).gap<(bike?.4:1)}))continue
+ let v=motor(bike,[0xeae9dc,0x395268,0x8a3e31,0xadaba4,0x3f5b47][i%5]);park(v,x,z,a);vehicles.push(v);done=true
+ }
+}
 const crowd=Array.from({length:13},(_,i)=>({g:human(),s:wrap(L-30-i*5),d:i%2?1:-1,dir:i%3===0?1:-1,panic:0,t:rnd()*TAU,hp:100,rag:null,x:0,z:0,s2:i%2}))
 let traffic=[motor(false,0xa9b4b2),motor(false,0x7b3028),motor(false,0x656c7d)]
 traffic.forEach((g,i)=>{g.s=85+i*75;g.dir=i===1?-1:1;g.v=6.5})
+// Beyond the lake circuit, vehicles roam the road network around the player.
+function busBody(){
+ let g=grp(),c=0xd9d4c4;for(let [k,...a] of [[c,0,1.65,0,2.3,2.2,7.6],[0x2f6b52,0,.95,0,2.34,.62,7.64],[0x22323a,0,2.05,0,2.36,.78,6.7],[0x22323a,0,2,-3.79,2.05,1.05,.1],[0xf3e6be,0,2.72,-3.8,1.6,.26,.12],[charcoal,0,.5,0,2.2,.3,7.3],[0xfff5d6,-.8,.95,-3.83,.4,.24,.08],[0xfff5d6,.8,.95,-3.83,.4,.24,.08],[0xc32118,-.85,1,3.83,.35,.3,.08],[0xc32118,.85,1,3.83,.35,.3,.08],[0x9aa09b,0,2.85,.8,1.9,.2,4.6]])box(g,k,...a)
+ for(let s of [-1,1])for(let z of [-2.4,2.3])wheels(g,s*.98,z,.48,.3)
+ blob(g,1.5,4.1);g.userData.integrity=100;g.userData.half=[1.2,3.85];return weld(g)
+}
+const rovers=[motor(false,0xeae4d2),motor(false,0x8c2f2a),motor(false,0x33566f),motor(false,0xd8b13c),busBody()]
+rovers.forEach((g,i)=>{g.roams=true;g.need=i===4?3:2.2;g.v=5;g.visible=false;g.wait=0;traffic.push(g)})
+let openRoads=null,lastSpawn=-9
+function rove(g,dt){
+ let net=game.net
+ openRoads??=net.edges.filter(e=>{let a=net.nodes[e.a],b=net.nodes[e.b],m={x:(a.x+b.x)/2,z:(a.z+b.z)/2};return e.w>=2.2&&net.main.car.has(e.a)&&dist(m,near(m))>45&&valid(a.x,a.z)&&valid(b.x,b.z)})
+ g.open??=new Set(openRoads.filter(e=>e.w>=g.need))
+ if(!g.edge||dist(g.position,avatar)>250||g.wait>7&&dist(g.position,avatar)>45){
+ g.edge=null;g.visible=false;if(clock-lastSpawn<.7)return false
+ lastSpawn=clock;let c=[...g.open].filter(e=>{let a=net.nodes[e.a],d=dist(a,avatar);return d>95&&d<220})
+ if(!c.length)return false
+ g.edge=c[Math.random()*c.length|0];g.from=Math.random()<.5?g.edge.a:g.edge.b;g.along=0;g.wait=0;g.v=4;g.fresh=true
+ }
+ let other=(e,n)=>e.a===n?e.b:e.a
+ // Face to face with the player on a narrow lane, the other driver turns back.
+ if(g.wait>2.5&&dist(g.position,avatar)<15&&clock-(g.turned||-9)>8){g.from=other(g.edge,g.from);g.along=g.edge.d-g.along;g.turned=clock;g.wait=0;g.v=2.5}
+ g.along+=g.v*dt
+ for(let k=0;k<8&&g.along>=g.edge.d;k++){
+ g.along-=g.edge.d;let n=other(g.edge,g.from),next=net.nodes[n].out.filter(e=>e!==g.edge&&g.open.has(e))
+ g.from=n;if(next.length)g.edge=next[Math.random()*next.length|0]
+ }
+ g.along=min(g.along,g.edge.d)
+ let a=net.nodes[g.from],b=net.nodes[other(g.edge,g.from)],t=g.along/g.edge.d,ang=atan2(b.x-a.x,a.z-b.z),lane=min(1.34,g.edge.w-.98)
+ let p={x:mix(a.x,b.x,t)-cos(ang)*lane,z:mix(a.z,b.z,t)-sin(ang)*lane}
+ if(g.fresh){if(vehicleAt(p.x,p.z,3,g)){g.edge=null;return false}g.face=ang;g.position.set(p.x,0,p.z);g.fresh=false}
+ let turn=delta(g.face,ang),k=min(1,dt*7);g.face+=turn*min(1,dt*4)
+ let x=mix(g.position.x,p.x,k),z=mix(g.position.z,p.z,k),blocked=clock-(g.turned||-9)>2&&laneBlocked(g,{x,z},g.face,0,5+g.v*1.1+(g.need>3?2:0))
+ g.v=clamp(g.v+(blocked?-11:2.4)*dt,0,(g.edge.w>4?9:6.8)*(1-min(.6,abs(turn)))*(.6+.4*game.grip));g.wait=g.v<.2?g.wait+dt:0
+ park(g,x,z,g.face);let l=g.need>=3?2.4:1.2,dy=floorY(x+sin(g.face)*l,z-cos(g.face)*l)-floorY(x-sin(g.face)*l,z+cos(g.face)*l)
+ g.rotation.order='YXZ';g.rotation.x=clamp(atan2(dy,2*l),-.5,.5);g.visible=true
+ return true
+}
 const pool=Array.from({length:52},()=>{let m=new T.MeshBasicMaterial(),obj=part(scene,oak,m,0,0,0,1,1,1);obj.visible=false;obj.castShadow=false;return {obj,life:0}})
 let cursor=0
 function burst(x,y,z,c,n,r=.03,gravity=8){
@@ -878,14 +1055,14 @@ function nearby(){
  return found
 }
 function safe(x,z,allowWater=true){
- for(let r=0;r<48;r+=.75)for(let i=0;i<18;i++){
+ for(let r=0;r<320;r+=r<48?.75:6)for(let i=0;i<18;i++){
  let a=x+r*cos(i*TAU/18),b=z+r*sin(i*TAU/18)
  if(valid(a,b)&&!obstacle(a,b,.45)&&!vehicleAt(a,b,.39)&& (allowWater||!inside(a,b)))return {x:a,z:b}
  }
  return {x:-71,z:-43}
 }
 function travel(x,z){
- ride=null;speed=vy=air=0;avatar=safe(x,z);waypoint=null;wet=inside(avatar.x,avatar.z);pitch=.125
+ ride=null;cable=null;gondola.visible=false;speed=vy=air=0;avatar=safe(x,z);waypoint=null;wet=inside(avatar.x,avatar.z);pitch=.125
  if(dist(avatar,hub)>160)yaw=atan2(-460-avatar.x,avatar.z+620)
  heading=yaw;for(let npc of crowd)npc.s=near(avatar).s+(rnd()-.5)*115
 }
@@ -901,7 +1078,17 @@ function restore(){
  park(vehicles[0],-74.7,-42.15,-1.5);park(vehicles[1],-68.1,-42.26,1.62)
  travel(-71.6,-44.3);yaw=heading=-2.09;pitch=.052;health=100;stun=0;ammo=12;reload=0
 }
+// Ropeway: board either station on foot and ride to the other.
+let cable=null
+const station_=()=>!ride&&!wet&&!cable?cableway.ends.findIndex(p=>dist(p,avatar)<14):-1
+function board_(i){
+ if(game.locked)return toast('Finish or set aside your mission first')
+ if(!game.pay(150,'Ropeway ticket'))return
+ cable={t:0,from:i};air=vy=0;yaw=atan2(cableway.ends[1-i].x-avatar.x,avatar.z-cableway.ends[1-i].z);pitch=.1
+}
 function changeRide(){
+ if(cable)return
+ if(!ride&&!nearby()){let i=station_();if(i>=0)return board_(i)}
  if(ride){
  if(abs(speed)>3)return toast('Slow down to exit')
  let v=ride;ride=null;speed=0;avatar=safe(avatar.x+cos(heading)*1.77,avatar.z+sin(heading)*1.77,false)
@@ -916,7 +1103,7 @@ function vehicleAt(x,z,r,ignore=null){
  for(let v of [...vehicles,...traffic]){
  if(v===ignore||!v.visible)continue
  let a=v.rotation.y,u=x-v.position.x,b=z-v.position.z
- if(abs(u*cos(a)-b*sin(a))<(v.userData.bike?.35:.96)+r&&abs(u*sin(a)+b*cos(a))<(v.userData.bike?1:2.14)+r)return v
+ let h=v.userData.half||(v.userData.bike?[.35,1]:[.96,2.14]);if(abs(u*cos(a)-b*sin(a))<h[0]+r&&abs(u*sin(a)+b*cos(a))<h[1]+r)return v
  }
 }
 // Touching another vehicle only blocks movement towards it, so nobody stays wedged.
@@ -1049,6 +1236,8 @@ onkeyup=e=>keys[e.code]=0
 window.onblur=clearInput
 
 
+const gondola=grp();for(let [c,...a] of [[0x2f6f8c,0,-2.95,0,1.9,.4,2.5],[0x2f6f8c,0,-.9,0,1.95,.16,2.55],[0x4d5553,0,-.4,0,.12,1,.12]])box(gondola,c,...a);for(let u of [-1,1])for(let v of [-1,1])box(gondola,0x4d5553,u*.9,-1.9,v*1.2,.07,2,.07)
+gondola.rotation.y=atan2(cableway.ends[1].x-cableway.ends[0].x,cableway.ends[1].z-cableway.ends[0].z);gondola.visible=false
 function step(dt){
  clock+=dt;aim-=dt;immunity-=dt;flash-=dt;notice-=dt;lookTimer-=dt;cool-=dt
  if(cool<.079)$('aim').style.color=''
@@ -1058,7 +1247,11 @@ function step(dt){
  let trigger=Object.values(touch).some(t=>t.kind==='right')||keys.KeyF
  if(stun>0||game.talking){dx=dz=0;trigger=false}
  let grip=game.grip
- if(ride){
+ if(cable){
+ cable.t+=dt*9/cableway.length;let q=cableway.along(cable.from?1-min(1,cable.t):min(1,cable.t));avatar.x=q.x;avatar.z=q.z;air=max(0,q.y-3-floorY(q.x,q.z));vy=0;wet=false
+ gondola.position.set(q.x,q.y,q.z);gondola.visible=true
+ if(cable.t>=1){let e=cableway.ends[1-cable.from];cable=null;air=0;gondola.visible=false;avatar=safe(e.x+4,e.z+4,false);toast('Arrived')}
+ }else if(ride){
  let bike=ride.userData.bike,throttle=game.talking?0:fire.y||dz
  if(ride.userData.integrity===0)throttle=0
  let target=throttle*(throttle<0?7:bike?24:21)*(.49+ride.userData.integrity*.0051),k=(throttle&&speed*target>=0?8:13)*grip
@@ -1068,11 +1261,23 @@ function step(dt){
  let old=heading
  heading+=dx*clamp(speed/3,-1,1)*dt*(bike?2.16:1.74)*mix(.55,1,grip)/(1+.038*abs(speed))
  if(lookTimer<=0)yaw+=delta(yaw,heading)*min(1,dt*5.8)
- let x=avatar.x+sin(heading)*speed*dt,z=avatar.z-cos(heading)*speed*dt
- let hit=false
- for(let s of [-1,0,1]){
- let t=s*(bike?.67:1.27),u=x+sin(heading)*t,v=z-cos(heading)*t,r=bike?.38:.93
- if(!valid(u,v)||inside(u,v)||obstacle(u,v,r,true)||rams(u,v,r,x,z)){hit=true;break}
+ let x,z,away=roadAt(avatar.x,avatar.z).gap>-.3||[-1,0,1].some(s=>obstacle(avatar.x+sin(heading)*s*(bike?.67:1.27),avatar.z-cos(heading)*s*(bike?.67:1.27),bike?.38:.93,true)?.parapet)
+ let blockedAt=a=>{
+ x=avatar.x+sin(a)*speed*dt;z=avatar.z-cos(a)*speed*dt
+ return [-1,0,1].some(s=>{
+ let t=s*(bike?.67:1.27),u=x+sin(a)*t,v=z-cos(a)*t,r=bike?.38:.93,o=obstacle(u,v,r,true)
+ // From outside, a parapet lets a stray vehicle climb back onto the road.
+ return !valid(u,v)||inside(u,v)||o&&!(away&&o.parapet)||rams(u,v,r,x,z)
+ })
+ }
+ let hit=blockedAt(heading)
+ if(hit&&abs(speed)>.4){
+ // A glancing touch scrapes along instead of stopping dead.
+ for(let off of [.07,-.07,.15,-.15,.26,-.26,.4,-.4])if(!blockedAt(heading+off)){
+ heading+=off;speed*=1-abs(off)*.55;hit=false
+ if(abs(speed)>9&&rnd()<.25)burst(x+cos(heading)*(dx<0?-1:1)*.9,ride.position.y+.5,z+sin(heading)*(dx<0?-1:1)*.9,0xffad43,2,.03)
+ break
+ }
  }
  if(hit){
  heading=old
@@ -1118,8 +1323,13 @@ function step(dt){
  player.position.set(avatar.x,y,avatar.z);player.rotation.y=-heading;player.visible=!ride||ride.userData.bike
  player.pose(phase,ride?0:min(1,hypot(dx,dz)),!!ride,aim>0,wet)
  gun.visible=aim>0&&!ride&&!wet;muzzle.visible=cool>.145
- let q=near(avatar)
+ let q=near(avatar),homes=0;for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)homes+=density(avatar.x+i*96,avatar.z+j*96)
+ let people=dist(q,avatar)<60?13:min(13,2+Math.floor(homes*.55))+(SITES.some(s=>s.star&&dist(s,avatar)<90)?5:0)
  for(let g of traffic){
+ if(g.roams){
+ if(rove(g,dt)&&!ride&&!cable&&dist(avatar,g.position)<(g.need>=3?2.3:1.63)&&g.v>1&&immunity<=0){hurt(19);avatar=safe(avatar.x+cos(g.face)*2.4,avatar.z+sin(g.face)*2.4)}
+ continue
+ }
  if(abs(deltaDistance(q.s,g.s))>355&&q.s>85&&q.s<1410)g.s=q.s+g.dir*-(130+rnd()*150)
  let turn=g.s<45?1:g.s>1450?-1:g.dir
  if(turn!==g.dir){if(dist(at(g.s),avatar)<14)continue;g.dir=turn} // never swing round on top of the player
@@ -1159,7 +1369,7 @@ function step(dt){
  n.panic-=dt
  let pace=n.panic>0?4.9:1.26
  n.s=wrap(n.s+dt*pace*n.dir);n.t+=dt*(pace>3?10.4:5.7)
- n.g.visible=dist(avatar,p)<76&&!(game.quiet&&n.s2)&&!inside(p.x,p.z)&&!obstacle(p.x,p.z,.18)
+ n.g.visible=crowd.indexOf(n)<people&&dist(avatar,p)<76&&!(game.quiet&&n.s2)&&!inside(p.x,p.z)&&!obstacle(p.x,p.z,.18)
  if(!n.g.visible)continue
  n.x=p.x;n.z=p.z
  park(n.g,p.x,p.z,p.a+(n.dir<0?PI:0));n.g.pose(n.t,pace>3?1:.51,false,false,false)
@@ -1167,6 +1377,7 @@ function step(dt){
  n.rag=fall(n.g,sin(heading)*speed*.58,-cos(heading)*speed*.58);n.rest=4.2;speed*=.79
  }
  }
+ cableway.update(dt,avatar,sun.intensity)
  for(let e of pool)if(e.life>0){
  e.life-=dt;e.obj.position.addScaledVector(e.v,dt);e.v.y-=e.gravity*dt
  e.obj.visible=e.life>0&&e.obj.position.y>floorY(e.obj.position.x,e.obj.position.z)-.1
@@ -1192,10 +1403,12 @@ function render(){
  if(clock>next){
  next=clock+.097;game.hud()
  for(let v of vehicles)v.visible=dist(a,v.position)<167
+ for(let o of details)o.visible=dist(a,o.position)<240
+ for(let [o,reach] of far){let c=o.geometry.boundingSphere;o.visible=hypot(c.center.x-a.x,c.center.z-a.z)<reach*(hd?1:.7)+c.radius}
  for(let o of batches){let c=o.boundingSphere.center;o.visible=hypot(c.x-a.x,c.z-a.z)<(o.geometry===grove?(hd?1220:770):305)+o.boundingSphere.radius}
  drawMap()
  let q=near(a),street=roadAt(a.x,a.z)
- $('place').textContent=wet?'Naini Lake':dist(a,hub)<140?'Tallital':dist(a,{x:-941,z:-1210})<239?'Mallital':street.gap<16&&street.name?street.name:dist(a,q)<70?zone(q.s):'Nainital'
+ let here=SITES.find(t=>hypot(t.x-a.x,t.z-a.z)<(t.near||45));$('place').textContent=wet?'Naini Lake':here?here.name:dist(a,hub)<140?'Tallital':dist(a,{x:-941,z:-1210})<239?'Mallital':street.gap<16&&street.name?street.name:dist(a,q)<70?zone(q.s):DISTRICTS.reduce((m,d)=>hypot(d[1]-a.x,d[2]-a.z)<hypot(m[1]-a.x,m[2]-a.z)?d:m)[0]
  $('toast').style.opacity=notice>0?1:0
  $('hp').style.width=health+'%';$('hp').style.background=health<32?'#ff7965':'#81deb1'
  $('hit').style.opacity=max(0,flash*1.66)
@@ -1206,9 +1419,9 @@ function render(){
  if(waypoint&&dist(a,waypoint)<5){waypoint=null;toast('Arrived')}
  }
  if(stun)$('marker').textContent='Returning to Tallital'
- let close=nearby(),icon=ride?'exit':close?.userData.bike?'bike':'car'
+ let close=nearby(),lift=!close&&station_()>=0,icon=ride?'exit':lift?'cable':close?.userData.bike?'bike':'car'
  if(oldIcon!==icon){$('enter').innerHTML=icons[icon];$('trigger').innerHTML=icons[ride?'drive':'bullet'];oldIcon=icon}
- $('enter').hidden=wet||(!ride&&!close)
+ $('enter').hidden=wet||!!cable||(!ride&&!close&&!lift)
  $('aim').hidden=$('jump').hidden=!!ride||wet||game.talking
  $('right').hidden=$('info').hidden=wet
  let status=ride?icons[ride.userData.bike?'bike':'car']+'<span>'+Math.round(abs(speed)*3.6)+' <small>km/h · '+Math.ceil(ride.userData.integrity)+'%</small></span>':icons.pistol+'<span>'+(reload>0?'•••':ammo)+' <small>/ 12</small></span>'
@@ -1231,7 +1444,7 @@ function frame(t){
 }
 heading=yaw
 const game=createGame({
- T,scene,cam,sun,hemi,dome:skyDome,water,canopy,asphalt,night,lamps,hd,$,storage:localStorage,roads:city.roads,places:city.places,
+ T,scene,cam,sun,hemi,dome:skyDome,water,canopy,asphalt,night,lamps,hd,$,storage:localStorage,roads:city.roads,places:[...city.places.filter(p=>!SITES.some(s=>hypot(s.x-p[1],s.z-p[2])<45)),...SITES.map(s=>[s.name,s.x,s.z])],
  blocked:(x,z)=>!!obstacle(x,z,.95,true)||inside(x,z),
  prop(parts){let g=grp();for(let [c,...p] of parts)box(g,c,...p);weld(g);g.visible=false;return g},
  human,park,safe,floorY,toast,tone,travel,screenMode,clearInput,restore,player,

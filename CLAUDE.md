@@ -1,9 +1,11 @@
 # Nainital open-world game (Three.js + Android WebView)
 
-The playable game is in `game/`. The Blender study of Tallital is `Tallital.blend`. Current state: `docs/IMPLEMENTATION_STATUS.md`.
+The playable game is in `game/`. The Blender study of Tallital is `Tallital.blend`. Current state: `docs/IMPLEMENTATION_STATUS.md`. City progress and the next district: `docs/CITY_COVERAGE.md`.
 
 ## Commands (run in `game/`)
 - `npm ci`, then `node tools/serve.cjs 5178` and open http://localhost:5178
+- `python tools/world.py` rebuilds the map data in `src/` from `data/`
+- `node tools/check.cjs world` checks every road and place, `node tools/check.cjs drive zoo raj:sherwood` has a bot drive those legs
 - `node tools/check.cjs` simulation checks, `node tools/check.cjs story` bot plays every mission, `node --test tools/unit.mjs`, `node tools/assets.mjs`
 - `.\build.ps1 -Out build\Nainital-story.apk` rebuilds `run.js` and builds a debug APK
 

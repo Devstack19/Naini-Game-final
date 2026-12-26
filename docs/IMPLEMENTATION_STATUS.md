@@ -7,6 +7,7 @@
 | Save and autosave | Working in simulation | Unit and story tests |
 | Route guidance | Working | Unit test, map seen in browser |
 | Day, night and five weathers | Working | Simulation, plus four conditions seen in browser |
+| Expanded city | Working | See `CITY_COVERAGE.md` |
 | Shipped `run.js` | Rebuilt | Loads in browser without console errors |
 | Android APK | Builds, signature verifies | Never installed or run |
 | Dialogue, shop, touch, mouse look, resume | Built | Not checked by eye |

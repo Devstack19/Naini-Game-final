@@ -1,5 +1,6 @@
 # Roadmap
 
+0. City work continues in `CITY_COVERAGE.md`.
 1. Check dialogue, shops, touch controls and resume on a phone or emulator.
 2. Measure performance at identical cameras and viewports.
 3. Replace real business names on the bus stand.
