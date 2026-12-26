@@ -2,7 +2,9 @@
 verify(rooms.length===data.stores.length,'rooms built: '+rooms.map(r=>r.store.id)+' of '+data.stores.length)
 screen='hud';game.newGame();game.story.abandon();S().weather='clear'
 const walk=(to,label,limit=12)=>{let n=0;while(hypot(to[0]-avatar.x,to[1]-avatar.z)>.35){verify(n++<limit*60,label+' stuck at '+[avatar.x,avatar.z].map(v=>v.toFixed(1))+' going to '+to.map(v=>v.toFixed(1)));yaw=atan2(to[0]-avatar.x,avatar.z-to[1]);joy.y=.6;one()}joy.y=0;one()}
-for(const shop of game.shops){
+// `shops 1/3` runs one third of them, so the parts can run side by side.
+const share=(process.argv.find(a=>/^\d+\/\d+$/.test(a))||'1/1').split('/').map(Number)
+for(const shop of game.shops.filter((_,i)=>i%share[1]===share[0]-1)){
  const r=shop.room,mid=(shop.opens+min(shop.closes,24))/2,street=r.f.out(r.u,-1-r.stoop)
  // The floor must sit just above the street and above all soil.
  for(let i=0;i<=8;i++)for(let j=0;j<=8;j++){const p=r.f.out(r.u+(i/8-.5)*r.W*.98,(.01+j/8*.98)*r.D);verify(ground(...p)<r.y,shop.id+' soil through the floor');verify(roomAt(...p)===r,shop.id+' room lookup')}
@@ -29,7 +31,7 @@ for(const shop of game.shops){
   avatar=point(...r.door);yaw=atan2(r.inside[0]-avatar.x,avatar.z-r.inside[1]);joy.y=1;for(let i=0;i<90;i++)one();joy.y=0;verify(!roomAt(avatar.x,avatar.z),shop.id+' shutter holds')
   avatar=point(...r.door);one();verify(game.reach().label.includes('closed'));S().hour=mid;one();verify(r.open&&!r.shutter.visible,shop.id+' opens again')
  }else{walk(r.threshold,shop.id+' leaving');walk(r.door,shop.id+' out')}
- console.log('  '+shop.name.padEnd(22)+r.W.toFixed(1)+' x '+r.D.toFixed(1)+' m, floor '+stepUp.toFixed(2)+' m up, camera reach '+far.toFixed(1)+' m, road '+roadAt(...r.door).gap.toFixed(1)+' m')
+ console.log('  '+shop.name.padEnd(26)+r.W.toFixed(1)+' x '+r.D.toFixed(1)+' m, floor '+stepUp.toFixed(2)+' m up, camera reach '+far.toFixed(1)+' m, road '+roadAt(...r.door).gap.toFixed(1)+' m')
 }
 // A game saved inside a shop resumes on the street, not behind a shutter.
 {const r=rooms[0];travel(...r.inside);verify(!roomAt(avatar.x,avatar.z)&&dist(avatar,point(...r.door))<6,'resume lands outside')}

@@ -9,7 +9,7 @@ let s=fs.readFileSync('src/main.js','utf8')
 .replace('const $=',"T.TextureLoader.prototype.load=function(name){let texture=new T.Texture();texture.name=name;return texture};const $=")
 .replace('\nstation()','\n// no async glTF in CPU checks')
 // node tools/check.cjs [export|story|shops|world|drive <site ids>]
-// story: a bot plays the missions. shops: a bot walks into every shop, buys and leaves. world: every road, site and the ropeway. drive: a bot drives to each site.
+// story: a bot plays the missions. shops: a bot walks into every shop, buys and leaves (shops 1/3 runs a third). world: every road, site and the ropeway. drive: a bot drives to each site.
 const has=k=>process.argv.includes(k),read=f=>fs.readFileSync('tools/'+f,'utf8')
 s+=has('story')?read('bot.js')+read('story-assertions.js'):has('shops')?read('bot.js')+read('shop-assertions.js'):has('world')||has('drive')?read('bot.js')+read('world-assertions.js'):read('assertions.js')
 let {outputFiles}=esbuild.buildSync({stdin:{contents:s,resolveDir:path.resolve('src')},platform:'node',bundle:true,write:false,format:'cjs'})

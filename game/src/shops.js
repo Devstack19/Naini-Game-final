@@ -40,7 +40,7 @@ export function solids(p,f,rooms){
 }
 // Fixtures, goods, shutter and collision for one room. `r.y` is the floor level.
 export function furnish(r,w){
- const {store:s,f,u:U,W,D,H,y:Y}=r,{stamp,cyl,sphere,pine,chance,bright}=w,tint=+s.tint
+ const {store:s,f,u:U,W,D,H,y:Y}=r,{stamp,cyl,sphere,pine,oak,chance,bright}=w,tint=+s.tint
  const put=(u,y,v,W,h,d,c,g,tilt)=>{const [x,z]=f.out(U+u,v);stamp(x,Y+y,z,W,h,d,v>.13?bright(c):c,f.ang,g,tilt)}
  const solid=(u0,u1,v0,v1,h,type)=>w.solid([[u0,v0],[u1,v0],[u1,v1],[u0,v1]].map(([u,v])=>f.out(U+u,v)),h,type)
  const roll=(k)=>chance(f.x+U+k*1.37,f.z-k*.71,k),pickOf=(a,k)=>a[Math.floor(roll(k)*a.length)]
@@ -63,7 +63,12 @@ export function furnish(r,w){
  for(let i=0;i<flight;i++)put(dU,-r.rise*(i+1)/(flight+1)-.48,-(i+.5)*tread,door+.3,1,tread+.02,0x9b9283)
  // Stone plinth below the floor, plain rendered wall either side of the opening.
  put(0,-1.52,.02,W,3,.16,0x7f7667)
- if(!s.shift)for(const e of [-1,1]){const g=f.len/2-W/2;if(g>.15){put(e*(W/2+g/2),.55,.0,g,3.9,.14,tint);put(e*(W/2+g/2),-1.3,-.02,g,3.2,.16,0x7f7667)}}
+ for(const e of [-1,1]){
+  const g=(e<0?U-r.from:r.to-U)-W/2,plain=g>2.4?.5:g;if(g<=.15)continue
+  put(e*(W/2+g/2),-1.3,-.02,g,3.2,.16,0x7f7667);put(e*(W/2+plain/2),.55,0,plain,3.9,.14,tint)
+  // A long house keeps closed shopfronts beside the open one.
+  if(g>2.4){const q=g-plain;put(e*(W/2+plain+q/2),1.25,-.04,q,2.58,.14,0x223333);for(let i=.1;i<q;i+=1.7)put(e*(W/2+plain+i),1.24,-.2,.087,2.5,.078,0x99735b)}
+ }
  // Counter with the keeper behind it.
  const cw=W-.14,cv=D-1.55,cu=0 // wall to wall, with a flap
  put(cu,.5,cv,cw,1,.55,0x72513a);put(cu,1.02,cv,cw+.1,.05,.65,0xb39468);solid(cu-cw/2,cu+cw/2,cv-.29,cv+.29,1.04)
@@ -72,16 +77,18 @@ export function furnish(r,w){
  const wool=[0x8e2f3c,0x2f5070,0xc08a3a,0x4d6b45,0x7b4a78,0xc9b79a,0xb35b33],goods={
   candles:[0xd9534a,0xe8b84c,0x5a9a8a,0xf0e6cf,0x8a5aa0,0xe58fa0],sweets:[0x5b3420,0xe9dcc2,0xc98a35,0xd9743c,0x89a24b],
   books:[0x7a2f2b,0x2f4b66,0x3f6146,0xc4a35a,0x59405f,0xb8b0a0],chemist:[0xf2f4f1,0x3f8f74,0xd8e4ee,0xc94f4a,0x5b86b8],
-  kirana:[0xc93f2c,0xe0a92e,0x3f7f4a,0x2f5c9a,0xe8e0cc,0x8a5a34],cafe:[0xf2eee3,0x9a4c32,0xdcc79a,0x4d6b6a],hotel:[0xb8923f],wool
+  kirana:[0xc93f2c,0xe0a92e,0x3f7f4a,0x2f5c9a,0xe8e0cc,0x8a5a34],cafe:[0xf2eee3,0x9a4c32,0xdcc79a,0x4d6b6a],hotel:[0xb8923f],wool,
+  bakery:[0xc98d45,0xe3b878,0x8a5226,0xf0dfc0,0xd9707a],gifts:[0x2f6f8c,0xc9503a,0xe0a92e,0x3f7f5a,0x7b4a78,0xe8e0cc],fruit:[0xc9502c,0xe0a92e,0x5f8a3a,0xb03038,0xe07b2a]
  }[s.kind]
  function row(y,from,to,place,big){ // one shelf of goods between two positions
   for(let q=from;q<to;){
    const c=pickOf(goods,++k),t=roll(k+90);let a=.16,h=.2,g
    if(s.kind==='books'){a=.045+t*.04;h=.2+t*.1}else if(s.kind==='wool'){a=.42;h=.1+t*.16}
    else if(s.kind==='candles'){a=.1+t*.08;h=.1+t*.22;g=t>.8?pine:cyl}else if(s.kind==='chemist'){a=.12+t*.1;h=.09+t*.12}
-   else if(s.kind==='cafe'){a=.13;h=.13;g=cyl}else if(s.kind==='kirana'){a=.15+t*.08;h=.17+t*.14;g=t>.5?cyl:undefined}else{a=.26;h=.07+t*.08}
+   else if(s.kind==='cafe'){a=.13;h=.13;g=cyl}else if(s.kind==='kirana'){a=.15+t*.08;h=.17+t*.14;g=t>.5?cyl:undefined}else if(s.kind==='fruit'){a=.15;h=.14;g=oak}else if(s.kind==='bakery'){a=.24;h=.1+t*.07;g=t>.45?oak:undefined}
+   else if(s.kind==='gifts'){a=.12+t*.12;h=.1+t*.22;g=t>.75?pine:t>.45?cyl:undefined}else{a=.26;h=.07+t*.08}
    const half=g&&g!==undefined?.5:1
-   place(q+a/2,y+h/2,a*half*.92,h,(big||.2)*half,c,g);q+=a+(s.kind==='books'?.004:.05)
+   place(q+a/2,y+h/2,a*half*.92,g===oak?h/2:h,(big||.2)*half,c,g);q+=a+(s.kind==='books'?.004:.05)
   }
  }
  if(s.kind==='hotel'){

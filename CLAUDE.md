@@ -6,7 +6,7 @@ The playable game is in `game/`. The Blender study of Tallital is `Tallital.blen
 - `npm ci`, then `node tools/serve.cjs 5178` and open http://localhost:5178
 - `python tools/world.py` rebuilds the map data in `src/` from `data/`
 - `node tools/check.cjs world` checks every road and place, `node tools/check.cjs drive zoo raj:sherwood` has a bot drive those legs
-- `node tools/check.cjs` simulation checks, `node tools/check.cjs story` bot plays every mission, `node tools/check.cjs shops` bot uses every enterable shop, `node --test tools/unit.mjs`, `node tools/assets.mjs`
+- `node tools/check.cjs` simulation checks, `node tools/check.cjs story` bot plays every mission, `node tools/check.cjs shops` bot uses every enterable shop (`shops 1/3` runs a third, for running side by side), `node --test tools/unit.mjs`, `node tools/assets.mjs`
 - `.\build.ps1 -Out build\Nainital-story.apk` rebuilds `run.js` and builds a debug APK
 
 ## Rules

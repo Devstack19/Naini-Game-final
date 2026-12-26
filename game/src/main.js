@@ -174,7 +174,14 @@ function chunks(m,reach){
  done(shadow){for(let {pos,uv,cols,faces} of all.values()){let o=mesh(pos,uv,faces,m);if(cols.length)o.geometry.setAttribute('color',new T.Float32BufferAttribute(cols,3));o.castShadow=!!shadow;o.geometry.computeBoundingSphere();far.push([o,reach])}}
  }
 }
-const lanes=[],OLD_TOWN=[-1200,-880,-1500,-1180],oldTown=(x,z)=>x>OLD_TOWN[0]&&x<OLD_TOWN[1]&&z>OLD_TOWN[2]&&z<OLD_TOWN[3]
+const lanes=[]
+// Districts with stairs, drains and enterable shops: 1 Mallital, 2 Tallital above the stand, 3 the Mall Road shore.
+function district(x,z){
+ if(x>-1200&&x<-880&&z>-1500&&z<-1180)return 1
+ if(x>-140&&x<130&&z>15&&z<240)return 2
+ if(x<-790||x>90||z<-1330||z>-75)return 0
+ let q=near({x,z});return q.s>60&&q.s<1560&&hypot(q.x-x,q.z-z)<75?3:0
+}
 function roads(){
  const meets=new Map(),mouths=[]
  for(let [w,,line] of city.roads)if(w>=2)line.forEach((p,i)=>{let k=p[0]+','+p[1];meets.set(k,(meets.get(k)||0)+(i&&i<line.length-1?2:1))})
@@ -193,7 +200,7 @@ function roads(){
  if((w<2)!==foot)continue
  for(let j=1;j<line.length;j++){
  let a=line[j-1],b=line[j],dx=b[0]-a[0],dz=b[1]-a[1],len=hypot(dx,dz),n=Math.ceil(len/3),{pos,uv,faces}=deckMesh.at((a[0]+b[0])/2,(a[1]+b[1])/2),first=pos.length/3
- let edges=[],deckLine={ya:graded.deck(a),yb:graded.deck(b)},stepped=foot&&oldTown((a[0]+b[0])/2,(a[1]+b[1])/2)
+ let edges=[],deckLine={ya:graded.deck(a),yb:graded.deck(b)},stepped=foot&&!!district((a[0]+b[0])/2,(a[1]+b[1])/2)
  if(stepped)lanes.push([a,b,w,len])
  for(let k=0;k<=n;k++){
  let t=k/n,cx=a[0]+dx*t,cz=a[1]+dz*t,[hill,deck]=shelf(deckLine,t)
@@ -357,8 +364,9 @@ function architecture(){
  for(let pt of p)for(let k=0;k<8&&roadAt(...pt).gap<.1;k++){pt[0]=mix(pt[0],x,.13);pt[1]=mix(pt[1],z,.13)}
  // A corner over the carriageway pulls the whole house back a little before it is dropped.
  for(let k=0;k<7&&overhang(p);k++)for(let pt of p){pt[0]=mix(pt[0],x,.05);pt[1]=mix(pt[1],z,.05)}
- // The same for corners that would close a stair or footway in the old town.
- if(oldTown(x,z))for(let k=0;k<9&&p.some((q,i)=>{let b=p[(i+1)%p.length],n=Math.ceil(hypot(q[0]-b[0],q[1]-b[1]));for(let j=0;j<n;j++){let X=mix(q[0],b[0],j/n),Z=mix(q[1],b[1],j/n);if(lanes.some(l=>edgeDist(X,Z,l[0],l[1])<.8))return true}});k++)for(let q of p){q[0]=mix(q[0],x,.05);q[1]=mix(q[1],z,.05)}
+ // The same for corners that would close a stair or footway.
+ let quarter=district(x,z)
+ if(quarter)for(let k=0;k<9&&p.some((q,i)=>{let b=p[(i+1)%p.length],n=Math.ceil(hypot(q[0]-b[0],q[1]-b[1]));for(let j=0;j<n;j++){let X=mix(q[0],b[0],j/n),Z=mix(q[1],b[1],j/n);if(lanes.some(l=>edgeDist(X,Z,l[0],l[1])<.8))return true}});k++)for(let q of p){q[0]=mix(q[0],x,.05);q[1]=mix(q[1],z,.05)}
  if(onRoad(p))continue
  let floors=1+Math.floor(rnd()*2.9)+(hypot(x+470,z+640)<800?1:0),ys=p.map(v=>ground(...v)),bottom=min(...ys)-1,top=max(...ys)+floors*3.14
  let col=new T.Color(pick([0xebe1cf,0xc2b7a3,0xe4dcd3,0xd3cbb9,0xf1e4c9,0xb5997a,0xafbdb7,0xd9a28a,0xf3e5da,0xd6d7bf,0xdbba86]))
@@ -373,12 +381,13 @@ function architecture(){
  for(let i=0;i<p.length;i++){let a=p[i],b=p[(i+1)%p.length];area+=a[0]*b[1]-b[0]*a[1]}
  if(area>0)p.reverse()
  let shopEdge=-1,mine=[]
- if(p.length===4&&oldTown(x,z))for(let i=0;i<4;i++){
+ if(p.length===4&&quarter)for(let i=0;i<4;i++){
  let f=frontage(p[i],p[(i+1)%4]);for(let s of data.stores)if(hypot(f.x-s.at[0],f.z-s.at[1])<2){let r=fit(p,f,s,within);if(r){mine.push(r);shopEdge=i}}
  }
  if(mine.length){
  // One level floor for every room of the house, clear of the ground beneath it.
  let f=mine[0].f,y=-9;for(let r of mine)for(let i=0;i<=6;i++)for(let j=0;j<=6;j++)y=max(y,streetY(...f.out(r.u+(i/6-.5)*r.W,j/6*r.D)))
+ mine.sort((a,b)=>a.u-b.u).forEach((r,i)=>{let m=mine[i-1],n=mine[i+1];r.from=m?(m.u+m.W/2+r.u-r.W/2)/2:-r.f.len/2;r.to=n?(n.u-n.W/2+r.u+r.W/2)/2:r.f.len/2})
  for(let r of mine){r.y=y+.03;r.stoop=clamp((r.y-streetY(...f.out(r.u,-1.2)))*1.6,1,1.8);r.rise=r.y-streetY(...f.out(r.u,-r.stoop));rooms.push(r)
  for(let i=0;i<=8;i++)for(let j=0;j<=8;j++)markRoom(...f.out(r.u+(i/8-.5)*r.W,-r.stoop+j/8*(r.D+r.stoop)))}
  top=max(top,y+HEIGHT+.9)
@@ -400,7 +409,7 @@ function architecture(){
  if(len>(market?3:5)&&roadAt(mx,mz).gap<6.5&&(market||base<1.2&&hypot(mx+465,mz+600)<798)){
  if(base<1.2)base=0
  if(i===shopEdge)base=mine[0].y
- else if(hypot(mx+1047,mz+1386)<230)fronts.push({x:mx,z:mz,ang,len,base})
+ else if(quarter)fronts.push({quarter,x:mx,z:mz,ang,len,base})
  let face=(d,y,w,h,D,c,tilt=0)=>stamp(mx+sin(ang)*d,base+y,mz+cos(ang)*d,w,h,D,c,ang,cube,tilt)
  if(i!==shopEdge)face(.04,1.25,len-.26,2.58,.14,0x223333)
  let burgundy=pick([0x3b584c,0x803a32,0x263b48,0xa3774e])
@@ -558,8 +567,8 @@ function mallital(){
 mallital()
 
 
-// Stairs, drains, bunting, signs and goods for the lanes of Mallital and Bara Bazaar.
-function oldMarket(){
+// Stairs, drains, bunting, signs and goods for the lanes of every built-up district().
+function streetLife(){
  const stone=[0xa79c8a,0x9b917f,0xb0a593,0x948b7c]
  for(let [a,b,w,len] of lanes){
  let dx=(b[0]-a[0])/len,dz=(b[1]-a[1])/len,ang=atan2(dx,dz),grade=abs(floorY(...b)-floorY(...a))/len,tread=clamp(.17/max(grade,.01),.34,.95),n=max(1,Math.round(len/tread))
@@ -578,9 +587,10 @@ function oldMarket(){
  if(w<2)continue
  let run=0,string=9
  for(let j=1;j<line.length;j++){
- let [x,z]=line[j-1],[u,v]=line[j],len=hypot(u-x,v-z),dx=(u-x)/len,dz=(v-z)/len;if(!oldTown((x+u)/2,(z+v)/2)||len<.5)continue
+ let [x,z]=line[j-1],[u,v]=line[j],len=hypot(u-x,v-z),dx=(u-x)/len,dz=(v-z)/len;let quarter=district((x+u)/2,(z+v)/2);if(!quarter||len<.5)continue
  // Covered drain on the uphill side.
  let side=ground(x+dz*(w+2),z-dx*(w+2))>ground(x-dz*(w+2),z+dx*(w+2))?1:-1
+ if(inside(x+dx*len/2+side*dz*(w+9),z+dz*len/2-side*dx*(w+9)))side=-side // never on the lake side
  for(let d=.6;d<len;d+=1.2){
  let px=x+dx*d+side*dz*(w+.24),pz=z+dz*d-side*dx*(w+.24),y=floorY(px,pz)
  if(roadAt(px,pz).gap<.14||obstacle(px,pz,.2)||roomAt(px,pz,1)||abs(y-floorY(x+dx*d,z+dz*d))>.4)continue
@@ -589,7 +599,7 @@ function oldMarket(){
  }
  run+=len
  for(;string<run;string+=17){
- let d=len-(run-string),cx=x+dx*d,cz=z+dz*d;if(hypot(cx+1047,cz+1386)>125)continue
+ let d=len-(run-string),cx=x+dx*d,cz=z+dz*d;if(quarter===3||quarter===1&&hypot(cx+1047,cz+1386)>125)continue
  let top=floorY(cx,cz)+5.1,h=w+1.6
  for(let i=0;i<=12;i++){let t=i/6-1;stamp(cx+dz*t*h,top-.5*(1-t*t),cz-dx*t*h,.24,.3,.015,flags[i%5],atan2(-dz,-dx)+PI)}
  }
@@ -597,11 +607,12 @@ function oldMarket(){
  }
  // Trade signs on the mapped frontages. Every name is invented.
  const names=[['VERMA CLOTH HOUSE','#6b2f3a'],['SAH & SONS TAILORS','#2f4a6b'],['NEW HILL FOOTWEAR','#3b5a3a'],['BAZAAR WATCH CO.','#5a3a22'],['GAUR UTENSILS','#23405a'],['श्री फल भण्डार','#7a4a1c'],['PAHARI SPICES','#8a3a22'],['TOY CORNER','#2c5a5a'],['MODERN STATIONERS','#4a3a6b'],['उत्तराखण्ड हस्तशिल्प','#6b2f3a']]
- let used=[]
+ const mall=[['HIMALAYA HANDICRAFTS','#6b2f3a'],['LAKE VIEW TOURS','#23405a'],['CLASSIC SHAWLS','#4a3a6b'],['PINE CONE CURIOS','#3b5a3a'],['MALL PHOTO STUDIO','#2f4a6b'],['कुमाऊँ शॉल','#8a3a22'],['HILL QUEEN HOTEL','#5a3a22'],['BOAT & BITE','#2c5a5a']]
+ let used=[],count=[0,0,0,0],most=[0,26,18,34]
  for(let f of fronts){
- let nx=sin(f.ang),nz=cos(f.ang),i=used.length
- if(f.len>4&&i<26&&!used.some(q=>hypot(q[0]-f.x,q[1]-f.z)<7)){
- used.push([f.x,f.z]);let o=board(names[i%10][0],f.x+nx*.48,f.z+nz*.48,f.ang,names[i%10][1],min(f.len-.6,3.7),f.base+2.76);o.userData.reach=95;o.clear()
+ let nx=sin(f.ang),nz=cos(f.ang),i=count[f.quarter],set=f.quarter===3?mall:names
+ if(f.len>4&&i<most[f.quarter]&&!used.some(q=>hypot(q[0]-f.x,q[1]-f.z)<(f.quarter===3?16:7))){
+ used.push([f.x,f.z]);count[f.quarter]++;let o=board(set[i%set.length][0],f.x+nx*.48,f.z+nz*.48,f.ang,set[i%set.length][1],min(f.len-.6,3.7),f.base+2.76);o.userData.reach=95;o.clear()
  }
  // Crates of produce where the pavement is deep enough to walk past.
  for(let e of [-1,1]){
@@ -616,13 +627,13 @@ function oldMarket(){
 }
 const details=[] // signs and other single objects, hidden beyond a short distance
 const board=(...a)=>{let o=sign(...a);o.material.side=T.FrontSide;let back=new T.Mesh(o.geometry,o.material);back.rotation.y=PI;back.position.z=-.03;o.add(back);details.push(o);return o}
-for(let r of rooms)furnish(r,{stamp,cyl,sphere,pine,chance,sign:board,bright:c=>new T.Color(c).multiplyScalar(1.45),lamp:(...p)=>lamps.push(p),
+for(let r of rooms)furnish(r,{stamp,cyl,sphere,pine,oak,chance,sign:board,bright:c=>new T.Color(c).multiplyScalar(1.45),lamp:(...p)=>lamps.push(p),
  solid(p,h,type='wall'){indexPoly(p,type,h);return lastEntry},
  shutter(x,y,z,w,h,a){
  let parts=[[0,0,0,w,h,.05],[0,-h/2+.1,.06,.5,.05,.05]];for(let i=0;i<14;i++)parts.push([0,(i/13-.5)*(h-.12),.035,w-.04,.06,.05])
  let o=new T.Mesh(mergeGeometries(parts.map(([X,Y,Z,W,H,D])=>new T.BoxGeometry(W,H,D).translate(X,Y,Z))),mat(0x7c868a));o.position.set(x,y,z);o.rotation.y=a;o.visible=false;scene.add(o);return o
  }})
-oldMarket()
+streetLife()
 const cableway=landmarks({T,stamp,block,ground,roadAt,inside,obstacle,within,floorY,tree,sign:board,scene,mat,part,grp,cube,cyl,sphere,cone:pine,details,city,chance,BAZAARS})
 for(let t of tarns){
  let g=new T.ShapeGeometry(new T.Shape(t.shore.map(([x,z])=>new T.Vector2(x,-z))));g.rotateX(-PI/2)

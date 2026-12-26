@@ -10,9 +10,9 @@ Drives were checked leg by leg between neighbouring places. Some outer legs ran 
 
 | Place | State | Position | Evidence and gaps |
 |---|---|---|---|
-| Tallital, bus stand | Tested | Mapped | Story bot plays here |
+| Tallital, bus stand | Tested | Mapped | Story bot plays here. Five enterable shops, stepped footway above the stand, drains, trade signs, seen |
 | Mallital, The Flats | Tested | Mapped | Story bot drives here. Five enterable shops and a hotel lobby nearby, seen |
-| Upper and Lower Mall Road | Tested | Mapped | Driven |
+| Upper and Lower Mall Road | Tested | Mapped | Driven, seen. Six enterable shops and a hotel lobby, drains, trade signs |
 | Naini Lake and shoreline | Tested | Mapped | Shoreline check |
 | Thandi Sadak | Implemented | Mapped | Walking path |
 | Bara Bazaar | Tested | Mapped | Driven, seen. Stepped lanes, drains, trade signs, two enterable shops |
@@ -49,21 +49,21 @@ Drives were checked leg by leg between neighbouring places. Some outer legs ran 
 | Outer traffic, including a bus | Tested | Up to 5 vehicles near the player |
 | Wildlife | Implemented | Langurs, kites, zoo animals |
 | Map and guidance | Tested | Covers the full world |
-| Stairs and covered drains | Tested in Mallital only | 20 footway segments, none blocked. Drains are visual. Other districts not started |
+| Stairs and covered drains | Tested in Mallital, Tallital and the Mall Road | 29 footway segments, none blocked. Drains are visual. Other districts not started |
 | Road markings beyond Mall Road | Not started | |
-| Shop hours | Tested | Eight shops open and shut by the clock. Other shopfronts are facades |
+| Shop hours | Tested | Eighteen shops open and shut by the clock, two hotels stay open. Other shopfronts are facades |
 | Daily routines for residents | Not started | |
-| Hotel and shop interiors | Tested | Eight single rooms, all in Mallital and Bara Bazaar. No upper floors or hotel bedrooms |
+| Hotel and shop interiors | Tested | Twenty single rooms: 8 in Mallital and Bara Bazaar, 5 in Tallital, 7 on the Mall Road. No upper floors or hotel bedrooms |
 | Levels of detail for buildings | Not started | Distance hiding only |
 | Unreal features: Lumen, Nanite, virtual shadow maps, World Partition, Niagara, PCG | Not started | Unavailable in this engine |
 
 ## Left out or inferred
-- Every shop name, keeper, price and trade sign in Mallital is invented. The buildings are mapped footprints, but what they really house is not known here.
-- Stairs are drawn on every mapped footway in Mallital. Which of them are stepped in reality is not in the source data.
+- Every shop name, keeper, price and trade sign is invented. The buildings are mapped footprints, but what they really house is not known here.
+- Stairs are drawn on every mapped footway in Mallital and in Tallital above the stand. The source data has no footway joining the Upper and Lower Mall, so none was added. Which of them are stepped in reality is not in the source data.
 - Six short connectors, 2 to 187 m, join gaps in the source roads. They are listed under `joins` in `src/city.json`.
 - About 4.5 km of road in the north-east and west was left out because it only connects outside the map.
 - Roads were moved from raw elevation to reach a drivable grade: 1.6 m at the median, 24 m at the 99th percentile. Heights are not survey accurate.
 - Two planters at Tallital were moved because they stood on the mapped road.
 
 ## Next district
-Tallital and the Mall Road: covered drains, stairs up to the Upper Mall and enterable shops, using the same tools. Then correct positions for the High Court, Hanuman Garhi and Bhotia Market from someone who knows them.
+Naina Devi Temple, Bhotia Market and Thandi Sadak: temple court, market stalls you can buy from, and the lakeside walk. Then correct positions for the High Court, Hanuman Garhi and Bhotia Market from someone who knows them.
