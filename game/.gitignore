@@ -8,3 +8,5 @@ node_modules/
 *.jks
 *.idsig
 *.blend1
+raw/
+assets-src/

@@ -20,7 +20,7 @@ export function createGame(w){
   if(!spots.has(key)){const [x,z]=typeof at==='string'?data.places[at].at:at;spots.set(key,w.safe(x,z,false))}
   return spots.get(key)
  }
- const people=Object.entries(data.characters).map(([id,c])=>{const g=w.human(false,+c.coat);g.visible=false;return {id,...c,g,x:0,z:0,turn:0,t:Math.random()*6,at:undefined}})
+ const people=Object.entries(data.characters).map(([id,c])=>{const g=w.human(false,+c.coat,id);g.visible=false;return {id,...c,g,x:0,z:0,turn:0,t:Math.random()*6,at:undefined}})
  // Shopkeepers of the enterable shops and open stalls.
  const shops=[...w.rooms,...w.stalls].map(r=>{const g=w.human(false,+r.store.coat);g.visible=false;return {...r.store,room:r,g,x:r.keeper[0],z:r.keeper[1],turn:Math.PI-r.face,t:Math.random()*6}})
  for(const p of shops)w.park(p.g,p.x,p.z,p.turn)

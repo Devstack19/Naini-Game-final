@@ -1,16 +1,19 @@
 // Clock, sun, weather and their effect on light, fog, water, windows and grip.
 export const WEATHER={
- clear:{label:'Clear',cloud:0,fog:.00094,rain:0,grip:1},
+ clear:{label:'Sunny',cloud:0,fog:.00094,rain:0,grip:1},
  cloudy:{label:'Cloudy',cloud:.55,fog:.0014,rain:0,grip:1},
  mist:{label:'Mist',cloud:.5,fog:.0125,rain:0,grip:.94},
  rain:{label:'Rain',cloud:.8,fog:.0032,rain:.6,grip:.76},
- storm:{label:'Storm',cloud:1,fog:.0062,rain:1,grip:.64}
+ storm:{label:'Thunderstorm',cloud:1,fog:.0062,rain:1,grip:.64},
+ fog:{label:'Fog',cloud:.7,fog:.022,rain:0,grip:.92},
+ snow:{label:'Snow',cloud:.85,fog:.0048,rain:0,grip:.58}
 }
-const next={clear:['clear','clear','cloudy','mist'],cloudy:['clear','clear','rain','mist'],mist:['clear','cloudy'],rain:['cloudy','clear','storm'],storm:['rain']}
+const next={clear:['clear','clear','cloudy','mist'],cloudy:['clear','clear','rain','mist','snow'],mist:['clear','cloudy','fog'],fog:['mist','cloudy'],rain:['cloudy','clear','storm'],storm:['rain'],snow:['cloudy','snow','clear']}
 export const follow=(w,random=Math.random)=>next[w][Math.floor(random()*next[w].length)]
 const smooth=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)}
 export const sunHeight=h=>Math.sin((h-6)/12*Math.PI)
-export function daylight({T,scene,cam,sun,hemi,dome,water,canopy,asphalt,night,lamps,hd}){
+export function daylight({T,scene,cam,sun,hemi,dome,water,canopy,asphalt,night,lamps,hd,stage}){
+ if(stage){stage.climate.lamps=lamps;return stage.climate}
  const now={...WEATHER.clear},C=h=>new T.Color(h),mixed=new T.Color(),grey=C(0x9aa5ab),tint=C(0)
  const tones={night:C(0x0b1524),dusk:C(0xc89a86),day:C(0xb8cbd3),low:C(0xffa768),high:C(0xffe6c7),moon:C(0x8fa9dc)}
  dome.material.transparent=true;dome.renderOrder=-1

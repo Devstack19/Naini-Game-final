@@ -1,0 +1,226 @@
+// Skinned people. Clips are stored once, relative to a shared rest pose, and played on every figure by a small
+// animator: speed-matched gaits, one-shot moves, layered aiming, two-bone reach for wheels, handlebars and uneven
+// ground, and a jointed ragdoll that blends back into getting up.
+import * as T from 'three'
+import {U,recipe} from './core.js'
+const {sin,cos,abs,min,max,hypot,PI,atan2,floor,sqrt,exp,acos}=Math,clamp=(v,a,b)=>max(a,min(b,v)),mix=(a,b,t)=>a+(b-a)*t,smooth=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)}
+const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),Q=()=>new T.Quaternion(),X=V(1,0,0),Y=V(0,1,0),Z=V(0,0,1),fly=new Set()
+const NAMED={dev:'dev',meera:'meera',kabir:'kabir',leela:'leela',tara:'tara',guest:'visitor',hero:'hero'},STREET=['elder','aunt','youth','visitor','meera','dev','tara','youth','leela','kabir','elder','aunt','visitor'],WOMEN=new Set(['meera','leela','tara','aunt'])
+export async function loadCast(stage,renderer){
+ const [info,raw]=await Promise.all([fetch('cast.json').then(r=>r.json()),fetch('cast.bin').then(r=>r.arrayBuffer())]),q=stage.q,small=q.name==='low'||q.name==='medium'
+ const names=info.bones,N=names.length,parent=info.parents,ix=Object.fromEntries(names.map((n,i)=>[n,i])),view=new DataView(raw),figures={}
+ const end=names.map((_,i)=>{let e=i+1;while(e<N){let p=parent[e];while(p>i)p=parent[p];if(p!==i)break;e++}return e}) // subtrees are contiguous
+ const fingers=names.map(n=>/thumb|index|middle|ring|pinky/.test(n)),upper=names.map((n,i)=>/spine_02|spine_03|neck|head|clavicle|arm|hand/.test(n)||fingers[i])
+ for(const [k,c] of Object.entries(info.clips))c.data=new Int16Array(raw,c.o,c.n*(3+N*3)),c.name=k
+ function texture(url,srgb){
+  const t=new T.Texture();t.flipY=false;if(srgb)t.colorSpace=T.SRGBColorSpace;t.anisotropy=small?2:8;t.image={width:1,height:1,data:null}
+  fetch(url).then(r=>r.blob()).then(b=>createImageBitmap(b,{colorSpaceConversion:'none',premultiplyAlpha:'none',...(small?{resizeWidth:srgb?1024:512,resizeHeight:srgb?1024:512,resizeQuality:'high'}:{})})).then(i=>{t.image=i;t.needsUpdate=true});return t
+ }
+ function mesh(l){
+  const [o,n]=l.v,g=new T.BufferGeometry(),p=new Float32Array(n*3),nn=new Int8Array(n*4),uv=new Uint16Array(n*2),j=new Uint8Array(n*4),w=new Uint8Array(n*4),part=new Float32Array(n)
+  for(let i=0;i<n;i++){const a=o+i*24;for(let k=0;k<3;k++)p[i*3+k]=view.getInt16(a+k*2,true)/16000;part[i]=view.getInt16(a+6,true);for(let k=0;k<3;k++)nn[i*4+k]=view.getInt8(a+8+k);uv[i*2]=view.getUint16(a+12,true);uv[i*2+1]=view.getUint16(a+14,true);for(let k=0;k<4;k++){j[i*4+k]=view.getUint8(a+16+k);w[i*4+k]=view.getUint8(a+20+k)}}
+  g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('normal',new T.BufferAttribute(nn,4,true));g.setAttribute('uv',new T.BufferAttribute(uv,2,true));g.setAttribute('skinIndex',new T.BufferAttribute(j,4));g.setAttribute('skinWeight',new T.BufferAttribute(w,4,true));g.setAttribute('part',new T.BufferAttribute(part,1))
+  g.setIndex(new T.BufferAttribute(l.i[2]===2?new Uint16Array(raw,l.i[0],l.i[1]):new Uint32Array(raw,l.i[0],l.i[1]),1));g.boundingSphere=new T.Sphere(V(0,.9,0),1.7);return g
+ }
+ const lin=c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4
+ // Winter wool and cotton for people in the street, so two neighbours cast from one figure do not match.
+ const WOOL=[null,0x5b2a2c,0x2f4a44,0x6b5a2e,0x3d3f5e,0x7a4a34,0x4b4a48,0x74304a,0x2c5566]
+ function material(f,tint,dye=0){
+  const m=new T.MeshStandardMaterial({map:f.map,normalMap:f.nor,roughness:.8,side:T.DoubleSide,alphaTest:.4,envMapIntensity:1}),t=tint!=null?new T.Color(tint):f.c.tint?new T.Color().setRGB(...f.c.tint.map(v=>lin(v/255))):null
+  return recipe(m,'person',s=>{
+   s.uniforms.coat={value:new T.Vector4(t?t.r:1,t?t.g:1,t?t.b:1,t?1/max(.02,f.c.tone):0)};s.uniforms.gProbe=U.gProbe;s.uniforms.dye={value:dye?new T.Vector4(...new T.Color(WOOL[dye]).toArray(),1):new T.Vector4(0,0,0,0)}
+   s.vertexShader='attribute float part;varying float vPart;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvPart=part;')
+   s.fragmentShader='varying float vPart;uniform vec4 coat,dye;float isSkin,isCloth;\n'+s.fragmentShader
+    .replace('#include <map_fragment>',`#include <map_fragment>
+ float kind=floor(vPart+.5);isSkin=step(kind,.5);isCloth=step(.5,kind)*step(kind,2.5)+step(5.5,kind);
+ if(kind==1.&&coat.w>0.){float l=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722))*coat.w;diffuseColor.rgb=coat.rgb*min(l,3.);}
+ if(dye.w>0.&&isCloth>.5&&!(kind==1.&&coat.w>0.)&&diffuseColor.r>diffuseColor.b){float l=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));diffuseColor.rgb=mix(dye.rgb*min(l/.075,2.6),diffuseColor.rgb,smoothstep(.22,.34,l));}`)
+    .replace('#include <alphatest_fragment>',`if(kind==3.&&diffuseColor.a<${q.taa?'.12+.62*ign(gl_FragCoord.xy,gFrame)':'.42'})discard;diffuseColor.a=1.;`)
+    .replace('#include <roughnessmap_fragment>','float roughnessFactor=kind<.5?.46:kind<1.5?.80:kind<2.5?.88:kind<3.5?.58:kind<4.5?.52:kind<5.5?.06:.92;')
+    .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+ {float rim=pow(1.-saturate(dot(geometryNormal,geometryViewDir)),3.);reflectedLight.indirectDiffuse*=1.+isCloth*rim*1.1;reflectedLight.directDiffuse*=1.+isCloth*rim*.5;reflectedLight.indirectDiffuse+=isSkin*rim*irradiance*diffuseColor.rgb*vec3(.20,.06,.03);}`)
+  },{SKIN:'isSkin',POROUS:'.8',SNOWPROOF:'.85'})
+ }
+ function figure(name){
+  if(figures[name])return figures[name];const c=info.cast.find(c=>c.name===name),f={name,c,mats:new Map(),map:texture(`cast-${name}.webp`,true),nor:texture(`cast-${name}-normal.webp`,false),lods:c.lods.map(mesh),J:c.joints.map(j=>V(...j)),eye:V(...c.eye)}
+  // Match this figure's rest pose to the clips' rest pose, so arms hang and hands close the same way on everyone.
+  const S=info.rest.map(j=>V(...j)),J=f.J,dir=(P,a,b)=>P[ix[b]].clone().sub(P[ix[a]]).normalize();f.A=names.map(Q)
+  for(const s of ['l','r']){
+   for(const [a,b] of [['clavicle_','upperarm_'],['upperarm_','lowerarm_'],['lowerarm_','hand_'],['thigh_','calf_'],['calf_','foot_']])f.A[ix[a+s]].setFromUnitVectors(dir(J,a+s,b+s),dir(S,a+s,b+s))
+   const frame=P=>{const d=dir(P,'hand_'+s,'middle_01_'+s),n=dir(P,'pinky_01_'+s,'index_01_'+s).cross(d).normalize(),m=new T.Matrix4().makeBasis(d.clone().cross(n).normalize(),d,n);return new T.Quaternion().setFromRotationMatrix(m)}
+   const hand=f.A[ix['hand_'+s]].copy(frame(S)).multiply(frame(J).invert()),twist=hand.clone().multiply(f.A[ix['lowerarm_'+s]].clone().invert());f.A[ix['lowerarm_'+s]].premultiply(Q().slerp(twist,.45))
+   for(const g of ['thumb','index','middle','ring','pinky'])for(let k=1;k<4;k++){const n=`${g}_0${k}_${s}`,nx=k<3?`${g}_0${k+1}_${s}`:null,A=f.A[ix[n]];if(nx)A.setFromUnitVectors(dir(J,n,nx).applyQuaternion(hand),dir(S,n,nx)).multiply(hand);else A.copy(f.A[ix[`${g}_02_${s}`]])}
+  }
+  f.B=names.map((_,i)=>parent[i]<0?Q():f.A[parent[i]].clone().invert());f.O=names.map((_,i)=>parent[i]<0?J[i].clone():J[i].clone().sub(J[parent[i]]));f.hip=J[0].y;f.foot=J[ix.foot_l].y
+  f.len=s=>[J[ix['upperarm_'+s]].distanceTo(J[ix['lowerarm_'+s]]),J[ix['lowerarm_'+s]].distanceTo(J[ix['hand_'+s]]),J[ix['thigh_'+s]].distanceTo(J[ix['calf_'+s]]),J[ix['calf_'+s]].distanceTo(J[ix['foot_'+s]])]
+  return figures[name]=f
+ }
+ // ---- pose buffers: hips offset plus one local rotation per bone
+ const pose=()=>({p:V(),q:names.map(Q)}),qa=Q(),qb=Q()
+ function sample(clip,t,f,out,skip=false){
+  const d=clip.data,F=clip.n-1,k=clip.loop?((t/clip.t%1+1)%1)*F:clamp(t/clip.t,0,1)*F,i=min(floor(k),F-1),u=k-i,w=3+N*3,a=i*w,b=a+w,s=1/32767
+  out.p.set(mix(d[a],d[b],u),mix(d[a+1],d[b+1],u),mix(d[a+2],d[b+2],u)).multiplyScalar(f.hip/8192);out.p.y-=f.hip
+  for(let n=0;n<N;n++){if(skip&&fingers[n])continue;let o=3+n*3,x=d[a+o]*s,y=d[a+o+1]*s,z=d[a+o+2]*s,W=sqrt(max(0,1-x*x-y*y-z*z)),x2=d[b+o]*s,y2=d[b+o+1]*s,z2=d[b+o+2]*s,W2=sqrt(max(0,1-x2*x2-y2*y2-z2*z2));if(x*x2+y*y2+z*z2+W*W2<0){x2=-x2;y2=-y2;z2=-z2;W2=-W2}
+   out.q[n].set(mix(x,x2,u),mix(y,y2,u),mix(z,z2,u),mix(W,W2,u)).normalize().premultiply(f.B[n]).multiply(f.A[n])}
+  return out
+ }
+ function blend(a,b,k,mask=null){if(k<=0)return a;if(!mask)a.p.lerp(b.p,k);for(let n=0;n<N;n++)if(!mask||mask[n])a.q[n].slerp(b.q[n],k);return a}
+ const copy=(a,b)=>{a.p.copy(b.p);for(let n=0;n<N;n++)a.q[n].copy(b.q[n]);return a}
+ const PACE={walk:1.35,jog:3.9,sprint:6.7,back:1.35,left:1.25,right:1.25},tmp=pose(),tmp2=pose(),v1=V(),v2=V(),v3=V(),v4=V(),m4=new T.Matrix4(),one=V(1,1,1)
+ const PHONE=new T.BoxGeometry(.012,.15,.072),GLASS=new T.MeshStandardMaterial({color:0x0b0d10,roughness:.15})
+ let count=0
+ // floorAt gives ground height, hits tells the ragdoll what is solid.
+ function actor(host,name,tint,{floorAt,hits,shove,dye=0}={}){
+  const f=figure(name),key=(tint??'own')+'/'+dye,lady=WOMEN.has(name),seed=(count++*.618)%1;if(!f.mats.has(key))f.mats.set(key,material(f,tint,dye))
+  const mat=f.mats.get(key),bones=names.map(()=>new T.Bone()),sk=new T.Skeleton(bones,bones.map(()=>new T.Matrix4()));sk.computeBoneTexture();const matrices=sk.boneMatrices;sk.update=()=>{}
+  const root=new T.Group(),lods=f.lods.map(g=>{const m=new T.SkinnedMesh(g,mat);m.bindMode='detached';m.bind(sk,new T.Matrix4());m.castShadow=m.receiveShadow=true;m.boundingSphere=g.boundingSphere;m.frustumCulled=true;m.visible=false;root.add(m);return m});host.add(root)
+  const cur=pose(),from=pose(),W=names.map(Q),P=names.map(()=>V()),last=V(1e9,0,0),vel=V(),face=Q(),held=[]
+  let phase=seed,fade=0,fadeT=1,shot=null,mode='ground',speed=0,aimW=0,talkW=0,lean=0,pitch=0,lookX=0,lookY=0,time=seed*50,rag=null,idle='idle',idleIn=4+seed*9,drop=0,liftL=0,liftR=0,grounded=true,airT=0,back=0,bodyYaw=0,turnRate=0,lastYaw=0,tilt=0
+  const A={root,name,f,lods,mood:{air:0,vy:0,aim:false,aimPitch:0,swim:false,ride:null,talk:false,sit:false,hold:null,look:null,tired:0},speed:0,
+   get rag(){return rag},get position(){return host.position},bone:n=>ix[n],
+   play(clip,{rate=1,part=false,fade:fd=.14,from:st=0,hold=false}={}){if(!info.clips[clip])return;if(!part)snap(fd);shot={clip:info.clips[clip],t:st,rate,part,w:0,hold};return A},
+   stop(fd=.2){if(shot){snap(fd);shot=null}},
+   attach(o,bone,off,rot){o.matrixAutoUpdate=false;root.add(o);held.push({o,b:ix[bone],m:new T.Matrix4().compose(off,rot||Q(),one)})},
+   world(n,out=V()){return root.localToWorld(out.copy(P[ix[n]]))},
+   lod(d,scale=1){const k=d<13*scale?0:d<38*scale?1:2;for(let i=0;i<3;i++)lods[i].visible=i===k;A.level=k},
+   hide(){for(const m of lods)m.visible=false},
+   update,fall,rise,joints:P
+  }
+  function snap(t){copy(from,cur);fade=0;fadeT=max(.01,t)}
+  // Whoever is on a call holds a handset.
+  let handset=null
+  function call(on){if(!on&&!handset)return;if(!handset){handset=new T.Mesh(PHONE,GLASS);A.attach(handset,'hand_r',V(.012,-.085,-.035),Q().setFromEuler(new T.Euler(.2,.3,.1)))}handset.visible=on}
+  function fk(a=0,b=N){for(let n=a;n<b;n++){const p=parent[n];if(p<0){W[n].copy(cur.q[n]);P[n].copy(f.O[n]).add(cur.p)}else{W[n].copy(W[p]).multiply(cur.q[n]);P[n].copy(f.O[n]).applyQuaternion(W[p]).add(P[p])}}}
+  function put(n,w){const p=parent[n];cur.q[n].copy(p<0?qa.identity():qa.copy(W[p]).invert()).multiply(w)}
+  // Bend a limb so its tip lands on a target, keeping the joint on the side of the pole.
+  function reach(a,b,c,target,pole,k=1,tip=null){
+   const A_=P[a],la=f.O[b].length(),lb=f.O[c].length();v1.copy(target).sub(A_);let d=clamp(v1.length(),.05,la+lb-.002);v1.normalize();const h=clamp((la*la+d*d-lb*lb)/(2*la*d),-1,1),off=sqrt(1-h*h)*la;v2.copy(pole).addScaledVector(v1,-pole.dot(v1)).normalize();v3.copy(A_).addScaledVector(v1,h*la).addScaledVector(v2,off)
+   const e=v3.clone(),t=A_.clone().addScaledVector(v1,d),turn=(n,child,to)=>{const now=v1.copy(f.O[child]).applyQuaternion(W[n]).normalize(),want=v2.copy(to).sub(P[n]).normalize();qb.setFromUnitVectors(now,want);if(k<1)qb.slerp(qa.identity(),1-k);const w=qb.clone().multiply(W[n]);put(n,w)}
+   turn(a,b,e);fk(a,end[a]);turn(b,c,t);fk(b,end[b]);if(tip){const w=W[c].clone().slerp(tip,k);put(c,w);fk(c,end[c])}
+  }
+  function twist(n,axis,a){qb.setFromAxisAngle(axis,a);const w=qb.clone().multiply(W[n]);put(n,w);fk(n,end[n])}
+  function gait(dt,vx,vz){
+   // vx, vz: metres per second to the right and forward of the way the body faces.
+   const s=hypot(vx,vz),fwd=vz>=-.2||s<.25;let pick=[]
+   if(A.mood.aim&&abs(vx)>abs(vz)*1.2)pick=[[vx<0?'left':'right',1]]
+   else if(!fwd)pick=[['back',1]]
+   else if(s<2.1)pick=[[A.style||(lady?'sway':seed<.5?'stroll':'walk'),1]]
+   else if(s<4.4){const k=smooth(2.0,3.2,s);pick=[[lady?'sway':'stroll',1-k],['jog',k]]}
+   else{const k=smooth(4.6,6.1,s);pick=[['jog',1-k],['sprint',k]]}
+   let hz=0,sum=0;for(const [n,w] of pick){const c=info.clips[n],pace=(PACE[n]||(n==='sway'?1.2:n==='stroll'?1.25:n==='stride'?1.3:1.2))*f.hip/.93;hz+=w*clamp(s/pace,.55,1.75)/c.t;sum+=w}phase=(phase+dt*hz/sum)%1
+   const k=smooth(.05,.55,s);let first=true;for(const [n,w] of pick){if(w<=.001)continue;const c=info.clips[n];if(first){sample(c,phase*c.t,f,tmp);first=false}else blend(tmp,sample(c,phase*c.t,f,tmp2),w/sum)}
+   return k
+  }
+  function update(dt,eye=null){
+   time+=dt;const M=A.mood,g=host,d=v1.copy(g.position).sub(last);if(d.lengthSq()>16||dt<=0){d.set(0,0,0);speed=0;vel.set(0,0,0)}last.copy(g.position)
+   if(rag){rag.step(dt);if(rag){rag.write();flush();return}}
+   const yaw=g.rotation.y;turnRate=mix(turnRate,clamp(atan2(sin(yaw-lastYaw),cos(yaw-lastYaw))/max(dt,1e-3),-6,6),1-exp(-dt*9));lastYaw=yaw
+   if(dt>0){d.divideScalar(dt);vel.x=mix(vel.x,d.x,1-exp(-dt*14));vel.z=mix(vel.z,d.z,1-exp(-dt*14))}const vx=vel.x*cos(yaw)-vel.z*sin(yaw),vz=-(vel.x*sin(yaw)+vel.z*cos(yaw));speed=hypot(vx,vz);A.speed=speed
+   const want=M.ride?(M.ride.bike?'bike':'drive'):M.sit?'sit':M.swim?'swim':M.air>.25||M.vy>.5?'air':'ground'
+   if(want!==mode){snap(mode==='air'||want==='air'?.12:.3);if(mode==='air'&&want==='ground'){if(airT>.35)A.play('land',{rate:speed>2?2.2:1.5,from:.05,fade:.08});if(speed>2.5&&shot)shot.part=false,shot.cut=.22}if(want==='air')airT=0;mode=want}
+   if(mode==='air')airT+=dt
+   // ---- base pose
+   if(mode==='ground'){
+    const k=gait(dt,vx,vz);idleIn-=dt;if(idleIn<0){const cold=M.cold&&seed>.5;idle=idle==='idle'?(M.still?'stand':cold?'shiver':(M.own?['stand','listen']:['stand','fold','phone','listen'])[floor(Math.random()*(M.own?2:4))]):'idle';idleIn=idle==='idle'?6+Math.random()*9:5+Math.random()*5;if(k<.5)snap(.6)}
+    const c=M.talk?info.clips.talk:info.clips[idle];call(idle==='phone'&&k<.5&&!M.talk);sample(c,time,f,cur);if(k>0)blend(cur,tmp,k)
+   }else if(mode==='air')sample(info.clips[M.vy>1.5?'leap':'air'],M.vy>1.5?.62+airT*1.1:time,f,cur)
+   else if(mode==='swim'){sample(info.clips.tread,time,f,cur);const k=smooth(.3,1.4,speed);if(k>0)blend(cur,sample(info.clips.swim,time*mix(.8,1.25,k),f,tmp),k);cur.p.y=mix(-.42,.06,k)-f.hip+sin(time*2.2)*.025}
+   else if(mode==='drive')sample(info.clips.drive,time,f,cur)
+   else if(mode==='sit')sample(info.clips.sit,time,f,cur)
+   else sample(info.clips.sit,time,f,cur)
+   // ---- one-shot moves
+   if(shot){shot.t+=dt*shot.rate;const c=shot.clip,left=c.t-shot.t;if(left<=0&&!shot.hold||shot.cut&&shot.t>shot.cut){if(!shot.part)snap(.18);shot=null}else{shot.w=min(1,shot.w+dt*9);blend(cur,sample(c,shot.t,f,tmp),shot.part?min(shot.w,max(0,left)*6):1,shot.part?upper:null)}}
+   aimW=mix(aimW,M.aim?1:0,1-exp(-dt*12));if(aimW>.01){sample(info.clips.aim,time,f,tmp);blend(cur,tmp,aimW,upper)}
+   if(fade<1){fade=min(1,fade+dt/fadeT);const k=fade*fade*(3-2*fade);copy(tmp,cur);copy(cur,from);blend(cur,tmp,k)}
+   // ---- body language on top
+   if(mode==='ground'){lean=mix(lean,clamp(-turnRate*speed*.022,-.24,.24),1-exp(-dt*7));tilt=mix(tilt,clamp((speed-3.5)*.02,0,.09),1-exp(-dt*6));qb.setFromEuler(eul.set(-tilt,0,-lean));cur.q[0].premultiply(qb);cur.p.x+=sin(lean)*.5}
+   if(M.ride)seat(M.ride,dt);else fk()
+   if(aimW>.02){const a=clamp(M.aimPitch,-.7,.7)*aimW;twist(ix.spine_02,X,a*.45);twist(ix.spine_03,X,a*.55);twist(ix.head,X,-a*.15)}
+   if(M.swing!=null)club(M.swing)
+   // Eyes and head follow what matters.
+   let tx=0,ty=0;if(M.look&&!shot){v4.copy(M.look);root.worldToLocal(v4).sub(P[ix.head]);const a=atan2(v4.x,-v4.z),b=atan2(v4.y,hypot(v4.x,v4.z));if(abs(a)<1.9){tx=clamp(a,-1.05,1.05);ty=clamp(b,-.5,.5)}}
+   lookX=mix(lookX,tx,1-exp(-dt*5));lookY=mix(lookY,ty,1-exp(-dt*5));if(abs(lookX)+abs(lookY)>.01){twist(ix.neck_01,Y,-lookX*.4);twist(ix.head,Y,-lookX*.5);v4.set(cos(lookX),0,sin(lookX));twist(ix.head,v4,lookY*.8)}
+   if(mode==='ground'&&floorAt&&A.level===0&&!M.level)plant(dt)
+   flush()
+  }
+  const eul=new T.Euler(),sole=V()
+  // Set each foot on the ground beneath it and drop the hips to reach the lower one.
+  function plant(dt){
+   const g=host.position,L=ix.foot_l,R=ix.foot_r,at=n=>{sole.copy(P[n]);host.localToWorld(sole);return clamp(floorAt(sole.x,sole.z)-g.y,-.42,.42)},a=at(L),b=at(R),k=1-exp(-dt*14);liftL=mix(liftL,a,k);liftR=mix(liftR,b,k);const low=min(liftL,liftR,0);drop=mix(drop,low,k);if(abs(liftL)+abs(liftR)<.012&&abs(drop)<.01)return
+   cur.p.y+=drop;fk();for(const [n,s,l] of [[L,'l',liftL],[R,'r',liftR]]){const t=P[n].clone();t.y+=l-drop;const w=W[n].clone(),pole=v4.copy(P[ix['calf_'+s]]).sub(P[ix['thigh_'+s]]).add(P[ix['calf_'+s]]).sub(P[n]).setY(0);pole.z-=.25;reach(ix['thigh_'+s],ix['calf_'+s],n,t,pole.clone(),1,w)}
+  }
+  // Riding and driving: hips on the seat, hands on the bars or wheel, feet on pegs or pedals.
+  function seat(r,dt){
+   const b=r.bike,wrist=[],hold=[];lookIn(dt,r);cur.p.copy(v4.set(r.hip[0],r.hip[1],r.hip[2])).sub(f.J[0])
+   for(const [s,k] of [['l',0],['r',1]]){wrist[k]=V().fromArray(r.hands[k]);hold[k]=gripOf(s,b,wrist[k])}
+   // Bend forward from the hips until both hands reach the bars or the wheel with the elbows still bent.
+   const span=(f.O[ix.lowerarm_l].length()+f.O[ix.hand_l].length())*(b?.93:.90),base=r.stoop||0,face=cur.q[ix.head].clone();let more=r.more||0
+   for(let i=0;i<4;i++){r.stoop=base+more;cur.q[ix.head].copy(face);posture(r,b);const d=max(P[ix.upperarm_l].distanceTo(wrist[0]),P[ix.upperarm_r].distanceTo(wrist[1]))-span;if(d<.004&&(d>-.03||more<=0))break;more=clamp(more+d*1.7,0,.75)}
+   r.more=more;r.stoop=base
+   for(const [s,k] of [['l',0],['r',1]]){
+    const side=k?1:-1,foot=V().fromArray(r.feet[k]);if(b&&r.stand>0&&k===0)foot.lerp(V(-.34,f.foot-r.drop,-.05),r.stand)
+    const toe=Q().setFromEuler(eul.set(b?-.12-(r.stand>0&&!k?0:.1):.55,side*(b?-.12:-.05),0));reach(ix['thigh_'+s],ix['calf_'+s],ix['foot_'+s],foot,V(side*(b?.55:.28),.35,-1),1,toe.multiply(f.A[ix['foot_'+s]]))
+    reach(ix['upperarm_'+s],ix['lowerarm_'+s],ix['hand_'+s],wrist[k],V(side*(b?.8:.7),-.65,.35),1,hold[k]);for(const g of ['index','middle','ring','pinky'])for(let i=1;i<4;i++)curl(`${g}_0${i}_${s}`,s,i<2?.95:1.1);curl('thumb_02_'+s,s,.35)
+   }
+  }
+  function posture(r,b){
+   if(b){
+    // A rider's back tips forward from the hips and counters the lean of the machine.
+    qb.setFromEuler(eul.set(-r.stoop-r.brake*.10+r.gas*.05,0,r.lean*.25));cur.q[0].copy(qb);for(const n of ['spine_01','spine_02','spine_03'])cur.q[ix[n]].setFromAxisAngle(X,-r.stoop*.22);cur.q[ix.neck_01].setFromAxisAngle(X,r.stoop*.7);cur.q[ix.head].setFromAxisAngle(X,r.stoop*.75)
+   }else{cur.q[0].setFromEuler(eul.set(.24-r.stoop*.7,0,0));for(const n of ['spine_01','spine_02','spine_03'])cur.q[ix[n]].setFromAxisAngle(X,-r.stoop*.2);cur.q[ix.head].multiply(qa.setFromAxisAngle(X,r.stoop*1.2-.05))}
+   fk()
+  }
+  const palms={};function gripOf(s,b,wrist){ // hand frame: fingers over the bar, palm down
+   const n=s==='l'?-1:1;if(!palms[s]){const J=f.J,d=J[ix['middle_01_'+s]].clone().sub(J[ix['hand_'+s]]).normalize(),p=J[ix['index_01_'+s]].clone().sub(J[ix['pinky_01_'+s]]).normalize(),u=p.clone().cross(d).multiplyScalar(-n).normalize();palms[s]=new T.Quaternion().setFromRotationMatrix(m4.makeBasis(d.clone().cross(u).normalize(),d,u).clone()).invert()}
+   const d=b?V(-n*.18,-.10,-1).normalize():V(-n*.45,.25,-1).normalize(),u=(b?V(0,1,-.15):V(n*.55,.8,.35)).normalize();u.addScaledVector(d,-u.dot(d)).normalize();wrist?.addScaledVector(d,-.082).addScaledVector(u,.030);return new T.Quaternion().setFromRotationMatrix(m4.makeBasis(d.clone().cross(u).normalize(),d,u)).multiply(palms[s])
+  }
+  const axes={};function curl(n,s,a){const i=ix[n];if(!axes[s]){const J=f.J;axes[s]=J[ix['index_01_'+s]].clone().sub(J[ix['pinky_01_'+s]]).normalize().multiplyScalar(s==='l'?1:-1)}cur.q[i].setFromAxisAngle(axes[s],-a);fk(i,end[i])}
+  function lookIn(dt,r){pitch=mix(pitch,r.brake,1-exp(-dt*6))}
+  function club(a){ // golf address and swing
+   twist(ix.spine_02,Y,a*.5);for(const [s,k] of [['l',-1],['r',1]])reach(ix['upperarm_'+s],ix['lowerarm_'+s],ix['hand_'+s],V(k*.03+sin(a)*.5,.86+(1-cos(a))*.55,-.42*cos(a*.7)),V(k,-.4,.3),1)
+  }
+  function flush(){
+   for(let n=0;n<N;n++){v1.copy(f.J[n]).applyQuaternion(W[n]);v2.copy(P[n]).sub(v1);m4.compose(v2,W[n],one).toArray(matrices,n*16)}sk.boneTexture.needsUpdate=true
+   for(const h of held){h.o.matrix.compose(P[h.b],W[h.b],one).multiply(h.m);h.o.matrixWorldNeedsUpdate=true}
+  }
+  // ---- ragdoll: point masses at the joints, tied by lengths and by limits on how far joints may fold
+  function fall(vx=0,vy=0,vz=0,spin=0){
+   if(rag)return rag;fk();const B=['pelvis','spine_03','neck_01','head','upperarm_l','lowerarm_l','hand_l','upperarm_r','lowerarm_r','hand_r','thigh_l','calf_l','foot_l','thigh_r','calf_r','foot_r'],I=B.map(n=>ix[n]),mass=[3,3,1.2,1.4,1,.7,.45,1,.7,.45,1.6,1,.6,1.6,1,.6],rad=[.13,.13,.08,.11,.075,.055,.05,.075,.055,.05,.09,.065,.06,.09,.065,.06]
+   root.updateWorldMatrix(true,false);const p=I.map(i=>root.localToWorld(P[i].clone())),top=root.localToWorld(v1.set(0,.17,-.02).applyQuaternion(W[ix.head]).add(P[ix.head])).clone();p.push(top);mass.push(1);rad.push(.09)
+   const c=p[0],old=p.map((q,i)=>{const r=q.clone().sub(c),w=V(vx-r.y*vx*.25*spin*.2,vy+r.y*.6*spin,vz-r.y*vz*.25*spin*.2).addScaledVector(r.clone().cross(V(vz,0,-vx)).normalize(),spin);return q.clone().addScaledVector(w,-1/60)})
+   const hard=[],lim=[],tie=(a,b)=>hard.push([a,b,p[a].distanceTo(p[b])]);for(const [a,b] of [[0,1],[1,2],[2,3],[3,16],[1,4],[1,7],[4,7],[2,4],[2,7],[4,5],[5,6],[7,8],[8,9],[0,10],[0,13],[10,13],[10,11],[11,12],[13,14],[14,15],[1,10],[1,13],[4,10],[7,13],[4,13],[7,10],[2,16]])tie(a,b)
+   for(const [a,b,lo] of [[4,6,.35],[7,9,.35],[10,12,.42],[13,15,.42],[3,0,.8],[11,14,.3],[5,0,.45],[8,0,.45],[12,15,.2],[1,11,.62],[1,14,.62]]){const far=p[a].distanceTo(p[b]);lim.push([a,b,lo<.5&&b!==0&&a<15&&![11,12].includes(a)?(f.O[I[b]].length()+f.O[I[a+1]].length())*lo:far*lo])}
+   const base=W.map(q=>q.clone()),rq=Q();root.getWorldQuaternion(rq);const wq=base.map(q=>rq.clone().multiply(q)),basis=(a,b,x,y)=>{const u=b.clone().sub(a).normalize(),r=y.clone().sub(x);r.addScaledVector(u,-r.dot(u)).normalize();return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(r,u,r.clone().cross(u)))}
+   const hip0=basis(p[0],p[1],p[10],p[13]).invert().multiply(wq[0]),chest0=basis(p[1],p[2],p[4],p[7]).invert().multiply(wq[ix.spine_03]),links=[['upperarm_l',4,5],['lowerarm_l',5,6],['upperarm_r',7,8],['lowerarm_r',8,9],['thigh_l',10,11],['calf_l',11,12],['thigh_r',13,14],['calf_r',14,15],['head',3,16]].map(([n,a,b])=>({n:ix[n],a,b,d:p[b].clone().sub(p[a]).normalize(),q:wq[ix[n]].clone(),p:parent[ix[n]]}))
+   let acc=0,age=0,calm=0;snap(.01);shot=null
+   rag={age:0,calm:0,points:p,velocity(i=0){return p[i].clone().sub(old[i]).multiplyScalar(60)},
+    kick(vx,vy,vz){for(let i=0;i<p.length;i++)old[i].sub(v1.set(vx,vy,vz).multiplyScalar(1/60))},
+    step(dt){
+     acc=min(acc+dt,.1);age+=dt;rag.age=age;let move=0
+     while(acc>=1/60){acc-=1/60;move=0
+      for(let i=0;i<p.length;i++){const a=p[i],b=old[i],x=a.x,y=a.y,z=a.z;move=max(move,hypot(a.x-b.x,a.y-b.y,a.z-b.z));a.set(x+(x-b.x)*.994,y+(y-b.y)*.994-9.81/3600,z+(z-b.z)*.994);b.set(x,y,z)}
+      for(let k=0;k<10;k++){
+       for(const [a,b,l] of hard){v1.copy(p[b]).sub(p[a]);const d=v1.length()||1e-4,m=mass[a]+mass[b],e=(d-l)/d;p[a].addScaledVector(v1,e*mass[b]/m);p[b].addScaledVector(v1,-e*mass[a]/m)}
+       for(const [a,b,l] of lim){v1.copy(p[b]).sub(p[a]);const d=v1.length()||1e-4;if(d<l){const e=(d-l)/d*.5;p[a].addScaledVector(v1,e);p[b].addScaledVector(v1,-e)}}
+       for(let i=0;i<p.length;i++){const a=p[i],b=old[i],h=(floorAt?floorAt(a.x,a.z,a.y):0)+rad[i];if(a.y<h){const deep=h-a.y;a.y=h;const g=min(1,.28+deep*8);b.x=mix(b.x,a.x,g*.5);b.z=mix(b.z,a.z,g*.5);if(b.y>a.y)b.y=a.y+(b.y-a.y)*.2;else b.y=mix(b.y,a.y,.75)}
+        if(k%3===0&&shove)shove(a,b,rad[i]);
+        if(k%3===0&&hits?.(a.x,a.z,rad[i],a.y)){a.x=b.x;a.z=b.z;b.x+=(b.x-a.x)*.3}}
+      }
+     }
+     calm=move<.0045?calm+dt:0;rag.calm=calm
+    },
+    write(){
+     host.position.copy(p[0]).setY(floorAt?floorAt(p[0].x,p[0].z,p[0].y):0);host.updateWorldMatrix(true,true);root.getWorldQuaternion(rq).invert();const L=q=>rq.clone().multiply(q),hip=L(basis(p[0],p[1],p[10],p[13]).multiply(hip0)),chest=L(basis(p[1],p[2],p[4],p[7]).multiply(chest0))
+     const goal=new Map([[0,hip],[ix.spine_01,hip.clone().slerp(chest,.33)],[ix.spine_02,hip.clone().slerp(chest,.67)],[ix.spine_03,chest]]);cur.p.copy(root.worldToLocal(v1.copy(p[0]))).sub(f.O[0])
+     for(const l of links){v2.copy(p[l.b]).sub(p[l.a]).normalize();goal.set(l.n,L(new T.Quaternion().setFromUnitVectors(l.d,v2).multiply(l.q)))}
+     for(let n=0;n<N;n++){const pr=parent[n];if(goal.has(n))cur.q[n].copy(pr<0?qa.identity():qa.copy(W[pr]).invert()).multiply(goal.get(n));if(pr<0){W[n].copy(cur.q[n]);P[n].copy(f.O[n]).add(cur.p)}else{W[n].copy(W[pr]).multiply(cur.q[n]);P[n].copy(f.O[n]).applyQuaternion(W[pr]).add(P[pr])}}
+    },
+    // Which way the body points on the ground, head to hips, and whether it lies on its back.
+    lie(){const u=p[1].clone().sub(p[0]),r=p[7].clone().sub(p[4]),front=u.clone().cross(r);return {yaw:atan2(u.x,-u.z),back:front.y<0}}
+   };last.set(1e9,0,0);return rag
+  }
+  function rise(){if(!rag)return;const l=rag.lie();rag=null;host.rotation.y=-l.yaw+PI;host.updateWorldMatrix(true,true);snap(.55);last.set(1e9,0,0);A.play('rise',{rate:1.05,fade:.55});return -host.rotation.y}
+  sample(info.clips.idle,time,f,cur);fk();flush();return A
+ }
+ return {actor,figure,info,names,NAMED,STREET,WOMEN}
+}

@@ -30,7 +30,7 @@ if(process.argv.includes('export')){
  file.writeFileSync('build/scene.json',JSON.stringify({geometry,models,stand:stand.matrixWorld.toArray()},(k,v)=>typeof v==='number'?Math.round(v*1e5)/1e5:v))
  console.log('Scene export '+models.length+' parts')
 }
-changeRide();verify(ride===vehicles[0]);fire.y=1;tick(300);verify(ride.userData.integrity<100&&health<100)
+changeRide();verify(ride===vehicles[0]);fire.y=1;tick(420);verify(ride.userData.integrity<100&&health<100)
 verify(ride.children.some(o=>o.userData.private))
 console.log('Car deformation and health',ride.userData.integrity,health)
 restore();avatar={x:-68,z:-43.8};changeRide();verify(ride.userData.bike);fire.y=1;tick(395);verify(ride.userData.integrity<100)

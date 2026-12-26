@@ -186,7 +186,7 @@ export function hill(w){
    const free=inside||open&&state.admitted||state.open&&hypot(p.x-X0,p.z+90.1)<1.6;if(state.open!==free){state.open=free;gate.h=free?-9:3;leaves.rotation.y=free?PI/2:0;leaves.position.set(X0+(free?1.75:0),gy+.05,free?-88.2:-90.1);leaves.visible=!free}
    if(inside&&playing){if(!open&&!closing)toast('The zoo is closed now. The gate will let you out');closing=!open}else closing=false
    // Peaks show from high ground in clear daylight, warm at dawn and dusk.
-   const high=min(1,max(0,(floorY(p.x,p.z)-210)/60)),clear={clear:1,mist:.0,rain:0,storm:0}[weather]??.25,day=min(1,max(0,sun*.8)),low=max(0,1-abs(hour-6.4)/1.3,1-abs(hour-17.9)/1.2)
+   const high=min(1,max(0,(floorY(p.x,p.z)-210)/60)),clear={clear:1,mist:.0,rain:0,storm:0,fog:0,snow:0}[weather]??.25,day=min(1,max(0,sun*.8)),low=max(0,1-abs(hour-6.4)/1.3,1-abs(hour-17.9)/1.2)
    range.material.opacity+=(high*clear*min(1,day+low*.5)*.96-range.material.opacity)*min(1,dt*1.5);range.visible=range.material.opacity>.01
    if(range.visible){range.position.set(p.x,floorY(p.x,p.z)+1.7,p.z);range.material.color.setRGB(.98,.95-.2*low,.96-.36*low).multiplyScalar(.55+.45*min(1,day+low*.4))}
    if(hypot(p.x-448,p.z+92)<190){const feed=open&&hour>=ZOO.feed&&hour<ZOO.feed+1

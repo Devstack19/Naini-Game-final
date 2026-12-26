@@ -7,7 +7,7 @@ export function welder(T,clothShader){
   const cloth=!!m.userData.cloth,key=m.type+(cloth?'cloth':(m.roughness??'')+':'+(m.metalness??''))
   if(!shared.has(key)){
    const o=m.isMeshStandardMaterial?new T.MeshStandardMaterial({vertexColors:true,roughness:m.roughness,metalness:m.metalness}):new T.MeshLambertMaterial({vertexColors:true})
-   if(cloth)o.onBeforeCompile=clothShader
+   if(cloth&&!o.userData.key)o.onBeforeCompile=clothShader
    o.userData.kind='surface' // keeps the Blender export from treating it as plaster
    shared.set(key,o)
   }

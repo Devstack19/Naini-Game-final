@@ -95,3 +95,14 @@ test('shops: data, hours and cut-outs',()=>{
  assert.deepEqual([17,18,1.9,2].map(h=>openAt(late,h)),[false,true,true,false]);assert.ok(openAt(always,0)&&openAt(always,23.99))
  assert.deepEqual(clip([[0,0],[2,0],[2,2],[0,2]],1,0,1),[[0,0],[1,0],[1,2],[0,2]])
 })
+
+// esbuild's define only touches names nobody declared, so every unknown name in the bundle shows up here.
+test('no undeclared names in the game code',async()=>{
+ const {buildSync}=await import('esbuild'),root=new URL('../src/',import.meta.url),names=new Set()
+ for(const f of fs.readdirSync(root,{recursive:true}))if(String(f).endsWith('.js'))for(const [n] of fs.readFileSync(new URL(String(f).replaceAll('\\','/'),root),'utf8').matchAll(/(?<![\w$])[A-Za-z_$][\w$]*/g))names.add(n)
+ const words='await break case catch class const continue debugger default delete do else enum export extends false finally for function if implements import in instanceof interface let new null package private protected public return static super switch this throw true try typeof var void while with yield async of get set arguments eval'.split(' ')
+ const known='DataView createImageBitmap dev Array ArrayBuffer Audio AudioContext Boolean Date Error Float32Array GainNode Image Infinity Int16Array Int8Array JSON Map Math NaN Number Object Promise RegExp Set String Symbol Uint16Array Uint32Array Uint8Array Uint8ClampedArray WeakMap WeakSet addEventListener atob cancelAnimationFrame clearInterval clearTimeout console devicePixelRatio document fetch globalThis innerHeight innerWidth isFinite isNaN localStorage location navigator onblur onkeydown onkeyup onmousemove onresize onpointermove parseFloat parseInt performance queueMicrotask requestAnimationFrame screen setInterval setTimeout structuredClone undefined webkitAudioContext window matchMedia'.split(' ')
+ const define={};for(const n of names)if(!words.includes(n)&&!known.includes(n))define[n]='missing__'+n
+ const out=buildSync({entryPoints:['src/main.js'],absWorkingDir:new URL('..',import.meta.url).pathname.replace(/^\/(\w:)/,'$1'),bundle:true,write:false,format:'iife',external:['three','three/*'],define,logLevel:'error'}).outputFiles[0].text
+ assert.deepEqual([...new Set([...out.matchAll(/missing__([\w$]+)/g)].map(m=>m[1]))].sort(),[])
+})

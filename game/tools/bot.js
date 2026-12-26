@@ -19,11 +19,15 @@ function travelTo(done,label,limit=420){
  if(q){let far=min(13,hypot(aim.x-avatar.x,aim.z-avatar.z)+3),clear=o=>{for(let t=2.6;t<far;t+=1.1){let k=min(1,t/6),a=avatar.x+sin(dir)*t-cos(dir)*o*k,b=avatar.z-cos(dir)*t-sin(dir)*o*k;let v=vehicleAt(a,b,1,ride);if(obstacle(a,b,1.05,true)||inside(a,b)||vehicles.includes(v))return false}return true};q=[1.35,.5,-.5,-1.6,2.4,-2.8].find(clear)??1.35}
  let want=atan2(aim.x-cos(dir)*q-avatar.x,avatar.z-aim.z+sin(dir)*q)
   if(ride){
-   let turn=wrapA(want-heading),ahead=[avatar,...[6,12,18,24].map(d=>game.lead(d).next)],dirs=ahead.slice(1).map((p,i)=>atan2(p.x-ahead[i].x,ahead[i].z-p.z)),bend=l.left>28?max(...dirs.slice(1).map((d,i)=>abs(wrapA(d-dirs[i])))):0,goal=(bend>1.1?.3:bend>.5?.5:1)*l.left<7?0:min(1,.24+l.left/90)*(abs(turn)>.5?.45:.62)
+   // Read the road ahead: a bend of radius r can be taken at sqrt(grip * r), and braking has to start before it.
+   let turn=wrapA(want-heading),ahead=[avatar,...[4,8,12,16,20,25,30].map(d=>game.lead(d).next)],dirs=ahead.slice(1).map((p,i)=>hypot(p.x-ahead[i].x,p.z-ahead[i].z)>.6?atan2(p.x-ahead[i].x,ahead[i].z-p.z):null),pace=l.left<7?0:min(13,5+l.left/4.5)
+   dirs.forEach((d,i)=>{if(i&&d!=null&&dirs[i-1]!=null){let k=abs(wrapA(d-dirs[i-1]))/4.2,v=sqrt(4.2*game.grip/max(k,.01));pace=min(pace,sqrt(max(3.4,v)**2+2*3.6*max(0,i*4-5)))}})
+   if(abs(turn)>.5)pace=min(pace,5);if(abs(turn)>1.1)pace=min(pace,3.2)
+   let goal=pace/21
    // Brake for a vehicle ahead, as any driver would.
    for(let t=3.4;t<6+speed*1.1;t+=1.2)if(vehicleAt(avatar.x+sin(heading)*t,avatar.z-cos(heading)*t,.9,ride))goal=0
    if(back>0){back--;joy.x=-Math.sign(turn)*.8;fire.y=-.8}
-   else{joy.x=clamp(turn*2.4,-1,1);fire.y=speed>goal*21?0:goal}
+   else{joy.x=clamp(turn*2.1,-1,1);let over=speed-goal*21;fire.y=over>1.2?-min(1,over*.22):over>0?0:min(1,.22-over*.55+max(0,ride.rotation.x)*1.4)}
   }else{yaw=want+(back>0?1.2:0);back--;joy.x=0;joy.y=1}
   one()
   if(ride&&ride.userData.integrity<crash)back=70+50*((++bumps)%3)

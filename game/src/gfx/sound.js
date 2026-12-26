@@ -1,0 +1,37 @@
+// Synthesised sound for the live game: engines, tyres, wind, rain on the road, footsteps, lapping water and thunder.
+const {max,min,exp,random,abs}=Math,clamp=(x,a=0,b=1)=>min(b,max(a,x))
+export function createSound(ac,out){
+ const sr=ac.sampleRate,noise=(sec,shape=()=>1)=>{const b=ac.createBuffer(1,sr*sec|0,sr),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(random()*2-1)*shape(i/sr);return b}
+ const white=noise(2),filter=(type,f,q=.7)=>{const n=ac.createBiquadFilter();n.type=type;n.frequency.value=f;n.Q.value=q;return n},gain=v=>{const n=ac.createGain();n.gain.value=v;return n}
+ const loop=(...chain)=>{const s=ac.createBufferSource();s.buffer=white;s.loop=true;s.playbackRate.value=.9+random()*.2;let n=s;for(const c of chain){n.connect(c);n=c}n.connect(out);s.start();return chain}
+ // Engine: a firing pulse rich in low harmonics, opened up by the throttle, over intake noise.
+ const pulse=(h,odd)=>{const re=new Float32Array(h),im=new Float32Array(h);for(let i=1;i<h;i++){im[i]=(i%2?1:odd)/i**.85;re[i]=.25/i}return ac.createPeriodicWave(re,im)}
+ const waves={car:pulse(24,.8),bike:pulse(28,1.15)},eng=ac.createOscillator(),sub=ac.createOscillator(),muffler=filter('lowpass',420,1.1),engVol=gain(0),wobble=gain(0)
+ eng.setPeriodicWave(waves.car);sub.type='sine';for(const o of [eng,sub])o.connect(muffler);muffler.connect(engVol);engVol.connect(out);eng.start();sub.start()
+ const [intakeF,intake]=loop(filter('bandpass',900,.6),gain(0)),[tyreF,tyre]=loop(filter('bandpass',1450,5),gain(0)),[roadF,road]=loop(filter('lowpass',500),gain(0)),[windF,wind]=loop(filter('bandpass',420,.5),gain(0)),[,,rainV]=loop(filter('highpass',900),filter('lowpass',7200),gain(0)),[,lap]=loop(filter('lowpass',340),gain(0));void wobble
+ let kind='',rpm=800,t=0
+ const ease=(p,v,k=.08)=>Number.isFinite(v)&&p.setTargetAtTime(v,ac.currentTime,k)
+ const shot=(buffer,vol,chain=[],rate=1,when=0)=>{const s=ac.createBufferSource(),g=gain(vol);s.buffer=buffer;s.playbackRate.value=rate;let n=s;for(const c of chain){n.connect(c);n=c}n.connect(g);g.connect(out);s.start(ac.currentTime+when)}
+ const heel=noise(.16,s=>exp(-s*52)),scuff=noise(.22,s=>min(1,s*60)*exp(-s*24)),slosh=noise(.5,s=>min(1,s*22)*exp(-s*8))
+ return {
+  // Every frame: riding {model,speed,gas,slip} or null, plus the weather and how close the lake is.
+  update(dt,{ride,rain=0,gale=0,shore=0,wet=0,quiet=false}){
+   t+=dt;const on=ride&&!quiet?1:0
+   if(on){
+    const v=abs(ride.speed),two=ride.model==='scooter'||ride.model==='bike';if(kind!==(two?'bike':'car')){kind=two?'bike':'car';eng.setPeriodicWave(waves[kind])}
+    // Four or five gears: revs climb with speed and fall back on each change up.
+    const tops=two?[5,9,14,20,30]:ride.model==='bus'?[4,7,11,16,24]:[7,13,20,28,42],g=max(0,tops.findIndex(s=>v<s)),low=g?tops[g-1]*.55:0,k=ride.model==='scooter'?clamp(v/16)*.8+.12*ride.gas:clamp((v-low)/(tops[g]-low))
+    const want=(ride.model==='bus'?560:two?1150:820)+(two?5400:ride.model==='bus'?1500:3900)*(k*.85+.12*ride.gas);rpm+=(want-rpm)*min(1,dt*7);const f=rpm/60*(ride.model==='bus'?3:two?.5*2:2)
+    ease(eng.frequency,f*(1+.012*Math.sin(t*31)),.02);ease(sub.frequency,f*.5,.02);ease(muffler.frequency,220+f*2.2+900*ride.gas,.06);ease(engVol.gain,(.050+.075*ride.gas)*(two?.8:1),.06);ease(intakeF.frequency,500+f*4,.05);ease(intake.gain,.010+.05*ride.gas*clamp(rpm/4000),.06)
+    ease(tyre.gain,clamp((ride.slip-1.6)/7)*.16*(1-wet*.8),.04);ease(tyreF.frequency,1150+ride.slip*45,.05);ease(road.gain,clamp(v/26)*(.13+wet*.16),.1);ease(roadF.frequency,320+v*26+wet*1500,.1)
+   }else for(const n of [engVol,intake,tyre,road])ease(n.gain,0,.12)
+   const gust=.65+.35*Math.sin(t*.37)+.2*Math.sin(t*1.13);ease(wind.gain,quiet?0:(.012+.055*gale)*gust+(on?clamp(abs(ride.speed)/30)*.05:0),.3);ease(windF.frequency,300+260*gust+(on?abs(ride.speed)*14:0),.4)
+   ease(rainV.gain,quiet?0:rain*.15,.4);ease(lap.gain,quiet?0:shore*(.05+.035*Math.sin(t*1.9)*Math.sin(t*.53)),.25)
+  },
+  step(run,ground){const r=.85+random()*.3;if(ground==='water')shot(slosh,.10+.08*run,[filter('lowpass',1500)],r);else{shot(heel,.09+.12*run,[filter('lowpass',ground==='soil'?700:1700)],r);shot(scuff,ground==='soil'||ground==='snow'?.09:.03,[filter('bandpass',ground==='snow'?2600:1800,.8)],r*(ground==='snow'?.7:1),.02)}},
+  splash(k=1){shot(slosh,.3*k,[filter('lowpass',1900)],.8)},
+  crash(k=1){shot(noise(.5,s=>exp(-s*9)),.5*k,[filter('lowpass',900)],.8);shot(noise(.9,s=>exp(-s*6)*(random()<.04?3:.25)),.26*k,[filter('highpass',2400)],1.1,.02);const o=ac.createOscillator(),g=gain(.35*k);o.frequency.value=85;o.frequency.exponentialRampToValueAtTime(30,ac.currentTime+.35);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+.4);o.connect(g);g.connect(out);o.start();o.stop(ac.currentTime+.42)},
+  // Near strikes crack first; far ones only roll round the valley.
+  thunder(near){if(near>.75)shot(noise(.5,s=>exp(-s*12)),.7*near,[filter('highpass',500)],1);const len=5+random()*3,rolls=Array.from({length:6},(_,i)=>[random()*.5+i*.75,.35+random()*.65]);shot(noise(len,s=>rolls.reduce((a,[at,k])=>a+(s>at?k*min(1,(s-at)*9)*exp(-(s-at)*1.7):0),0)*max(0,1-s/len)),.8*near,[filter('lowpass',70+170*near),filter('lowpass',240)],1)}
+ }
+}

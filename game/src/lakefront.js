@@ -20,11 +20,13 @@ export function lakefront(w){
   }else{
    solid(x,z,3.1,2.1,a,1.6)
    put(0,.46,.55,2.9,.92,.8,0x73513a);put(0,.94,.55,3.05,.05,.95,0xa98a62)
-   for(const u of [-1.5,1.5])for(const v of [-1,1])put(u,1.2,v,.06,2.4,.06,0x5e6361)
+   for(const u of [-1.5,1.5])for(const v of [-1,1]){const h=v>0?2.27:2.42;put(u,h/2,v,.05,h,.05,0x5e6361)}
    put(0,2.42,.05,3.5,.05,2.6,c,cube,.12);for(let i=0;i<7;i++)put(-1.5+i*.5,2.2,1.32,.48,.24,.03,i%2?0xeee2c8:c)
    put(0,1.25,-1.03,3,2.3,.04,0x9c8f78);put(0,2.15,.1,.09,.12,.09,0xfff0c8,sphere)
    const flat=(n,W,H,D,g,rise=1)=>{for(let i=0;i<n;i++)for(let j=0;j<2;j++){const t=chance(x+i,z+j),hh=H*(1-.4*t*rise);put(-1.35+(i+.5)*2.7/n,.97+hh/2,.36+j*.4,W,hh,D,pick(G,t*9.7+i),g)}}
-   if(d.kind==='wool'||d.kind==='shawls'){flat(6,.4,.34,.34);for(let i=0;i<5;i++)put(-1.2+i*.6,1.6,-.95,.5,1.2,.05,wool[(i+floor(abs(x)))%6])}
+   if(d.kind==='wool'||d.kind==='shawls'){ // folded woollens in uneven piles, shawls with a woven border and fringe behind them
+    for(let i=0;i<6;i++)for(let j=0;j<2;j++){const t=chance(x+i,z+j),n=4+floor(t*4);for(let k=0;k<n;k++){const q=chance(x+i*7+k,z+j*3);put(-1.13+i*.45+(q-.5)*.03,.99+k*.048,.36+j*.4+(chance(k,x+i)-.5)*.03,.38+q*.04,.044,.31+q*.04,pick(G,q*9.7+i+k))}}
+    for(let i=0;i<5;i++){const c=wool[(i+floor(abs(x)))%6],X=-1.2+i*.6;put(X,1.62,-.95,.5,1.12,.022,c);for(const y of [1.12,1.2,2.1])put(X,y,-.937,.5,.03,.012,wool[(i+3)%6]);for(let k=0;k<12;k++)put(X-.235+k*.0427,1.03,-.95,.012,.07,.01,c)}}
    else if(d.kind==='shoes'){flat(8,.12,.12,.3);for(let j=0;j<3;j++){put(0,1.1+j*.42,-.9,2.8,.03,.25,0x6b4d35);for(let i=0;i<9;i++)put(-1.25+i*.31,1.18+j*.42,-.88,.11,.12,.24,G[(i+j)%4])}}
    else if(d.kind==='copper'){flat(6,.16,.3,.16,cyl);for(let i=0;i<6;i++)put(-1.2+i*.48,1.75,-.9,.17,.17,.05,G[i%3],sphere)}
    else if(d.kind==='spices'){for(let i=0;i<7;i++)for(let j=0;j<2;j++){put(-1.2+i*.4,1.02,.36+j*.4,.17,.1,.17,0xb9a27a,cyl);put(-1.2+i*.4,1.15,.36+j*.4,.15,.2,.15,G[(i+j*3)%5],cone)}}
@@ -33,7 +35,7 @@ export function lakefront(w){
    else if(d.kind==='corn'){put(-.7,1.02,.55,.42,.14,.34,0x2b2b2b);put(-.7,1.1,.55,.36,.05,.28,0xe0521c);for(let i=0;i<9;i++)put(.1+i*.14,1.03,.55,.05,.07,.26,G[i%2],sphere)}
    else flat(8,.13,.22,.13,d.kind==='toys'||d.kind==='tickets'?undefined:rock)
    const [X,Z]=at(0,1.36);sign(d.sign,X,Z,a,d.color,2.7,y+2.72).userData.reach=70
-   const g=new T.Mesh(new T.BoxGeometry(3.02,1.5,.06),mat(0x4f6a7a));g.position.set(at(0,1.02)[0],y+1.62,at(0,1.02)[1]);g.rotation.y=a;g.visible=false;scene.add(g);r.shutter=g;lamp(...r.lamp)
+   const g=new T.Mesh(new T.BoxGeometry(3.02,1.5,.06),mat(0x4f6a7a));g.position.set(at(0,1.02)[0],y+1.62,at(0,1.02)[1]);g.rotation.y=a;g.visible=false;scene.add(g);r.shutter=g;lamp(...r.lamp,.3)
   }
   r.gate=open=>{r.open=open};r.gate(false);stalls.push(r)
  }
