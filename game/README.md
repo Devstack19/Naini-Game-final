@@ -2,7 +2,7 @@
 
 Launch **Nainital** on the Medium Phone API 37.0 virtual phone. From PowerShell, run `.\Play.ps1` in this directory to start that profile if needed, install the latest `Nainital.apk` and bring it forward. Installing an update will interrupt the current play session. The package name stays `in.lakerun` for upgrade compatibility. The earlier race version is preserved in `previous`.
 
-The game starts at Tallital. There is no timer, race or required route. It is an offline single-player prototype. Movement, traffic and damage are simulated locally. There is no story campaign or saved world state.
+The game starts at Tallital. It is an offline single-player prototype. Movement, traffic and damage are simulated locally. The source now has a four-mission opening story, parcel and taxi jobs, money, autosave, day and night, and weather. The committed `Nainital.apk` predates these. See [the status page](../docs/IMPLEMENTATION_STATUS.md).
 
 ## Controls
 
@@ -16,11 +16,11 @@ The game starts at Tallital. There is no timer, race or required route. It is an
 | Driving | Steer left and right using the left stick. Push the right stick up for acceleration or down for reverse. The left stick also supports one-thumb driving. Release to brake. |
 | Minimap | Open the map, drag it, use + and − to zoom, or use ◎ to center on the player. Tap within the playable area to travel or set a straight-line waypoint. |
 | Pause | Review controls, reset to Tallital or change graphics. Switching graphics reloads the game. Lite lowers resolution and disables real-time shadows, multisampling and lake reflections. |
-| Keyboard | WASD moves and drives, arrows left/right turn, E enters or exits, F shoots, R reloads, Space jumps, M opens the map and Escape pauses. |
+| Keyboard | WASD moves and drives, arrows left/right turn, E enters or exits, F shoots, R reloads, Space jumps, M opens the map, J the journal, C switches mouse look and Escape pauses. |
 
 ## Coverage and limits
 
-The play area spans roughly 4.2 by 4.0 km in local coordinates centered at 29.37986° N, 79.46407° E. The map follows the mapped lake polygon and 124 road and path sections, including separate Upper and Lower Mall Road and Thandi Sadak. The town layer contains 111 named entries, some duplicates. Labels are filtered by zoom and space. Of 3,586 extracted footprints, 3,504 become building meshes. The generator excludes water, obvious conflicts with streets, and locations that have special models. Some corners are inset for street clearance.
+The play area spans roughly 4.2 by 4.0 km in local coordinates centered at 29.37986° N, 79.46407° E. The map follows the mapped lake polygon and 124 road and path sections, including separate Upper and Lower Mall Road and Thandi Sadak. The town layer contains 111 named entries, some duplicates. Labels are filtered by zoom and space. Of 3,586 extracted footprints, 3,468 become building meshes. The generator excludes water, obvious conflicts with streets, and locations that have special models. Some corners are inset for street clearance.
 
 The map is an interpretation. Imagery dates vary, and the date of a data release does not establish the date of every building. The road widths, hill elevations near the water, storefronts, signs, floors, colors, roofs, vegetation, traffic, people and detailed landmark geometry are estimated. The active bus frontage reuses the earlier Blender model, repositioned near the mapped New Bus Station. The separate renovated lakeside block, road islands, zebra crossings, the Flats, Boat House Club, Capitol Cinema and Naina Devi courtyard use new geometry. Thandi Sadak is a walking path, with relaxed vehicle access in the game. Missing buildings, uneven surfaces, simplified structures, occasional clipping and incomplete side streets remain possible. There are no enterable building interiors. Do not use the map for real-world navigation.
 
@@ -30,8 +30,9 @@ Vehicle contact uses multiple collision probes and bends mesh vertices on impact
 
 Open this folder in Android Studio. The project uses a hardware-accelerated offline WebView with Three.js, WebGL and OpenGL ES 3.0. No internet permission is requested. Android 10 is the minimum (API 29) and Android 17 the target (API 37). The build was exercised on the local Android 17 x86_64 virtual phone with host graphics. Other Android versions, physical phones and sustained thermal performance remain untested.
 
-- `npm ci` restores JavaScript dependencies when needed. Run `.\build.ps1` after editing JavaScript to regenerate the bundled assets and debug-signed APK using the local SDK. Then `.\gradlew.bat :app:assembleDebug` builds through Gradle. Use a private release key before any public distribution.
+- `npm ci` restores JavaScript dependencies when needed. Run `.\build.ps1` after editing JavaScript to regenerate the bundled assets and debug-signed APK using the local SDK. Add `-Out build\Nainital-story.apk` to keep the existing APK. Then `.\gradlew.bat :app:assembleDebug` builds through Gradle. Use a private release key before any public distribution.
 - `node tools/check.cjs` runs fixed-step checks without WebGL. They cover finite geometry, spawn, shoreline, both vehicle types, health loss, mesh damage, swimming, hit particles and ragdoll recovery. Emulator screenshots are in `checks`.
+- `node tools/serve.cjs 5178` plays the current source at http://localhost:5178. `node tools/check.cjs story` has a bot play the missions, `node --test tools/unit.mjs` checks routes, missions and saves, and `node tools/assets.mjs` checks the assets.
 - `python tools/map.py`, `python tools/city.py` and `python tools/dem.py` rebuild the local map data from the source extracts in `data`. The Microsoft downloads are named `naini.gz` and `west.gz` and correspond to India quadkeys 123130201 and 123130200.
 - `Nainital.blend` is a packed static scene. The Blender export groups geometry by material and approximates the custom real-time shaders. Character animation, controls and live water reflections run in the game. Use `node tools/check.cjs export` then `blender --background --factory-startup --python-exit-code 1 --python tools/town_blend.py` to regenerate it. `blender --background Nainital.blend --python-exit-code 1 --python tools/proof.py` checks the packed scene and renders the basin preview. The earlier station-only files are preserved.
 

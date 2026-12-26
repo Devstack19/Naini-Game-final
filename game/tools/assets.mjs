@@ -1,0 +1,46 @@
+// node tools/assets.mjs          check shipped assets against assets.json
+// node tools/assets.mjs --write  record the current files after an intended change
+import {readFileSync,writeFileSync,readdirSync} from 'node:fs'
+import {createHash} from 'node:crypto'
+import {fileURLToPath} from 'node:url'
+const root=fileURLToPath(new URL('..',import.meta.url)),dir=root+'app/src/main/assets/',list=root+'assets.json'
+const generated=new Set(['run.js','index.html'])
+const problems=[]
+function glb(name,b){
+ if(b.length<20||b.toString('latin1',0,4)!=='glTF'||b.readUInt32LE(4)!==2||b.readUInt32LE(8)!==b.length)throw Error('not a complete glTF 2 binary')
+ const j=JSON.parse(b.toString('utf8',20,20+b.readUInt32LE(12))),a=j.accessors||[]
+ let triangles=0
+ for(const m of j.meshes||[])for(const p of m.primitives){
+  const pos=a[p.attributes.POSITION]
+  if(!pos)throw Error(`${m.name}: primitive without positions`)
+  if(![...pos.min||[NaN],...pos.max||[NaN]].every(Number.isFinite))throw Error(`${m.name}: bounds are missing or not finite`)
+  if(p.attributes.NORMAL===undefined)problems.push(`${name}: ${m.name} has no normals`)
+  if((p.mode??4)===4)triangles+=(p.indices===undefined?pos.count:a[p.indices].count)/3
+ }
+ for(const i of j.images||[])if(i.uri&&!i.uri.startsWith('data:'))problems.push(`${name}: image ${i.uri} is not embedded`)
+ return {nodes:(j.nodes||[]).length,meshes:(j.meshes||[]).length,materials:(j.materials||[]).length,textures:(j.images||[]).length,triangles}
+}
+const now={}
+for(const name of readdirSync(dir).sort()){
+ if(generated.has(name))continue
+ const b=readFileSync(dir+name)
+ now[name]={bytes:b.length,sha256:createHash('sha256').update(b).digest('hex')}
+ if(name.endsWith('.glb'))try{Object.assign(now[name],glb(name,b))}catch(e){problems.push(`${name}: ${e.message}`)}
+}
+let old={}
+try{old=JSON.parse(readFileSync(list,'utf8'))}catch(e){if(!process.argv.includes('--write'))problems.push('assets.json is missing or unreadable')}
+if(process.argv.includes('--write')){
+ for(const n in now)now[n]={source:old[n]?.source||'UNRECORDED',licence:old[n]?.licence||'UNRECORDED',...now[n]}
+ writeFileSync(list,JSON.stringify(now,null,1)+'\n');old=now
+}
+for(const n in now){
+ if(!old[n])problems.push(`${n}: not listed in assets.json`)
+ else{
+  if(old[n].sha256!==now[n].sha256)problems.push(`${n}: differs from assets.json`)
+  if([old[n].source,old[n].licence].some(x=>!x||x==='UNRECORDED'))problems.push(`${n}: source or licence not recorded`)
+ }
+}
+for(const n in old)if(!now[n])problems.push(`${n}: listed but missing`)
+for(const [n,x] of Object.entries(now))if(x.triangles)console.log(`${n}: ${x.triangles} triangles, ${x.meshes} meshes, ${x.materials} materials, ${x.textures} textures`)
+console.log(problems.length?problems.join('\n'):`${Object.keys(now).length} assets OK`)
+process.exitCode=problems.length?1:0

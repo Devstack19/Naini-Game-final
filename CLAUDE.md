@@ -1,0 +1,17 @@
+# Nainital open-world game (Three.js + Android WebView)
+
+The playable game is in `game/`. The Blender study of Tallital is `Tallital.blend`. Current state: `docs/IMPLEMENTATION_STATUS.md`.
+
+## Commands (run in `game/`)
+- `npm ci`, then `node tools/serve.cjs 5178` and open http://localhost:5178
+- `node tools/check.cjs` simulation checks, `node tools/check.cjs story` bot plays every mission, `node --test tools/unit.mjs`, `node tools/assets.mjs`
+- `.\build.ps1 -Out build\Nainital-story.apk` rebuilds `run.js` and builds a debug APK
+
+## Rules
+- Never overwrite a `.blend` without a backup. No force push, history rewriting, `reset --hard` or `clean -fdx`.
+- Ask before changing engine, adding paid dependencies, using assets with unclear rights, or publishing anything.
+- `app/src/main/assets/run.js` is generated from `src/`. Do not edit it by hand.
+- Missions, characters, shops and job stops are data in `src/missions.json`.
+- Changing the save format needs a version bump and migration in `src/save.js`.
+- After an intended asset change, run `node tools/assets.mjs --write` and fill in source and licence.
+- Report only builds, tests and frame rates that were actually run.
