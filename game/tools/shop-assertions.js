@@ -4,23 +4,26 @@ screen='hud';game.newGame();game.story.abandon();S().weather='clear'
 const walk=(to,label,limit=12)=>{let n=0,way=[],was=null;while(hypot(to[0]-avatar.x,to[1]-avatar.z)>.35){verify(n++<limit*60,label+' stuck at '+[avatar.x,avatar.z].map(v=>v.toFixed(1))+' going to '+to.map(v=>v.toFixed(1)));if(n%30===0){if(was&&dist(was,avatar)<.2)way=detour({x:to[0],z:to[1]},.25,97,.4);was={...avatar}}while(way.length&&dist(way[0],avatar)<.3)way.shift();const q=way[0]||{x:to[0],z:to[1]};yaw=atan2(q.x-avatar.x,avatar.z-q.z);joy.y=.6;one()}joy.y=0;one()}
 // `shops 1/3` runs one third of them, so the parts can run side by side.
 const share=(process.argv.find(a=>/^\d+\/\d+$/.test(a))||'1/1').split('/').map(Number)
-for(const shop of game.shops.filter(s=>!s.room.stall).filter((_,i)=>i%share[1]===share[0]-1)){
+// The hospital, the school and the cinema have a check of their own: civic.
+for(const shop of game.shops.filter(s=>!s.room.stall&&!['hospital','school','cinema'].includes(s.kind)).filter((_,i)=>i%share[1]===share[0]-1)){
  const r=shop.room,mid=(shop.opens+min(shop.closes,24))/2,street=r.f.out(r.u,-1-r.stoop)
  // The floor must sit just above the street and above all soil.
  for(let i=0;i<=8;i++)for(let j=0;j<=8;j++){const p=r.f.out(r.u+(i/8-.5)*r.W*.98,(.01+j/8*.98)*r.D);verify(ground(...p)<r.y,shop.id+' soil through the floor');verify(roomAt(...p)===r,shop.id+' room lookup')}
- const stepUp=r.y-streetY(...r.door);verify(stepUp<1.1&&stepUp>-.3,shop.id+' floor is '+stepUp.toFixed(2)+' m above the door')
+ // The residence stands on a slope: eight steps of sixteen centimetres lead up to it.
+ const stepUp=r.y-streetY(...r.door);verify(stepUp<(shop.id==='crest'?1.4:1.1)&&stepUp>-.3,shop.id+' floor is '+stepUp.toFixed(2)+' m above the door')
  S().hour=mid;S().money=5000;health=40;const net_=game.net.snap(...r.door,'foot');avatar=point(net_.x,net_.z);air=vy=0;one()
  verify(r.open,shop.id+' open at '+mid)
  walk(r.door,shop.id+' door');walk(r.threshold,shop.id+' threshold');walk(r.inside,shop.id+' inside');walk(r.front,shop.id+' counter')
  verify(roomAt(avatar.x,avatar.z)===r&&abs(floorY(avatar.x,avatar.z)-r.y)<.01)
  let far=0;for(let k=0;k<24;k++){yaw=k*TAU/24;render();const c=cam.position;far=max(far,hypot(c.x-avatar.x,c.z-avatar.z));verify(c.y<r.y+2.4,shop.id+' camera above the ceiling');const q=roomAt(c.x,c.z);verify(q===r||r.f.in(c.x,c.z)[1]<.3,shop.id+' camera in the wall')}
  for(let k=0;k<shop.items.length;k++){
+  S().money=max(S().money,shop.items[k].price)
   const item=shop.items[k],before=S().money,held=S().items[item.id]||0;S().hour=mid
   press('KeyE');verify(game.talking,shop.id+' answers');talkThrough(k)
-  verify(S().money===before-item.price,item.id+' charged');if(item.keep)verify(S().items[item.id]===held+1,item.id+' carried');if(item.heal)verify(health>40,item.id+' heals');if(item.rest!=null){verify(abs(S().hour-item.rest)<.2,'slept');if(r.bed){verify(floorY(avatar.x,avatar.z)-r.y>.8,'wakes in the guest room');one();walk(r.upstairs,'out of the guest room');walk(r.f.out(r.f.in(...r.upstairs)[0],4.6),'down the stairs');walk(r.front,'back to the desk')}}
+  verify(S().money===before-item.price,item.id+' charged');if(item.keep)verify(S().items[item.id]===held+1,item.id+' carried');if(item.heal)verify(health>40,item.id+' heals');if(item.rest!=null){verify(abs(S().hour-item.rest)<.2,'slept');if(r.tour){verify(hypot(avatar.x-r.bed[0],avatar.z-r.bed[1])<.8,'wakes in the bedroom');one();r.tour.forEach((q,i)=>walk(q,'residence, point '+i));for(const n of r.seats)verify(roomAt(n.x,n.z)===r,'a seat in the wall')}else if(r.bed){verify(floorY(avatar.x,avatar.z)-r.y>.8,'wakes in the guest room');one();walk(r.upstairs,'out of the guest room');walk(r.f.out(r.f.in(...r.upstairs)[0],4.6),'down the stairs');walk(r.front,'back to the desk')}}
  }
  S().hour=mid;S().money=0;press('KeyE');talkThrough(0);verify(S().money===0,'no credit')
- press('KeyE');talkThrough(shop.items.length);one();verify(!game.talking,'farewell ends')
+ press('KeyE');{let n=0;while(game.talk&&n++<20){const t=game.talk,last=t.i===t.lines.length-1,k=t.choices&&last?t.choices.findIndex(c=>c.label==='Leave'):-1;verify(!t.choices||t.choices.length<10,'every choice has a number key');press(k>=0?'Digit'+(k+1):'KeyE')}}one();verify(!game.talking,'farewell ends')
  // Walls and counter hold: push in 16 directions and never leave except by the front.
  for(let k=0;k<16;k++){avatar=point(...r.inside);yaw=k*TAU/16;joy.y=1;for(let i=0;i<150;i++){one();const v=r.f.in(avatar.x,avatar.z);if(v[1]<0)break;verify(roomAt(avatar.x,avatar.z)===r,shop.id+' leaked through a wall');verify(r.bed||r.store.layout==='garage'||v[1]<r.D-1.5,shop.id+' climbed the counter')}joy.y=0}
  avatar=point(...r.inside)
@@ -36,7 +39,7 @@ for(const shop of game.shops.filter(s=>!s.room.stall).filter((_,i)=>i%share[1]==
 // The workshop looks over a worn car by its door: one job, a full service, the bodywork, and never on credit.
 if(share[0]===1){const shop=game.shops.find(s=>s.kind==='garage'),r=shop.room,v=vehicles[0],c=cond(v),out=r.f.out(r.u,-5);S().hour=11;park(v,...out,0);for(const k of ['oil','belt'])c[k]=.1;c.washer=.5;for(const k of ['coolant','battery','tyres'])c[k]=.9;v.userData.integrity=60;avatar=point(...r.front);for(let i=0;i<20;i++)one()
  const pick=re=>{const i=game.talk?.choices?.findIndex(c=>re.test(c.label))??-1;verify(i>=0,'workshop offers '+re+': '+JSON.stringify(game.talk?.choices?.map(c=>c.label)));press('Digit'+(i+1))},end=()=>{while(!(game.talk?.choices&&game.talk.i===game.talk.lines.length-1))press('KeyE')}
- S().money=0;press('KeyE');end();pick(/Look over/);end();pick(/Full service/);verify(c.oil===.1&&S().money===0,'no credit at the workshop');end();S().money=5000;pick(/Top up the oil/);verify(c.oil===1&&S().money===4100,'oil paid '+S().money);end();pick(/Full service/);verify(c.belt===1&&c.washer===1&&S().money===4100-620,'service paid '+S().money);end();const m=S().money;pick(/Straighten/);verify(vehicles[0].userData.integrity===100&&S().money===m-480,'body paid '+(m-S().money));verify(cond(vehicles[0]).oil===1,'the same car');end();pick(/Back/);talkThrough(shop.items.length+1);one();verify(!game.talking);restore();console.log('  Workshop service OK')}
+ S().money=0;press('KeyE');end();pick(/Look over/);end();pick(/Full service/);verify(c.oil===.1&&S().money===0,'no credit at the workshop');end();S().money=5000;pick(/Top up the oil/);verify(c.oil===1&&S().money===4100,'oil paid '+S().money);end();pick(/Full service/);verify(c.belt===1&&c.washer===1&&S().money===4100-620,'service paid '+S().money);end();const m=S().money;pick(/Straighten/);verify(vehicles[0].userData.integrity===100&&S().money===m-480,'body paid '+(m-S().money));verify(cond(vehicles[0]).oil===1,'the same car');end();pick(/Back/);end();pick(/^Leave$/);while(game.talking)press('KeyE');one();verify(!game.talking);restore();console.log('  Workshop service OK')}
 // A game saved inside a shop resumes on the street, not behind a shutter.
 {const r=rooms[0];travel(...r.inside);verify(!roomAt(avatar.x,avatar.z)&&dist(avatar,point(...r.door))<6,'resume lands outside')}
 // A guest who saved upstairs in the hotel wakes upstairs.

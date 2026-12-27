@@ -12,7 +12,10 @@ export const U={
  gCover:{value:null},gCoverBox:{value:new T.Vector4(0,0,60,0)},gCoverTop:n(1e4),
  gMirror:{value:null},gMirrorMatrix:{value:new T.Matrix4()},gMirrorPlane:{value:new T.Vector4(0,1,0,0)},gMirrorOn:n(0),
  gLampPos:{value:Array.from({length:LAMPS},()=>new T.Vector4())},gLampColor:{value:Array.from({length:LAMPS},()=>new T.Vector4(0,0,0,0))},gLampDir:{value:Array.from({length:LAMPS},()=>new T.Vector4(0,-1,0,-2))},
- gLibColor:{value:null},gLibNormal:{value:null},gLibHeight:{value:null},gProbe:{value:null},gProbeOn:n(0),gJitter:{value:new T.Vector2()}
+ gLibColor:{value:null},gLibNormal:{value:null},gLibHeight:{value:null},gProbe:{value:null},gProbeOn:n(0),gJitter:{value:new T.Vector2()},
+ // The furnished room around the player: where it is, its light grid and the pictures of the light on its walls (roomlight.js).
+ gRoomOn:n(0),gRoomGlow:n(1),gRoomAt:{value:new T.Vector4()},gRoomTurn:{value:new T.Vector2(1,0)},gRoomSize:v3(1,1,1),gRoomN:v3(1,1,1),gRoomTop:n(0),gRoomDay:v3(),gRoomLamp:v3(),gRoomVol:{value:null},gRoomDay_:{value:null},gRoomLamp_:{value:null},
+ gFeet:{value:Array.from({length:6},()=>new T.Vector4(0,-1e4,0,0))}
 }
 export const NOISE=/* glsl */`
 float hash12(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -32,6 +35,12 @@ const EXTRA=/* glsl */`
 #ifndef CORE_PARS
 #define CORE_PARS
 uniform float gTime,gFrame,gWet,gPool,gSnow,gCloud,gNight,gMirrorOn,gCoverTop,gProbeOn;uniform vec3 gWind;uniform vec4 gCoverBox,gMirrorPlane;uniform sampler2D gCover;
+uniform float gRoomOn,gRoomTop,gRoomGlow;uniform vec4 gRoomAt;uniform vec2 gRoomTurn;uniform vec3 gRoomSize,gRoomN;uniform highp sampler3D gRoomVol;
+// Where a point lies in the room (0 to 1 along the front, up, and inwards) and how surely it is inside.
+vec3 inRoom(vec3 p){vec3 d=p-gRoomAt.xyz;return vec3(dot(d.xz,vec2(gRoomTurn.x,-gRoomTurn.y))/gRoomSize.x+.5,d.y/gRoomSize.y,dot(d.xz,-gRoomTurn.yx)/gRoomSize.z);}
+float roomed(vec3 q){vec3 e=min(q,1.-q)*gRoomSize;return gRoomOn*smoothstep(-.16,-.02,min(e.x,min(e.y,e.z)));}
+vec3 volume_(vec3 q,float face){vec3 c=texture(gRoomVol,vec3(q.xy,(face+clamp(q.z,.5/gRoomN.z,1.-.5/gRoomN.z))/6.)).rgb;return c*c;}
+vec3 roomLight(vec3 q,vec3 w){vec3 a=vec3(dot(w.xz,vec2(gRoomTurn.x,-gRoomTurn.y)),w.y,dot(w.xz,-gRoomTurn.yx)),k=a*a;return (volume_(q,a.x>0.?0.:1.)*k.x+volume_(q,a.y>0.?2.:3.)*k.y+volume_(q,a.z>0.?4.:5.)*k.z)*gRoomTop*3.14159;}
 ${NOISE}
 // 1 under open sky, 0 beneath a roof, from a depth map drawn from straight above the player.
 float dry_(vec2 uv,float y){return 1.-smoothstep(.25,.7,gCoverTop-texture2D(gCover,uv).r*400.-y);}
@@ -126,6 +135,24 @@ export function install({taps=12,lights=9}={}){
 `
  for(const k of ['getIBLIrradiance','getIBLRadiance'])swap('envmap_physical_pars_fragment',k==='getIBLIrradiance'?'return PI * envMapColor.rgb * envMapIntensity;':'return envMapColor.rgb * envMapIntensity;',k==='getIBLIrradiance'?'return PI * envMapColor.rgb * envMapIntensity * gEnv;':'return envMapColor.rgb * envMapIntensity * gEnv * mix(1.,.45,smoothstep(.1,-.35,reflectVec.y)*(1.-roughness));')
  C.envmap_physical_pars_fragment='uniform float gEnv;\n'+C.envmap_physical_pars_fragment
+ // Inside a furnished room the sky's light is replaced by the light worked out for that room.
+ swap('lights_fragment_maps','iblIrradiance += getIBLIrradiance( geometryNormal );',`iblIrradiance+=getIBLIrradiance(geometryNormal);
+ #ifdef USE_FOG
+ vec3 roomQ=inRoom(vAir),roomW=inverseTransformDirection(geometryNormal,viewMatrix);float roomK=roomed(roomQ);
+ if(roomK>0.){vec3 e=roomLight(roomQ+vec3(dot(roomW.xz,vec2(gRoomTurn.x,-gRoomTurn.y)),roomW.y,dot(roomW.xz,-gRoomTurn.yx))*.10/gRoomSize,roomW);
+  #ifdef ROOMMAP
+  ROOMMAP
+  #endif
+  iblIrradiance=mix(iblIrradiance,e,roomK);}
+ #endif`)
+ swap('lights_fragment_maps','radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );',`radiance+=getIBLRadiance(geometryViewDir,geometryNormal,material.roughness);
+ #if defined(USE_FOG)&&defined(RE_IndirectDiffuse)
+ if(roomK>0.){vec3 r=inverseTransformDirection(reflect(-geometryViewDir,geometryNormal),viewMatrix),e=roomLight(roomQ,r)*.3183;
+  #ifdef ROOMSHINE
+  ROOMSHINE
+  #endif
+  radiance=mix(radiance,e,roomK);}
+ #endif`)
  // Rain and snow on every lit surface that faces the sky.
  C.normal_fragment_maps+=`
 #if defined(USE_FOG)&&defined(STANDARD)&&!defined(SHELTERED)

@@ -6,7 +6,7 @@ import {LIB,LAYER as L,surface} from './library.js'
 const PARS='#include <lights_pars_begin>',ROUGH='#include <roughnessmap_fragment>',NORMAL='#include <normal_fragment_maps>',END='#include <lights_fragment_end>'
 const f=x=>x.toFixed(1)
 // Reflection from the mirrored camera, valid close to the reflecting plane.
-const MIRROR=/* glsl */`
+export const MIRROR=/* glsl */`
 uniform sampler2D gMirror;uniform mat4 gMirrorMatrix;
 vec4 mirrorAt(vec3 p,vec2 shift,float rough){if(gMirrorOn<.5)return vec4(0.);float off=abs(dot(gMirrorPlane.xyz,p)+gMirrorPlane.w),k=1.-smoothstep(.12,.55,off);if(k<=0.)return vec4(0.);vec4 q=gMirrorMatrix*vec4(p-gMirrorPlane.xyz*(dot(gMirrorPlane.xyz,p)+gMirrorPlane.w),1.);if(q.w<=0.)return vec4(0.);vec2 uv=q.xy/q.w+shift;vec2 e=smoothstep(vec2(0.),vec2(.05),uv)*smoothstep(vec2(0.),vec2(.05),1.-uv);return vec4(min(textureLod(gMirror,uv,rough*9.).rgb,vec3(30.)),k*e.x*e.y);}
 `
@@ -152,7 +152,7 @@ export const REFLECT=/* glsl */`uniform samplerCube gProbe;vec3 probeAt(vec3 r,f
 export function paintSkin(color,{flake=1,dirt=.35,vertexColors=false}={}){
  const m=new T.MeshPhysicalMaterial({color,roughness:.38,metalness:.28,clearcoat:1,clearcoatRoughness:.035,vertexColors})
  return recipe(m,'paint'+flake,s=>{
-  s.uniforms.dirt={value:dirt}
+  s.uniforms.dirt=typeof dirt==='object'?dirt:{value:dirt}
   s.vertexShader='varying vec3 vBody;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvBody=position;')
   s.fragmentShader='varying vec3 vBody;uniform float dirt;\n'+s.fragmentShader.replace(PARS,PARS+'\n'+REFLECT).replace(ROUGH,`${ROUGH}
  float dust=smoothstep(.62,.18,vBody.y+fbm(vBody.zx*5.+vBody.y*3.)*.22)*dirt+fbm(vBody.zx*2.3+vBody.y)*.10*dirt;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.23,.19,.14),clamp(dust,0.,.8));roughnessFactor=mix(roughnessFactor,.9,dust);`)

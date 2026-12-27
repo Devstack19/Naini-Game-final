@@ -28,7 +28,7 @@ export function createStage(renderer,scene,cam,sun,hemi,WEATHER){
   hooks:[],               // (dt,cam) run before every frame
   moving:[],              // rigid boxes for motion blur
   mirrorPlane:null,       // {normal,point} set by the game
-  probeAt:null,hidden:[],blur:0,exposure:1,
+  probeAt:null,hidden:[],blur:0,exposure:1,iris:0,focus:10,noflash:false,
   resize(){
    const dpr=Math.min(devicePixelRatio||1,2),w=innerWidth*dpr,h=innerHeight*dpr,k=Math.min(1,Math.sqrt(q.pixels/(w*h)))*scale;renderer.setSize(Math.round(w*k),Math.round(h*k),false);renderer.getDrawingBufferSize(size);pipe.setSize(size.x,size.y);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()
   },
@@ -45,8 +45,8 @@ export function createStage(renderer,scene,cam,sun,hemi,WEATHER){
    if(stage.mirrorPlane&&q.mirror){U.gMirrorOn.value=mirror.update(cam,stage.mirrorPlane.normal,stage.mirrorPlane.point,size.x,size.y,()=>stage.reflecting?.(true),()=>stage.reflecting?.(false))===false?0:1}else U.gMirrorOn.value=0
    if(stage.probeAt&&q.probe)probe.update(stage.probeAt,()=>stage.show(false),()=>stage.show(true));else probe.reset?.()
    pipe.moving(stage.moving);pipe.begin(cam);renderer.setRenderTarget(pipe.main);renderer.clear();renderer.render(scene,cam);renderer.setRenderTarget(null)
-   const u=pipe.uniforms;u.flash.value=climate.now.flash*climate.now.flash*.10*n.storm
-   pipe.end(cam,casc,dt,{blur:stage.blur,cut:cut||first>0,fog:scene.fog});if(first)first--
+   const u=pipe.uniforms;u.ev.value=stage.exposure;u.flash.value=stage.noflash?0:climate.now.flash*climate.now.flash*.10*n.storm
+   pipe.end(cam,casc,dt,{blur:stage.blur,cut:cut||first>0,fog:scene.fog,iris:stage.iris,focus:stage.focus});if(first)first--
   },
   show(on){for(const o of stage.hidden)if(o){if(on)o.visible=o.userData.wasShown;else{o.userData.wasShown=o.visible;o.visible=false}}}
  }

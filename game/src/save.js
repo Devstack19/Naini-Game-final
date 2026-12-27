@@ -1,14 +1,18 @@
 // Versioned local save. Add a migration for every change of shape, never edit old ones.
 import {purse} from './wallet.js'
-export const VERSION=4,KEY='naini.save'
+export const VERSION=7,KEY='naini.save'
 export const LEADS=['ayaan','meera','kabir']
 // What belongs to one person. Everything else in the save is the town's and stays put when the player changes hands.
-export const OWN=['paise','health','items','unlocked','rating','active','player','ledger','diary','phone','rel','worn','home','ticket']
+export const OWN=['paise','health','items','unlocked','rating','active','player','ledger','diary','phone','rel','worn','home','ticket','bank','pending','bonds','gear','fleet','needs','skill']
 const phone=()=>({log:[],threads:{},photos:[],muted:false})
 // What is kept at home: things put away, and furniture that was moved, by its name: [along the front, into the room, turned].
 export const house=()=>({stash:{},set:{}})
-export const personal=()=>({paise:0,health:100,items:{},unlocked:[],rating:{sum:0,count:0},active:null,player:null,ledger:[],diary:[],phone:phone(),rel:{},worn:0,home:house(),ticket:null})
-export const fresh=()=>purse({save_version:VERSION,...personal(),who:'ayaan',people:{},rep:{town:0,districts:{}},done:[],day:1,hour:9,weather:'clear',found:[],vehicles:[],stock:{},folk:[],hurt:{},played:0,free:false,serial:0,seen:[],record:{arrests:0,fines:0}})
+// A bank balance, money on its way, how friendships came about, what is worn, vehicles hired or owned, and what was learned at work.
+const means=()=>({bank:0,pending:[],bonds:{},gear:{},fleet:[],needs:{on:false,food:90,rest:90},skill:{}})
+// The ground, tremors on or off, plots of land, the post, and everything kept on the town's computers.
+const town=()=>({land:null,tremors:false,plots:[],post:[],net:null})
+export const personal=()=>({paise:0,health:100,items:{},unlocked:[],rating:{sum:0,count:0},active:null,player:null,ledger:[],diary:[],phone:phone(),rel:{},worn:0,home:house(),ticket:null,...means()})
+export const fresh=()=>purse({save_version:VERSION,...personal(),who:'ayaan',people:{},rep:{town:0,districts:{}},done:[],day:1,hour:9,weather:'clear',found:[],vehicles:[],stock:{},folk:[],hurt:{},played:0,free:false,serial:0,seen:[],record:{arrests:0,fines:0},patients:[],incident:null,met:{},credit:{},biz:null,lease:null,...town()})
 const migrations={
  // 2: free roam, the people nearby and the police record
  1:s=>({...s,save_version:2,free:false,folk:[],record:{arrests:0,fines:0}}),
@@ -16,6 +20,12 @@ const migrations={
  2:({money,...s})=>({...s,save_version:3,paise:Math.round(money*100),who:'ayaan',people:{},ledger:[],seen:[],serial:0,day:1,diary:[],phone:phone(),rel:{},stock:{},hurt:{},vehicles:(s.vehicles||[]).map((v,i)=>({...v,id:'v'+i}))}),
  // 4: homes with a trunk and movable furniture, clothes, and a bus ticket
  3:s=>{const own=o=>({...o,worn:0,home:house(),ticket:null});return {...own(s),save_version:4,people:Object.fromEntries(Object.entries(s.people||{}).map(([id,o])=>[id,own(o)]))}},
+ // 5: who lies in the ward, an ambulance on its way, people met by chance, and what was done for the town
+ 4:s=>({...s,save_version:5,patients:[],incident:null,met:{},credit:{}}),
+ // 6: the bank, friendships with a record, vehicles of one's own, a share in the cafe and a flat to let
+ 5:s=>({...s,...means(),save_version:6,biz:null,lease:null,people:Object.fromEntries(Object.entries(s.people||{}).map(([id,o])=>[id,{...o,...means()}]))}),
+ // 7: the ground that changes, land that can be built on, parcels and the computers
+ 6:s=>({...s,...town(),save_version:7}),
 }
 export function parse(text){
  let s=JSON.parse(text)

@@ -1,0 +1,380 @@
+{
+ "order": "Continuous expansion order (Task 2)",
+ "states": [
+  "missing",
+  "partial",
+  "unverified",
+  "verified"
+ ],
+ "note": "Received text ends inside DESK-15.",
+ "items": [
+  {
+   "id": "RUN-01",
+   "title": "One continuous run",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  },
+  {
+   "id": "RUN-02",
+   "title": "No review breaks, one final report",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  },
+  {
+   "id": "RUN-03",
+   "title": "Master brief stays active",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  },
+  {
+   "id": "RUN-04",
+   "title": "Existing tools, no new spending",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  },
+  {
+   "id": "RUN-05",
+   "title": "Resume from the branch",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  },
+  {
+   "id": "RUN-06",
+   "title": "Check checkout before edits",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  },
+  {
+   "id": "RUN-07",
+   "title": "Inspect real launch path",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  },
+  {
+   "id": "RUN-08",
+   "title": "Keep name, setting, both platforms",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  },
+  {
+   "id": "WORLD-01",
+   "title": "Tailor, cyber cafe and poster story",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  },
+  {
+   "id": "WORLD-02",
+   "title": "Hillside incident story, one incident id",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  },
+  {
+   "id": "WORLD-03",
+   "title": "One id, clock, money and inventory everywhere",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  },
+  {
+   "id": "WORLD-04",
+   "title": "Teach by action",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  },
+  {
+   "id": "WORLD-05",
+   "title": "Versioned migrations and backup",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  },
+  {
+   "id": "EARTH-01",
+   "title": "Terrain delta layer per tile",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  },
+  {
+   "id": "EARTH-02",
+   "title": "Soil, runoff, sediment, weathering",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  },
+  {
+   "id": "EARTH-03",
+   "title": "Calendar update with hysteresis",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  },
+  {
+   "id": "EARTH-04",
+   "title": "Subsidence, rockfall, slides",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  },
+  {
+   "id": "EARTH-05",
+   "title": "Normals, collision, traffic closures together",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  },
+  {
+   "id": "EARTH-06",
+   "title": "Optional earthquakes, calm mode",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  },
+  {
+   "id": "EARTH-07",
+   "title": "Structure condition",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  },
+  {
+   "id": "EARTH-08",
+   "title": "Restoration work",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  },
+  {
+   "id": "EARTH-09",
+   "title": "Ten-year determinism test",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  },
+  {
+   "id": "BUILD-01",
+   "title": "Plots of land",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  },
+  {
+   "id": "BUILD-02",
+   "title": "Plan editor with 3D preview",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  },
+  {
+   "id": "BUILD-03",
+   "title": "Materials and validation",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  },
+  {
+   "id": "BUILD-04",
+   "title": "Materials list, crews, deliveries",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  },
+  {
+   "id": "BUILD-05",
+   "title": "Visible stages",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  },
+  {
+   "id": "BUILD-06",
+   "title": "Machine and crew controls",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  },
+  {
+   "id": "BUILD-07",
+   "title": "Permanent part of the town",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  },
+  {
+   "id": "BUILD-08",
+   "title": "Extend, renovate, dismantle",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  },
+  {
+   "id": "BUILD-09",
+   "title": "Two-storey homestay test",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  },
+  {
+   "id": "DESK-01",
+   "title": "One fictional desktop",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  },
+  {
+   "id": "DESK-02",
+   "title": "Enterable cyber cafe",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  },
+  {
+   "id": "DESK-03",
+   "title": "Terminal booking and sessions",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  },
+  {
+   "id": "DESK-04",
+   "title": "In-world monitor bound to screen",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  },
+  {
+   "id": "DESK-05",
+   "title": "File manager",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  },
+  {
+   "id": "DESK-06",
+   "title": "Email",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  },
+  {
+   "id": "DESK-07",
+   "title": "Browser and search",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  },
+  {
+   "id": "DESK-08",
+   "title": "Video, social, creator, market",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  },
+  {
+   "id": "DESK-09",
+   "title": "Two computer games",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  },
+  {
+   "id": "DESK-10",
+   "title": "Design software",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  },
+  {
+   "id": "DESK-11",
+   "title": "Scanner and printer",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  },
+  {
+   "id": "DESK-12",
+   "title": "Bounded coding environment",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  },
+  {
+   "id": "DESK-13",
+   "title": "Offline and synthetic only",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  },
+  {
+   "id": "DESK-14",
+   "title": "Two-character terminal test",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  },
+  {
+   "id": "DESK-15",
+   "title": "Attendant console (order text cut off here)",
+   "state": "missing",
+   "code": "",
+   "test": "",
+   "next": ""
+  }
+ ]
+}

@@ -46,7 +46,7 @@ export function createLife(w,size){
  function wanted(p){
   let homes=0;for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)homes+=w.density(p.x+i*96,p.z+j*96)
   const h=w.hour(),day=h<5?.10:h<6.5?.3:h<8.5?.7:h<20.5?1:h<22?.6:h<23?.3:.12,sky={rain:.62,storm:.35,snow:.75,fog:.8,mist:.9}[w.weather()]??1
-  return Math.round(cap*clamp(.14+homes*.018+(w.market(p.x,p.z)?.45:0)+(dist(near(p),p)<70?.5:0)+(w.sight(p)?.25:0))*day*sky)
+  return Math.round(cap*clamp(.14+homes*.018+(w.market(p.x,p.z)?.45:0)+(dist(near(p),p)<70?.5:0)+(w.sight(p)?.25:0))*day*sky*w.bustle(p,dist(near(p),p)<70)+cap*w.draw(p)*.3)
  }
  // ---- standing somewhere
  function put(p,x,z,h){p.x=x;p.z=z;p.y=floorY(x,z);p.h=h;p.v=0;p.on=true;p.g.visible=true;p.stuck=0;p.seenIn=0;w.park(p.g,x,z,h);p.g.userData.last_=null;if(p.g.actor)p.g.actor.reset?.()}
@@ -67,7 +67,7 @@ export function createLife(w,size){
  function rest(p){p.on=false;p.g.visible=false;p.plan=[];p.lead=null;p.act=null;if(p.seat){p.seat.by=null;p.seat=null}for(const q of walkers)if(q.lead===p)q.lead=null}
  // Couples, families and friends keep together.
  function company(p){
-  let n=random()<.62?1:random()<.7?2:3;for(const q of walkers){if(!n)break;if(q.on||q.post||q===p)continue;const o=beside(p,n);if(obstacle(o.x,o.z,.32)||roomAt(o.x,o.z,1))continue
+  let n=random()<.62?1:random()<.7?2:3;for(const q of walkers){if(!n)break;if(q.on||q.post||q.ward||q===p)continue;const o=beside(p,n);if(obstacle(o.x,o.z,.32)||roomAt(o.x,o.z,1))continue
    Object.assign(q,{hp:100,rag:null,rest:0,rising:0,panic:0,bumps:0,plan:[],errand:99,cool:0,down:0,act:null,met:0,pace:p.pace,lead:p,rank:n,mode:'walk'});put(q,o.x,o.z,p.h);q.e=p.e;q.from=p.from;q.s=p.s;q.side=p.side;q.next=null;p.mates=(p.mates||0)+1;n--}
  }
  const beside=(p,k)=>{const s=k===1?.74:k===2?-.74:0,b=k===3?.95:.06;return {x:p.x+cos(p.h)*s-sin(p.h)*b,z:p.z+sin(p.h)*s+cos(p.h)*b}}
@@ -172,9 +172,9 @@ export function createLife(w,size){
  function update(dt){
   clock+=dt;edgesIn-=dt;spawnIn-=dt;talkIn-=dt;const a=me();if(!net())return
   // After a cut to another place the town is already going about its day.
-  if(!was||dist(was,a)>40){survey(a);for(const p of walkers)if(p.on&&dist(p,a)>90)rest(p);const n=wanted(a);for(let k=0;k<cap*2&&count()<n;k++){const p=walkers.find(p=>!p.on&&!p.post);if(!p)break;wake(p,true)}}
+  if(!was||dist(was,a)>40){survey(a);for(const p of walkers)if(p.on&&dist(p,a)>90)rest(p);const n=wanted(a);for(let k=0;k<cap*2&&count()<n;k++){const p=walkers.find(p=>!p.on&&!p.post&&!p.ward);if(!p)break;wake(p,true)}}
   was={x:a.x,z:a.z}
-  if(spawnIn<=0){spawnIn=.22;const n=wanted(a),c=count();if(c<n){const p=walkers.find(p=>!p.on&&!p.post);if(p)wake(p)}
+  if(spawnIn<=0){spawnIn=.22;const n=wanted(a),c=count();if(c<n){const p=walkers.find(p=>!p.on&&!p.post&&!p.ward);if(p)wake(p)}
    for(const p of walkers){if(!p.on||p.post)continue;const d=dist(p,a);if(d>165||c>n&&d>45&&!p.rag&&w.hidden(p.x,p.z)&&(p.hp>0||p.down>90)&&(p.seenIn+=.22)>2.5)rest(p);else if(d<45)p.seenIn=0}}
   for(const p of walkers){if(!p.on)continue;live(p,dt,a);show(p,dt)}
  }
@@ -212,9 +212,9 @@ export function createLife(w,size){
  }
  // ---- keeping people between visits
  const dump=()=>walkers.filter(p=>p.on&&!p.post&&dist(p,me())<120).slice(0,30).map(p=>[p.i,+p.x.toFixed(1),+p.z.toFixed(1),+p.h.toFixed(2),max(0,Math.round(p.hp)),p.sit?w.seats.indexOf(p.sit):-1])
- function load(list){for(const p of walkers)if(p.on&&!p.post)rest(p);was={...me()};survey(me());for(const [i,x,z,h,hp,seat] of list||[]){const p=walkers[i];if(!p||p.post||hp<=0||!valid(x,z))continue;Object.assign(p,{hp,rag:null,rest:0,rising:0,panic:0,plan:[],lead:null,mates:0,errand:4+random()*20,cool:0,act:null,down:0,met:0});const s=w.seats[seat];if(s&&!s.by){s.by=p;p.seat=s;put(p,s.x,s.z,s.a);p.plan=[{sit:s,t:10+random()*40}];relocate(p)}else if(!obstacle(x,z,.27)){put(p,x,z,h);relocate(p)}}}
+ function load(list){for(const p of walkers)if(p.on&&!p.post)rest(p);was={...me()};survey(me());for(const [i,x,z,h,hp,seat] of list||[]){const p=walkers[i];if(!p||p.post||p.ward||hp<=0||!valid(x,z))continue;Object.assign(p,{hp,rag:null,rest:0,rising:0,panic:0,plan:[],lead:null,mates:0,errand:4+random()*20,cool:0,act:null,down:0,met:0});const s=w.seats[seat];if(s&&!s.by){s.by=p;p.seat=s;put(p,s.x,s.z,s.a);p.plan=[{sit:s,t:10+random()*40}];relocate(p)}else if(!obstacle(x,z,.27)){put(p,x,z,h);relocate(p)}}}
  // The nearest person someone could speak to, or hit.
  function closest(x,z,r,ok=()=>true){let best=null;for(const p of walkers)if(p.on&&!p.rag&&p.hp>0&&ok(p)){const d=hypot(p.x-x,p.z-z);if(d<r){r=d;best=p}}return best}
- function reserve(role){const p=walkers.find(p=>!p.on)||walkers.filter(p=>!p.role&&!p.rag&&w.hidden(p.x,p.z)).sort((a,b)=>dist(b,me())-dist(a,me()))[0];if(!p)return null;if(p.on)rest(p);p.role=role;return p}
+ function reserve(role){const p=walkers.find(p=>!p.on&&!p.ward)||walkers.filter(p=>!p.role&&!p.ward&&!p.rag&&w.hidden(p.x,p.z)).sort((a,b)=>dist(b,me())-dist(a,me()))[0];if(!p)return null;if(p.on)rest(p);p.role=role;return p}
  return {folk:walkers,update,alarm,scare,strike,threatened,walk,face,free,put,rest,relocate,stroll,dump,load,closest,finish,aside,enlist,reserve,count,wanted,reset(){was=null},get clock(){return clock}}
 }

@@ -143,7 +143,11 @@ export function landmarks(w){
  {const s=S.zoo,r=nearRoad(s.x,s.z);post('Nainital Zoo · Tickets',r.x,r.z,'#2f5d33',5)
   }
  // ---- Eco Cave Gardens: gate, boulder caves, planted beds
- {const s=S.eco;post(s.name,s.x,s.z,'#6b4a22',5);for(let i=0;i<6;i++){const q=spot(s.x+cos(i)*24,s.z+sin(i)*22,3.6,34);if(!q)continue;const y=ground(q.x,q.z);block(q.x,q.z,5,4,i,'wall',4);for(const [u,v,k] of [[-1.6,0,1.9],[1.6,.2,2],[0,-.6,2.5],[0,.4,1.6]])stamp(q.x+cos(i)*u+sin(i)*v,y+(k>2.2?2:1.1),q.z-sin(i)*u+cos(i)*v,k,k*.95,k,0x7f7a6d,i+u,rock);stamp(q.x+sin(i)*2,y+1,q.z+cos(i)*2,1.3,2.1,.5,0x0c0d0c,i)}}
+ {const s=S.eco;post(s.name,s.x,s.z,'#6b4a22',5);// Each cave is a passage between two banks of boulders with slabs across the top: in at one end, out at the other.
+  s.caves=[];['Tiger Cave','Panther Cave','Bat Cave','Flying Fox Cave','Porcupine Cave','Ape Cave'].forEach((name,i)=>{const q=spot(s.x+cos(i*1.05)*(15+i%2*8),s.z+sin(i*1.05)*(14+i%2*7),5,40);if(!q)return;const a=i*1.05+.4,L=7,at=(u,v)=>[q.x+cos(a)*u+sin(a)*v,q.z-sin(a)*u+cos(a)*v];s.caves.push({name,ends:[at(0,-L/2-1.2),at(0,L/2+1.2)]})
+   for(const e of [-1,1]){const [x,z]=at(e*1.75,0);block(x,z,1.3,L,a,'wall',4);for(let k=0;k<6;k++){const [x,z]=at(e*(1.95+(k%2)*.25),-L/2+k*L/5);stamp(x,ground(x,z)+1,z,1.05+(k*7+i)%3*.12,1.75+(k*5+i)%3*.2,.98,[0x7f7a6d,0x757164,0x888272][(k+i)%3],k+i,rock)}}
+   for(let k=0;k<5;k++){const [x,z]=at((k%2-.5)*.3,-L/2+.5+k*1.5);stamp(x,ground(x,z)+2.95,z,2.7,.85,1.35,[0x6f6b5f,0x7a7567][k%2],a+(k%2-.5)*.3,rock);for(const e of [-1,1]){const [X,Z]=at(e*1.5,-L/2+.8+k*1.4);stamp(X,ground(X,Z)+2.5,Z,1.15,.95,1.1,[0x7a7567,0x6f6b5f,0x827c6d][(k+e+1)%3],k*2+e,rock)}}
+   const [x,z]=at(2.6,-L/2-1);post(name,x,z,'#6b4a22',2.6)})}
  {const s=S.botanic,q=spot(s.x,s.z,8,50);post(s.name,s.x,s.z,'#2f5d33',4.6);if(q){const h=house(q.x,q.z,.5,14,7,5);h.piece(0,1.5,0,14,3,7,0xa9cfc6);gable(h,14,7,3,0xbfe0da);for(let i=-7;i<=7;i+=2)for(const v of [-1,1])h.piece(i,1.6,v*3.55,.1,3.2,.1,0xf1f1ea)}
   for(let i=0;i<12;i++){const q=spot(s.x-16+i%4*9,s.z+18+(i>>2)*6,1.6,14);if(q){const y=ground(q.x,q.z);stamp(q.x,y+.15,q.z,3.4,.4,1.4,0x6a5038);for(let j=0;j<5;j++)stamp(q.x-1.3+j*.65,y+.55,q.z,.32,.38,.32,[0xc7446a,0xe9c13f,0x6f9a4b,0xb35aa8,0xe6e2d2][(i+j)%5],0,rock)}}}
  // ---- Hanuman Garhi

@@ -16,8 +16,8 @@ Every requirement of the "NAINI-GAME master upgrade" brief, by its own number. A
 ## Where to continue
 
 1. **05.02** Build the district register from `map-audit.json` and the places data. Mend the five road steps and look at the four buildings that stand in the lake outline.
-2. **07.10, 07.13** Hospital, school and a lift. `src/homes.js` shows how to furnish a flat, `src/interiors.js` a public building. The hospital should take over from the 108 call.
-3. **18.01, 14.08** Schedules for more people than the three leads. `routines()` in `src/game.js` sends the leads home at night.
+2. **17.03 to 17.08** Shop stock, gifts, running a cafe, renting a home. `src/townlife.js` shows how a trade gets its own talk.
+3. **12.06 to 13.08** Electric model, instruments, ownership, driving tests.
 4. **21, 22** Creator tools, two-player co-op and VR. Not started.
 5. **23.03, 24.11** Frame times and a 30 minute session on a real PC and a real phone.
 
@@ -44,7 +44,7 @@ Resume with: read this file, `git log`, then `node tools/check.cjs day` in `game
 | 04.02 One clock, fixed step | Earlier | Not tried at 30 and 120 frames a second |
 | 04.03 Shared interaction | Partial | One target finder and one key, not yet a common interface for each object |
 | 04.04 Payments happen once | Verified | `wallet.js`: every change has an id and a ledger line |
-| 04.05 Saves | Verified | Version 4, migration from 1 to 3, backup, three slots, warning for newer files. Unit and browser checks |
+| 04.05 Saves | Verified | Version 5, migration from 1 to 4, backup, three slots, warning for newer files. Unit and browser checks |
 | 04.06 Streaming | Earlier | Distance hiding only |
 | 04.07 Simulation levels | Partial | Older crowd and traffic rules |
 
@@ -59,14 +59,14 @@ Resume with: read this file, `git log`, then `node tools/check.cjs day` in `game
 | 06.01 Bus stand | Partial | Ticket window, waiting shelter with seats and luggage, live departures board, buses by the clock. An open shelter, not a closed building, and only one bus at a time |
 | 06.02 Mall Road | Partial | One cafe and one hotel are the same place outside and inside |
 | 06.03 to 06.05, 06.09 | Earlier | Markets, temple, Snow View, Thandi Sadak |
-| 06.06, 06.07 | Partial | Zoo, golf and Raj Bhavan grounds from before. Caves not enterable |
-| 06.08, 06.10 | Partial | Boat hire is in. Flats events and the cinema interior are missing |
+| 06.06, 06.07 | Partial | Zoo, golf and Raj Bhavan grounds from before. Six Eco Cave passages can be walked through. The caves are plain boulders, no lights or musical fountain |
+| 06.08, 06.10 | Partial | Boat hire, Capitol Cinema with foyer, hall and an original one-minute film, Boat House Club lounge, fair, concert, football and exhibition on The Flats |
 
 ## 07 Interiors
 
 | Id | State | Note |
 |---|---|---|
-| 07.01 Inventory | Partial | 24 enterable places among 6,116 mapped buildings. All have goods or furniture of their trade |
+| 07.01 Inventory | Partial | 28 enterable places among 6,116 mapped buildings. All have goods or furniture of their trade |
 | 07.03 Glass and doors match | Partial | True for the cafe and hotel |
 | 07.05 Furniture | Partial | Made in code: shop fittings and goods for ten trades, tables, chairs, counter, bed, wardrobe, basin, workshop. Not a full library |
 | 07.06 Hotel | Partial | Reception, register, stair, one room with bathroom. No lift, rates or room service |
@@ -75,7 +75,8 @@ Resume with: read this file, `git log`, then `node tools/check.cjs day` in `game
 | 07.09 Shop goods | Partial | Racks, distinct goods, price board, till and scales by trade. No bags or picking goods up |
 | 07.11 Bus station and garage | Partial | Service bay, tool board, tyres, compressor and a paid service. The bus counter and waiting shelter are at Tallital |
 | 07.02, 07.08 Homes | Verified | A flat each: living room, kitchen, bathroom, bedroom, own things on the walls, a door that locks, movable furniture that is saved. `check.cjs homes` lives a day in all three. Not for rent or sale |
-| 07.10, 07.13 | Missing | Hospital, school, lifts |
+| 07.10 Hospital and school | Partial | Talli Community Hospital: reception, doctor, ward with three beds, stairs and lift. Malli Model School: hall, class with pupils, laboratory. One of each, no operating room or library |
+| 07.13 Lifts | Verified | Hospital lift: queued calls, doors that mind people, power cut to the floor below. Unit test and `check.cjs civic`. No other building has one |
 
 ## 08 to 11 Assets, light, weather, lake
 
@@ -112,7 +113,7 @@ Resume with: read this file, `git log`, then `node tools/check.cjs day` in `game
 | 14.01 to 14.05 Three leads | Verified | Meera, Kabir and Ayaan. Own money, pockets, phone, photos, place and progress |
 | 14.06 to 14.08 Switching | Partial | Works from the phone, refused in unsafe moments, others stay in the world, go home at night and back to work at 7. No portraits |
 | 14.09 Wardrobe | Partial | Three outfits each at home, kept in the save. They recolour the clothes, the cut stays the same |
-| 15.02, 15.05, 15.12 Health and help | Partial | Hurt people stay down until helped by first aid or a 108 call. No ambulance drives up |
+| 15.02, 15.05, 15.12 Health and help | Verified | One 108 call sends one ambulance by road, a medic walks to the person, and the same person lies in the ward until the next day, through a save. The player at zero health wakes in the ward with one bill that never exceeds the purse. Nobody is seen carried on a stretcher |
 | 15.09, 15.10 Friends | Partial | Trust, meetings kept or missed. Gifts and group plans missing |
 | 15.01, 15.03, 15.04, 15.06, 15.07 | Earlier | Crowd, ragdoll, animation |
 | 15.08 Kumaoni speech, 15.11 Companions | Missing | |
@@ -137,9 +138,10 @@ Resume with: read this file, `git log`, then `node tools/check.cjs day` in `game
 | Id | State | Note |
 |---|---|---|
 | 18.02, 18.03 | Partial | Left-hand traffic, lanes and queues from before. Endless jams fixed, player horn added. No signals or parking search |
-| 18.01, 18.06 | Partial | Shop hours, bus timetable, the three leads at work and at home. Other townspeople have no day of their own |
+| 18.01 Daily life | Partial | Dev, Imran, Nandini, Priya and Leela move between places by the clock and walk there when seen. The street crowd thickens by the hour and place, but has no homes |
+| 18.06 Encounters | Verified | Five chance meetings, two a day, not again within a week, with word coming back later. All played by `check.cjs civic` |
 | 18.04 Bus travel | Partial | Two lines, six stops, a timetable with late and cancelled buses, tickets, halts, window seat, early stop, breakdown refund. The bus is only driven when the player is near a stop, and no conductor is seen |
-| 18.05 Events | Missing | |
+| 18.05 Events | Verified | Fair, concert, exhibition, clean-up and football by weekday and hour, closed in rain, listed in the phone. Bot uses each |
 | 19.01 m01 to m04 | Verified | Bot plays all four |
 | 19.02 to 19.05 Four arcs | Partial | Twelve missions, all played by the bot. Few choices with later effect, and tests skip straight to each mission's start |
 | 19.11 The Midnight Exhibition | Partial | Three missions, all played. No budget split or repeat visits |

@@ -7,7 +7,7 @@ import {paintSkin,glassSkin} from './skins.js'
 import {U,recipe} from './core.js'
 const {sin,cos,min,max,PI,abs}=Math,clamp=(v,a,b)=>max(a,min(b,v)),DENTS=6,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
 // Half width, half length, foot and head of the windscreen, belt and roof heights, for the models whose bonnet is a separate panel.
-const FRONT={suv:[.895,1.9975,1.02,.26,1.045,1.64],taxi:[.8275,1.85,1.13,.52,1.03,1.66],sedan:[.8675,2.05,1.10,.28,.955,1.515]}
+const FRONT={suv:[.895,1.9975,1.02,.26,1.045,1.64],taxi:[.8275,1.85,1.13,.52,1.03,1.66],sedan:[.8675,2.05,1.10,.28,.955,1.515]};FRONT.ev=FRONT.sedan
 const lids=new WeakMap()
 // One panel of a mesh, picked out by its triangles. Both halves share the vertices of the whole.
 function part(geo,test){
@@ -33,18 +33,26 @@ function cut(geo,planes){
 }
 // What is under the bonnet, in a unit bay one wide and one long: liner, block, air box, battery, bottles, belt and hoses.
 // It is laid out in a bay 0.84 m long, then pressed to the length of this one and narrowed towards the nose.
-function bay(w,from,to,top){
+function bay(w,from,to,top,electric){
  const z0=0,z1=-.84
  const items=[],col=(g,c)=>{const n=g.attributes.position.count,k=new T.Color(c),a=new Float32Array(n*3);for(let i=0;i<n;i++)a.set([k.r,k.g,k.b],i*3);g.setAttribute('color',new T.BufferAttribute(a,3));delete g.attributes.uv;return g.index?g.toNonIndexed():g}
  const L=z0-z1,m=(z0+z1)/2,box=(x,y,z,a,b,c,k)=>items.push(col(new T.BoxGeometry(a,b,c).translate(x,y,z),k)),rod=(x,y,z,r,h,k,ax='y')=>{const g=new T.CylinderGeometry(r,r,h,14);if(ax==='x')g.rotateZ(PI/2);if(ax==='z')g.rotateX(PI/2);items.push(col(g.translate(x,y,z),k))},hose=(pts,r,k)=>items.push(col(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p=>V(...p))),14,r,7),k))
  const f=top-.52;box(0,f,m,w*2,.03,L,0x15171a);for(const e of [-1,1]){box(e*w,f+.2,m,.04,.42,L,0x24282b);box(e*(w-.13),f+.36,z0-.24,.22,.12,.3,0x2c3134);rod(e*(w-.13),f+.45,z0-.24,.07,.05,0x9a9d9e);box(e*(w-.03),f+.42,m,.05,.03,L,0x3a4043)}
  box(0,f+.22,z0-.02,w*2,.44,.05,0x1f2326);box(0,f+.2,z1+.05,w*1.5,.38,.07,0x101214);for(let i=0;i<9;i++)box(0,f+.05+i*.038,z1+.088,w*1.42,.01,.01,0x4c5357);box(0,f+.42,z1+.06,w*1.6,.05,.10,0x2b3033)
+ if(electric){ // a storage tray, the drive unit and inverter, orange high-voltage cables, a small battery and two bottles
+  box(0,f+.12,m-.08,.62,.2,.34,0x8f979a);box(0,f+.25,m-.02,.54,.12,.40,0xc4cacb);for(let i=0;i<7;i++)box(-.21+i*.07,f+.325,m-.02,.012,.03,.34,0x8d9698);box(.02,f+.35,m-.06,.20,.012,.10,0xe0b020)
+  rod(-.40,f+.18,m-.06,.10,.16,0x6a7276,'x');rod(.40,f+.18,m-.06,.10,.16,0x6a7276,'x');for(const [a,b,y] of [[-.12,-.34,.32],[-.02,.1,.34],[.12,.36,.32]])hose([[a,f+y,m+.12],[(a+b)/2,f+.40,z0-.18],[b,f+.30,z0-.06]],.019,0xe8720c)
+  box(-w+.27,f+.26,z0-.52,.20,.17,.15,0x16181a);box(-w+.22,f+.36,z0-.52,.05,.02,.05,0xb02a22);rod(-w+.32,f+.355,z0-.52,.016,.03,0xb8bcbd)
+  box(w-.2,f+.27,z1+.27,.15,.2,.18,0xe8dfc9);box(w-.2,f+.215,z1+.27,.152,.09,.182,0x5fa8c4);rod(w-.2,f+.385,z1+.27,.03,.035,0x15181a);box(-w+.2,f+.27,z1+.26,.14,.19,.17,0xd9e6ee);rod(-w+.2,f+.38,z1+.26,.032,.03,0x2a63b8)
+  box(0,f+.30,z1+.20,.52,.10,.18,0x23282b);box(0,f+.355,z1+.20,.44,.012,.12,0x3a4248)
+ }else{
  box(-.04,f+.17,m+.02,.56,.30,.42,0x4a4f52);box(-.04,f+.35,m+.02,.50,.08,.30,0x1c2022);box(-.04,f+.395,m+.02,.36,.015,.14,0x7a1f1c);for(let i=0;i<4;i++)rod(-.20+i*.11,f+.40,m+.02,.018,.04,0x0c0d0e);rod(.14,f+.41,m-.04,.032,.035,0xe0b020)
  rod(.27,f+.15,m+.02,.075,.03,0x9a9d9e,'x');rod(.27,f+.28,m-.07,.045,.03,0x9a9d9e,'x');box(.285,f+.215,m-.04,.012,.18,.03,0x0b0b0c);rod(.38,f+.2,m-.1,.07,.13,0x8a8f92,'x')
  box(-w+.27,f+.27,z0-.50,.24,.19,.17,0x16181a);box(-w+.27,f+.37,z0-.50,.25,.015,.18,0x30363a);rod(-w+.20,f+.395,z0-.50,.016,.035,0xb8bcbd);rod(-w+.34,f+.395,z0-.50,.016,.035,0xb8bcbd);box(-w+.20,f+.41,z0-.50,.05,.02,.05,0xb02a22)
  box(w-.27,f+.27,z0-.52,.26,.2,.24,0x1a1d1f);box(w-.27,f+.38,z0-.52,.28,.03,.26,0x24282b);hose([[w-.36,f+.32,z0-.40],[w-.5,f+.38,m+.1],[.1,f+.36,m+.12]],.035,0x111314)
  box(w-.2,f+.27,z1+.27,.15,.2,.18,0xe8dfc9);box(w-.2,f+.215,z1+.27,.152,.09,.182,0xd56a86);rod(w-.2,f+.385,z1+.27,.03,.035,0x15181a);box(-w+.2,f+.27,z1+.26,.14,.19,.17,0xd9e6ee);rod(-w+.2,f+.38,z1+.26,.032,.03,0x2a63b8);rod(.18,f+.36,z0-.13,.045,.09,0xe9e2cc);rod(.18,f+.41,z0-.13,.04,.02,0x15181a)
  hose([[.1,f+.32,m-.18],[.2,f+.38,m-.3],[.26,f+.36,z1+.12]],.024,0x0d0f10);hose([[-.2,f+.2,m-.18],[-.3,f+.24,m-.3],[-.3,f+.2,z1+.12]],.024,0x0d0f10);hose([[-w+.20,f+.42,z0-.5],[-.3,f+.42,m+.3],[-.2,f+.3,m+.2]],.009,0xb02a22)
+ }
  const g=mergeGeometries(items),P=g.attributes.position;for(let i=0;i<P.count;i++){const t=clamp(-P.getZ(i)/.84,0,1);P.setX(i,P.getX(i)*(1-.24*t*t));P.setZ(i,from+(to-from)*t)}
  g.computeVertexNormals();return g
 }
@@ -59,6 +67,7 @@ export async function loadRides(stage){
   // With the doors shut a car is one body; the hinged pieces only take over while a door is moving.
   if(m.parts.door0){m.parts.shut={};for(const k of Object.keys(m.parts.body))m.parts.shut[k]=m.parts.body[k].map((g,l)=>{const j=mergeGeometries([g,m.parts.door0[k]?.[l],m.parts.door1[k]?.[l]].filter(Boolean));j.computeBoundingSphere();return j})}
  }))
+ models.ev={...models.sedan,info:{...models.sedan.info,exhaust:null}}
  // ---- materials
  const HEAD=`varying vec3 vSurf;uniform vec4 lamp;uniform vec2 siren;\n`
  const crumple=(s,u)=>{
@@ -81,20 +90,20 @@ export async function loadRides(stage){
  }
  const extend=(m,tag,f)=>{const old=m.onBeforeCompile;m.onBeforeCompile=s=>{old(s);f(s)};m.userData.key+=tag;return m}
  function finish(color,u,model){
-  const flake=model==='bus'?0:model==='taxi'?.35:1,paint=extend(paintSkin(color,{flake,dirt:.38}),'dent',s=>{crumple(s,u);s.fragmentShader=s.fragmentShader.replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
+  const flake=model==='bus'?0:model==='taxi'?.35:1,paint=extend(paintSkin(color,{flake,dirt:u.grime}),'dent',s=>{crumple(s,u);s.fragmentShader=s.fragmentShader.replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
  {float bare=smoothstep(.30,.62,vDent*(.65+.7*vnoise(vBody.zy*24.+vBody.x*13.))+.18*step(.93,vnoise(vBody.zy*vec2(5.,70.)))*clamp(vDent*4.,0.,1.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.23,.22,.21),bare);roughnessFactor=mix(roughnessFactor,.72,bare);metalnessFactor=mix(metalnessFactor,.55,bare);}`)})
   if(model==='bus'){paint.metalness=.02;paint.roughness=.42}else if(model==='taxi')paint.metalness=.05
   if(small){paint.clearcoat=q.name==='low'?0:1;if(q.name==='low')paint.roughness=.22}
   const glass=extend(glassSkin(0x0a1012),'dent',s=>{crumple(s,u);s.uniforms.cabin=u.cabin;s.vertexShader='varying vec3 vPane;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvPane=position;');s.fragmentShader='varying vec3 vPane;uniform float cabin;\n'+s.fragmentShader.replace('//CABIN','reflectedLight.indirectSpecular*=1.-.93*cabin;reflectedLight.directSpecular*=1.-.93*cabin;').replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
  if(wear>.38){vec2 g=vPane.zy*9.+vPane.x*9.,b=floor(g),f=fract(g);float a=9.,c=9.;for(int i=0;i<9;i++){vec2 o=vec2(i%3,i/3)-1.;float d=length(o+hash22(b+o)-f);if(d<a){c=a;a=d;}else c=min(c,d);}float line=(1.-smoothstep(.0,.022,c-a))*smoothstep(.38,.9,wear+vDent*.5)*.75;diffuseColor=mix(diffuseColor,vec4(.75,.8,.82,.9),line);roughnessFactor=mix(roughnessFactor,.6,line);}`)})
   glass.opacity=model==='bus'?.50:.58;glass.side=T.DoubleSide
-  return {paint,glass,trim:trim(u,1),rig:trim(u,0),rigPaint:extend(paintSkin(color,{flake,dirt:.3}),'rig',()=>{})}
+  return {paint,glass,trim:trim(u,1),rig:trim(u,0),rigPaint:extend(paintSkin(color,{flake,dirt:u.grime}),'rig',()=>{})}
  }
  // A soft dark patch under the body for overcast light, when there is no sun shadow to hold it down.
  const px=new Uint8Array(64*64*4);for(let i=0;i<4096;i++){const x=abs((i%64)-31.5)/31.5,y=abs((i>>6)-31.5)/31.5,f=t=>{t=clamp((1-t)/.5,0,1);return t*t*(3-2*t)};px.set([0,0,0,190*f(x)*f(y)],i*4)}
  const under=new T.DataTexture(px,64,64);under.magFilter=T.LinearFilter;under.needsUpdate=true;const shade=new T.MeshBasicMaterial({map:under,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});shade.userData.key='undershade';const flat=new T.PlaneGeometry(1,1).rotateX(-PI/2)
  function fit(g){
-  const {model,color}=g.userData,{info,parts}=models[model],u={lamp:{value:new T.Vector4(0,0,0,0)},dents:{value:Array.from({length:DENTS},()=>new T.Vector4(0,0,0,0))},push:{value:Array.from({length:DENTS},()=>new T.Vector4(0,0,0,0))},wear:{value:0},cabin:{value:0},siren:{value:new T.Vector2(0,0)}},mats=finish(color,u,model),root=new T.Group(),levels=[[],[],[]]
+  const {model,color}=g.userData,{info,parts}=models[model],u={lamp:{value:new T.Vector4(0,0,0,0)},dents:{value:Array.from({length:DENTS},()=>new T.Vector4(0,0,0,0))},push:{value:Array.from({length:DENTS},()=>new T.Vector4(0,0,0,0))},wear:{value:0},grime:{value:.38},cabin:{value:0},siren:{value:new T.Vector2(0,0)}},mats=finish(color,u,model),root=new T.Group(),levels=[[],[],[]]
   for(const o of [...g.children])if(!o.userData.keep)g.remove(o)
   g.add(root);const skins=[],put=(host,part,rig,set)=>{for(const [k,list] of Object.entries(parts[part]||{}))list.forEach((geo,l)=>{const m=new T.Mesh(geo,k==='glass'?mats.glass:k==='paint'?rig?mats.rigPaint:mats.paint:rig?mats.rig:mats.trim);m.castShadow=k!=='glass';m.receiveShadow=true;m.set=set;m.visible=l===1&&(!set||set==='shut');m.renderOrder=k==='glass'?2:0;host.add(m);levels[l].push(m);if(FRONT[model]&&(part==='body'||part==='shut'))skins.push({m,geo,k})})}
   if(parts.shut)put(root,'shut',false,'shut');else put(root,'body');const hinges=[],angle=[0,0]
@@ -116,7 +125,7 @@ export async function loadRides(stage){
   function bonnet(){
    const [W,L,A,,belt]=F,y=belt-.045,at=V(0,y,-(A+.055));hood=new T.Group();const o=new T.Group();hood.position.copy(at);o.position.copy(at).multiplyScalar(-1);hood.add(o);root.add(hood)
    for(const [k,list] of Object.entries(parts.body))if(k==='paint')list.forEach((geo,l)=>{const g=panel(geo)[0];for(const inner of [false,true]){const m=new T.Mesh(g,inner?UNDERSIDE:mats.paint);m.castShadow=!inner;m.set='lid';m.visible=false;o.add(m);levels[l].push(m)}})
-   const well=new T.Mesh(bay(W*.74,-(A+.10),-L*.925,belt-.075),METAL);well.receiveShadow=true;well.set='lid';well.every=true;root.add(well);levels[0].push(well)
+   const well=new T.Mesh(bay(W*.74,-(A+.10),-L*.925,belt-.075,model==='ev'),METAL);well.receiveShadow=true;well.set='lid';well.every=true;root.add(well);levels[0].push(well)
    strut=new T.Mesh(new T.CylinderGeometry(.008,.008,1,7),METAL);strut.geometry.setAttribute('color',new T.BufferAttribute(new Float32Array(strut.geometry.attributes.position.count*3).fill(.55),3));strut.foot=V(W*.56,belt-.16,-L*.90);strut.head=V(W*.50,-.05,-.82*(L*.93-A-.055));strut.visible=false;root.add(strut)
   }
   function wipers(){
@@ -149,7 +158,7 @@ export async function loadRides(stage){
    },
    lights(night,brake=0,left=false,right=false,time=0){B.head=night;const l=u.lamp.value;l.x=night;l.y=night;l.z=brake>.05?1:0;l.w=(left||right)&&time%.8<.42?1:0},
    dent(at,dir,power){const i=count++%DENTS,d=u.dents.value[i],p=u.push.value[i],k=min(1,power/45);d.set(at.x,at.y,at.z,(info.kind==='bike'?.35:.55)+k*(info.kind==='bike'?.3:.75));p.set(dir.x,dir.y-.05,dir.z,1).multiplyScalar((info.kind==='bike'?.06:.09)+k*(info.kind==='bike'?.10:.24));p.w=.25+k*.75},
-   wear(x){u.wear.value=x},
+   wear(x){u.wear.value=x},grime(x){u.grime.value=.12+x*.8},
    cabin(x){u.cabin.value=x}, // seen from a seat, the panes mirror the dim inside and not the sky
 
    seatFor(o={}){return Object.assign(o,{bike:info.kind==='bike',hip:info.hip,hands:B.grips(),feet:info.feet,drop:0})},

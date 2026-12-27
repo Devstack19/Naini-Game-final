@@ -1,3 +1,4 @@
+screen="hud" // past the opening shot, which has a camera of its own
 
 const verify=require('assert/strict'),file=require('fs')
 const tick=n=>{for(let i=0;i<n;i++) step(1/60)}

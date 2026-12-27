@@ -16,7 +16,7 @@ const port=+opt('port',5178),q=opt('q','low'),[W,H]=opt('size','800x450').split(
   await page.goto('http://127.0.0.1:'+port+'/');await page.waitForFunction(()=>window.dev&&dev.crewReady&&dev.cast);await page.waitForLoadState('networkidle');await page.evaluate(()=>dev.look(-60,-30));await page.waitForTimeout(9000);await page.evaluate(()=>{held=true});console.log('loaded in '+((Date.now()-t0)/1000).toFixed(1)+' s')
   for(const v of views.filter(v=>!args.length||args.includes(v.id))){
    // The page's own loop is held still: the world steps a fixed number of times undrawn, then a few frames are drawn.
-   const info=await page.evaluate(async v=>{dev.view=null;dev.look(v.x,v.z,v.a,v.h,v.w,v.p??.06);if(v.run)await new Function('return (async()=>{'+v.run+'})()')();const b=dev.settle(v.steps||90,v.frames||4);await new Promise(r=>setTimeout(r));return {...b,at:[dev.avatar.x,dev.avatar.z].map(n=>+n.toFixed(1))}},v)
+   const info=await page.evaluate(async v=>{dev.view=null;dev.look(v.x,v.z,v.a,v.h,v.w,v.p??.06);if(v.run)await new Function('return (async()=>{'+v.run+'})()')();dev.settle(v.steps||90,1);await new Promise(r=>setTimeout(r,v.wait||900));dev.settle(1,1);dev.fresh();const b=dev.settle(1,v.frames||3);await new Promise(r=>setTimeout(r));return {...b,at:[dev.avatar.x,dev.avatar.z].map(n=>+n.toFixed(1))}},v)
    await page.screenshot({path:path.join(out,v.id+'.png')});console.log(v.id.padEnd(16)+JSON.stringify(info))
   }
   const own=await page.evaluate(()=>dev.errors);for(const e of [...errors,...own])console.log('ERROR '+e);process.exitCode=errors.length+own.length?1:0

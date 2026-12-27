@@ -34,8 +34,8 @@ export function createClimate({scene,sun,hemi,sky,cam,q},WEATHER){
   fork(cam.position.x+cos(a)*d,cam.position.y+820,cam.position.z+sin(a)*d,0);boltGeo.attributes.position.array.set(p);boltGeo.setDrawRange(0,p.length/3);boltGeo.attributes.position.needsUpdate=true;bolt=.22;flash=1;if(thunder)setTimeout(()=>thunder(clamp(1.3-d/2600,.25,1)),d/.34)
  }
  const api={
-  now,state:n,
-  set lamps(l){lamps=l;if(glow){scene.remove(glow);glow.geometry.dispose()}glow=new T.Points(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(l.flatMap(v=>v.slice(0,3)),3)),glowMat);glow.layers.set(SMALL);glow.frustumCulled=false;scene.add(glow)},
+  now,state:n,room:null,
+  set lamps(l){lamps=l;if(glow){scene.remove(glow);glow.geometry.dispose()}glow=new T.Points(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(l.filter(v=>!v[4]).flatMap(v=>v.slice(0,3)),3)),glowMat);glow.layers.set(SMALL);glow.frustumCulled=false;scene.add(glow)},
   set thunder(f){thunder=f},
   // Lights carried by vehicles, replaced each frame: {p:[x,y,z],d:[x,y,z],color,power,range,cone}
   set carried(l){extra=l},get extra(){return extra},
@@ -69,13 +69,13 @@ export function createClimate({scene,sun,hemi,sky,cam,q},WEATHER){
    if(n.storm>.75){strike-=dt;if(strike<0){strike=5+Math.random()*13;crack()}}
    flash=max(0,flash-dt*(flash>.6?2.2:3.6));if(bolt>0)bolt-=dt;boltMesh.visible=bolt>0&&(bolt*31|0)%3!==1;now.flash=flash;sky.u.flash.value=flash*flash*6
    // The brightest nearby lamps are the ones the shaders light with.
-   pick-=dt;if(pick<=0){pick=.2;near=U.gNight.value>.01?lamps.map(l=>[(l[0]-focus.x)**2+(l[2]-focus.z)**2,l]).filter(v=>v[0]<4900).sort((a,b)=>a[0]-b[0]):[]}
+   pick-=dt;if(pick<=0){pick=.2;near=U.gNight.value>.01?lamps.filter(l=>!(l[4]&&U.gRoomOn.value>.5&&l[4]===api.room)).map(l=>[(l[0]-focus.x)**2+(l[2]-focus.z)**2,l]).filter(v=>v[0]<4900).sort((a,b)=>a[0]-b[0]):[]}
    let i=0;const P=U.gLampPos.value,C=U.gLampColor.value,D=U.gLampDir.value,N=q.lights
-   if(indoors&&i<N){P[i].set(...indoors,1);C[i].set(5.6,4.5,3.1,9).multiplyScalar(1/max(U.gNight.value,.35));C[i].w=9;D[i].set(0,-1,0,-2);i++}
+   if(indoors&&U.gRoomOn.value<.5&&i<N){P[i].set(...indoors,1);C[i].set(5.6,4.5,3.1,9).multiplyScalar(1/max(U.gNight.value,.35));C[i].w=9;D[i].set(0,-1,0,-2);i++}
    for(const l of extra){if(i>=N)break;P[i].set(...l.p,l.soft||.2);C[i].set(...l.color.map(c=>c*l.power),l.range);D[i].set(...l.d,l.cone);i++}
    for(const [,l] of near){if(i>=N)break;const fade=1-smooth(3000,4900,(l[0]-focus.x)**2+(l[2]-focus.z)**2);P[i].set(l[0],l[1]-.1,l[2],.7);{const k=fade*(l[3]||1);C[i].set(26*k,18*k,9.6*k,24)};D[i].set(0,-1,0,-.35);i++}
    for(;i<LAMPS;i++)C[i].w=0
-   if(indoors&&U.gNight.value<.35)U.gNight.value=.35
+   if(indoors&&U.gRoomOn.value<.5&&U.gNight.value<.35)U.gNight.value=.35
    if(glow){glow.visible=U.gNight.value>.03;glowMat.opacity=1;glowMat.color.setRGB(9,6.2,3.1).multiplyScalar(U.gNight.value)}
    now.elevation=e;now.night=night;scene.fog.density=.001
   }}

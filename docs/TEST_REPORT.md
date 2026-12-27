@@ -1,5 +1,21 @@
 # Test report, 27 December 2026
 
+## Fourth milestone: town life
+
+All 37 automatic checks passed, some after the repairs listed here. Same machine: **no graphics card, phone, gamepad or loudspeakers**.
+
+| Check | What it does | Result |
+|---|---|---|
+| `civic` (new) | A bot is treated at the hospital, rides the lift to the ward, visits a patient, takes the stairs in a power cut, collapses and wakes there, answers the class, buys a ticket and watches the film, rings 108, meets all five strangers, uses the fair, concert, exhibition and clean-up, walks six caves | Pass |
+| Unit tests | New: lift, ward beds, week and places, chance meetings, save version 5 | 23 of 23 pass |
+| The rest | As in the third milestone | All pass |
+
+Found and fixed on the way:
+- The first site for the school put its floor 4 m above the door. The second lay inside a neighbour. It now stands level beside The Flats.
+- A car stopped close behind a parked one could never move over and blocked the lane for minutes. It was in the game before. `journey bus` with seed 1 showed it.
+- After sitting in a row of seats the player stood up inside the seat and was stuck.
+- Lamps on moving scenes turned black at night.
+
 ## Third milestone: homes, bus stand and timetable
 
 **36 of 36 automatic checks passed**, and so did the browser run. The game code tested is commit `6336795`, in a fresh checkout with a fresh `npm ci`. Same machine as below: **no graphics card, phone, gamepad or loudspeakers**.
