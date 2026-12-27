@@ -1,5 +1,34 @@
 # Test report, 27 December 2026
 
+## Third milestone: homes, bus stand and timetable
+
+**36 of 36 automatic checks passed**, and so did the browser run. The game code tested is commit `6336795`, in a fresh checkout with a fresh `npm ci`. Same machine as below: **no graphics card, phone, gamepad or loudspeakers**.
+
+| Check | What it does | Result |
+|---|---|---|
+| `homes` | As Ayaan, Kabir and Meera in turn: the locked door holds, the key opens it, every spot can be walked to, tea and a meal, a change of clothes, things put in the trunk and taken out, the chair carried and set down, a night's sleep, a save that resumes in the room. Then a friend's door by day, in the evening and at night | Pass |
+| `journey bus` | Rewritten for the timetable: every stop shows its next bus, the bus comes by itself close to its hour and leaves without a player who does not board, halts, early stop, sleep to the end, ticket bought, returned and used, refund after a crash, none at night or in snow | Pass |
+| `day` | As below, and new: after an arrest the car is towed off the road and the second try finds a car close by. Without the fix this fails | Pass |
+| Unit tests | New or rewritten: both bus lines, the timetable, old saves gain a home | 19 of 19 pass |
+| The rest | `story` three seeds, fifteen `arcs`, `shops` in four parts, `journey boat`, `sim`, `lakefront`, `hill`, `estate` twice, `world`, `drive`, `audit`, `assets.mjs` | All pass |
+| `browser.cjs` | As below | Pass |
+| Android build | Builds and signs. The APK holds the committed `run.js`, started in Chromium at phone size with touch | Pass, no errors |
+
+| | |
+|---|---|
+| ![Kabir's living room](report/home.jpg) | ![Tallital bus stand](report/bus-stand.jpg) |
+| ![Departures](report/departures.jpg) | |
+
+Found and fixed on the way:
+- A waiting bus took the E key from Dev standing beside it, so his mission could not be started until the bus had gone.
+- After an arrest the car stayed in the lane and jammed the lake road, and a second try could begin with only a wrecked car in reach. This was in the game before.
+- The first place for the shelter blocked the way to Meera's tea stall. It was moved.
+- The people waiting in the shelter stopped the browser version from starting. Only the browser views showed it.
+
+One change to the test bot: when a mission fails it now takes the retry the game offers, at most twice, and prints it. In this run `lc3` and `mx2` each failed once, by arrest, and passed on the second try. Before this, one seed in eight ended there, in this version and in the last.
+
+Not tested: the same things as below.
+
 ## Second milestone: goods, workshop, bus and boats
 
 **35 of 35 automatic checks passed**, and so did the browser run. The game code tested is commit `1c1e839`, in a fresh checkout with a fresh `npm ci`. Same machine as below: **no graphics card, phone, gamepad or loudspeakers**.
