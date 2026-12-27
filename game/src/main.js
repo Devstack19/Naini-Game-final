@@ -23,7 +23,7 @@ import {loadRides} from './gfx/rides.js'
 import {createParticles} from './gfx/particles.js'
 import {createSound} from './gfx/sound.js'
 import {createControls} from './controls.js'
-import {pistol,SEAT} from './gfx/pistol.js'
+import {pistol,lathi,SEAT} from './gfx/pistol.js'
 import {createVoices} from './gfx/voices.js'
 import {createLife,LINES} from './life.js'
 import {createTraffic} from './traffic.js'
@@ -1295,6 +1295,9 @@ function hidden(x,z){
 function act(p){
  const a=p.g.actor;if(!a)return;const m=a.mood,cower=p.panic>0&&p.cower>0
  m.sit=!!p.sit;m.person=p;m.still=!!p.plan.length;m.pose=p.hold>0?'stand':cower?'cower':p.clip==='photo'||p.clip==='buy'?'listen':p.clip;m.hands=p.hands||(p.hold>0?'up':cower?'cover':p.clip==='photo'?'photo':null)
+ if(p.role==='police'){ // pistol or lathi, whichever the moment calls for
+  const k=p.arms??=(()=>{const s=pistol(),c=lathi();for(const o of [s.g,c])a.attach(o,'hand_r',SEAT.off,SEAT.rot);s.flash.visible=false;return {s,c}})();m.aim=!!p.gun&&!p.climb;m.aimPitch=0;k.s.g.visible=m.aim;k.c.visible=!m.aim&&(p.duty==='chase'||p.duty==='beat'&&p.i%2===0)&&!p.climb;k.s.flash.visible=(p.flash=max(0,(p.flash||0)-1/60))>0
+ }
  if(p.nudge){p.nudge=false;a.play('hit',{part:true,rate:1.3})}if(p.wave){p.wave=false;a.play('greet',{part:true})}if(p.clip==='use'){p.clip=null;a.play('use',{part:true})}
 }
 function busBody(){
@@ -1826,6 +1829,9 @@ function step(dt){
  e.life-=dt;e.obj.position.addScaledVector(e.v,dt);e.v.y-=e.gravity*dt
  e.obj.visible=e.life>0&&e.obj.position.y>floorY(e.obj.position.x,e.obj.position.z)-.1
  }
+ if(sound&&(aroundIn-=dt)<0){aroundIn=.1;let best=1e9,g=null;for(const q of [...traffic,...cruisers])if(q.visible&&q!==ride){const d=dist(q.position,avatar);if(d<best){best=d;g=q}}let near_=0;for(const n of crowd)if(n.on&&!n.rag){const d=dist(n,avatar);if(d<26)near_+=1-d/26}
+  const h=game.on?game.S.hour:12,wild=clamp((ground(avatar.x,avatar.z)>2?.6:.35)+(density(avatar.x,avatar.z)<.35?.4:0))*(h>5.2&&h<19?1:.12)*(game.rain>.2?.15:1),shrine=min(...SITES.filter(s=>/temple|mandir|devi/i.test(s.name)).map(s=>hypot(s.x-avatar.x,s.z-avatar.z)));Object.assign(about,{car:g&&best<55?(1-best/55)**2:0,rate:g?clamp((g.v||0)/12):0,big:['bus','pickup'].includes(g?.userData.model),crowd:clamp(near_/7),birds:wild,bell:clamp(1.1-shrine/90),siren:wailing})}
+ if(sound)sound.around(dt,about)
  if(sound)sound.update(dt,{ride:ride&&!tumble?{model:ride.userData.model,speed,gas:body?.gas||0,slip:body&&!body.air?max(abs(body.skid[0]),abs(body.skid[1])):0}:null,rain:game.rain,gale:stage.climate.state.wind,wet:stage.climate.state.wet,shore:game.on?clamp(1-abs(ground(avatar.x,avatar.z))/3)*(inside(avatar.x-9,avatar.z)||inside(avatar.x+9,avatar.z)||inside(avatar.x,avatar.z-9)||inside(avatar.x,avatar.z+9)?1:.25):0})
  else if(vol){rainGain.gain.value=game.rain*.2;vol.gain.value=ride?.035:0;engine.frequency.value=(ride?.userData.bike?68:42)+abs(speed)*5}
 }
@@ -1976,7 +1982,7 @@ if(live)stage.ready.then(()=>loadCast(stage,renderer)).then(cast=>{
 }).catch(e=>console.log('Cast '+e.message))
 const voices=live?createVoices(cam,$('hud')):null
 // Vehicles: fit each model when it is first near, then drive its wheels, lamps and passengers from the simulation.
-let shiny=null,near_ride=null
+let shiny=null,near_ride=null,wailing=0,aroundIn=0;const about={}
 if(live){fx=createParticles(scene,stage.q,stage.pipe);}
 if(live)stage.ready.then(()=>loadRides(stage)).then(kit=>{
  rides=kit;const eye=vec(),fwd=vec(),p=vec(),lit=[];const hot=[];let puffAt=0,stepAt=0,wasAir=0,wakeAt=0
@@ -1984,19 +1990,26 @@ if(live)stage.ready.then(()=>loadRides(stage)).then(kit=>{
  const drivers=drivers_,crewUp=g=>{const d=human(false,null,null);d.userData.keep=true;g.add(d);d.position.set(0,0,0);d.driver=g;drivers.set(g,d)};crewUp_=crewUp;for(const g of traffic)crewUp(g)
  const lampOn=()=>clamp((stage.U.gNight.value-.05)*5,0,1)||(['fog','mist','storm','rain','snow'].includes(game.on?game.S.weather:'')?.55:0)
  stage.hooks.push(dt=>{
-  cam.getWorldPosition(eye);const on=lampOn(),time=clock;lit.length=0;shiny=null;near_ride=null;let best=9
+  cam.getWorldPosition(eye);const on=lampOn(),time=clock,sirens=[];wailing=0;lit.length=0;shiny=null;near_ride=null;let best=9
   for(const g of garage_){
    const ud=g.userData,d=eye.distanceTo(g.position);if(!ud.body){if(d<210&&g.visible)kit.fit(g);else continue}
-   if(!g.visible)continue;const b=ud.body,own=g===ride,driven=own||traffic.includes(g);b.lod(d,q_)
+   if(!g.visible)continue;const b=ud.body,own=g===ride,beat_=!own&&cruisers.includes(g)?law.car(g):null,driven=own||traffic.includes(g)||!!beat_?.crew;b.lod(d,q_)
    if(d<best&&!ud.bike&&!ride){best=d;near_ride=g;shiny=p.copy(g.position).setY(g.position.y+1.1).clone()}
    if(own){b.pose(body,dt);b.lights(on,body.brake>.08||speed<-.3?1:0)}
    else if(driven){ud.roll=(ud.roll||0)+(g.v||0)*dt;const t=clamp((g.turning||0)*.9,-.5,.5);b.pose({steer:t,spin:[ud.roll,ud.roll]},dt);b.lights(on,(g.brake||g.v<.3)&&!ud.push?1:0,g.signal<0||g.halt>0,g.signal>0||g.daze>0,time+ud.integrity)}
    else{b.pose({steer:ud.bike?-.35:.08},0);b.lights(0,0)}
    if(driven&&on>.1&&d<85)lit.push([own?-1:d,g,b])
+   if(ud.police){ // beacon, siren and the crew in their seats
+    const run=beat_&&beat_.on&&law.stars>0||own&&(keys.KeyH||ud.wail),f=(time*2.6)%1;b.siren(run?(f<.5&&f%.16<.09?1:.04):0,run?(f>=.5&&f%.16<.09?1:.04):0);if(run&&d<60)sirens.push([d,g,f<.5]);if(run)wailing=max(wailing,clamp(1.15-d/150))
+    if(beat_)for(const k of [0,1]){let q=(ud.men??=[])[k];if(beat_.crew>k&&!q&&d<70){q=ud.men[k]=human(false,null,'police');q.userData.keep=true;g.add(q);q.position.set(0,0,0);q.driver=g}if(q){q.visible=beat_.crew>k&&d<70;if(q.actor&&q.visible){if(k===0)q.actor.mood.ride=b.seatFor(q.pose_??={stoop:.06,brake:0,gas:0,lean:0,stand:0});else{const i=b.info,X=-abs(i.hip[0]);q.actor.mood.board??={hip:[X,i.hip[1],i.hip[2]],yaw:0,pitch:0,roll:0,sit:1,feet:i.feet.map(([x,y,z])=>[x-i.hip[0]+X,y,z]),hands:[null,null]}}}}}
+    else for(const q of ud.men||[])if(q)q.visible=false
+   }
    const w=drivers.get(g);if(w){w.visible=d<75&&!ud.push;if(ud.push&&ud.bike&&!ud.spilt&&w.actor){ud.spilt=true;spill(g,w)}else if(!ud.push&&!ud.down)ud.spilt=false;if(w.actor&&!w.actor.mood.board)w.actor.mood.ride=b.seatFor(w.pose_??={stoop:ud.model==='bike'?.20:.06,brake:0,gas:0,lean:0,stand:0})}
   }
   // Headlamps light the road; the nearest vehicles come first.
   lit.sort((a,b)=>a[0]-b[0]);stage.climate.carried=lit.slice(0,stage.q.lights>5?4:1).map(([,g,b])=>{const l=b.info.lamps[0],x=g.userData.bike?0:l[0]*.0;p.set(x,l[1],l[2]-.15).applyQuaternion(g.quaternion).add(g.position);fwd.set(0,-.13,-1).normalize().applyQuaternion(g.quaternion);return {p:[p.x,p.y,p.z],d:[fwd.x,fwd.y,fwd.z],color:[1,.92,.78],power:(g.userData.bike?190:330)*on,range:g.userData.bike?34:46,cone:.80,soft:.17}})
+  // The beacon sweeps the street around it.
+  if(sirens.length&&stage.q.lights>5){const [,g,red]=sirens.sort((a,b)=>a[0]-b[0])[0];p.set(0,2.3,0).applyQuaternion(g.quaternion).add(g.position);const a=clock*9;stage.climate.carried=[{p:[p.x,p.y,p.z],d:[cos(a)*.8,-.5,sin(a)*.8],color:red?[1,.06,.04]:[.08,.2,1],power:90+240*on,range:26,cone:.25,soft:.5},...stage.climate.extra.slice(0,3)]}
   if(player.actor){
    const m=player.actor.mood;if(ride?.userData.body&&!tumble){const b=ride.userData.body;m.ride=b.seatFor(m.own_??={});m.ride.stoop=ride.userData.model==='bike'?.20+min(.18,abs(speed)*.008):.06;m.ride.brake=body.brake;m.ride.gas=body.gas;m.ride.lean=body.lean;m.ride.stand=ride.userData.bike?clamp(1.4-abs(speed)*.8,0,1):0}else m.ride=null
   }

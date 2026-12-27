@@ -127,7 +127,7 @@ export async function loadCast(stage,renderer){
    // ---- base pose
    if(mode==='ground'){
     const k=gait(dt,vx,vz);idleIn-=dt;if(idleIn<0){const cold=M.cold&&seed>.5;idle=idle==='idle'?(M.still?'stand':cold?'shiver':(M.own?['stand','listen']:['stand','fold','phone','listen'])[floor(Math.random()*(M.own?2:4))]):'idle';idleIn=idle==='idle'?6+Math.random()*9:5+Math.random()*5;if(k<.5)snap(.6)}
-    const post=M.pose&&info.clips[M.pose]?M.pose:null;if(post!==posed){posed=post;if(k<.6)snap(.4)}const c=M.talk?info.clips.talk:info.clips[post||(M.still?'idle':idle)];call((post||idle)==='phone'&&k<.5&&!M.talk||post==='text'||M.hands==='photo');sample(c,time,f,cur);if(k>0)blend(cur,tmp,k)
+    const post=M.pose&&info.clips[M.pose]?M.pose:null;if(post!==posed){posed=post;if(k<.6)snap(.4)}const c=M.talk?info.clips.talk:info.clips[post||(M.still?'idle':idle)];call((post||idle)==='phone'&&k<.5&&!M.talk||post==='text'||M.hands==='photo');sample(c,time,f,cur);if(k>0)blend(cur,tmp,k);poised=mix(poised,['cower','guard','shiver','stalk'].includes(post)||shot&&!shot.part?0:1-k,1-exp(-dt*12))
    }else if(mode==='air')sample(info.clips[M.vy>1.5?'leap':'air'],M.vy>1.5?.62+airT*1.1:time,f,cur)
    else if(mode==='swim'){sample(info.clips.tread,time,f,cur);const k=smooth(.3,1.4,speed);if(k>0)blend(cur,sample(info.clips.swim,time*mix(.8,1.25,k),f,tmp),k);cur.p.y=mix(-.42,.06,k)-f.hip+sin(time*2.2)*.025}
    else if(mode==='drive')sample(info.clips.drive,time,f,cur)
@@ -140,7 +140,7 @@ export async function loadCast(stage,renderer){
    if(fade<1){fade=min(1,fade+dt/fadeT);const k=fade*fade*(3-2*fade);copy(tmp,cur);copy(cur,from);blend(cur,tmp,k)}
    // ---- body language on top
    if(mode==='ground'){lean=mix(lean,clamp(-turnRate*speed*.022,-.24,.24),1-exp(-dt*7));tilt=mix(tilt,clamp((speed-3.5)*.02,0,.09),1-exp(-dt*6));qb.setFromEuler(eul.set(-tilt,0,-lean));cur.q[0].premultiply(qb);cur.p.x+=sin(lean)*.5}
-   if(mode==='board'){fk();climb(M.board)}else if(M.ride)seat(M.ride,dt);else fk()
+   if(mode==='board'){fk();climb(M.board)}else if(M.ride)seat(M.ride,dt);else{fk();if(mode==='ground'&&poised>.02&&A.level<2)poise(poised)}
    if(aimW>.02){const a=clamp(M.aimPitch,-.7,.7)*aimW;twist(ix.spine_02,X,a*.45);twist(ix.spine_03,X,a*.55);twist(ix.head,X,-a*.15)}
    if(M.swing!=null)club(M.swing)
    if(M.hands)handKind=M.hands;handW=mix(handW,M.hands?1:0,1-exp(-dt*7));if(handW>.01)hands(handKind,handW)
@@ -158,6 +158,14 @@ export async function loadCast(stage,renderer){
     const side=k?1:-1,t=b.feet[k];if(t){const toe=turn.clone().multiply(qb.setFromEuler(eul.set(b.sit*.45,side*-.08,0)));reach(ix['thigh_'+s],ix['calf_'+s],ix['foot_'+s],V(t[0]-o[0],t[1]-o[1],t[2]-o[2]),dir(side*.25,.30,-1),1,toe.multiply(f.A[ix['foot_'+s]]))}
     const h=b.hands[k];if(h){reach(ix['upperarm_'+s],ix['lowerarm_'+s],ix['hand_'+s],V(h.p[0]-o[0],h.p[1]-o[1],h.p[2]-o[2]),dir(side*.7,-.7,.3),h.w);for(const g of ['index','middle','ring','pinky'])for(let i=1;i<4;i++)curl(`${g}_0${i}_${s}`,s,.7*h.w)}
    }
+  }
+  // People at ease stand with their feet under them, their knees nearly straight and their arms hanging.
+  let poised=1;const wideness=lady?.15:.20+.05*seed
+  function poise(w){
+   const L=ix.foot_l,R=ix.foot_r,l=P[L].clone(),r=P[R].clone(),mx=(l.x+r.x)/2,mz=(l.z+r.z)/2,gap=abs(r.x-l.x),k=mix(1,min(1,wideness/max(gap,.01)),w),j=mix(1,.6,w);let rise=.2
+   for(const [t,s] of [[l,'l'],[r,'r']]){t.x=mx+(t.x-mx)*k;t.z=mz+(t.z-mz)*j;const H=P[ix['thigh_'+s]],len=(f.O[ix['calf_'+s]].length()+f.O[ix['foot_'+s]].length())*.992,x=t.x-H.x,z=t.z-H.z;rise=min(rise,sqrt(max(.01,len*len-x*x-z*z))-(H.y-t.y))}
+   const ql=W[L].clone(),qr=W[R].clone(),down=[P[ix.hand_l].y<P[0].y+.12,P[ix.hand_r].y<P[0].y+.12];cur.p.y+=clamp(rise,-.05,.12)*w;fk()
+   for(const [n,s,t,q,d] of [[L,'l',l,ql,-1],[R,'r',r,qr,1]]){v4.set(0,0,-1).applyQuaternion(q);const out=atan2(v4.x,-v4.z);qa.setFromAxisAngle(Y,clamp(out-d*.22,-.9,.9)*w*.8);const turn=qa.clone().multiply(q);reach(ix['thigh_'+s],ix['calf_'+s],n,t,V(d*.16,0,-1),1,turn);if(down[d>0?1:0])twist(ix['upperarm_'+s],Z,-d*.13*w)}
   }
   // Set each foot on the ground beneath it and drop the hips to reach the lower one.
   function plant(dt){

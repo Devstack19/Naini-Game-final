@@ -150,5 +150,7 @@ export function createPolice(w,{officers=8,cars=4}={}){
  const blips=()=>[...force.filter(p=>p.on&&p.hp>0&&(S.stars||p.beat)).map(p=>({x:p.x,z:p.z})),...fleet.filter(c=>c.mode!=='off').map(c=>({x:c.s.x,z:c.s.z,car:true}))]
  function reset(){clear(true);S.busted=0;for(const c of fleet)retire(c);for(const p of force){p.car=null;if(p.on&&!p.beat){town.rest(p);p.duty='off'}}}
  const empty=g=>{const c=fleet.find(c=>c.g===g);return !!c&&(c.g.taken||c.mode==='out'||c.mode==='block')},take=g=>{g.taken=true;g.state=null}
- return {empty,take,state:S,crime,raise,clear,update,force,fleet,blips,reset,near,sees,get stars(){return S.stars},get searching(){return S.stars>0&&!S.seen}}
+ // What a car shows: its crew count while they are aboard, and whether it is on a call.
+ const car=g=>{const c=fleet.find(c=>c.g===g);return c&&c.mode!=='off'&&!g.taken?{on:true,crew:c.crew.filter(p=>p.duty==='ride').length,mode:c.mode}:null}
+ return {car,empty,take,state:S,crime,raise,clear,update,force,fleet,blips,reset,near,sees,get stars(){return S.stars},get searching(){return S.stars>0&&!S.seen}}
 }

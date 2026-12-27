@@ -110,6 +110,8 @@ export function install({taps=12,lights=9}={}){
   vec3 l=p.xyz-vAir;float d=length(l);if(d>q.w)continue;l/=d;
   float a=1.-pow(d/q.w,4.),cone=smoothstep(gLampDir[i].w,gLampDir[i].w+p.w,dot(-l,gLampDir[i].xyz));
   directLight.direction=normalize((viewMatrix*vec4(l,0.)).xyz);directLight.color=q.rgb*a*a*cone*gNight/(d*d+(gLampDir[i].w>.5?9.:.35));directLight.visible=true;
+  // Light thrown back up by the lit ground, so nothing beside a lamp is ever quite black.
+  reflectedLight.indirectDiffuse+=directLight.color*vec3(1.,.93,.82)*(.15-.09*dot(geometryNormal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz))*BRDF_Lambert(material.diffuseColor)*3.14159*.55;
   RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
  }
  #endif

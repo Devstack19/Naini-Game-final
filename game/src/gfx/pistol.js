@@ -5,6 +5,9 @@ import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeomet
 // Rotation and seat of the pistol in the right hand bone during the aiming pose.
 export const SEAT={rot:new T.Quaternion(-.4229,.0353,.2446,.8718).normalize(),off:new T.Vector3(.008,.006,-.085)}
 SEAT.off.applyQuaternion(SEAT.rot)
+// A policeman's bamboo lathi, held a hand's width from one end, with a leather grip and a brass cap.
+const CANE=new T.MeshStandardMaterial({color:0x9a6b35,roughness:.55}),WRAP=new T.MeshStandardMaterial({color:0x2a1a12,roughness:.8})
+export function lathi(){const g=new T.Group(),stick=new T.Mesh(new T.CylinderGeometry(.0125,.0145,.98,9),CANE),wrap=new T.Mesh(new T.CylinderGeometry(.0165,.0165,.17,9),WRAP);stick.position.y=.36;stick.castShadow=true;g.add(stick,wrap);for(const y of [-.12,.84]){const r=new T.Mesh(new T.CylinderGeometry(.0155,.0155,.02,9),WRAP);r.position.y=y;g.add(r)}g.rotation.x=-.75;const o=new T.Group();o.add(g);return o}
 export function pistol(){
  const g=new T.Group(),rb=(w,h,d,r,x,y,z,tilt=0)=>{const b=new RoundedBoxGeometry(w,h,d,2,r);if(tilt)b.rotateX(tilt);b.translate(x,y,z);return b},tube=(r,l,x,y,z)=>{const b=new T.CylinderGeometry(r,r,l,14);b.rotateX(Math.PI/2);b.translate(x,y,z);return b}
  const plain=list=>mergeGeometries(list.map(b=>{const n=b.index?b.toNonIndexed():b;for(const k of Object.keys(n.attributes))if(!['position','normal','uv'].includes(k))n.deleteAttribute(k);return n}))
