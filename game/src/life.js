@@ -164,7 +164,7 @@ export function createLife(w,size){
  function strike(p,vx,vz,harm,spin=2,lift=1.2){finish(p);p.hp-=harm;p.rag=w.fall(p.g,vx,vz,lift,spin);p.rest=p.hp>0?3.4+random()*2:0;p.down=0;p.lead=null;p.fear={...me()};if(!p.told){p.told=true;alarm(p.x,p.z,'body')}}
  // Somebody sounds the horn at them: off the road, please.
  function aside(p,g){if(p.dodge>0||p.sit)return;const h=g.face,c=cos(h),s=sin(h),k=(p.x-g.position.x)*c+(p.z-g.position.z)*s-(g.o||0)*0>-.25?1:-1;p.dodge=.75;p.dx=c*k;p.dz=s*k;p.slow=.55;p.cool=1;if(p.plan.length&&!kerb(p.x,p.z))finish(p);p.look={x:g.position.x,z:g.position.z};p.watch=1.5}
- const kerb=(x,z)=>{const r=w.roadAt(x,z);return !r.segment||r.segment.w<2||r.gap>-.1}
+ const kerb=(x,z)=>{const r=w.roadAt(x,z);return !r.segment||r.segment.w<2||r.gap>.3}
  // Hands up when a gun points at them.
  function threatened(p,t=1.2){if(p.role==='police'||p.rag)return;if(p.hold==null||p.hold<=0){if(random()<.6)w.say(p,pick(LINES.plead));p.nerve=1.2+random()*2.5}p.hold=t;p.fear={...me()}}
  // ---- a step in the life of everyone
@@ -186,7 +186,8 @@ export function createLife(w,size){
   if(p.brain&&p.brain(p,dt,a))return
   const d=dist(p,a),ride=w.ride()
   // A vehicle bearing down: jump aside.
-  if(p.dodge>0){p.dodge-=dt;const f=3.6*(p.slow||1),x=p.x+p.dx*f*dt,z=p.z+p.dz*f*dt;if(free(p,x,z)){p.x=x;p.z=z}if(p.dodge<=0){p.slow=0;if(!p.plan.length&&!p.lead)relocate(p)}return}
+  if(p.dodge>0){p.dodge-=dt;const f=3.6*(p.slow||1),x=p.x+p.dx*f*dt,z=p.z+p.dz*f*dt;if(p.shove||free(p,x,z)){p.x=x;p.z=z}if(p.dodge<=0){p.shove=false;p.slow=0;if(!p.plan.length&&!p.lead)relocate(p)}return}
+  if((p.i+(clock*60|0))%8===0&&!p.sit&&!p.indoor){const v=w.vehicleAt(p.x,p.z,.12);if(v){const a=-v.rotation.y,c=cos(a),s=sin(a),k=(p.x-v.position.x)*c+(p.z-v.position.z)*s>0?1:-1;p.dodge=.3;p.slow=.7;p.dx=c*k;p.dz=s*k;p.shove=true;return}}
   if(p.cool<=0)for(const v of w.moving()){const dx=p.x-v.x,dz=p.z-v.z,D=hypot(dx,dz);if(D>15||v.speed<3)continue;const f=dx*v.ux+dz*v.uz,s=dx*-v.uz+dz*v.ux;if(f<.5||f/v.speed>1.15||abs(s)>1.45)continue;const k=s>=0?1:-1;p.dodge=.42;p.dx=-v.uz*k;p.dz=v.ux*k;p.cool=1.6;p.clip=null;if(p.plan.length&&!p.sit)finish(p);if(random()<.7)w.say(p,pick(LINES.dodge));return}
   if(p.hold>0){p.hold-=dt;p.nerve-=dt;face(p,to(p,a),dt,7);p.look=a;if(p.nerve<0){p.hold=0;scare(p,a,10)}return}
   if(p.panic>0){p.panic-=dt;if(p.cower>0){p.cower-=dt;p.v=mix(p.v,0,1-exp(-dt*8));if(p.cower<=0&&p.fear&&dist(p,p.fear)<20)p.panic=8;return}p.look=null;if(p.panic<=0){p.fear=null;p.errand=8}else return stroll(p,p.panic>1.5?4.6+(p.i%5)*.22:2.4,dt)}
