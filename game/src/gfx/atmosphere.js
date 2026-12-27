@@ -36,8 +36,9 @@ vec3 air(vec3 d,float far,out vec3 T_){
 }
 float shape(vec3 p,float detail){
  float h=clamp((p.y-1250.)/1700.,0.,1.),body=smoothstep(0.,.12,h)*(1.-smoothstep(.35+.5*cover,1.,h));vec3 q=p+vec3(flow.x,0.,flow.y);
- float wide=texture(noise3,q*vec3(.000021,.00003,.000021)).r,big=texture(noise3,q*vec3(.000085,.00016,.000085)).r*.62+texture(noise3,q*.00031).r*.38,n=big+(wide-.52)*.42*(1.-cover)-(1.-cover)*.72-.10; // gathered into groups with open sky between
- float d=clamp(n*3.4,0.,1.)*body;if(d>0.&&detail>0.)d=max(0.,d-(1.-texture(noise3,q*.0013).r)*.34*(1.-d)-(1.-texture(noise3,q*.0041).r)*.12*(1.-d));return d;
+ float wide=texture(noise3,q*vec3(.000019,.00002,.000019)).r,big=texture(noise3,q*vec3(.000062,.00010,.000062)+.37).r*.74+texture(noise3,q*vec3(.00019,.00026,.00019)).r*.26;
+ float n=big-mix(.585,.15,cover)+(wide-.50)*.55*(1.-cover); // gathered into groups with open sky between
+ float d=clamp(n*4.2,0.,1.)*body;if(d>0.&&detail>0.)d=max(0.,d-(1.-texture(noise3,q*.0013).r)*.62*(1.-d*.72)-(1.-texture(noise3,q*.0041).r)*.22*(1.-d*.8));return d;
 }
 void main(){
  float a=(vUv.x-.5)*6.2831853,b=(vUv.y-.5)*3.14159265;vec3 d=vec3(cos(b)*cos(a),sin(b),cos(b)*sin(a)),t;
@@ -55,7 +56,7 @@ void main(){
    vec3 p=d*(t0+dt*float(i));p.y+=dot(p.xz,p.xz)/(2.*6372950.);float k=shape(p,1.);if(k<.003)continue;
    float o=0.;for(int j=1;j<5;j++)o+=shape(p+sun*(70.*float(j)*float(j)),0.)*(70.*(2.*float(j)-1.));
    float dens=k*.0085*(1.+storm),h=clamp((p.y-1250.)/1700.,0.,1.),beer=exp(-o*.0075*(1.+storm))*.8+.2*exp(-o*.0018);
-   vec3 e=(sunC*beer*(ph*9.+.10)*(1.-exp(-k*9.)*.55)+amb*(.35+.75*h)+moonC*(.4+3.*mc))+vec3(.75,.8,1.)*flash*(.4+texture(noise3,p*.0002).r);
+   vec3 e=(sunC*beer*(min(ph,.34)*6.4+.10)*(1.-exp(-k*7.)*.6)+amb*(.35+.75*h)+moonC*(.4+3.*mc))+vec3(.75,.8,1.)*flash*(.4+texture(noise3,p*.0002).r);
    float w=exp(-dens*dt);lit+=clear_*(1.-w)*e;far+=clear_*(1.-w)*(t0+dt*float(i));clear_*=w;if(clear_<.015)break;
   }
   if(clear_<.995){float m=far/(1.-clear_);vec3 q;vec3 hz=air(d,m*1.6,q);lit=lit*q+hz*(1.-clear_);}
@@ -81,7 +82,7 @@ export function createSky(renderer,scene,q){
    float q=dot(v,moon);vec3 a=v-moon*q;float disc=smoothstep(.99989,.99992,q);c+=night*clear_*(disc*vec3(1.6,1.62,1.55)*(.72+.28*vnoise(a.xy*420.+4.))+vec3(.12,.15,.22)*pow(max(q,0.),260.));}
   float f=fogDepth(cameraPosition,v,min(5200.,900./max(v.y,.12)))*step(-.3,v.y);c=mix(c,airLight(v),1.-exp(-f));gl_FragColor=vec4(c,1.);}`}))
  dome.frustumCulled=false;dome.renderOrder=-5;scene.add(dome)
- function strip(i){const h=H/SLICES;rt.scissor.set(0,i*h,W,h);rt.scissorTest=true;const old=renderer.getRenderTarget(),auto=renderer.autoClear;renderer.autoClear=false;renderer.setRenderTarget(rt);renderer.render(stage,flat);renderer.setRenderTarget(old);renderer.autoClear=auto}
+ function strip(i){const lo=Math.round(i*H/SLICES),h=Math.round((i+1)*H/SLICES)-lo;rt.scissor.set(0,lo,W,h);rt.scissorTest=true;const old=renderer.getRenderTarget(),auto=renderer.autoClear;renderer.autoClear=false;renderer.setRenderTarget(rt);renderer.render(stage,flat);renderer.setRenderTarget(old);renderer.autoClear=auto}
  return {dome,u,panorama:rt.texture,
   update(dt,force){
    age+=dt

@@ -374,7 +374,7 @@ export function createGame(w){
   if(q)return q.ok?{label:'Put the '+q.p.P.name+' down',run(){const d=H.drop();if(d){S.home.set[d.p.id]=[d.p.u,d.p.v,Math.atan2(Math.sin(d.p.t),Math.cos(d.p.t))].map(v=>+v.toFixed(3));save()}}}:{label:'No room here  ·  put it back',run:()=>H.putBack()}
   const h=H.at(a),d=H.door(a);if(d&&!d.want)return h?{label:'Open the door',run:()=>H.open(d)}:d.id===S.who?{label:'Unlock your door',run:()=>H.open(d)}:{label:'Knock at '+d.name,run:()=>knock(d)}
   if(!h||h.id!==S.who)return null
-  const at=H.spot(h,a);if(at)return {bed:{label:'Lie down',run:rest},wardrobe:{label:'Open the wardrobe',run:dress},trunk:{label:'Open the trunk',run:()=>trunk()},stove:{label:'Use the stove',run:cook}}[at]
+  const at=H.spot(h,a);if(at)return {bed:{label:'Lie down',run:rest},wardrobe:{label:'Open the wardrobe',run:dress},trunk:{label:'Open the trunk',run:()=>trunk()},stove:{label:'Use the stove',run:cook},light:{label:h.r.dark?'Lights on':'Lights off',run(){h.r.dark=!h.r.dark;w.homes.click()}}}[at]
   const p=H.piece(h,a);return p?{label:'Move the '+p.P.name,run:()=>H.lift(h,p)}:null
  }
  function knock(h){

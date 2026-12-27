@@ -341,6 +341,24 @@
   "bytes": 10010475,
   "sha256": "c1573f9c6b8154bf8e6cfb3e3e18d4d86d6773391a7b36523cde23b32d9cad5a"
  },
+ "light-bank-a.jpg": {
+  "source": "Light of the room bank, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 77670,
+  "sha256": "0084869274c30f5cec30aed04badb705a77cd3a70f22324a9b89bbd294d26891"
+ },
+ "light-bank-b.jpg": {
+  "source": "Light of the room bank, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 79251,
+  "sha256": "fe6ad529abd81482dda9ab4e258a04427d1db7f71c8c8236ca048fffa9a80e39"
+ },
+ "light-bank.bin": {
+  "source": "Light of the room bank, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 178848,
+  "sha256": "80033cf0112ab3b3ea8906b0a80ea66e7876436856234cb0c87c7f582d058b5b"
+ },
  "light-books-a.jpg": {
   "source": "Light of the room books, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
   "licence": "Original project work",
@@ -466,6 +484,60 @@
   "licence": "Original project work",
   "bytes": 339264,
   "sha256": "1677dea4bede7623454d51a630ef3575de403f9f3923ab4603720fce8fe6b3d4"
+ },
+ "light-cyber-a.jpg": {
+  "source": "Light of the room cyber, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 73487,
+  "sha256": "5440461c057ab31f1a50b83a662b3579665abf4bc8ead51712fc81dae6900438"
+ },
+ "light-cyber-b.jpg": {
+  "source": "Light of the room cyber, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 76835,
+  "sha256": "64d14c4707926492e62bcbeefea1736c56ffd1504c99e90fdb8bdfef99d2e062"
+ },
+ "light-cyber.bin": {
+  "source": "Light of the room cyber, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 126720,
+  "sha256": "fe925bcb526a176e3f8dd3ce670a9afb193a15b20370d97a55413968ccb61993"
+ },
+ "light-fire-a.jpg": {
+  "source": "Light of the room fire, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 69005,
+  "sha256": "748e47de59cf2ee63bcc11f0304af09c2c5d559e6ce2b3b38daf9f0d2087ece8"
+ },
+ "light-fire-b.jpg": {
+  "source": "Light of the room fire, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 76146,
+  "sha256": "de8071d027b7e05b6efb470cb78aace949a2e647bf0e093699809d67b8cc01e0"
+ },
+ "light-fire.bin": {
+  "source": "Light of the room fire, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 178848,
+  "sha256": "8059cc253ffed1421d32ef409eac080cd3cee71984dcb924c122b1183b24f0f0"
+ },
+ "light-gallery-a.jpg": {
+  "source": "Light of the room gallery, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 215310,
+  "sha256": "da15ea2fecd58cd2ed6b181c2b1de000b093f74be5bd4517f7246e95c31e51e9"
+ },
+ "light-gallery-b.jpg": {
+  "source": "Light of the room gallery, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 201373,
+  "sha256": "440bd0da5e9ae5373d63a1536b70e47e45030ef635c476836cf9be79494f41b2"
+ },
+ "light-gallery.bin": {
+  "source": "Light of the room gallery, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 233280,
+  "sha256": "ebefffe6ba33944df5e968a685b8048bb871a005cd79931bcf2e741844333929"
  },
  "light-home_ayaan-a.jpg": {
   "source": "Light of the room home_ayaan, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
@@ -683,6 +755,60 @@
   "bytes": 60480,
   "sha256": "2cfb84f2658d8e8699ebc95610454b34c1888a3f64ab051fc0d3d7e3347564eb"
  },
+ "light-motors-a.jpg": {
+  "source": "Light of the room motors, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 68092,
+  "sha256": "d0176c52be498341d528895eafb0e9fbf1e9c80f89456fceea281b20d102d973"
+ },
+ "light-motors-b.jpg": {
+  "source": "Light of the room motors, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 71321,
+  "sha256": "09bf431aa4b53196c37ea435eb344ddb27ef9b19cbcdcdfd35b008002ea56750"
+ },
+ "light-motors.bin": {
+  "source": "Light of the room motors, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 209664,
+  "sha256": "0b71425b944675e946c0d88a3c16552fe595b554ae6b02a93ccae4a38d1a6151"
+ },
+ "light-police-a.jpg": {
+  "source": "Light of the room police, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 82764,
+  "sha256": "df6c352836dd7c719a5a23ac4f823091f43e9beb23c074451847187d9441bbf0"
+ },
+ "light-police-b.jpg": {
+  "source": "Light of the room police, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 85515,
+  "sha256": "1c88c7597b7ce9c76fdbccc88fb24ef2d736385802a06590b062a60f48e4c185"
+ },
+ "light-police.bin": {
+  "source": "Light of the room police, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 172800,
+  "sha256": "d8727c89676fe2938f300c17b8e096faa988ebf3aca61800a4c700057d987453"
+ },
+ "light-post-a.jpg": {
+  "source": "Light of the room post, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 89341,
+  "sha256": "bb3ab5c948b10ceb224b530215f6ca433c603bcee8fa44c9657c1f7111b72921"
+ },
+ "light-post-b.jpg": {
+  "source": "Light of the room post, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 83943,
+  "sha256": "bd6a38db00d8dc3a256005a1dff8c66ef523096f90dd6fb37878cbff45939fd3"
+ },
+ "light-post.bin": {
+  "source": "Light of the room post, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 139392,
+  "sha256": "43d2d92841423fa9ca2fd16acafa2f8fadb27430255ac10050f9964a7b94484f"
+ },
  "light-school-a.jpg": {
   "source": "Light of the room school, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
   "licence": "Original project work",
@@ -700,6 +826,24 @@
   "licence": "Original project work",
   "bytes": 269568,
   "sha256": "8367598d1ff6f023c342d615f3256cde6d311a6edad2c196a836c22427eccf1d"
+ },
+ "light-service-a.jpg": {
+  "source": "Light of the room service, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 80229,
+  "sha256": "766673885fff31ff057e83d91d3f41bb1340cd3806da3cb04c544490a3be2be9"
+ },
+ "light-service-b.jpg": {
+  "source": "Light of the room service, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 80650,
+  "sha256": "c33138a6c44f856ac5986535ad1c1a960487f6d29f08b3face88c332aab529d5"
+ },
+ "light-service.bin": {
+  "source": "Light of the room service, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 145728,
+  "sha256": "c4690f9e0a4070054b0bf49c89368a9ce85b625863c204bc961d340655e602d9"
  },
  "light-sweets-a.jpg": {
   "source": "Light of the room sweets, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
@@ -827,6 +971,24 @@
   "bytes": 60480,
   "sha256": "a956fd0d4f565d56f66020de65c2cf1f62972893cdec697511532f6206820b94"
  },
+ "light-visitors-a.jpg": {
+  "source": "Light of the room visitors, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 74789,
+  "sha256": "1731fbbbf52feae99ff57cbc01ecf3b1fe7190c97527e6789b7fb1bbe7405b7f"
+ },
+ "light-visitors-b.jpg": {
+  "source": "Light of the room visitors, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 73203,
+  "sha256": "bea3a5594d252ba5d32bc022dac97888436c5ec0aeefc039fc4a384bd1e71aa8"
+ },
+ "light-visitors.bin": {
+  "source": "Light of the room visitors, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 165600,
+  "sha256": "42188e6dcddc38581f41996b4acc9f4f281e790b40dfd5232a4ae59b41c3152f"
+ },
  "light-wool-a.jpg": {
   "source": "Light of the room wool, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
   "licence": "Original project work",
@@ -949,13 +1111,13 @@
  "props-lux.glb": {
   "source": "Original models. Built by tools/blender/props_lux.py, packed by tools/pack.mjs; sources in blender/props-lux.blend",
   "licence": "Original project work",
-  "bytes": 3101952,
-  "sha256": "b1b4b4b6bb0fcd1c2602eeab832a36be52b0a94b08f82c856cf70a6acd45097b",
+  "bytes": 3177164,
+  "sha256": "7315bfcf4b071a327fe3db16e8ee387730e7b068f5e1f6ecd245d697d9af59f4",
   "nodes": 74,
   "meshes": 74,
   "materials": 0,
   "textures": 0,
-  "triangles": 243732
+  "triangles": 249182
  },
  "props-office.glb": {
   "source": "Original models. Built by tools/blender/props_office.py, packed by tools/pack.mjs; sources in blender/props-office.blend",
@@ -982,13 +1144,13 @@
  "props-town.glb": {
   "source": "Original models. Built by tools/blender/props_town.py, packed by tools/pack.mjs; sources in blender/props-town.blend",
   "licence": "Original project work",
-  "bytes": 3625268,
-  "sha256": "de6a83ec14964957598eb46dbad659fc21fdf7b2f79da1c4145807dc87f5d611",
+  "bytes": 3624580,
+  "sha256": "9e28b97108bf3d79e3039c3ef1bd3e8ab9109053ec17c5610c4593808d81d891",
   "nodes": 70,
   "meshes": 70,
   "materials": 0,
   "textures": 0,
-  "triangles": 195672
+  "triangles": 197980
  },
  "ride-bike.glb": {
   "source": "Made for this project, tools/blender/vehicles.py",

@@ -19,10 +19,12 @@ async function loadSurfaces(renderer,want){
  const [c,n]=await Promise.all(['kit-color.jpg','kit-normal.jpg'].map(read));U.gKitColor={value:make(c,true)};U.gKitNormal={value:make(n,false)}
 }
 // `many`: for instanced pieces, where the colour of each goes only to the parts meant to be painted.
-export function propMaterial(many){
- return recipe(new T.MeshStandardMaterial({vertexColors:true,roughness:.6,metalness:0}),many?'prop-many':'prop',s=>{
+export function propMaterial(many,cloth){
+ return recipe(new T.MeshStandardMaterial({vertexColors:true,roughness:.6,metalness:0}),many?'prop-many':cloth?'prop-cloth':'prop',s=>{
+  // Curtains hang from their rod and stir in the draught: the lower, the more.
+  const stir=cloth?'\nif(skin.z>.0&&skin.z<.12){float h=skin.z*8.5;transformed+=normal*(sin(gTime*.9+position.x*2.3+position.z*1.9)+.5*sin(gTime*2.1+position.x*4.1-position.z*3.3))*.016*h*h*(1.+length(gWind)*.35);}':''
   if(many)s.vertexShader=s.vertexShader.replace('#include <color_vertex>','#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\nvColor.rgb=skin.z>.39?instanceColor.rgb:color.rgb;\n#endif');
-  s.vertexShader='attribute vec4 skin;attribute vec2 kit,lm;varying vec4 vSkin;varying vec2 vKit,vLm;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSkin=skin;vKit=kit;vLm=lm;')
+  s.vertexShader=(cloth?'uniform float gTime;uniform vec3 gWind;\n':'')+'attribute vec4 skin;attribute vec2 kit,lm;varying vec4 vSkin;varying vec2 vKit,vLm;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSkin=skin;vKit=kit;vLm=lm;'+stir)
   s.fragmentShader=`varying vec4 vSkin;varying vec2 vKit,vLm;uniform sampler2D gRoomDay_,gRoomLamp_;uniform vec3 gRoomDay,gRoomLamp;uniform vec4 gFeet[6];uniform highp sampler2DArray gKitColor,gKitNormal;const float KIT_METAL[${count}]=float[${count}](${index.layers.map(l=>l.metal.toFixed(1)).join()});
 vec3 bendKit(vec3 nrm,vec3 pos,vec2 uv,vec2 d){vec3 q0=dFdx(pos),q1=dFdy(pos);vec2 s0=dFdx(uv),s1=dFdy(uv);vec3 p1=cross(q1,nrm),p0=cross(nrm,q0),t=p1*s0.x+p0*s1.x,b=p1*s0.y+p0*s1.y;float m=max(dot(t,t),dot(b,b)),k=m==0.?0.:inversesqrt(m);return normalize(nrm*sqrt(max(.05,1.-dot(d,d)))+(t*d.x+b*d.y)*k);}
 `+s.fragmentShader.replace('#include <lights_pars_begin>','#include <lights_pars_begin>\n'+MIRROR+REFLECT).replace('#include <color_fragment>',`#include <color_fragment>
@@ -45,7 +47,7 @@ vec3 bendKit(vec3 nrm,vec3 pos,vec2 uv,vec2 d){vec3 q0=dFdx(pos),q1=dFdy(pos);ve
 export const hasProp=n=>KNOWN.has(n)
 export function createProps({renderer,scene,q}){
  const models={},rooms=[],wait=[];let ready=false,open=null
- const solid=propMaterial(),clear=new T.MeshStandardMaterial({vertexColors:true,transparent:true,opacity:1,roughness:.05,metalness:0,depthWrite:false,side:T.DoubleSide,envMapIntensity:1.4})
+ const solid=propMaterial(false,true),clear=new T.MeshStandardMaterial({vertexColors:true,transparent:true,opacity:1,roughness:.05,metalness:0,depthWrite:false,side:T.DoubleSide,envMapIntensity:1.4})
  const load=async()=>{
   const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),v=new T.Vector3(),nm=new T.Matrix3()
   const files=Promise.all(Object.keys(names).map(async set=>{const g=(await loader.loadAsync(`props-${set}.glb`)).scene;g.updateMatrixWorld(true);g.traverse(o=>{
@@ -98,7 +100,7 @@ export function createProps({renderer,scene,q}){
     for(let i=0;i<m.n;i++){const j=i*3,o=(a+i)*3,w=(a+i)*4,X=P[j],Y=P[j+1],Z=P[j+2];pos[o]=e[0]*X+e[4]*Y+e[8]*Z+e[12];pos[o+1]=e[1]*X+e[5]*Y+e[9]*Z+e[13];pos[o+2]=e[2]*X+e[6]*Y+e[10]*Z+e[14]
      p.set(f[0]*N[j]+f[3]*N[j+1]+f[6]*N[j+2],f[1]*N[j]+f[4]*N[j+1]+f[7]*N[j+2],f[2]*N[j]+f[5]*N[j+1]+f[8]*N[j+2]).normalize();nor[w]=p.x*127;nor[w+1]=p.y*127;nor[w+2]=p.z*127
      const own=it.color!=null&&m.skin[i*4+2]>100;col[w]=(own?paint.r:m.col[j])*65535;col[w+1]=(own?paint.g:m.col[j+1])*65535;col[w+2]=(own?paint.b:m.col[j+2])*65535;col[w+3]=g?65535*(m.skin[i*4+1]<130?m.skin[i*4+1]/255*.32:.16+(m.skin[i*4+1]/255-.5)*1.5):65535}
-    uv.set(m.uv,a*2);skin.set(m.skin,a*4);{const L=it.lm||m.lm;if(lit&&L&&lm)for(let i=0;i<m.n*2;i++)lm[a*2+i]=L[i]*65535}{const back=M.determinant()<0;for(let i=0;i<m.index.length;i+=3){idx[b+i]=m.index[i]+a;idx[b+i+1]=m.index[i+(back?2:1)]+a;idx[b+i+2]=m.index[i+(back?1:2)]+a}}a+=m.n;b+=m.index.length
+    uv.set(m.uv,a*2);skin.set(m.skin,a*4);if(/^curtain_/.test(it.name)&&!g){let lo=1e9,hi=-1e9;for(let i=0;i<m.n;i++){const Y=m.pos[i*3+1];if(Y<lo)lo=Y;if(Y>hi)hi=Y}for(let i=0;i<m.n;i++)skin[(a+i)*4+2]=Math.round((hi-m.pos[i*3+1])/(hi-lo||1)*30)}{const L=it.lm||m.lm;if(lit&&L&&lm)for(let i=0;i<m.n*2;i++)lm[a*2+i]=L[i]*65535}{const back=M.determinant()<0;for(let i=0;i<m.index.length;i+=3){idx[b+i]=m.index[i]+a;idx[b+i+1]=m.index[i+(back?2:1)]+a;idx[b+i+2]=m.index[i+(back?1:2)]+a}}a+=m.n;b+=m.index.length
    }
    const G=new T.BufferGeometry(),set=(k,d,s,norm)=>G.setAttribute(k,new T.BufferAttribute(d,s,norm));set('position',pos,3);set('normal',nor,4,true);set('color',col,4,true);if(!g){set('kit',uv,2);set('skin',skin,4,true);set('lm',lm,2,true)}G.setIndex(new T.BufferAttribute(idx,1));G.computeBoundingSphere()
    const mesh=new T.Mesh(G,g?clear:solid);mesh.position.set(x,y,z);mesh.castShadow=!g&&q.cascades>1;mesh.receiveShadow=!g;mesh.renderOrder=g?4:0;mesh.matrixAutoUpdate=false;mesh.updateMatrix();mesh.name=g?'props glass':'props';out.push(mesh)

@@ -508,7 +508,7 @@ function architecture(){
  if(quarter)for(let k=0;k<9&&p.some((q,i)=>{let b=p[(i+1)%p.length],n=Math.ceil(hypot(q[0]-b[0],q[1]-b[1]));for(let j=0;j<n;j++){let X=mix(q[0],b[0],j/n),Z=mix(q[1],b[1],j/n);if(lanes.some(l=>edgeDist(X,Z,l[0],l[1])<.8))return true}});k++)for(let q of p){q[0]=mix(q[0],x,.05);q[1]=mix(q[1],z,.05)}
  if(onRoad(p))continue
  let floors=1+Math.floor(rnd()*2.9)+(hypot(x+470,z+640)<800?1:0),ys=p.map(v=>ground(...v)),bottom=min(...ys)-1,top=max(...ys)+floors*3.14
- let col=new T.Color(pick(live?[0xe6ddcb,0xd8c9a6,0xcfc6b4,0xe9dcb8,0xd9b98a,0xb98d68,0x9fb9ad,0xd3937c,0xdfb3a4,0xb9c79c,0xd9b061,0xa9c2cf,0xc9a27e,0xe3d3b0,0xb7685a,0x86a9b8,0xe8e2d6,0xc7b07f]:[0xebe1cf,0xc2b7a3,0xe4dcd3,0xd3cbb9,0xf1e4c9,0xb5997a,0xafbdb7,0xd9a28a,0xf3e5da,0xd6d7bf,0xdbba86]))
+ let col=new T.Color(pick(live?[0xe6ddcb,0xd8c9a6,0xcfc6b4,0xe9dcb8,0xd9b98a,0xb98d68,0x9fb9ad,0xd3937c,0xdfb3a4,0xb9c79c,0xd9b061,0xa9c2cf,0xc9a27e,0xe3d3b0,0xb7685a,0x86a9b8,0xe8e2d6,0xc7b07f]:[0xebe1cf,0xc2b7a3,0xe4dcd3,0xd3cbb9,0xf1e4c9,0xb5997a,0xafbdb7,0xd9a28a,0xf3e5da,0xd6d7bf,0xdbba86]));if(live){const H={};col.getHSL(H);col.setHSL(H.h,H.s*.68,H.l*.94)} // limewash fades in the hill sun
  if(site){floors=site.floors;top=max(...ys)+floors*3.14;col.set(site.wall)}
  // Houses under the ropeway stay low enough for the cabins to pass.
  let limit=rope.ceiling(p,within);if(top>limit){floors=max(1,min(floors,Math.floor((limit-max(...ys))/3.14)));top=max(...ys)+floors*3.14}
@@ -822,9 +822,10 @@ const pane=(()=>{const c=document.createElement('canvas');c.width=256;c.height=1
 const glass=(x,y,z,w,h,ang)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),pane);m.position.set(x,y,z);m.rotation.y=ang;m.renderOrder=3;scene.add(m);m.name='shop glass'}
 const props=live?createProps({renderer,scene,q:stage.q}):null,roomLight=live?createRoomLight(stage.q):null,telly=live?createTelly(scene):null,town_=live?createFacades({scene,props,q:stage.q,...joinery}):null,piece_=town_&&((n,x,y,z,a,o)=>town_.add(n,x,y,z,a,o))
 // Things in rooms that move by themselves: ceiling fans, the hands of clocks, the swing.
+const HOT={cup:.09,glass_tea:.11,pan_tea:.12,kettle:.22},steamers=[];let wisp=0
 const moving=[],hung=[],moves=(name,x,y,z,a)=>{const g=grp();g.position.set(x,y,z);g.rotation.order='YXZ';g.rotation.y=a;g.visible=false;if(name)props?.piece(g,name);const m={g,x,z,a,name};moving.push(m);return m}
 const fit_=(name,x,y,z,a=0,o)=>{const d={fan:['fan_head','fan_blades',.345],fan_lux:['fan_lux_head','fan_lux_blades',.26]}[name];if(d){props.place(d[0],x,y,z,a,o);moves(d[1],x,y-d[2],z,a).spin=2.6+chance(x,z,5)*1.6;return}
- props.place(name,x,y,z,a,o);if(name==='clock'){moves('clock_hour',x,y,z,a).hand=12;moves('clock_minute',x,y,z,a).hand=1}}
+ props.place(name,x,y,z,a,o);if(HOT[name])steamers.push([x,y+HOT[name],z]);if(name==='clock'){moves('clock_hour',x,y,z,a).hand=12;moves('clock_minute',x,y,z,a).hand=1}}
 function moveAbout(dt,hour){for(const m of moving){const near=(m.x-avatar.x)**2+(m.z-avatar.z)**2<784;m.g.visible=near;if(!near)continue;if(m.spin)m.g.rotation.y+=m.spin*dt*2;else if(m.hand)m.g.rotation.z=-hour%m.hand/m.hand*PI*2}
  for(const s of hung){const on=seated?.swing&&hypot(seated.x-s.at[0],seated.z-s.at[1])<1.2;if(on&&!s.on)s.shove(-.42);s.on=on;if(hypot(s.at[0]-avatar.x,s.at[1]-avatar.z)<40)s.step(dt,on?clamp((keys.KeyW||0)-(keys.KeyS||0)+(joy.y||0),-1,1):0,on?1:0)}}
 for(const m of piece_?joinery.more:[])piece_(...m)
@@ -2191,6 +2192,11 @@ const radio=createRadio({time:()=>clock,say:toast,news:()=>[game.sky.now.label+'
 const atlas=createAtlas({$,places:SITES.map(s=>[s.name,s.x,s.z]).concat(city.places),shops:()=>game.shops,S:game.S,from:()=>avatar,net:()=>game.net,clock:h=>game.radioClock(h),esc:s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),
  extra:()=>[...outings.stops.map(s=>({name:s.name+' bus stop',kind:'Bus stop',tags:'bus transit',x:s.pole.x,z:s.pole.z})),...outings.piers.map(p=>({name:p.name+' boats',kind:'Boat stand',x:p.end.x,z:p.end.z})),...homes.homes.filter(h=>h.who===game.S.who).map(h=>({name:'Home',kind:'Your home',x:h.r.door[0],z:h.r.door[1]})),...game.dealings.fleet().map(f=>[f,game.world.byId(f.vid)]).filter(q=>q[1]).map(([f,v])=>({name:f.name,kind:'Your vehicle',x:v.position.x,z:v.position.z})),...game.people.filter(p=>p.here).map(p=>({name:p.name,kind:'Person',x:p.x,z:p.z}))],
  go(o){selected={x:o.x,z:o.z,name:o.name};mx=o.x;mz=o.z;zoom=max(zoom,5);$('pin').hidden=false;pinned();drawMap(true)}})
+let soles=0,left_=1 // how wet the shoes still are
+function footfall(wetness){
+ const inside=roomAt(avatar.x,avatar.z);if(!inside){soles=min(1,wetness*1.3);return}
+ if(soles<.12)return;left_=-left_;const c=cos(heading),s=sin(heading);fx.print(avatar.x+c*.1*left_,floorY(avatar.x,avatar.z),avatar.z+s*.1*left_,s,-c,soles*.34);soles*=.86
+}
 function pinned(){if(!selected)return;$('star').textContent=atlas.pinned(selected)>=0?'Forget':'Save';$('trip').textContent=(selected.name?selected.name+' · ':'')+atlas.trip(selected)}
 $('star').onclick=()=>{if(!selected)return;const t=roadAt(selected.x,selected.z).name||'Marked place';toast(atlas.pin(selected,selected.name||t)?'Saved on the map':'Forgotten');pinned();drawMap(true)}
 // ---- together, and through a headset
@@ -2282,6 +2288,7 @@ if(live)stage.ready.then(()=>loadRides(stage)).then(kit=>{
  function spill(g,w){const u=g.userData.push,n=town.folk.find(n=>!n.on)||town.folk.filter(n=>!n.rag&&!n.role&&hidden(n.x,n.z))[0];if(!n)return;Object.assign(n,{hp:100,plan:[],lead:null,mates:0,panic:0,role:null,sit:null});town.put(n,g.position.x,g.position.z,-g.rotation.y);if(n.g.actor)n.g.actor.stop();town.strike(n,u.vx*.8,u.vz*.8,40,2,2)}
  // Tyre marks and smoke, exhaust, dust, spray and breath.
  function effects(dt){
+  if((wisp+=dt)>.4){wisp=0;for(const [x,y,z] of steamers)if(abs(x-eye.x)<5&&abs(z-eye.z)<5&&abs(y-eye.y)<3)fx.puff(x,y,z,{tint:[.8,.82,.85],from:.012,to:.07,life:1.5,rise:.11,alpha:.10,spread:.02,wind:.05,floor:y-1})}
   puffAt+=dt;stepAt+=dt;const cold=game.on?(game.S.hour<10||game.S.hour>17):true,wetness=stage.U.gWet.value,snowy=stage.U.gSnow.value>.4
   if(ride?.userData.body){
    const b=ride.userData.body,i=b.info,c=cos(heading),s=sin(heading),two=ride.userData.bike;let k=0
@@ -2305,7 +2312,7 @@ if(live)stage.ready.then(()=>loadRides(stage)).then(kit=>{
   // Feet: dust or splashes when running, and a puff on landing.
   if(!ride&&!wet&&!aboard()&&!tumble){
    const v=hypot(pushX,pushZ);if(wasAir>.5&&!air){const y=floorY(avatar.x,avatar.z);for(let i=0;i<4;i++)fx.puff(avatar.x,y+.05,avatar.z,{tint:snowy?[.9,.93,1]:[.5,.42,.33],from:.08,to:.7,life:.7,alpha:.22,floor:y,spread:1.2})}
-   if(v>.7&&!air&&stepAt>(v>3.4?1.25/v:.78/max(1,v))){stepAt=0;sound?.step(clamp(v/7),snowy?'snow':wetness>.5?'water':earthy(avatar.x,avatar.z)?'soil':'road');if(v>3.4){const y=floorY(avatar.x,avatar.z);if(wetness>.4)fx.spray(avatar.x,y+.03,avatar.z,4,{speed:.8,up:1.1,floor:y});else if(earthy(avatar.x,avatar.z)||snowy)fx.puff(avatar.x,y+.04,avatar.z,{tint:snowy?[.9,.93,1]:[.5,.41,.31],from:.06,to:.45,life:.6,alpha:.18,floor:y,spread:.5})}}
+   if(v>.7&&!air&&stepAt>(v>3.4?1.25/v:.78/max(1,v))){stepAt=0;footfall(wetness);sound?.step(clamp(v/7),snowy?'snow':wetness>.5?'water':earthy(avatar.x,avatar.z)?'soil':'road');if(v>3.4){const y=floorY(avatar.x,avatar.z);if(wetness>.4)fx.spray(avatar.x,y+.03,avatar.z,4,{speed:.8,up:1.1,floor:y});else if(earthy(avatar.x,avatar.z)||snowy)fx.puff(avatar.x,y+.04,avatar.z,{tint:snowy?[.9,.93,1]:[.5,.41,.31],from:.06,to:.45,life:.6,alpha:.18,floor:y,spread:.5})}}
   }
   wasAir=air
   // Swimming strokes, boats and wading stir the lake.

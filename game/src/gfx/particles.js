@@ -131,6 +131,25 @@ void main(){
 varying vec2 vUv;varying vec3 vTint;void main(){if(abs(vUv.x)>(1.-vUv.y*vUv.y)*.85)discard;gl_FragColor=vec4(vTint*(.8+.2*step(.06,abs(vUv.x))),1.);
 #include <fog_fragment>
 }`,{more:{side:T.DoubleSide,transparent:false,depthWrite:true}}),1)
+ // ---- dust in the air of a room, seen only where the sun comes in through the front
+ const motes=add(seeds(q.name==='low'?90:q.name==='medium'?200:420),shader('mote',WRAP+/* glsl */`
+#include <fog_pars_vertex>
+uniform vec4 gRoomAt;uniform vec2 gRoomTurn;uniform vec3 gRoomSize;
+attribute vec4 aSeed;varying vec2 vUv;varying vec4 vTint;
+void main(){
+ vUv=position.xy;float t=gTime,s=aSeed.w;vec3 box=vec3(5.,3.,5.),p=wrapBox(aSeed.xyz,vec3(sin(t*.13+s*40.)*.5,sin(t*.21+s*70.)*.22-t*.012,cos(t*.11+s*90.)*.5),box);
+ vec2 r=vec2(gRoomTurn.x,-gRoomTurn.y),d=-gRoomTurn.yx;vec3 o=p-gRoomAt.xyz;float u=dot(o.xz,r),v=dot(o.xz,d),k=-dot(gSun.xz,d),far=v/max(k,.02),h=o.y+gSun.y*far,w=u+dot(gSun.xz,r)*far;
+ float beam=step(.05,k)*step(.02,v)*step(v,gRoomSize.z)*step(abs(u),gRoomSize.x*.5)*smoothstep(.42,.6,h)*smoothstep(2.4,2.2,h)*smoothstep(gRoomSize.x*.5-.2,gRoomSize.x*.5-.4,abs(w))*smoothstep(.0,.06,abs(fract(w/1.15)-.5)-.04);
+ if(beam<.01){gl_Position=vec4(2.,2.,2.,1.);return;}
+ float dist=length(p-cameraPosition),size=max(.0011+.0012*fract(s*13.7),dist*.0007);vec4 mvPosition=viewMatrix*vec4(p,1.);mvPosition.xy+=position.xy*size;gl_Position=projectionMatrix*mvPosition;
+ float m=max(dot(normalize(p-cameraPosition),gSun),0.);vTint=vec4(gSunColor*(.10+.5*pow(m,3.)),beam*(.35+.65*sin(t*(.6+s)+s*50.)*sin(t*.37+s*20.))*smoothstep(.3,.9,dist)*(1.-smoothstep(2.0,2.5,dist))*(1.-gCloud*.9));
+ #include <fog_vertex>
+}`,/* glsl */`
+#include <common>
+#include <fog_pars_fragment>
+varying vec2 vUv;varying vec4 vTint;void main(){float a=vTint.a*smoothstep(1.,.2,length(vUv));if(a<.01)discard;gl_FragColor=vec4(vTint.rgb,a);
+#include <fog_fragment>
+}`),8,true)
  // ---- tyre marks: a ring of quads laid on the road
  const R=q.name==='low'?160:900,mg=new T.BufferGeometry(),mp=new Float32Array(R*12),ma=new Float32Array(R*8),mi=[];for(let i=0;i<R;i++)mi.push(i*4,i*4+2,i*4+1,i*4+1,i*4+2,i*4+3)
  mg.setAttribute('position',new T.BufferAttribute(mp,3).setUsage(T.DynamicDrawUsage));mg.setAttribute('mark',new T.BufferAttribute(ma,2).setUsage(T.DynamicDrawUsage));mg.setIndex(mi)
@@ -150,12 +169,16 @@ varying vec2 vMark;void main(){float a=vMark.y*smoothstep(1.,.6,abs(vMark.x))*(.
   if(t&&hypot(x-t.x,z-t.z)<.12)return;const now={x,y:y+.012,z,nx,nz,a:alpha};trails.set(id,now);if(!t||hypot(x-t.x,z-t.z)>1.6)return
   const i=mk++%R;mp.set([t.x-t.nx*half,t.y,t.z-t.nz*half,t.x+t.nx*half,t.y,t.z+t.nz*half,x-nx*half,now.y,z-nz*half,x+nx*half,now.y,z+nz*half],i*12);ma.set([-1,t.a,1,t.a,-1,alpha,1,alpha],i*8);marked=true
  }
+ // One wet print of a shoe, which dries again. The marks share the ring with the tyres.
+ const damp=[]
+ function print_(x,y,z,dx,dz,alpha){const i=mk++%R,w=.045,l=.13;y+=.006;mp.set([x-dx*l+dz*w,y,z-dz*l-dx*w,x-dx*l-dz*w,y,z-dz*l+dx*w,x+dx*l+dz*w,y,z+dz*l-dx*w,x+dx*l-dz*w,y,z+dz*l+dx*w],i*12);damp.push({i,n:mk,a:alpha,t:U.gTime.value});marked=true}
+ function dry(){for(let j=damp.length-1;j>=0;j--){const d=damp[j];if(mk-d.n>=R){damp.splice(j,1);continue}const a=max(0,d.a*(1-(U.gTime.value-d.t)/45));ma.set([-1,a,1,a,-1,a,1,a],d.i*8);if(!a)damp.splice(j,1);marked=true}}
  const flush=(g,d)=>{for(const k in g.attributes)if(k!=='position'){const a=g.attributes[k];a.clearUpdateRanges();a.addUpdateRange(d[0]*a.itemSize,(d[1]-d[0])*a.itemSize);a.needsUpdate=true}}
- const api={puff,streak,skid,
+ const api={puff,streak,skid,print:print_,
   sparks(x,y,z,n,o={}){for(let i=0;i<n;i++){const a=random()*PI*2,s=(o.speed||3)*(.4+random());streak(x,y,z,(o.vx||0)+cos(a)*s*.7,.6+random()*(o.speed||3),(o.vz||0)+sin(a)*s*.7,{life:.55,floor:o.floor??y-.6,width:.0045,...o})}},
   spray(x,y,z,n,o={}){const l=.35+U.gHaze.value.y*1.6+U.gSunColor.value.y*.06;for(let i=0;i<n;i++){const a=random()*PI*2,s=(o.speed||1.8)*(.3+random());streak(x+cos(a)*.1,y,z+sin(a)*.1,(o.vx||0)+cos(a)*s,1.1+random()*(o.up||2.4),(o.vz||0)+sin(a)*s,{tint:[l*.8,l*.9,l],life:.7,width:.011,floor:o.floor??y-.05,bounce:0,alpha:.55})}},
   update(state){
-   rain.material.uniforms.amount.value=min(1,state.rain*1.02);snow.material.uniforms.amount.value=min(1,state.snow);rain.visible=splash.visible=state.rain>.03;snow.visible=state.snow>.03;leaves.visible=state.rain<.3&&state.snow<.2
+   rain.material.uniforms.amount.value=min(1,state.rain*1.02);snow.material.uniforms.amount.value=min(1,state.snow);rain.visible=splash.visible=state.rain>.03;snow.visible=state.snow>.03;leaves.visible=state.rain<.3&&state.snow<.2;motes.visible=U.gRoomOn.value>.5&&U.gSun.value.y>.05;if(damp.length)dry()
    if(dirty[1]>dirty[0]){flush(puffs,dirty);dirty=[N,0]}if(stale[1]>stale[0]){flush(streaks,stale);stale=[M,0]}if(marked){mg.attributes.position.needsUpdate=mg.attributes.mark.needsUpdate=true;marked=false}
   }}
  return api

@@ -421,7 +421,7 @@ def plant_olive(p): # a slim tree in a stone pot, 1.9 m
  p.lathe(0,0,0,[(0,0),(.17,0),(.21,.05),(.22,.34),(.20,.36),(.19,.33),(0,.32)],'clay:cdbfa9',36);r=p.rng;p.tube([(0,.32,0),(.02,.7,.01),(-.02,1.05,.02),(.02,1.35,0)],lambda t:.020-.009*t,'clay:6b5a48',8);p.ball(0,.325,0,.185,.02,.185,'clay:3a2f26',20,6)
  for i in range(17):
   a=i*2.4;y=.80+i*.045;L=.24+.20*r.random();q=[(sin(a)*L*t+.01,y+.32*t-.10*t*t,cos(a)*L*t) for t in[k/5 for k in range(6)]];p.tube(q,.0045,'clay:6b5a48',4)
-  for t in range(1,16):
-   u=t/15;j=min(4,int(u*5));f=u*5-j;c=Vector(q[j]).lerp(Vector(q[j+1]),f);b=r.random()*tau;s=.045+.02*r.random();d=Vector((sin(b),.5*r.random(),cos(b))).normalized();n=d.cross(Vector((0,1,0))).normalized();p.add([c,c+d*s*.5+n*s*.17,c+d*s,c+d*s*.5-n*s*.17],[[0,1,2,3],[3,2,1,0]],'plain:%s/1.1'%r.choice(['5f7348','6f8456','4f6440','839566']),smooth=False)
+  for t in range(1,20):
+   u=t/19;j=min(4,int(u*5));f=u*5-j;c=Vector(q[j]).lerp(Vector(q[j+1]),f);leaf(p,c.x,c.y,c.z,.075+.03*r.random(),.021,a+(-1)**t*(.5+.9*r.random()),.35+1.1*r.random(),'leather:%s/1.3'%r.choice(['66794c','7a8f5e','54693f','8b9c6e']),.5,2)
 @prop
-def pot_herbs(p):p.lathe(0,0,0,[(0,0),(.05,0),(.065,.09),(.058,.09),(.05,.07),(0,.07)],'enamel:e8e2d6/2',24);r=p.rng;[p.add([(0,.07,0),(sin(a)*.03+.008,.13+h*.4,cos(a)*.03),(sin(a)*(.05+h*.3),.10+h,cos(a)*(.05+h*.3)),(sin(a)*.03-.008,.13+h*.4,cos(a)*.03)],[[0,1,2,3],[3,2,1,0]],'plain:%s'%r.choice(['5f8a3f','76a04c','4d7536']),smooth=False) for a,h in[(r.random()*tau,.05+r.random()*.13) for _ in range(60)]]
+def pot_herbs(p):p.lathe(0,0,0,[(0,0),(.05,0),(.065,.09),(.058,.09),(.05,.07),(0,.07)],'enamel:e8e2d6/2',24);r=p.rng;[leaf(p,sin(a)*.02,.075,cos(a)*.02,.05+h,.026,a,.15+.7*r.random(),'plain:%s'%r.choice(['5f8a3f','76a04c','4d7536']),.9,3) for a,h in[(r.random()*tau,.03+r.random()*.10) for _ in range(38)]]

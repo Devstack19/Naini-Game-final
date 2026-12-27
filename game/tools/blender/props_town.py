@@ -254,7 +254,7 @@ def goods(p,y,z,w,n,seed,h=(.12,.24)):
 @prop
 def front_shut(p):
  frame(p);n=30
- p.sheet(lambda b,a:((a-.5)*2.44,.10+b*2.05,.055+.012*sin(b*n*tau/1.0)),n*4,1,TIN,both=True,uv=lambda b,a:(a*4,b*4));soft(p,0,2.26,.13,2.52,.26,.24,TIN,r=.02);soft(p,0,.07,.065,2.44,.09,.05,TIN);[bar(p,x,.55,.085,.16,.03,.03,'steel:5a5e60') for x in(-.5,.5)];[(bar(p,e*1.16,.05,.10,.07,.05,.05,'steel:5a5e60'),p.cyl(e*1.16,.03,.135,.028,.022,'steel:b08a45',n=10,rx=pi/2)) for e in(-1,1)]
+ p.sheet(lambda b,a:((a-.5)*2.44,.10+b*2.05,.055+.012*sin(b*n*tau/1.0)),n*3,8,TIN,both=True,uv=lambda b,a:(a*4,b*4));soft(p,0,2.26,.13,2.52,.26,.24,TIN,r=.02);soft(p,0,.07,.065,2.44,.09,.05,TIN);[bar(p,x,.55,.085,.16,.03,.03,'steel:5a5e60') for x in(-.5,.5)];[(bar(p,e*1.16,.05,.10,.07,.05,.05,'steel:5a5e60'),p.cyl(e*1.16,.03,.135,.028,.022,'steel:b08a45',n=10,rx=pi/2)) for e in(-1,1)]
  for i,(x,y,c) in enumerate(((-.7,1.45,3),(-.35,1.40,7),(.62,1.5,10))):p.label(x,y,.072,.24,.32,c,rz=.06*(i-1))
 @prop
 def front_kirana(p):
