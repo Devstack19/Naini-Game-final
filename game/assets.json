@@ -812,8 +812,8 @@
  "light-school-a.jpg": {
   "source": "Light of the room school, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
   "licence": "Original project work",
-  "bytes": 290617,
-  "sha256": "16a9d3a0b75a17ec5e6e0c24119a4a805318ac324e9cde3c5493c91bf3809f0b"
+  "bytes": 283883,
+  "sha256": "93eff4d6de773f956e4894e0d37adc330da717e2eba484ee70402ebdd11a04a9"
  },
  "light-school-b.jpg": {
   "source": "Light of the room school, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
@@ -1111,8 +1111,8 @@
  "props-lux.glb": {
   "source": "Original models. Built by tools/blender/props_lux.py, packed by tools/pack.mjs; sources in blender/props-lux.blend",
   "licence": "Original project work",
-  "bytes": 3177164,
-  "sha256": "7315bfcf4b071a327fe3db16e8ee387730e7b068f5e1f6ecd245d697d9af59f4",
+  "bytes": 3174496,
+  "sha256": "f088cfa341e48e66c62ebcd1f986cdb48235bfd20085cad469c4987591ccf880",
   "nodes": 74,
   "meshes": 74,
   "materials": 0,

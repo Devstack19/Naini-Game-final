@@ -49,7 +49,7 @@ def room(id):
  bpy.ops.wm.read_factory_settings(use_empty=True);s=bpy.context.scene;s.render.engine='CYCLES';s.cycles.device='CPU';s.cycles.samples=SPP;s.cycles.use_denoising=True;s.cycles.max_bounces=9;s.cycles.diffuse_bounces=6;s.cycles.transparent_max_bounces=12;s.cycles.sample_clamp_indirect=5;s.cycles.use_adaptive_sampling=True;s.cycles.adaptive_threshold=.03;s.cycles.caustics_reflective=s.cycles.caustics_refractive=False
  s.view_settings.view_transform='AgX';s.view_settings.look='AgX - Medium High Contrast';r=s.render;r.resolution_x=RX;r.resolution_y=RY;r.resolution_percentage=100
  d=json.load(open(f'{work}/{id}.json'));rd=lambda k,t:np.fromfile(f'{work}/{id}.{k}',t);W=d['W']
- P=rd('pos','f4').reshape(-1,3)[:,[0,2,1]];Q=rd('nor','f4').reshape(-1,3)[:,[0,2,1]];C=rd('col','u2').reshape(-1,4)/65535;K=rd('skin','u1').reshape(-1,4);T=rd('uv','f4').reshape(-1,2);I=rd('idx','u4').reshape(-1,3);layer=np.minimum(K[:,0]//8,N-1);glow=(K[:,2]>30)&(K[:,2]<102)
+ P=rd('pos','f4').reshape(-1,3)[:,[0,2,1]];Q=rd('nor','f4').reshape(-1,3)[:,[0,2,1]];C=rd('col','u2').reshape(-1,4)/65535;K=rd('skin','u1').reshape(-1,4);T=rd('uv','f4').reshape(-1,2);I=rd('idx','u4').reshape(-1,3);I=I[(I[:,0]!=I[:,1])&(I[:,1]!=I[:,2])&(I[:,2]!=I[:,0])];layer=np.minimum(K[:,0]//8,N-1);glow=(K[:,2]>30)&(K[:,2]<102)
  def part(name,tri,m,c):
   if len(tri):u,inv=np.unique(tri,return_inverse=True);o=mesh(name,P[u],inv.reshape(-1,3),c[u],T[u],Q[u],K[u,1]/127.5);o.data.materials.append(m)
  g=glow[I[:,0]];E=C.copy();E[:,:3]=np.clip(C[:,:3],0,1)**.6*(16**np.clip(K[:,1]/127.5-1,0,1))[:,None];part('lamps',I[g],simple('hot','hot'),E)
