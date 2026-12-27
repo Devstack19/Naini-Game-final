@@ -9,7 +9,10 @@ export const WEATHER={
  snow:{label:'Snow',cloud:.85,fog:.0048,rain:0,grip:.58}
 }
 const next={clear:['clear','clear','cloudy','mist'],cloudy:['clear','clear','rain','mist','snow'],mist:['clear','cloudy','fog'],fog:['mist','cloudy'],rain:['cloudy','clear','storm'],storm:['rain'],snow:['cloudy','snow','clear']}
-export const follow=(w,random=Math.random)=>next[w][Math.floor(random()*next[w].length)]
+// Snow belongs to winter and long wet spells to the rains. Without a season the old order holds.
+const monsoon={clear:['clear','cloudy','cloudy','mist'],cloudy:['rain','rain','mist','clear','cloudy'],mist:['cloudy','fog','rain'],fog:['mist','cloudy'],rain:['cloudy','rain','storm','mist'],storm:['rain','rain','cloudy'],snow:['cloudy']}
+const dry={...next,cloudy:['clear','clear','rain','mist','cloudy'],snow:['cloudy','clear']}
+export const follow=(w,random=Math.random,season)=>{const n=season==='monsoon'?monsoon:season&&season!=='winter'?dry:next;return n[w][Math.floor(random()*n[w].length)]}
 const smooth=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)}
 export const sunHeight=h=>Math.sin((h-6)/12*Math.PI)
 export function daylight({T,scene,cam,sun,hemi,dome,water,canopy,asphalt,night,lamps,hd,stage}){

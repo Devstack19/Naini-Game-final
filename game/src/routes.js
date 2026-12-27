@@ -14,7 +14,7 @@ export function network(roads,blocked=()=>false){
   if(a===b)continue
   const e={a,b,d,w,name,cost:d*(w>=2&&obstructed(nodes[a],nodes[b],d)?8:1)};edges.push(e);nodes[a].out.push(e);nodes[b].out.push(e)
  }
- const usable=(e,mode)=>mode==='foot'||e.w>=2
+ const usable=(e,mode)=>(mode==='foot'||e.w>=2)&&!e.shut?.includes(mode==='foot'?'foot':'car')
  // Ways clipped by the map border form islands. Only the largest component is routable.
  const main={}
  for(const mode of ['car','foot']){
@@ -76,7 +76,7 @@ export function network(roads,blocked=()=>false){
   points.push([s.x,s.z])
   return {points:points.reverse(),length:points.slice(1).reduce((n,p,i)=>n+Math.hypot(p[0]-points[i][0],p[1]-points[i][1]),0)}
  }
- return {nodes,edges,snap,route,main}
+ return {nodes,edges,snap,route,main,rev:0}
 }
 // Distance left along a polyline from the closest point, plus a look-ahead point to steer at.
 export function progress(points,p,ahead=16){

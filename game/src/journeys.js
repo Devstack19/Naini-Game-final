@@ -4,7 +4,7 @@ const {sin,cos,hypot,abs,min,max,atan2,exp,PI}=Math,clamp=(v,a,b)=>max(a,min(b,v
 // ---- a route is a list of legs: a road segment and the end it is entered from
 // Shortest way over directed segments, so a one-way road is respected and the bus never turns on the spot.
 export function wayFor(net,oneWay,need=3){
- const N=net.nodes,far=(e,n)=>e.a===n?e.b:e.a,ok=(e,n)=>e.w>=need&&net.main.car.has(e.a)&&(!oneWay(e)||e.a===n),head=(e,n)=>{const a=N[n],b=N[far(e,n)];return atan2(b.x-a.x,a.z-b.z)}
+ const N=net.nodes,far=(e,n)=>e.a===n?e.b:e.a,cls=need>=3?'bus':need>=2.2?'truck':'car',ok=(e,n)=>e.w>=need&&!e.shut?.includes(cls)&&net.main.car.has(e.a)&&(!oneWay(e)||e.a===n),head=(e,n)=>{const a=N[n],b=N[far(e,n)];return atan2(b.x-a.x,a.z-b.z)}
  return function(first,to){ // first: a leg to continue from; to: {x,z}
   const goal=nearest(net,to,need),key=l=>l.e.id_+(l.from===l.e.a?'+':'-');if(!goal)return null
   net.edges.forEach((e,i)=>e.id_=i);const best=new Map(),queue=[{l:first,c:0,p:null}];best.set(key(first),0)

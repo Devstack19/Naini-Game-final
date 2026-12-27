@@ -75,8 +75,8 @@ export function createOutings(w){
  // ---- state
  const S={bus:null,boat:null,eye:null};let hull=null,oars=[],mate=null,talkIn=0,said=new Set(),strokeIn=0
  // ---- the timetable: two lines, each a string of stops along one way through town
- const lines=data.bus.lines.map(L=>({...L,on:L.stops.map(id=>stops.find(s=>s.id===id)),t:null})),way=L=>L.t||=line(w.net(),oneWay,L.on),bound=L=>L.on[L.on.length-1].name
- const calls=(p,n=3)=>lines.flatMap(L=>{const k=L.on.indexOf(p);return k<0||k===L.on.length-1?[]:[{L,k,next:departures(L,k,w.day(),w.hour(),w.weather(),n)}]})
+ const lines=data.bus.lines.map(L=>({...L,on:L.stops.map(id=>stops.find(s=>s.id===id)),t:null})),way=L=>{const n=w.net();if(!L.t||L.rev!==n.rev){L.rev=n.rev;const t=line(n,oneWay,L.on);if(!L.base){const keep=n.edges.map(e=>e.shut);n.edges.forEach(e=>{e.shut=null});L.base=line(n,oneWay,L.on);n.edges.forEach((e,i)=>{e.shut=keep[i]})}L.cut=!t;L.round=t?max(0,t.length-L.base.length):0;L.t=t||L.base}return L.t},bound=L=>L.on[L.on.length-1].name
+ const calls=(p,n=3)=>lines.flatMap(L=>{const k=L.on.indexOf(p);return k<0||k===L.on.length-1?[]:[{L,k,next:(way(L),departures(L,k,w.day(),w.hour(),w.weather(),n).map(d=>L.cut?{...d,off:true}:L.round>30?{...d,late:d.late+Math.ceil(L.round/400),due:d.due+Math.ceil(L.round/400)/60}:d))}]})
  const state=d=>d.off?'cancelled':d.late>1?d.late+' min late':'on time'
  function sign_(p){const c=calls(p,1).filter(c=>c.next.length).sort((a,b)=>a.next[0].at-b.next[0].at)[0];return c?'Timetable  ·  '+bound(c.L)+' '+clock(c.next[0].at)+', '+state(c.next[0]):'Timetable  ·  no more buses tonight'}
  const wayTo=(L,k,j)=>way(L).stops[j].s-way(L).stops[k].s,ride=(L,k,j)=>fareFor(wayTo(L,k,j))
@@ -208,7 +208,7 @@ export function createOutings(w){
   if(riding()){const G=S.bus.G;player.position.copy(G.position);player.quaternion.copy(G.quaternion);if(m)m.board=pose;for(const p of others)if(p.actor)p.actor.mood.board=p.board;return true}
   return false
  }
- return {uses,stops,lines,piers,moored,stalls,counter,calls,state:S,get aboard(){return !!S.boat||!!riding()},get boating(){return !!S.boat},get riding(){return !!riding()},get service(){return w.service},get hull(){return hull},
+ return {uses,stops,lines,way,piers,moored,stalls,counter,calls,state:S,get aboard(){return !!S.boat||!!riding()},get boating(){return !!S.boat},get riding(){return !!riding()},get service(){return w.service},get hull(){return hull},
   update(dt){bus(dt);sail(dt);notice(dt);if(!S.boat&&!riding())S.was=null},place,
   // What E does. Undefined means nothing out here concerns the player.
   reach(g){

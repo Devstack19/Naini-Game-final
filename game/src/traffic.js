@@ -6,7 +6,7 @@ export function createTraffic(w,cars,size){
  const {park,floorY,inside,valid}=w,dist=(a,b)=>hypot(a.x-b.x,a.z-b.z),me=()=>w.avatar(),holds=new Map(),things=[]
  let clock=0,roads=null,close=[],closeAt=null,closeIn=0,was=null,spawnIn=0
  const net=()=>w.net(),nodeAt=i=>net().nodes[i],far=(e,n)=>e.a===n?e.b:e.a
- const oneWay=e=>e.one??=ONE_WAY.test(e.name||''),open=(e,from,need)=>e.w>=need&&(!oneWay(e)||e.a===from)&&net().main.car.has(e.a)
+ const oneWay=e=>e.one??=ONE_WAY.test(e.name||''),closed=(e,need)=>!!e.shut&&e.shut.includes(need>=3?'bus':need>=2.2?'truck':'car'),open=(e,from,need)=>e.w>=need&&!closed(e,need)&&(!oneWay(e)||e.a===from)&&net().main.car.has(e.a)
  const degree=n=>nodeAt(n).ways??=nodeAt(n).out.filter(e=>e.w>=2&&net().main.car.has(e.a)).length
  const laneOf=(e,g)=>oneWay(e)?1.25:min(1.42,e.w-g.half-.08)
  function survey(p){
@@ -68,7 +68,7 @@ export function createTraffic(w,cars,size){
  function enter(g,fresh=false){
   const a=me();g.half??=w.halfOf(g)[0];g.len??=w.halfOf(g)[1];let sum=0;for(const q of close)if(q.e.w>=g.need)sum+=q.k;if(!sum)return false
   for(let k=0;k<14;k++){
-   let r=random()*sum,q=null;for(q of close)if(q.e.w>=g.need&&(r-=q.k)<0)break;const e=q.e;if(e.w<g.need||e.d<3)continue
+   let r=random()*sum,q=null;for(q of close)if(q.e.w>=g.need&&(r-=q.k)<0)break;const e=q.e;if(e.w<g.need||e.d<3||closed(e,g.need))continue
    const from=oneWay(e)||random()<.5?e.a:e.b,s=random()*e.d;begin(g,e,from,s);const p=on(g,g.s),d=dist(p,a);if(d<(fresh?16:34)||d>235||!clear(p.x,p.z,g.len*2+9,g))continue;if(!fresh&&d<175&&!w.hidden(p.x,p.z))continue
    g.v=(fresh?.7:.9)*limit(g,e);g.face=p.a;g.visible=true;g.gone=0;g.userData.push=g.userData.down=null;g.userData.last_=null;g.bold=.88+random()*.26;g.crewed=true;g.halt=0;g.haltIn=20+random()*70;extend(g);park(g,p.x,p.z,p.a);return true
   }
@@ -96,6 +96,7 @@ export function createTraffic(w,cars,size){
   for(const g of w.parked())if(g.visible!==false&&dist(g.position,a)<270)if(g===car){const v=w.speed(),A=-g.rotation.y;body(g,sin(A)*v,-cos(A)*v,'you')}else body(g,0,0,'still')
   if(!car&&!w.wet())things.push({x:a.x,z:a.z,r:.42,vx:0,vz:0,kind:'you',g:null})
   for(const p of w.folk())if(p.on&&!p.indoor)things.push({x:p.x,z:p.z,r:p.rag?.6:.34,vx:sin(p.h)*p.v,vz:-cos(p.h)*p.v,kind:p.rag?'still':'walker',p})
+  if(w.barriers)for(const t of w.barriers())if(dist(t,a)<270)things.push(t)
  }
  function go(g,dt){
   extend(g);const len=g.len,near=[],reach=9+g.v*2.6+len,here=on(g,g.s,{});g.i=max(0,here.i-6);const X=g.position.x,Z=g.position.z,W=here.e.w,L=laneOf(here.e,g),one=oneWay(here.e)
@@ -158,8 +159,13 @@ export function createTraffic(w,cars,size){
   const x=g.position.x,z=g.position.z,h=-g.rotation.y,q=net().snap(x,z);if(!q||q.gap>14){g.gone=9;g.v=0;return}
   const a=nodeAt(q.e.a),b=nodeAt(q.e.b),fwd=oneWay(q.e)||cos(delta(heading(a,b),h))>=0,from=fwd?q.e.a:q.e.b,s=(fwd?q.t:1-q.t)*q.e.d;begin(g,q.e,from,s);extend(g);const p=on(g,g.s,{});g.ex=x-p.x;g.ez=z-p.z;g.face=h;g.v=0;g.lost=6;g.wait=0
  }
+ // A road has closed or opened: whoever had it planned turns off before it.
+ let seen=0
+ function replan(){for(const g of cars){if(!g.visible||!g.P||g.keep)continue;const here=on(g,g.s,{}).e,k=g.P.findIndex(p=>p.c>g.s+g.len+2&&p.e!==here&&closed(p.e,g.need));if(k<3)continue
+  const bad=g.P[k].e;g.P.length=k;const e=g.P[k-1].e,n=[e.a,e.b].find(n=>n===bad.a||n===bad.b);if(n==null){g.gone=9;continue}g.edge=e;g.from=far(e,n);g.done=max(1,min(g.done,k-1));g.turns=g.turns.filter(t=>t.s<g.P[k-1].c);g.plan=null;g.ending=false}}
  function update(dt){
   clock+=dt;closeIn-=dt;spawnIn-=dt;const a=me();if(!net())return
+  if(net().rev!==seen){seen=net().rev;replan()}
   if(!was||dist(was,a)>90){survey(a);let n=wanted(a);for(const g of cars)if(g.visible&&!g.keep&&dist(g.position,a)>150)leave(g);let c=cars.filter(g=>g.visible).length;for(const g of mixed())if(!g.visible&&c<n&&enter(g,true))c++}
   was={x:a.x,z:a.z};survey(a);gather()
   if(spawnIn<=0){spawnIn=.35;const n=wanted(a);let c=0;for(const g of cars)if(g.visible)c++;if(c<n){const g=pick(cars.filter(g=>!g.visible&&!g.service));if(g)enter(g)}

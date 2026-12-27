@@ -39,6 +39,8 @@ import {createLife,LINES} from './life.js'
 import {createTraffic} from './traffic.js'
 import {createPolice,FINES} from './police.js'
 import {createOutings} from './outings.js'
+import {createGround} from './ground.js'
+import {nearest as nearestRoad} from './journeys.js'
 import {createHomes,WARDROBE} from './homes.js'
 import {createCivic,BEDS} from './civic.js'
 import {createCinema} from './cinema.js'
@@ -177,7 +179,7 @@ function within(x,z,p){
 }
 const rope=profile(city.cable,ground)
 const tiles=new Map(),cell=(x,z)=>Math.floor(x/32)*1000+Math.floor(z/32)
-let lastEntry=null
+let lastEntry=null,earth_=null
 function indexPoly(p,type='wall',h=9){
  let x=p.map(t=>t[0]),z=p.map(t=>t[1]),entry={p,type,h};lastEntry=entry
  for(let i=Math.floor((min(...x)-4)/32);i<=Math.floor((max(...x)+4)/32);i++)
@@ -258,7 +260,8 @@ function floorY(x,z){
  if(!r)return deckAt(x,z)??streetY(x,z)
  let [u,v]=r.f.in(x,z);return v>=0?r.y+(r.level?r.level(u,v):0):mix(r.y,streetY(x,z),-v/r.stoop)
 }
-function streetY(x,z){
+function streetY(x,z){const d=earth_?earth_.delta(x,z):0;return d?bareY(x,z)+d:bareY(x,z)}
+function bareY(x,z){
  let h=settle(ground(x,z)),r=roadAt(x,z)
  if(r.gap>=1)return h
  let {a,b,w}=r.segment,u=b[0]-a[0],v=b[1]-a[1],t=clamp(((x-a[0])*u+(z-a[1])*v)/(u*u+v*v),0,1),[k,deck]=shelf(r.segment,t)
@@ -272,7 +275,7 @@ function chunks(m,reach){
  done(shadow){for(let {pos,uv,cols,faces,lane} of all.values()){let o=mesh(pos,uv,faces,m);if(lane.length)o.geometry.setAttribute('lane',new T.Float32BufferAttribute(lane,3));if(cols.length)o.geometry.setAttribute('color',new T.Float32BufferAttribute(cols,3));o.castShadow=!!shadow;o.geometry.computeBoundingSphere();far.push([o,reach])}}
  }
 }
-const lanes=[],treads=new Map() // treads: the flat top of every stair, for feet
+const skins=[],lanes=[],treads=new Map() // treads: the flat top of every stair, for feet
 // Districts with stairs, drains and enterable shops: 1 Mallital, 2 Tallital above the stand, 3 the Mall Road shore.
 function district(x,z){
  if(x>-1200&&x<-880&&z>-1500&&z<-1180)return 1
@@ -346,7 +349,7 @@ function roads(){
  }
  }
  }
- deckMesh.done()
+ {const k=far.length;deckMesh.done();skins.push(...far.slice(k).map(q=>q[0]))}
  }
  masonry.done()
 }
@@ -1233,6 +1236,7 @@ function drawMap(big=false){
  for(const p of law.blips()){const hot=law.stars&&(clock*3+p.x)%1<.5;dot(p.x,p.z,p.car?(big?H*.007:8):(big?H*.005:6),law.stars?hot?'#ff5a4d':'#4f8dff':'#6fa3ff')}
  for(let v of vehicles)if(v!==ride)dot(v.position.x,v.position.z,big?H*.006:7,'#ffd287')
  let guide=game.lead()
+ if(earth_&&game.on)for(const I of earth_.open())if(I.shut.length&&earth_.byId[I.site]){const s=earth_.byId[I.site],a=game.net.nodes[s.e.a],b=game.net.nodes[s.e.b];c.strokeStyle='#e0523a';c.lineWidth=big?H*.006:6;c.setLineDash?.([6,5]);c.beginPath();c.moveTo(X(a.x),Y(a.z));c.lineTo(X(b.x),Y(b.z));c.stroke();c.setLineDash?.([]);dot(s.x,s.z,big?H*.012:8,'#e0523a');label('!',X(s.x),Y(s.z),big?H*.02:14,'#fff')}
  if(guide?.path){
  c.strokeStyle='#ffcb75';c.lineWidth=big?H*.006:7;c.lineJoin=c.lineCap='round';c.beginPath();for(let p of guide.path)c.lineTo(X(p[0]),Y(p[1]));c.stroke()
  }
@@ -1382,7 +1386,7 @@ const traffic=(live?FLEET:FLEET.filter(f=>!['bike','erick','pickup'].includes(f[
 const service_=recruit(['bus',0x2f6f9a]);service_.service=true;traffic.push(service_)
 const ambulance=recruit([live?'suv':'suv',0xf6f6f2]);ambulance.service=true;traffic.push(ambulance)
 {const b=(...a)=>{const m=box(ambulance,...a);m.userData.keep=true;return m};b(0xf6f6f2,0,1.98,.35,1.36,.30,1.9);b(0xc9302a,0,2.0,.35,1.38,.09,1.92);b(0xc9302a,0,1.02,.2,1.86,.07,2.9);ambulance.lights=[-1,1].map(e=>{const m=new T.Mesh(cube,new T.MeshBasicMaterial({color:0x401010}));m.position.set(e*.34,1.9,-.62);m.scale.set(.34,.12,.2);m.userData.keep=true;ambulance.add(m);return m})}
-const roads_=createTraffic({park,floorY,inside,valid,hidden,vehicleAt,halfOf,live,net:()=>game.net,avatar:()=>avatar,ride:()=>ride,speed:()=>speed,wet:()=>wet||aboard(),parked:()=>vehicles,folk:()=>crowd,grip:()=>game.grip,aside:(p,g)=>town.aside(p,g),hour:()=>game.on?game.S.hour:10,weather:()=>game.on?game.S.weather:'clear',
+const roads_=createTraffic({barriers:()=>earth_?earth_.things():[],park,floorY,inside,valid,hidden,vehicleAt,halfOf,live,net:()=>game.net,avatar:()=>avatar,ride:()=>ride,speed:()=>speed,wet:()=>wet||aboard(),parked:()=>vehicles,folk:()=>crowd,grip:()=>game.grip,aside:(p,g)=>town.aside(p,g),hour:()=>game.on?game.S.hour:10,weather:()=>game.on?game.S.weather:'clear',
  horn(g,k=1){const d=dist(g.position,avatar);if(d<80)sound?.horn(g.userData.model,k*clamp(1.1-d/75),d)},shout(g){const w=drivers_.get(g);if(w)voices?.say({g:w},LINES.road[rnd()*LINES.road.length|0])}},traffic,stage?stage.q.cars:9)
 // ---- the police
 const cruisers=Array.from({length:stage?{low:2,medium:3,high:4,ultra:5}[stage.q.name]:2},()=>{const g=motor(false,0xf1efe8,live?'police':'suv');g.visible=false;g.userData.police=true;return g}),fleets=[vehicles,traffic,cruisers]
@@ -2033,7 +2037,7 @@ function render(){
  const shore=near(a),lakeNear=hypot(shore.x-x,shore.z-z)<420||wet,damp=stage.U.gPool.value>.03&&stage.q.mirror
  stage.mirrorPlane=damp&&!wet&&hypot(shore.x-x,shore.z-z)>9?{normal:slopeAt(a.x+sin(yaw)*3,a.z-cos(yaw)*3),point:vec(a.x,floorY(a.x,a.z)+.02,a.z)}:lakeNear?{normal:up,point:vec(0,-.095,0)}:null
  stage.probeAt=ride?vec(a.x,alt+1.1,a.z):shiny;stage.hidden=ride?[ride,player]:[near_ride,player]
- stage.moving=[ride&&{group:ride,half:ride.userData.bike?[.5,.95,1.0]:[1.02,1,2.25],lift:ride.userData.bike?1.32:1.12},!ride&&{group:player,half:[.5,1,.5],lift:1.08},...traffic.filter(g=>g.visible&&dist(g.position,a)<140).map(group=>({group,half:[1.3,1.6,group.userData.model==='bus'?4.4:2.3],lift:1.66})),...crew.filter(g=>g!==player&&!g.driver&&g.visible&&g.parent.visible&&dist(g.position,a)<80).map(group=>({group,half:[.5,1,.5],lift:1.04}))].filter(Boolean)
+ stage.moving=[ride&&{group:ride,half:ride.userData.bike?[.5,.95,1.0]:[1.02,1,2.25],lift:ride.userData.bike?1.32:1.12},!ride&&{group:player,half:[.5,1,.5],lift:1.08},...traffic.filter(g=>g.visible&&dist(g.position,a)<140).map(group=>({group,half:[1.3,1.6,group.userData.model==='bus'?4.4:2.3],lift:1.66})),...crew.filter(g=>g!==player&&!g.driver&&g.visible&&g.parent?.visible&&dist(g.position,a)<80).map(group=>({group,half:[.5,1,.5],lift:1.04}))].filter(Boolean)
  stage.blur=ride?.6:.16;stage.draw(frameTime,player.position)
  voices?.update(frameTime,screen==='hud'&&!game.talking)
 }
@@ -2083,7 +2087,7 @@ const game=createGame({
  T,scene,cam,sun,hemi,stage,dome:skyDome,water,canopy,asphalt,night,lamps,hd,$,storage:localStorage,roads:city.roads,places:[...city.places.filter(p=>!SITES.some(s=>hypot(s.x-p[1],s.z-p[2])<45)),...SITES.map(s=>[s.name,s.x,s.z])],
  blocked:(x,z)=>!!obstacle(x,z,.95,true)||inside(x,z),
  prop(parts){let g=grp();for(let [c,...p] of parts)box(g,c,...p);weld(g);g.visible=false;return g},
- rooms,roomAt,stalls:[...front.stalls,...outings.stalls],BEDS,uses:[...rooms.flatMap(r=>(r.store.layout==='cinema'?[]:r.seats||[]).map(q=>({...q,r:.8,label:'Sit down',run:g=>g.sit(q)}))),...grounds.uses,...front.uses,...upland.uses,...outings.uses,...civic.uses],light:front.light,admit:what=>what==='golf'?grounds.links.start():upland.admit(),round:grounds.links.card,board:board_,scope(a,t){scope=8;bearing=a;tilt=t},human,park,safe,verge,floorY,toast,tone,travel,screenMode,clearInput,restore,player,
+ rooms,roomAt,stalls:[...front.stalls,...outings.stalls],BEDS,uses:[...rooms.flatMap(r=>(r.store.layout==='cinema'?[]:r.seats||[]).map(q=>({...q,r:.8,label:'Sit down',run:g=>g.sit(q)}))),...grounds.uses,...front.uses,...upland.uses,...outings.uses,...civic.uses],light:front.light,admit:what=>what==='golf'?grounds.links.start():upland.admit(),round:grounds.links.card,board:board_,scope(a,t){scope=8;bearing=a;tilt=t}, earth:()=>earth_,guide:q=>{waypoint=q;toast('Marked on the map')},human,park,safe,verge,floorY,toast,tone,travel,screenMode,clearInput,restore,player,
  kind:()=>ride?ride.userData.bike?'bike':'car':null,slot:()=>vehicles.indexOf(ride),vid:()=>ride?.userData.vid,
  closest(kind){let best=null,d=1e9;for(let v of vehicles)if(!!v.userData.bike===(kind==='bike')&&v.userData.integrity>0&&dist(v.position,avatar)<d){best=v;d=dist(v.position,avatar)}return best},
  supply(i){repair(i);{const v=vehicles[i],c=cond(v),t=tank(v.userData.model);c.fuel=max(c.fuel,t.cap*.3)}if(i)park(vehicles[1],-68.1,-42.26,1.62);else park(vehicles[0],-74.7,-42.15,-1.5)},
@@ -2274,5 +2278,18 @@ upland.populate({human,park})
 grounds.populate({human,park})
 if(live)dress(scene)
 $('loading').hidden=true
+{ // the ground that changes, once the town is standing
+ const lines_=data.bus.stops.map(s=>nearestRoad(game.net,{x:s.at[0],z:s.at[1]},3)?.e).filter(Boolean),legs_=[...new Set(outings.lines.flatMap(L=>outings.way(L)?.legs.map(l=>l.e)||[]))].filter(e=>!lines_.includes(e)),told=JSON.stringify(data.missions),spots=Object.values(data.places||{}).filter(p=>Array.isArray(p))
+ earth_=createGround({T,S:game.S,net:game.net,live,scene,floorY,survey:(x,z)=>ground(x,z),inLake:inside,near:[hub,{x:-941,z:-1090}],must:()=>legs_,
+  avoid:q=>lines_.includes(q.e)||PREMISES.some(s=>hypot(s.at[0]-q.x,s.at[1]-q.z)<34)||hypot(q.x-hub.x,q.z-hub.z)<120||decks.has(cell(q.x,q.z)),
+  skins:()=>[...landTiles,...skins],solid:(...p)=>solid(...p),unsolid:o=>{o.h=-1;const k=[...tiles.values()].filter(l=>l.includes(o));for(const l of k)l.splice(l.indexOf(o),1)},
+  cars:()=>[...traffic,...vehicles,...cruisers],get avatar(){return avatar},human:(...p)=>human(...p),gone(g){scene.remove(g);g.traverse(o=>{if(o.userData.private)o.geometry.dispose()})},toast,
+  rumble(){sound?.crash(.5);shake=max(shake,.35)},dust:(p,n)=>{if(fx&&!settings.opt.noflash)for(let i=0;i<4;i++)fx.puff(p.x+(rnd()-.5)*5,floorY(p.x,p.z)+.4,p.z+(rnd()-.5)*5,{tint:[.42,.36,.28],from:.5,to:3.2,life:2.6,rise:.6,alpha:.35})},
+  shaken(k){if(!settings.opt.calm)shake=max(shake,k*1.1);if(k>.12&&rnd()<.05){sound?.door?.(.4);controls?.rumble(k*.4)}},quakes:()=>!!game.S.tremors,
+  places:()=>rooms.map(r=>({id:r.store.id,x:r.door[0],z:r.door[1],safe:!!r.store.home||told.includes('"'+r.store.id+'"')||['clinic','hospital','willow','school'].includes(r.store.id)||r.store.kind==='bus'})),
+  holding:()=>!!game.S.active||!!outings.state.bus||game.S.incident,photo:t=>game.photo(t),say:(...p)=>game.say(...p),pay:(n,why)=>game.pay(n,why),save:()=>game.save(),news:(...p)=>game.notify(...p),
+  thank(I,n){game.S.rep.town+=n},reward(n,why,key){if(!game.S.seen.includes(key)){game.S.seen.push(key);game.commit(game.S,{paise:n*100,why})}},shift(name,run){$('curtain').textContent=name.toUpperCase();$('curtain').className='on';later.push({t:.85,run(){game.pass(2);run()}},{t:1.6,run(){$('curtain').className=''}})}})
+ if(game.on)earth_.hydrate()
+}
 requestAnimationFrame(frame)
 game.menu()
