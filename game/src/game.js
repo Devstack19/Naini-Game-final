@@ -222,7 +222,8 @@ export function createGame(w){
   if(!pay(450,'Fuel brought out'))return;oddJobs.push({t:14,run(){const c=w.cond(v),t=tank(v.userData.model||'taxi');c.fuel=Math.min(t.cap,c.fuel+3000);w.toast('Three litres poured in. Enough to reach the pump',4.5);save()}});phone.text(S.who==='kabir'?'bunty':'kabir','On the way with a can. Stay with the vehicle.')
  }
  function arrange(id){
-  let day=S.day,hour=Math.ceil((S.hour+1)*2)/2;if(hour>20.5){day++;hour=10.5}else if(hour<9)hour=9.5
+  // An hour passes in a minute, so there has to be time to cross the town.
+  let day=S.day,hour=Math.ceil((S.hour+3.5)*2)/2;if(hour>20.5){day++;hour=10.5}else if(hour<9)hour=9.5
   S.diary.push({id:'d'+(++S.serial),who:id,place:'cafe_table',placeName:'Willow Cafe',day,hour,text:'Coffee with '+nameOf(id).split(' ')[0],state:'set'});if(S.diary.length>20)S.diary.shift()
   talk=null;say([[id,'Willow Cafe, '+(day>S.day?'tomorrow at ':'')+clockText(hour)+'. I will take the table by the window.']],hangLater);talk.call=true;phone.text(id,'Willow Cafe, '+clockText(hour)+'. Do not be late.')
  }
@@ -429,7 +430,7 @@ export function createGame(w){
   if(aid){aid.t-=dt;if(dist(aid.p,a)>40){aid.p.aid=false;aid=null}else if(aid.t<=0){const p=aid.p;aid=null;revive(p,40)}}
   for(let i=oddJobs.length-1;i>=0;i--)if((oddJobs[i].t-=dt)<=0)oddJobs.splice(i,1)[0].run()
   if(!S.active&&!talk&&!phone.open&&!calls.busy&&!w.wanted()&&!w.ride&&(ringIn-=dt)<0){ringIn=200;const m=story.available().find(m=>m.caller&&presence(m.caller).answer);if(m)calls.ring(m.caller,{offer:m,missed:m.missed})}
-  if((castIn-=dt)<0){castIn=2;for(const d of S.diary)if(d.state==='set'&&due(d)>1.6){d.state='missed';S.rel[d.who]=(S.rel[d.who]||0)-1;phone.text(d.who,'I waited. Call me when you have time.');w.toast('You missed '+d.text.toLowerCase(),4)}if(!talk)placePeople()}
+  if((castIn-=dt)<0){castIn=2;for(const d of S.diary)if(d.state==='set'&&due(d)>2){d.state='missed';S.rel[d.who]=(S.rel[d.who]||0)-1;phone.text(d.who,'I waited. Call me when you have time.');w.toast('You missed '+d.text.toLowerCase(),4)}if(!talk)placePeople()}
   guideIn-=dt;saveIn-=dt;if(saveIn<=0&&!fuelling){saveIn=20;save()}
   for(const p of people){
    const d=dist(a,p);p.g.visible=!!p.here&&d<130

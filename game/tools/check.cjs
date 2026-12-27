@@ -10,13 +10,14 @@ let s=fs.readFileSync('src/main.js','utf8')
 .replace(/new T.WebGLRenderer\(.*\)/,'({shadowMap:{},setSize(){},render(){}})')
 .replace('const $=',"T.TextureLoader.prototype.load=function(name){let texture=new T.Texture();texture.name=name;return texture};const $=")
 .replace('\nstation()','\n// no async glTF in CPU checks')
-// node tools/check.cjs [story|arcs [ids]|shops|lakefront|hill|estate|world|drive <site ids>]
+// node tools/check.cjs [story|day|arcs [ids]|shops|lakefront|hill|estate|world|drive <site ids>]
+// day: a call, a bonnet, fuel, a wet drive, a friend in a cafe, a change of character and a save that agrees.
 // story: a bot plays the opening missions. arcs: a bot plays the missions that start with a phone call. shops: a bot walks into every shop, buys and leaves (shops 1/3 runs a third).
 // hill: a bot rides the ropeway, visits Snow View and the zoo.
 // estate: a bot visits Raj Bhavan, plays six holes and calls at the ridge schools.
 // lakefront: a bot trades at every stall, visits the temple court and walks Thandi Sadak end to end. world: every road, site and the ropeway. drive: a bot drives to each site.
 const has=k=>process.argv.includes(k),read=f=>fs.readFileSync('tools/'+f,'utf8')
 // The block keeps the bot's own names apart from the game's.
-s+='\n{\n'+(has('arcs')?read('bot.js')+read('arc-assertions.js'):has('story')?read('bot.js')+read('story-assertions.js'):has('shops')?read('bot.js')+read('shop-assertions.js'):has('lakefront')?read('bot.js')+read('lakefront-assertions.js'):has('hill')?read('bot.js')+read('hill-assertions.js'):has('estate')?read('bot.js')+read('estate-assertions.js'):has('world')||has('drive')?read('bot.js')+read('world-assertions.js'):read('assertions.js'))+'\n}\n'
+s+='\n{\n'+(has('day')?read('bot.js')+read('day-assertions.js'):has('arcs')?read('bot.js')+read('arc-assertions.js'):has('story')?read('bot.js')+read('story-assertions.js'):has('shops')?read('bot.js')+read('shop-assertions.js'):has('lakefront')?read('bot.js')+read('lakefront-assertions.js'):has('hill')?read('bot.js')+read('hill-assertions.js'):has('estate')?read('bot.js')+read('estate-assertions.js'):has('world')||has('drive')?read('bot.js')+read('world-assertions.js'):read('assertions.js'))+'\n}\n'
 let {outputFiles}=esbuild.buildSync({stdin:{contents:s,resolveDir:path.resolve('src')},platform:'node',bundle:true,write:false,format:'cjs'})
 new Function('require',outputFiles[0].text)(require)

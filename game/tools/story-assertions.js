@@ -25,7 +25,7 @@ travelTo(()=>objective()>=2,'pickup');talkThrough()
 game.hit(200);one();verify(S().active.failed&&game.talking);press('Digit1');one();verify(!S().active.failed&&S().active.comfort===100&&ride===vehicles[0])
 // Save in the middle of the mission, read it back.
 game.save();const saved=JSON.parse(localStorage['naini.save']);verify(saved.active.id==='m04'&&saved.active.step===2&&saved.player.kind==='car')
-travelTo(()=>!S().active||game.talking,'drive to Mallital');talkThrough();verify(S().done.length===4&&S().unlocked.includes('taxi'));stage('First Fare')
+travelTo(()=>!S().active||game.talk&&!S().active.failed,'drive to Mallital');talkThrough();verify(S().done.length===4&&S().unlocked.includes('taxi'));stage('First Fare')
 for(let i=0;i<60;i++)one();changeRide();verify(!ride)
 game.job('taxi');verify(S().active.job);game.save();press('Escape');verify(screen==='pause')
 for(const w of ['clear','cloudy','mist','rain','storm'])for(let h=0;h<24;h+=3){S().weather=w;S().hour=h;screen='hud';one();render();verify([sun.intensity,hemi.intensity,scene.fog.density,...sun.position.toArray()].every(Number.isFinite))}

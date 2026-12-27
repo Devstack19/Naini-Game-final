@@ -15,8 +15,26 @@ function part(geo,test){
  return [a,b].map(ix=>{const g=new T.BufferGeometry();for(const [k,v] of Object.entries(geo.attributes))g.setAttribute(k,v);g.setIndex(ix);g.boundingSphere=geo.boundingSphere;g.boundingBox=geo.boundingBox;return g})
 }
 const METAL=new T.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:.25}),DARK=new T.MeshStandardMaterial({color:0x0c0d0e,roughness:.7}),UNDERSIDE=new T.MeshStandardMaterial({color:0x33383b,roughness:.9,side:T.BackSide})
+// Cut a mesh along planes. What lies inside all of them comes back first, the rest second, with clean edges.
+function cut(geo,planes){
+ const names=Object.keys(geo.attributes),A=names.map(k=>geo.attributes[k]),N=A.map(a=>a.itemSize),I=geo.index,at=names.indexOf('position')
+ const read=i=>A.map((a,k)=>Array.from({length:N[k]},(_,c)=>a.getComponent(i,c))),mix=(p,q,t)=>p.map((v,k)=>v.map((n,c)=>n+(q[k][c]-n)*t)),inside=[],rest=[]
+ const fan=(out,poly)=>{for(let i=2;i<poly.length;i++)out.push(poly[0],poly[i-1],poly[i])}
+ for(let i=0;i<(I?I.count:A[at].count);i+=3){
+  let poly=[0,1,2].map(k=>read(I?I.getX(i+k):i+k))
+  for(const f of planes){
+   const d=poly.map(v=>f(...v[at])),a=[],b=[]
+   for(let k=0;k<poly.length;k++){const n=(k+1)%poly.length;(d[k]>=0?a:b).push(poly[k]);if(d[k]>=0!==d[n]>=0){const m=mix(poly[k],poly[n],d[k]/(d[k]-d[n]));a.push(m);b.push(m)}}
+   if(b.length>2)fan(rest,b);poly=a;if(poly.length<3)break
+  }
+  if(poly.length>2)fan(inside,poly)
+ }
+ return [inside,rest].map(v=>{const g=new T.BufferGeometry();names.forEach((k,j)=>{const out=new Float32Array(v.length*N[j]);v.forEach((q,i)=>out.set(q[j],i*N[j]));g.setAttribute(k,new T.BufferAttribute(out,N[j]))});g.boundingSphere=geo.boundingSphere;g.boundingBox=geo.boundingBox;return g})
+}
 // What is under the bonnet, in a unit bay one wide and one long: liner, block, air box, battery, bottles, belt and hoses.
-function bay(w,z0,z1,top){
+// It is laid out in a bay 0.84 m long, then pressed to the length of this one and narrowed towards the nose.
+function bay(w,from,to,top){
+ const z0=0,z1=-.84
  const items=[],col=(g,c)=>{const n=g.attributes.position.count,k=new T.Color(c),a=new Float32Array(n*3);for(let i=0;i<n;i++)a.set([k.r,k.g,k.b],i*3);g.setAttribute('color',new T.BufferAttribute(a,3));delete g.attributes.uv;return g.index?g.toNonIndexed():g}
  const L=z0-z1,m=(z0+z1)/2,box=(x,y,z,a,b,c,k)=>items.push(col(new T.BoxGeometry(a,b,c).translate(x,y,z),k)),rod=(x,y,z,r,h,k,ax='y')=>{const g=new T.CylinderGeometry(r,r,h,14);if(ax==='x')g.rotateZ(PI/2);if(ax==='z')g.rotateX(PI/2);items.push(col(g.translate(x,y,z),k))},hose=(pts,r,k)=>items.push(col(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p=>V(...p))),14,r,7),k))
  const f=top-.52;box(0,f,m,w*2,.03,L,0x15171a);for(const e of [-1,1]){box(e*w,f+.2,m,.04,.42,L,0x24282b);box(e*(w-.13),f+.36,z0-.24,.22,.12,.3,0x2c3134);rod(e*(w-.13),f+.45,z0-.24,.07,.05,0x9a9d9e);box(e*(w-.03),f+.42,m,.05,.03,L,0x3a4043)}
@@ -27,7 +45,8 @@ function bay(w,z0,z1,top){
  box(w-.27,f+.27,z0-.52,.26,.2,.24,0x1a1d1f);box(w-.27,f+.38,z0-.52,.28,.03,.26,0x24282b);hose([[w-.36,f+.32,z0-.40],[w-.5,f+.38,m+.1],[.1,f+.36,m+.12]],.035,0x111314)
  box(w-.2,f+.27,z1+.27,.15,.2,.18,0xe8dfc9);box(w-.2,f+.215,z1+.27,.152,.09,.182,0xd56a86);rod(w-.2,f+.385,z1+.27,.03,.035,0x15181a);box(-w+.2,f+.27,z1+.26,.14,.19,.17,0xd9e6ee);rod(-w+.2,f+.38,z1+.26,.032,.03,0x2a63b8);rod(.18,f+.36,z0-.13,.045,.09,0xe9e2cc);rod(.18,f+.41,z0-.13,.04,.02,0x15181a)
  hose([[.1,f+.32,m-.18],[.2,f+.38,m-.3],[.26,f+.36,z1+.12]],.024,0x0d0f10);hose([[-.2,f+.2,m-.18],[-.3,f+.24,m-.3],[-.3,f+.2,z1+.12]],.024,0x0d0f10);hose([[-w+.20,f+.42,z0-.5],[-.3,f+.42,m+.3],[-.2,f+.3,m+.2]],.009,0xb02a22)
- return mergeGeometries(items)
+ const g=mergeGeometries(items),P=g.attributes.position;for(let i=0;i<P.count;i++){const t=clamp(-P.getZ(i)/.84,0,1);P.setX(i,P.getX(i)*(1-.24*t*t));P.setZ(i,from+(to-from)*t)}
+ g.computeVertexNormals();return g
 }
 const NAMES=['suv','taxi','sedan','bus','bike','scooter','police','erick','pickup']
 export async function loadRides(stage){
@@ -77,12 +96,19 @@ export async function loadRides(stage){
  function fit(g){
   const {model,color}=g.userData,{info,parts}=models[model],u={lamp:{value:new T.Vector4(0,0,0,0)},dents:{value:Array.from({length:DENTS},()=>new T.Vector4(0,0,0,0))},push:{value:Array.from({length:DENTS},()=>new T.Vector4(0,0,0,0))},wear:{value:0},siren:{value:new T.Vector2(0,0)}},mats=finish(color,u,model),root=new T.Group(),levels=[[],[],[]]
   for(const o of [...g.children])if(!o.userData.keep)g.remove(o)
-  g.add(root);const skins=[],put=(host,part,rig,set)=>{for(const [k,list] of Object.entries(parts[part]||{}))list.forEach((geo,l)=>{const m=new T.Mesh(geo,k==='glass'?mats.glass:k==='paint'?rig?mats.rigPaint:mats.paint:rig?mats.rig:mats.trim);m.castShadow=k!=='glass';m.receiveShadow=true;m.set=set;m.visible=l===1&&(!set||set==='shut');m.renderOrder=k==='glass'?2:0;host.add(m);levels[l].push(m);if(FRONT[model]&&(part==='body'||part==='shut')&&k!=='glass')skins.push({m,geo,k})})}
+  g.add(root);const skins=[],put=(host,part,rig,set)=>{for(const [k,list] of Object.entries(parts[part]||{}))list.forEach((geo,l)=>{const m=new T.Mesh(geo,k==='glass'?mats.glass:k==='paint'?rig?mats.rigPaint:mats.paint:rig?mats.rig:mats.trim);m.castShadow=k!=='glass';m.receiveShadow=true;m.set=set;m.visible=l===1&&(!set||set==='shut');m.renderOrder=k==='glass'?2:0;host.add(m);levels[l].push(m);if(FRONT[model]&&(part==='body'||part==='shut'))skins.push({m,geo,k})})}
   if(parts.shut)put(root,'shut',false,'shut');else put(root,'body');const hinges=[],angle=[0,0]
   function hinge(){if(hinges.length)return;put(root,'body',false,'split');info.doors.forEach((at,k)=>{const h=new T.Group(),o=new T.Group();h.position.set(...at);o.position.set(...at).multiplyScalar(-1);h.add(o);root.add(h);put(o,'door'+k,false,'split');hinges.push(h)})}
-  const show=()=>{levels.forEach((L,l)=>L.forEach(m=>m.visible=l===B.level&&(!m.set||(m.set==='lid'?B.lid>0:m.set===(B.ajar?'split':'shut')))));for(const s of skins)s.m.geometry=s.k==='paint'?B.lid>0?panel(s.geo)[1]:s.geo:blades?still(s.geo)[1]:s.geo}
-  const F=FRONT[model],inHood=(x,y,z)=>{const [W,L,A]=F;x=abs(x);if(y<.58||z<-L*.99||z>-(A+.035))return false;return x<(z<-(A+.10)?W*(.80+.03*(z+L*.99)/(L*.99-A-.10)):W*(.83-.23*(z+A+.10)/.065))}
-  const panel=geo=>{if(!lids.has(geo))lids.set(geo,part(geo,inHood));return lids.get(geo)}
+  const show=()=>{levels.forEach((L,l)=>L.forEach(m=>m.visible=(m.every||l===B.level)&&(!m.set||(m.set==='lid'?B.lid>0:m.set===(B.ajar?'split':'shut')))));for(const s of skins){const g=s.k==='trim'&&blades?still(s.geo)[1]:s.geo;s.m.geometry=!(B.lid>0)?g:s.k==='paint'?panel(s.geo)[1]:lined(g)}}
+  const F=FRONT[model]
+  // Outline of the bonnet: nose, cowl, both wings and the lower edge.
+  const edges=F&&(()=>{const [W,L,A,,belt]=F,zf=-L*.93,zm=-(A+.10),zb=-(A+.035)
+   // The wings are cut once for each side, so a triangle over the middle line is still cut straight.
+   const wing=(e,f)=>(x,y,z)=>{const [x0,z0,x1,z1]=f;return (x0+(x1-x0)*(z-z0)/(z1-z0))-e*x}
+   const a=[W*.66,zf,W*.80,zm],b=[W*.80,zm,W*.58,zb];return [(x,y,z)=>z-zf,(x,y,z)=>zb-z,(x,y)=>y-(belt-.36),...[-1,1].flatMap(e=>[wing(e,a),wing(e,b)])]})()
+  const lifted=new WeakMap(),panel=geo=>{if(!lids.has(geo))lids.set(geo,cut(geo,edges));return lids.get(geo)}
+  // Liner sheets hang under the paint in the trim and the glass. They go while the bonnet is up.
+  const lined=geo=>{if(!lifted.has(geo))lifted.set(geo,cut(geo,[...edges.slice(0,2),(x,y)=>y-(F[4]-.6),...edges.slice(3)])[1]);return lifted.get(geo)}
   // The modelled wipers are fixed to the car. They are taken out of the trim once the moving pair is fitted.
   const lean=F&&T.MathUtils.clamp(Math.atan2(F[2]-F[3],F[5]-F[4]),.2,1.3),onGlass=(x,y,z)=>{const t=(y-F[4])/(F[5]-F[4]),q=z+F[2]-(F[2]-F[3])*max(0,t);return abs(x)<.66&&y>F[4]-.03&&y<F[4]+.13&&q>-.075&&q<.035+.06*abs(x)*abs(x)}
   const still=geo=>{if(!lids.has(geo))lids.set(geo,part(geo,onGlass));return lids.get(geo)}
@@ -90,8 +116,8 @@ export async function loadRides(stage){
   function bonnet(){
    const [W,L,A,,belt]=F,y=belt-.045,at=V(0,y,-(A+.055));hood=new T.Group();const o=new T.Group();hood.position.copy(at);o.position.copy(at).multiplyScalar(-1);hood.add(o);root.add(hood)
    for(const [k,list] of Object.entries(parts.body))if(k==='paint')list.forEach((geo,l)=>{const g=panel(geo)[0];for(const inner of [false,true]){const m=new T.Mesh(g,inner?UNDERSIDE:mats.paint);m.castShadow=!inner;m.set='lid';m.visible=false;o.add(m);levels[l].push(m)}})
-   const well=new T.Mesh(bay(W*.76,-(A+.10),-L*.90,belt-.06),METAL);well.receiveShadow=true;well.set='lid';root.add(well);for(const l of levels)l.push(well)
-   strut=new T.Mesh(new T.CylinderGeometry(.008,.008,1,7),METAL);strut.geometry.setAttribute('color',new T.BufferAttribute(new Float32Array(strut.geometry.attributes.position.count*3).fill(.55),3));strut.foot=V(W*.60,belt-.16,-L*.80);strut.head=V(W*.52,-.03,-(L*.62-A*.3));strut.visible=false;root.add(strut)
+   const well=new T.Mesh(bay(W*.74,-(A+.10),-L*.925,belt-.075),METAL);well.receiveShadow=true;well.set='lid';well.every=true;root.add(well);levels[0].push(well)
+   strut=new T.Mesh(new T.CylinderGeometry(.008,.008,1,7),METAL);strut.geometry.setAttribute('color',new T.BufferAttribute(new Float32Array(strut.geometry.attributes.position.count*3).fill(.55),3));strut.foot=V(W*.56,belt-.16,-L*.90);strut.head=V(W*.50,-.05,-.82*(L*.93-A-.055));strut.visible=false;root.add(strut)
   }
   function wipers(){
    blades=new T.Group();blades.position.set(0,F[4]+.012,-F[2]+.01);blades.rotation.x=lean;blades.arms=[-.50,.04].map(x=>{const arm=new T.Group();arm.position.set(x,.03,-.035-.05*(1-abs(x)*1.4)*0);const a=new T.Mesh(new T.BoxGeometry(.30,.014,.012).translate(.15,0,-.012),DARK),b=new T.Mesh(new T.BoxGeometry(.46,.010,.022).translate(.29,.02,.004),DARK);arm.add(a,b);blades.add(arm);return arm});root.add(blades);show()

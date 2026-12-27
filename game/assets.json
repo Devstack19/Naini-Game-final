@@ -44,134 +44,242 @@
  "cast-aunt-normal.webp": {
   "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
   "licence": "CC0",
-  "bytes": 48784,
-  "sha256": "7a3dec53f9c7942d41bff2181a04857f810c19a38511ac9a95ac07c542d39746"
+  "bytes": 32554,
+  "sha256": "901f29cc5d7a66d040e17642db295c660386a90433429e559221ce0041dc3f24"
  },
  "cast-aunt.webp": {
   "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
   "licence": "CC0",
-  "bytes": 323650,
-  "sha256": "940d766ac555a010110ad02f896990b7df36f18e3f4ae51451b369ea6c125ce6"
+  "bytes": 459776,
+  "sha256": "38826b9f152b9bf0daf11a800492a0bbd9afb3802f22e10ac8b09105091bd6b4"
+ },
+ "cast-boatman-normal.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
+  "licence": "CC0",
+  "bytes": 71796,
+  "sha256": "21b1b2eb8a635b9e0db2b1f782bae7ad80d14fa4fea02683cb53a001e90f6887"
+ },
+ "cast-boatman.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
+  "licence": "CC0",
+  "bytes": 318372,
+  "sha256": "fa693268731422aca9f50829ac8cd7fb83bcdd87037a6d62a9f100c8c12edc81"
  },
  "cast-dev-normal.webp": {
   "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
   "licence": "CC0",
-  "bytes": 56952,
-  "sha256": "af13fc3e0708cf4b8c94d54c0238bc2982aa1a92b41e1201923cd072f0c2dad7"
+  "bytes": 43948,
+  "sha256": "c0a3d55891f548fe80df1e2796a44256f1fd3371d97b8f04abbae91fc2a211f9"
  },
  "cast-dev.webp": {
   "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
   "licence": "CC0",
-  "bytes": 310378,
-  "sha256": "0d5c2bff81431765410f2e17b20d4d49aa64064b49ea3850dd2552a7e9958b00"
+  "bytes": 240302,
+  "sha256": "c90bbfbd8f760f638a9dd58081581ab994e0debf979d50c48f6f23926784ba65"
+ },
+ "cast-didi-normal.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
+  "licence": "CC0",
+  "bytes": 33354,
+  "sha256": "c199786900bc76e7b3dc2087f72898742ae098899a0c37ac0eb1dc9be5720135"
+ },
+ "cast-didi.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
+  "licence": "CC0",
+  "bytes": 361144,
+  "sha256": "ed5f1f4b7f6f5e53b4d532eedd62106ef73b18d0792bb74a42fbf9b522706894"
  },
  "cast-elder-normal.webp": {
   "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
   "licence": "CC0",
-  "bytes": 25196,
-  "sha256": "932ac5153006d3d6b155e3a27cdd2ed0adeee19f4f1834aec6f881605d4f4da4"
+  "bytes": 15034,
+  "sha256": "76d22926a3ff5697b9d69cd5468de51445b4658b211a033a89405bb0e9d6210f"
  },
  "cast-elder.webp": {
   "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
   "licence": "CC0",
-  "bytes": 215538,
-  "sha256": "71867283f25f87f7cdfb4a052fe1e2ce6bca56d82a21224b279838ad21501b5a"
+  "bytes": 253806,
+  "sha256": "3d0450c7187469384f4ca0958c22475a3daf4b8788fc1b1c104aa7cdda034814"
  },
  "cast-hero-normal.webp": {
   "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
   "licence": "CC0",
-  "bytes": 58742,
-  "sha256": "14c2479a2a2fb4baf7c410e44e7b3f6f997237fcd57aafdc0a4cf1af23f05c0d"
+  "bytes": 58682,
+  "sha256": "c066113d33ee7eeeea2ec85cdb21065bdc6fcb815bcf085f1e73f43d544c5cf3"
  },
  "cast-hero.webp": {
   "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
   "licence": "CC0",
-  "bytes": 336264,
-  "sha256": "6f9108661ba0b1f9a9d99cd76b48b55a25c7e6954ced0b3fbf3eec89cc59beab"
+  "bytes": 327710,
+  "sha256": "cd05434a5305cc23c2e6b4a17554e1382b593e8d877d386fc55c9873ec8d097e"
  },
  "cast-kabir-normal.webp": {
   "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
   "licence": "CC0",
-  "bytes": 55732,
-  "sha256": "4b9080fe2b0bcb45bed4517ffbcfb0b378f39e9eaac7a86bd71c04771eca169e"
+  "bytes": 69970,
+  "sha256": "a40b0e902f21b0f576cf408d1752bfd7396da751d81558f6da79fb3bbb03de28"
  },
  "cast-kabir.webp": {
   "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
   "licence": "CC0",
-  "bytes": 307562,
-  "sha256": "42f308b731a93cd4d622fe0753f45281e26dfc918650c0d104f1e91541eafc19"
+  "bytes": 215554,
+  "sha256": "4b394687aa1c31946840ef423f3d811e2c6543bbc555612ca99c1433068d4a82"
  },
  "cast-leela-normal.webp": {
   "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
   "licence": "CC0",
-  "bytes": 64770,
-  "sha256": "1692a1c1572333174f8d0ef525471f1990d29c2aee41e9f777156480e09a3a72"
+  "bytes": 29468,
+  "sha256": "f3a7a3166e3140fbe3d00ac2091a131af850a206f051884ac74745b71124e7dd"
  },
  "cast-leela.webp": {
   "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
   "licence": "CC0",
-  "bytes": 473950,
-  "sha256": "520510958318824198a7f4747948b20ccb1406ecde8d693879f7205e836b89fa"
+  "bytes": 475360,
+  "sha256": "661c20a81bcae45bfd6bc6e86108fc4cd3a041f12d1bf849c8f085132f399923"
+ },
+ "cast-lhamo-normal.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
+  "licence": "CC0",
+  "bytes": 55540,
+  "sha256": "55bcdea44383e795f883ffebf88e9893826b0e807ccc4aaaef9ff93e516b93cd"
+ },
+ "cast-lhamo.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
+  "licence": "CC0",
+  "bytes": 355454,
+  "sha256": "10da81be054974d294d9f7cf39b534d4925b04f45b469d4297b91b223912c051"
  },
  "cast-meera-normal.webp": {
   "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
   "licence": "CC0",
-  "bytes": 38834,
-  "sha256": "15a90ceb98dd32544bb3928c394f114405cd9c947fedb77257357cb8b84ac639"
+  "bytes": 24694,
+  "sha256": "e5731a989cf18ad6fcc3e485416fbe4cc6e39046a7268099da09b1e53b71dbca"
  },
  "cast-meera.webp": {
   "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
   "licence": "CC0",
-  "bytes": 323844,
-  "sha256": "16e1c8cc19e88df10ac8e7a7a22f67cb29ee7fec7ec23ddd95f633706b50ad0b"
+  "bytes": 387888,
+  "sha256": "fab5338bfb5dd0572c179b45b7747c209266a5778460e54d7402bf375d081a82"
+ },
+ "cast-nisha-normal.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
+  "licence": "CC0",
+  "bytes": 59714,
+  "sha256": "2cf99d1bfba78154225c0283d7b450cb62647c43fc71f71631c39756124e4df3"
+ },
+ "cast-nisha.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
+  "licence": "CC0",
+  "bytes": 264696,
+  "sha256": "3879462ceb8c17e59423076399083d37a588df4dd463a87eafa8247a4cdee879"
+ },
+ "cast-police-normal.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
+  "licence": "CC0",
+  "bytes": 72500,
+  "sha256": "32136b2922137809111c4fa5f8d4ae48e0ae046b1d8e74065cd9f8c8723d04e2"
+ },
+ "cast-police.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
+  "licence": "CC0",
+  "bytes": 371944,
+  "sha256": "8cddc0ecbaede08ab5197140848ef9ac46698db64355ed6702e9dd810f6d619f"
+ },
+ "cast-policewoman-normal.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
+  "licence": "CC0",
+  "bytes": 73200,
+  "sha256": "6ac71fb8d358a7105ccec8555c506326eedaf23bb3902e9980046a51fd63cd2a"
+ },
+ "cast-policewoman.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
+  "licence": "CC0",
+  "bytes": 425434,
+  "sha256": "8b96bca7773ff911cd6465a83eb2559c51d9c45f63e994f56b055776cf5727e2"
+ },
+ "cast-porter-normal.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
+  "licence": "CC0",
+  "bytes": 50160,
+  "sha256": "c07fac4929f353b0804956e5fede6b6fcd3f74d784e6510689b537a6d30cf9b3"
+ },
+ "cast-porter.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
+  "licence": "CC0",
+  "bytes": 406398,
+  "sha256": "7b294e85d2c0a207108d689fdea13ad576407ce4cd5817cb3e54620d41e4a15b"
+ },
+ "cast-rohan-normal.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
+  "licence": "CC0",
+  "bytes": 59500,
+  "sha256": "72a8e4783a11ebe04cbd617fdf73223297ec376163954a74ddc758638a8355fb"
+ },
+ "cast-rohan.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
+  "licence": "CC0",
+  "bytes": 282970,
+  "sha256": "a9e93d0039cdbdc35efd9678ae1d0f89afa18f52492f909e294f98dc7f9e4b53"
+ },
+ "cast-singh-normal.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
+  "licence": "CC0",
+  "bytes": 47928,
+  "sha256": "e73af9d4648e763d7f2f7d7f52bb85426bc6412379a0f1833377e4c91cf9ceee"
+ },
+ "cast-singh.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
+  "licence": "CC0",
+  "bytes": 251008,
+  "sha256": "9ac6942544d503dcea2f9d10d9c5ef2d294c0f3fa3edc6c4a7a3c10a2d9c6d58"
  },
  "cast-tara-normal.webp": {
   "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
   "licence": "CC0",
-  "bytes": 66102,
-  "sha256": "aa6e1c1c49db72613779f944c741c315e2bce7cb7099322adcb858e206bba6c4"
+  "bytes": 65526,
+  "sha256": "a3a5bb0b8a3b6ba2a142d02325888cc0c028d87d496fc0ce3344de0eb38c4f9e"
  },
  "cast-tara.webp": {
   "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
   "licence": "CC0",
-  "bytes": 362692,
-  "sha256": "feb87bd749314dd3e983d4b2842fb56b0c5e4456af4b4cfd982bd16384832095"
+  "bytes": 394478,
+  "sha256": "128ce3eb5b80cde0e3ecc1fee00690b6b41c44e0b9ab9cdf3a21f72a3db66700"
  },
  "cast-visitor-normal.webp": {
   "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
   "licence": "CC0",
-  "bytes": 57754,
-  "sha256": "1820aa8f4d5b2818fb25601c483896194820c7c5d903974cf998aacea354077c"
+  "bytes": 62086,
+  "sha256": "85146afeedb24dff377369122195682c938863d7c9219a49994261a3cd6d7cec"
  },
  "cast-visitor.webp": {
   "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
   "licence": "CC0",
-  "bytes": 278028,
-  "sha256": "61745bb6837ef83f29ccdb0a22610c2b3f1ac8dc62cf27d76c2d2eee6ab720cb"
+  "bytes": 248580,
+  "sha256": "16a6355bde667e3f4166bfff352daeacd5ef4e9488ffb6839daf9f9a138dd2ab"
  },
  "cast-youth-normal.webp": {
   "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
   "licence": "CC0",
-  "bytes": 67284,
-  "sha256": "f17842f210abff5fbceeaa2d6bb4f547a429841246f6f4e6bb29638218447442"
+  "bytes": 46244,
+  "sha256": "f62853402ce76da51da96f9d6ea9223234b227086167dfa77a954651ee2a10d0"
  },
  "cast-youth.webp": {
   "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
   "licence": "CC0",
-  "bytes": 367112,
-  "sha256": "e54db991f6ebd59bdbfece1b0604748244c71508ce925af85f36ccc9db52abd2"
+  "bytes": 385450,
+  "sha256": "245d695425520c9733543473d93beeda5345d0a5fa30a7a94c23239ca839aeb8"
  },
  "cast.bin": {
   "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
   "licence": "CC0",
-  "bytes": 8553504,
-  "sha256": "a23c336e6e08ca5e609848fac28ff7c416ce6c0698cdd6f784f70f034483f2f5"
+  "bytes": 18146336,
+  "sha256": "73ee68d92db7db1725b02e194b81ee8673a9df711d61b7db7fb55df84474e34f"
  },
  "cast.json": {
   "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
   "licence": "CC0",
-  "bytes": 20757,
-  "sha256": "fcfd536df4e763ae0b63e5ee6d28e9a28a83c7dff3673b950599007db3aeb4dd"
+  "bytes": 35362,
+  "sha256": "169088c1aba9cd1468a298475f982c106dc9986d54389eed8222b63b51dc76f7"
  },
  "clouds.jpg": {
   "source": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
@@ -322,6 +430,39 @@
   "textures": 0,
   "triangles": 73481
  },
+ "ride-erick.glb": {
+  "source": "Made for this project, tools/blender/vehicles.py",
+  "licence": "Project original",
+  "bytes": 1434312,
+  "sha256": "b36f3ea0032e1de36b01fad9f9c02488a92240f6006049ea386aaa97ad686960",
+  "nodes": 22,
+  "meshes": 21,
+  "materials": 3,
+  "textures": 0,
+  "triangles": 34769
+ },
+ "ride-pickup.glb": {
+  "source": "Made for this project, tools/blender/vehicles.py",
+  "licence": "Project original",
+  "bytes": 2120984,
+  "sha256": "1d44dad771ecde0e826327b43016ccdd6129103114b2da43cdf44c55cb5ebbbe",
+  "nodes": 25,
+  "meshes": 24,
+  "materials": 3,
+  "textures": 0,
+  "triangles": 55926
+ },
+ "ride-police.glb": {
+  "source": "Made for this project, tools/blender/vehicles.py",
+  "licence": "Project original",
+  "bytes": 3670536,
+  "sha256": "c3ce27b3d9cdb946ae658489000846ba2f91769698783a32fdc789993f3e0f2a",
+  "nodes": 37,
+  "meshes": 36,
+  "materials": 3,
+  "textures": 0,
+  "triangles": 90987
+ },
  "ride-scooter.glb": {
   "source": "Made for this project, tools/blender/vehicles.py",
   "licence": "Project original",
@@ -336,35 +477,35 @@
  "ride-sedan.glb": {
   "source": "Made for this project, tools/blender/vehicles.py",
   "licence": "Project original",
-  "bytes": 3021108,
-  "sha256": "b7e1ec9079a0002fda75b3f5959c93191ad639b83ad1644ccdb89b554ebc88bd",
-  "nodes": 19,
-  "meshes": 18,
+  "bytes": 3030168,
+  "sha256": "70f1face71e525c013cabddd4f4af052373b2dc1319e4eb1f207eab9d5136e7d",
+  "nodes": 37,
+  "meshes": 36,
   "materials": 3,
   "textures": 0,
-  "triangles": 76416
+  "triangles": 76562
  },
  "ride-suv.glb": {
   "source": "Made for this project, tools/blender/vehicles.py",
   "licence": "Project original",
-  "bytes": 3423400,
-  "sha256": "fd390dbb42c6ab9fd71a057891a5382ac45be72c21f77ee0df935a0583fcca7c",
-  "nodes": 19,
-  "meshes": 18,
+  "bytes": 3439468,
+  "sha256": "b54f6d0f8617a0f0e378a64edd8ec2597c60782a774d9a3dee9e706d7036e144",
+  "nodes": 37,
+  "meshes": 36,
   "materials": 3,
   "textures": 0,
-  "triangles": 85443
+  "triangles": 85723
  },
  "ride-taxi.glb": {
   "source": "Made for this project, tools/blender/vehicles.py",
   "licence": "Project original",
-  "bytes": 2937640,
-  "sha256": "c7a7c3be7622c106385c70a87f851762a57127f88088800adab5ae05e803f90e",
-  "nodes": 19,
-  "meshes": 18,
+  "bytes": 2948600,
+  "sha256": "4df15c683cae500846007086e4e6c5f4bc808d0a17b12ace3944ef86a2e824d1",
+  "nodes": 37,
+  "meshes": 36,
   "materials": 3,
   "textures": 0,
-  "triangles": 74234
+  "triangles": 74363
  },
  "stand.glb": {
   "source": "Exported from ../Tallital.blend by tools/upgrade.py",

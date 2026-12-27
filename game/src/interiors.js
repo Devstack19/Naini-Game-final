@@ -19,13 +19,14 @@ function kit(r,w,base=()=>0){
  const boards=(v0,v1,W,c,y=.006)=>{const n=Math.round((v1-v0)/.19);for(let i=0;i<n;i++)put(0,y,v0+(i+.5)*(v1-v0)/n,W,.012,(v1-v0)/n-.008,[c,0x7a5638,0x86603f][i%3===1?1:i%5===2?2:0])}
  return {put,solid,chair,table,cup,plate,plant,pendant,frame,boards,turned}
 }
-// Front wall with real openings: a door gap on one side, tall panes on the other. Glass is left out so the street stays visible.
+// Front wall with real openings: a door gap on one side, tall panes on the other. The panes are clear, with the dust a road leaves on them.
 function face(r,k,w,door,dU,timber){
  const {W,H}=r,{put,solid}=k,far=-Math.sign(dU),lo=far<0?-W/2+.2:dU+door/2,hi=far<0?dU-door/2:W/2-.2,n=max(2,Math.round((hi-lo)/1.9))
  for(const e of [-1,1]){put(e*(W/2-.1),H/2,.1,.2,H,.24,timber);solid(e*(W/2-.1)-.1,e*(W/2-.1)+.1,0,.22,9)}
  put(0,2.55,.1,W,.34,.24,timber);put((lo+hi)/2,.3,.1,hi-lo,.6,.2,timber);put((lo+hi)/2,.62,.16,hi-lo,.05,.4,0xb08a5c);solid(lo,hi,0,.24,9)
  for(let i=0;i<=n;i++)put(lo+(hi-lo)*i/n,1.5,.1,.07,1.8,.09,timber);put((lo+hi)/2,2.02,.1,hi-lo,.045,.06,timber)
  put(dU,.012,.75,door-.2,.02,.9,0x4a4238) // the mat, wet or not
+ {const [x,z]=r.f.out(r.u+(lo+hi)/2,.1);w.glass(x,r.y+1.5,z,hi-lo,1.76,r.f.ang)}
  return {lo,hi}
 }
 export function cafe(r,w,dU,door){

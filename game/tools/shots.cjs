@@ -13,7 +13,7 @@ const port=+opt('port',5178),q=opt('q','low'),[W,H]=opt('size','800x450').split(
   const page=await browser.newPage({viewport:{width:W,height:H}});page.setDefaultTimeout(240000)
   page.on('pageerror',e=>errors.push('page: '+e.message));page.on('console',m=>{if(m.type()==='error')errors.push('console: '+m.text().slice(0,300))})
   await page.addInitScript(q=>{localStorage.gfx=q;const raf=window.requestAnimationFrame.bind(window);window.requestAnimationFrame=f=>window.held?(window.next=f,0):raf(f)},q);const t0=Date.now()
-  await page.goto('http://127.0.0.1:'+port+'/');await page.waitForFunction(()=>window.dev&&dev.crewReady&&dev.cast);await page.evaluate(()=>{held=true});console.log('loaded in '+((Date.now()-t0)/1000).toFixed(1)+' s')
+  await page.goto('http://127.0.0.1:'+port+'/');await page.waitForFunction(()=>window.dev&&dev.crewReady&&dev.cast);await page.waitForLoadState('networkidle');await page.evaluate(()=>dev.look(-60,-30));await page.waitForTimeout(9000);await page.evaluate(()=>{held=true});console.log('loaded in '+((Date.now()-t0)/1000).toFixed(1)+' s')
   for(const v of views.filter(v=>!args.length||args.includes(v.id))){
    // The page's own loop is held still: the world steps a fixed number of times undrawn, then a few frames are drawn.
    const info=await page.evaluate(async v=>{dev.view=null;dev.look(v.x,v.z,v.a,v.h,v.w,v.p??.06);if(v.run)await new Function('return (async()=>{'+v.run+'})()')();const b=dev.settle(v.steps||90,v.frames||4);await new Promise(r=>setTimeout(r));return {...b,at:[dev.avatar.x,dev.avatar.z].map(n=>+n.toFixed(1))}},v)

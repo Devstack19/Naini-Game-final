@@ -32,7 +32,7 @@ export function createPhone(g){
   return '<header><span>'+clock(S.hour)+'</span><span>Day '+S.day+'</span></header>'+(v.title?'<h2>'+esc(v.title)+'</h2>':'')+(v.lead?'<h3>'+esc(v.lead)+'</h3>':'')+(v.html||'')+'<div class="'+(v.grid?'grid':'list')+'">'+v.rows.map(btn).join('')+'</div><footer><button data-i="back">'+(trail.length>1?'Back':'Put away')+'</button></footer>'
  }
  function draw(){
-  $('phone').hidden=!open;if(!open){shown='';return}
+  $('phone').hidden=!open;$('keys').style.visibility=open?'hidden':'';if(!open){shown='';return}
   if(g.calls.busy&&top()!=='call')trail.push('call');if(!g.calls.busy&&top()==='call')trail.pop()
   const v=screens[top()]();rows=v.rows;const h=html(v);if(h!==shown){$('phone').innerHTML=h;shown=h}
  }

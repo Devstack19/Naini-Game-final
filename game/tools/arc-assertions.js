@@ -20,7 +20,7 @@ function doStep(m,o){
   else if(o.type==='talk'){walkAct(o.npc);verify(game.talking,o.npc+' answers');talkThrough()}
   else if(o.type==='photo')shoot(o)
   else if(o.type==='call'){game.calls.dial(o.who);for(let i=0;i<400&&!game.talking;i++)one();verify(game.talking||moved(),o.who+' picks up');for(let i=0;i<8&&!moved();i++){talkThrough();run_(5)}game.phone.hide()}
-  else if(o.type==='inspect'){const v=vehicles[o.supply||0],a=game_nose(v);waypoint=a;travelTo(()=>!!bonnetAt(),'the bonnet');waypoint=null;press('KeyE');run_(60);verify(lifted===v,'the bonnet is up');press('KeyE');verify(game.talking);talkThrough(game.talk?.choices?game.talk.choices.length-1:0);run_(60);verify(!lifted,'the bonnet is shut')}
+  else if(o.type==='inspect'){const v=vehicles[o.supply||0],a=game_nose(v);goTo(a,'the bonnet');step_([a.x,a.z],'the bonnet');press('KeyE');run_(60);verify(lifted===v,'the bonnet is up');press('KeyE');verify(game.talking);talkThrough(game.talk?.choices?game.talk.choices.length-1:0);run_(60);verify(!lifted,'the bonnet is shut')}
   else if(o.type==='fuel'){const c=cond(vehicles.find(v=>dist(v.position,PUMP)<7)),was=c.fuel,paise=S().paise;meet('govind',0);for(let i=0;i<60*60&&game.fuelling;i++)one();verify(c.fuel>was&&S().paise<paise,'fuel went in and was paid for')}
  }
  run_(4);if(game.talking)talkThrough()

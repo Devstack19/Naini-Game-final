@@ -757,7 +757,12 @@ function streetLife(){
 }
 const details=[] // signs and other single objects, hidden beyond a short distance
 const board=(...a)=>{let o=sign(...a);o.material.side=T.FrontSide;let back=new T.Mesh(o.geometry,o.material);back.rotation.y=PI;back.position.z=-.03;o.add(back);details.push(o);return o}
-for(let r of rooms)furnish(r,{stamp,cyl,sphere,pine,oak,chance,sign:board,bright:c=>new T.Color(c).multiplyScalar(1.45),lamp:(...p)=>lamps.push(p),
+// Shop glass: clear in the middle, dusty along the sill and in the corners.
+const pane=(()=>{const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');let G=g.createLinearGradient(0,0,0,128);G.addColorStop(0,'rgba(214,220,214,.10)');G.addColorStop(.55,'rgba(214,220,214,.05)');G.addColorStop(1,'rgba(196,190,172,.42)');g.fillStyle=G;g.fillRect(0,0,256,128)
+ g.lineWidth=5;for(let i=0;i<16;i++){g.strokeStyle='rgba(226,228,220,'+(.03+chance(i,3,1)*.05)+')';g.beginPath();g.arc(chance(i,1,2)*256,90+chance(i,2,3)*70,24+chance(i,5,4)*50,3.6,5.4);g.stroke()}
+ const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;return new T.MeshStandardMaterial({map,transparent:true,opacity:.75,roughness:.12,metalness:0,depthWrite:false,side:T.DoubleSide})})()
+const glass=(x,y,z,w,h,ang)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),pane);m.position.set(x,y,z);m.rotation.y=ang;m.renderOrder=3;scene.add(m);m.name='shop glass'}
+for(let r of rooms)furnish(r,{glass,stamp,cyl,sphere,pine,oak,chance,sign:board,bright:c=>new T.Color(c).multiplyScalar(1.45),lamp:(...p)=>lamps.push(p),
  solid(p,h,type='wall'){indexPoly(p,type,h);return lastEntry},
  shutter(x,y,z,w,h,a){
  let parts=[[0,0,0,w,h,.05],[0,-h/2+.1,.06,.5,.05,.05]];for(let i=0;i<14;i++)parts.push([0,(i/13-.5)*(h-.12),.035,w-.04,.06,.05])
