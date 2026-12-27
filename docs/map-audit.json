@@ -1,0 +1,303 @@
+{
+ "checked": {
+  "nodes": 6172,
+  "edges": 6218,
+  "footprints": 6272,
+  "doors": 20,
+  "places": 23,
+  "sites": 34
+ },
+ "notChecked": [
+  "floating props",
+  "each building door that is only drawn"
+ ],
+ "counts": {
+  "blocked-road": 9,
+  "road-step": 5,
+  "building-in-water": 4,
+  "site-far-from-path": 6,
+  "site-inside-something": 11,
+  "cut-off-path": 0,
+  "orphan-node": 0,
+  "road-in-water": 0,
+  "place-inside-something": 0,
+  "place-far-from-path": 0,
+  "home-inside-something": 0,
+  "home-far-from-path": 0,
+  "stop-inside-something": 0,
+  "stop-far-from-path": 0,
+  "post-on-road": 0,
+  "person-on-road": 0,
+  "door-blocked": 0,
+  "door-without-path": 0
+ },
+ "faults": [
+  {
+   "id": "blocked-road@-11,-21",
+   "kind": "blocked-road",
+   "x": -10.7,
+   "z": -21.2,
+   "points": 10
+  },
+  {
+   "id": "blocked-road@-1741,-4099",
+   "kind": "blocked-road",
+   "x": -1741.3,
+   "z": -4098.6,
+   "points": 2
+  },
+  {
+   "id": "blocked-road@-54,-35",
+   "kind": "blocked-road",
+   "x": -54,
+   "z": -34.8,
+   "points": 2
+  },
+  {
+   "id": "blocked-road@1964,4471",
+   "kind": "blocked-road",
+   "x": 1964.2,
+   "z": 4471.3,
+   "points": 2
+  },
+  {
+   "id": "blocked-road@2205,4480",
+   "kind": "blocked-road",
+   "x": 2204.9,
+   "z": 4479.6,
+   "points": 2
+  },
+  {
+   "id": "blocked-road@2301,4482",
+   "kind": "blocked-road",
+   "x": 2300.6,
+   "z": 4482.4,
+   "points": 2
+  },
+  {
+   "id": "blocked-road@3009,-1138",
+   "kind": "blocked-road",
+   "x": 3008.9,
+   "z": -1138.1,
+   "points": 2
+  },
+  {
+   "id": "blocked-road@3011,-1451",
+   "kind": "blocked-road",
+   "x": 3010.9,
+   "z": -1450.8,
+   "points": 2
+  },
+  {
+   "id": "blocked-road@3026,-353",
+   "kind": "blocked-road",
+   "x": 3025.7,
+   "z": -352.9,
+   "points": 2
+  },
+  {
+   "id": "building-in-water@-149,-589",
+   "kind": "building-in-water",
+   "x": -149.4,
+   "z": -588.8,
+   "building": 2044
+  },
+  {
+   "id": "building-in-water@-616,-1158",
+   "kind": "building-in-water",
+   "x": -615.6,
+   "z": -1158.1,
+   "building": 1239
+  },
+  {
+   "id": "building-in-water@-748,-1216",
+   "kind": "building-in-water",
+   "x": -747.9,
+   "z": -1215.8,
+   "building": 988
+  },
+  {
+   "id": "building-in-water@-847,-1118",
+   "kind": "building-in-water",
+   "x": -847,
+   "z": -1118,
+   "building": 1044
+  },
+  {
+   "id": "road-step@-2841,-36",
+   "kind": "road-step",
+   "x": -2841.1,
+   "z": -36,
+   "points": 3,
+   "rise": -0.9
+  },
+  {
+   "id": "road-step@-834,2154",
+   "kind": "road-step",
+   "x": -833.8,
+   "z": 2154.2,
+   "points": 1,
+   "rise": -1.5
+  },
+  {
+   "id": "road-step@-936,2241",
+   "kind": "road-step",
+   "x": -936,
+   "z": 2240.6,
+   "points": 1,
+   "rise": 1
+  },
+  {
+   "id": "road-step@1560,-913",
+   "kind": "road-step",
+   "x": 1559.5,
+   "z": -912.6,
+   "points": 3,
+   "rise": 1
+  },
+  {
+   "id": "road-step@8,170",
+   "kind": "road-step",
+   "x": 7.8,
+   "z": 169.6,
+   "points": 8,
+   "rise": 1
+  },
+  {
+   "id": "site-far-from-path@-1916,-1397",
+   "kind": "site-far-from-path",
+   "x": -1916,
+   "z": -1397,
+   "name": "Sukha Tal",
+   "path": 82
+  },
+  {
+   "id": "site-far-from-path@-201,-1703",
+   "kind": "site-far-from-path",
+   "x": -201,
+   "z": -1703,
+   "name": "Snow View",
+   "path": 95
+  },
+  {
+   "id": "site-far-from-path@-740,512",
+   "kind": "site-far-from-path",
+   "x": -740,
+   "z": 512,
+   "name": "Raj Bhavan Golf Course",
+   "path": 77
+  },
+  {
+   "id": "site-far-from-path@-971,-313",
+   "kind": "site-far-from-path",
+   "x": -971,
+   "z": -313,
+   "name": "Sherwood College",
+   "path": 122
+  },
+  {
+   "id": "site-far-from-path@200,-249",
+   "kind": "site-far-from-path",
+   "x": 200,
+   "z": -249,
+   "name": "Ramsay Hospital",
+   "path": 96
+  },
+  {
+   "id": "site-far-from-path@469,-77",
+   "kind": "site-far-from-path",
+   "x": 469,
+   "z": -77,
+   "name": "Nainital Zoo",
+   "path": 114
+  },
+  {
+   "id": "site-inside-something@-1031,-1410",
+   "kind": "site-inside-something",
+   "x": -1031,
+   "z": -1410,
+   "name": "BD Pandey Hospital",
+   "moved": 9
+  },
+  {
+   "id": "site-inside-something@-1045,-1266",
+   "kind": "site-inside-something",
+   "x": -1045,
+   "z": -1266,
+   "name": "Mallital Police Station",
+   "moved": 8.3
+  },
+  {
+   "id": "site-inside-something@-1383,-1561",
+   "kind": "site-inside-something",
+   "x": -1383,
+   "z": -1561,
+   "name": "High Court",
+   "moved": 6
+  },
+  {
+   "id": "site-inside-something@-1753,-1245",
+   "kind": "site-inside-something",
+   "x": -1753,
+   "z": -1245,
+   "name": "Kumaun University",
+   "moved": 4.5
+  },
+  {
+   "id": "site-inside-something@-386,550",
+   "kind": "site-inside-something",
+   "x": -386,
+   "z": 550,
+   "name": "Saint Joseph's College",
+   "moved": 27.8
+  },
+  {
+   "id": "site-inside-something@-535,-372",
+   "kind": "site-inside-something",
+   "x": -535,
+   "z": -372,
+   "name": "DSB Campus",
+   "moved": 4.5
+  },
+  {
+   "id": "site-inside-something@-586,-1191",
+   "kind": "site-inside-something",
+   "x": -586,
+   "z": -1191,
+   "name": "The Grand Hotel",
+   "moved": 7.5
+  },
+  {
+   "id": "site-inside-something@-685,639",
+   "kind": "site-inside-something",
+   "x": -685,
+   "z": 639,
+   "name": "Raj Bhavan",
+   "moved": 12.8
+  },
+  {
+   "id": "site-inside-something@-917,-1053",
+   "kind": "site-inside-something",
+   "x": -917,
+   "z": -1053,
+   "name": "Gurudwara Sahib",
+   "moved": 6
+  },
+  {
+   "id": "site-inside-something@-971,-313",
+   "kind": "site-inside-something",
+   "x": -971,
+   "z": -313,
+   "name": "Sherwood College",
+   "moved": 15.8
+  },
+  {
+   "id": "site-inside-something@119,849",
+   "kind": "site-inside-something",
+   "x": 119,
+   "z": 849,
+   "name": "Hanuman Garhi",
+   "moved": 3.8
+  }
+ ]
+}

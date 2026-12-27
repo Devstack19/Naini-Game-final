@@ -166,7 +166,8 @@ export function paintSkin(color,{flake=1,dirt=.35,vertexColors=false}={}){
 export function glassSkin(tint=0x0b1114){
  const m=new T.MeshStandardMaterial({color:tint,roughness:.045,metalness:0,transparent:true,opacity:.62})
  return recipe(m,'glass',s=>{s.fragmentShader=s.fragmentShader.replace(PARS,PARS+'\n'+REFLECT).replace(END,`${END}
- if(gProbeOn>.5){float F=.04+.96*pow(1.-saturate(dot(geometryNormal,geometryViewDir)),5.);reflectedLight.indirectSpecular=probeAt(inverseTransformDirection(reflect(-geometryViewDir,geometryNormal),viewMatrix),.04)*F;}`).replace('#include <opaque_fragment>','diffuseColor.a=clamp(diffuseColor.a+max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b))*.5,0.,1.);\n#include <opaque_fragment>')},{SNOWPROOF:'.9'})
+ if(gProbeOn>.5){float F=.04+.96*pow(1.-saturate(dot(geometryNormal,geometryViewDir)),5.);reflectedLight.indirectSpecular=probeAt(inverseTransformDirection(reflect(-geometryViewDir,geometryNormal),viewMatrix),.04)*F;}
+//CABIN`).replace('#include <opaque_fragment>','diffuseColor.a=clamp(diffuseColor.a+max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b))*.5,0.,1.);\n#include <opaque_fragment>')},{SNOWPROOF:'.9'})
 }
 export function signSkin(map,side){
  const m=new T.MeshStandardMaterial({map,side,roughness:.5,emissiveMap:map,emissive:0xffffff})

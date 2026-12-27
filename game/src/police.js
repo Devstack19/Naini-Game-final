@@ -16,7 +16,7 @@ export function createPolice(w,{officers=8,cars=4}={}){
  const S={heat:0,stars:0,last:{x:0,z:0},hide:0,seen:false,cuff:0,armed:0,calls:[],since:0,busted:0,on:true},dist=(a,b)=>hypot(a.x-b.x,a.z-b.z),me=()=>w.avatar(),town=w.town
  const force=Array.from({length:officers},(_,i)=>{const p=town.enlist(w.human(i%4===3?'policewoman':'police'),'police');p.duty='off';p.brain=brain;return p})
  const fleet=Array.from({length:cars},()=>{const g=w.cruiser();g.visible=false;const s=newState();s.of=g;g.state=s;return {g,s,mode:'off',crew:[],route:null,think:0,stuck:0,back:0,tries:0}})
- const posts=w.posts.map(([x,z,h])=>({...w.safe(x,z,false),h,p:null}))
+ const posts=w.posts.map(([x,z,h])=>({...w.verge(x,z),h,p:null}))
  let clock=0,callIn=0,footIn=0,carIn=0,seenAt=-99,blockIn=8
  const star=()=>{let n=0;while(n<5&&S.heat>=STEPS[n])n++;return n}
  // ---- sight
@@ -86,7 +86,10 @@ export function createPolice(w,{officers=8,cars=4}={}){
   p.look=p.sees?a:null;return true
  }
  function beat(p,dt,a){
-  const b=p.beat;if(dist(p,b)>.6){town.walk(p,b.x,b.z,1.4,dt,.3);p.clip=null;return true}
+  const b=p.beat
+  // Asked to make way, a constable does, then goes back to the post.
+  if(p.dodge>0){p.dodge-=dt;const x=p.x+p.dx*2*dt,z=p.z+p.dz*2*dt;if(town.free(p,x,z)){p.x=x;p.z=z}if(p.dodge<=0)p.slow=0;return true}
+  if(dist(p,b)>.6){town.walk(p,b.x,b.z,1.4,dt,.3);p.clip=null;return true}
   town.face(p,b.h+sin(clock*.13+p.i)*.7,dt,1.6);p.clip=(clock*.05+p.i)%2<1?'stand':'fold';const d=dist(p,a);p.look=d<5?a:null
   if(d<3.2&&p.talkIn<0){p.talkIn=14;w.say(p,pick(SAY.beat))}
   // Somebody waving a pistol about is noticed at once.
@@ -152,5 +155,5 @@ export function createPolice(w,{officers=8,cars=4}={}){
  const empty=g=>{const c=fleet.find(c=>c.g===g);return !!c&&(c.g.taken||c.mode==='out'||c.mode==='block')},take=g=>{g.taken=true;g.state=null}
  // What a car shows: its crew count while they are aboard, and whether it is on a call.
  const car=g=>{const c=fleet.find(c=>c.g===g);return c&&c.mode!=='off'&&!g.taken?{on:true,crew:c.crew.filter(p=>p.duty==='ride').length,mode:c.mode}:null}
- return {car,empty,take,state:S,crime,raise,clear,update,force,fleet,blips,reset,near,sees,get stars(){return S.stars},get searching(){return S.stars>0&&!S.seen}}
+ return {posts,car,empty,take,state:S,crime,raise,clear,update,force,fleet,blips,reset,near,sees,get stars(){return S.stars},get searching(){return S.stars>0&&!S.seen}}
 }

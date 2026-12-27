@@ -1,5 +1,106 @@
 # Test report, 27 December 2026
 
+## Third milestone: homes, bus stand and timetable
+
+**36 of 36 automatic checks passed**, and so did the browser run. The game code tested is commit `6336795`, in a fresh checkout with a fresh `npm ci`. Same machine as below: **no graphics card, phone, gamepad or loudspeakers**.
+
+| Check | What it does | Result |
+|---|---|---|
+| `homes` | As Ayaan, Kabir and Meera in turn: the locked door holds, the key opens it, every spot can be walked to, tea and a meal, a change of clothes, things put in the trunk and taken out, the chair carried and set down, a night's sleep, a save that resumes in the room. Then a friend's door by day, in the evening and at night | Pass |
+| `journey bus` | Rewritten for the timetable: every stop shows its next bus, the bus comes by itself close to its hour and leaves without a player who does not board, halts, early stop, sleep to the end, ticket bought, returned and used, refund after a crash, none at night or in snow | Pass |
+| `day` | As below, and new: after an arrest the car is towed off the road and the second try finds a car close by. Without the fix this fails | Pass |
+| Unit tests | New or rewritten: both bus lines, the timetable, old saves gain a home | 19 of 19 pass |
+| The rest | `story` three seeds, fifteen `arcs`, `shops` in four parts, `journey boat`, `sim`, `lakefront`, `hill`, `estate` twice, `world`, `drive`, `audit`, `assets.mjs` | All pass |
+| `browser.cjs` | As below | Pass |
+| Android build | Builds and signs. The APK holds the committed `run.js`, started in Chromium at phone size with touch | Pass, no errors |
+
+| | |
+|---|---|
+| ![Kabir's living room](report/home.jpg) | ![Tallital bus stand](report/bus-stand.jpg) |
+| ![Departures](report/departures.jpg) | |
+
+Found and fixed on the way:
+- A waiting bus took the E key from Dev standing beside it, so his mission could not be started until the bus had gone.
+- After an arrest the car stayed in the lane and jammed the lake road, and a second try could begin with only a wrecked car in reach. This was in the game before.
+- The first place for the shelter blocked the way to Meera's tea stall. It was moved.
+- The people waiting in the shelter stopped the browser version from starting. Only the browser views showed it.
+
+One change to the test bot: when a mission fails it now takes the retry the game offers, at most twice, and prints it. In this run `lc3` and `mx2` each failed once, by arrest, and passed on the second try. Before this, one seed in eight ended there, in this version and in the last.
+
+Not tested: the same things as below.
+
+## Second milestone: goods, workshop, bus and boats
+
+**35 of 35 automatic checks passed**, and so did the browser run. The game code tested is commit `1c1e839`, in a fresh checkout with a fresh `npm ci`. Same machine as below: **no graphics card, phone, gamepad or loudspeakers**.
+
+| Check | What it does | Result |
+|---|---|---|
+| `journey bus` | Reads every stop, waits, is refused without the fare, pays once, rides to Lake View bend, looks out and from outside, gets off early, sleeps to Sukha Tal, gets the fare back after a crash, walks away from a wait | Pass |
+| `journey boat` | Walks out on three piers with dry feet, is refused at night, in a storm and without money, rows, turns, drifts, runs into the bank in six directions, crosses to another stand, gets half the hire back for a storm, goes out with the boatman | Pass |
+| `shops` in four parts | All twenty-one enterable places, and each kind of paid work in the workshop | 4 of 4 pass |
+| `story` three seeds, `arcs` fifteen missions, `day` | As below | 19 of 19 pass |
+| `sim`, `lakefront`, `hill`, `estate` twice, `world`, `drive`, `audit`, `assets.mjs` | As below | 9 of 9 pass |
+| Unit tests | Two new: bus routes obey the one-way Mall, a boat never leaves the water | 17 of 17 pass |
+| `browser.cjs` | As below | Pass |
+| Android build | Builds and signs. The APK holds the committed `run.js`, which started in Chromium at phone size with touch, without errors | Pass |
+
+| | |
+|---|---|
+| ![Bus at Tallital](report/bus-stop.jpg) | ![From the window seat](report/bus-window.jpg) |
+| ![Rowing](report/boat.jpg) | ![Workshop](report/workshop.jpg) |
+| ![Sweet shop](report/shop-sweets.jpg) | ![Candle shop](report/shop-candles.jpg) |
+
+Found and fixed on the way: a rowing boat could wedge itself against the bank, bus windows mirrored the bright sky on the inside, two shop walkways were blocked by the new fittings.
+
+One change to the test bot: after a failed job is retried it now gets back into the car, as a player would. Before, it stood beside it until the check timed out.
+
+Not tested: the same things as below. The bus and boats were not tried by touch on a phone.
+
+## The living-world upgrade
+
+**33 of 33 automatic checks passed**, and so did both browser runs. The game code tested is commit `eeef1e4`, in a fresh checkout with a fresh `npm ci`.
+
+This was a Linux server with four processor cores and **no graphics card, phone, gamepad or loudspeakers**. Pictures come from Chromium drawing in software. So the frame rates further down are from before the upgrade, and nothing here says how fast the upgraded game runs on your PC or phone.
+
+| Check | What it does | Result |
+|---|---|---|
+| `day` | One connected afternoon: phone Kabir and agree to meet, look under the bonnet, buy 5 litres for ₹500, drive through rain, have coffee together, play as Meera, come back, save | Pass |
+| `story`, three seeds | The four opening missions, shops, saves, every weather at every hour | 3 of 3 pass |
+| `arcs` | A bot plays each of the fifteen new missions, starting each one directly | 15 of 15 pass |
+| `shops` in four parts | All twenty enterable places | 4 of 4 pass |
+| `sim`, `lakefront`, `hill`, `estate` twice, `world`, `drive` | The earlier checks | 7 of 7 pass |
+| `audit` | 35 known map faults, none new | Pass |
+| Unit tests | Money, fuel, calls, saves, migration, missions, routes | 15 of 15 pass |
+| `assets.mjs` | Source, licence and fingerprint of all 77 files | Pass |
+| `browser.cjs` | Phone, change of character, save slot, reload and resume in Chromium | Pass |
+| Android build | `build.sh` builds and signs. The APK holds the committed `run.js`. Its bundle was started in Chromium at phone size with touch, without errors | Pass |
+
+| | |
+|---|---|
+| ![Cafe](report/cafe.jpg) | ![Cafe from the street](report/cafe-front.jpg) |
+| ![Hotel room](report/hotel-room.jpg) | ![Under the bonnet](report/bonnet.jpg) |
+| ![Petrol pump at night](report/pump-night.jpg) | ![Phone](report/phone.jpg) |
+
+### Found by these tests and fixed
+
+- A constable stood in the middle of a lane and never moved, so traffic queued behind him for minutes. This was in the game before the upgrade.
+- Rings of three or more cars waiting for each other never came apart.
+- The player had no horn, so people in the road could not be moved. H, a touch button and a left stick click now sound it.
+- Friends agreed to meet too soon to be reached by road.
+- The hotel reception could not be reached behind the furniture.
+- The asset list no longer matched the shipped files.
+
+### Not tested
+
+- The APK on any phone or emulator.
+- Frame rate, memory, heat and a long session.
+- How the new sounds sound.
+- The new missions played one after another in a single save.
+
+## The earlier renderer work
+
+The rest of this report was written before the upgrade, on another PC.
+
 **Result: every automatic check passes, and the game runs on this PC and in the Android emulator.** It looks much closer to the real Nainital than before. It is not equal to a big studio's AAA game. The gaps are listed under [What is not perfect](#what-is-not-perfect).
 
 ![The valley from above the Mall](report/valley.jpg)

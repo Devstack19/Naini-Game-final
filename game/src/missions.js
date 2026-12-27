@@ -1,10 +1,11 @@
+import {commit} from './wallet.js'
 // Mission state machine. It knows nothing about rendering: the game feeds it a small
 // snapshot of the player and listens for events. Progress lives in the save object.
 export function create(data,S,emit=()=>{}){
  const byId=new Map(data.missions.map(m=>[m.id,m]))
  const current=()=>S.active?S.active.job||byId.get(S.active.id):null
  const goal=()=>current()?.objectives[S.active.step]||null
- const available=()=>S.active?[]:data.missions.filter(m=>!S.done.includes(m.id)&&m.requires.every(r=>S.done.includes(r)))
+ const available=()=>S.active?[]:data.missions.filter(m=>(m.lead||'ayaan')===(S.who||'ayaan')&&!S.done.includes(m.id)&&m.requires.every(r=>S.done.includes(r)))
  function enter(step){
   const A=S.active,g=current().objectives[step]
   A.step=step;A.point=0;A.late=false;A.left=g.time?g.time.limit:null
@@ -25,7 +26,7 @@ export function create(data,S,emit=()=>{}){
   if(A.step+1<m.objectives.length)return enter(A.step+1)
   const r=m.reward,rated=m.objectives.some(o=>o.comfort)
   const pay=Math.round((r.money||0)*(A.job&&rated?.5+A.comfort/200:1))+A.bonus
-  S.money+=pay;S.rep.town+=r.rep||0
+  if(pay)S.ledger?commit(S,{paise:pay*100,why:m.title}):S.money+=pay;S.rep.town+=r.rep||0
   if(m.district)S.rep.districts[m.district]=(S.rep.districts[m.district]||0)+(r.rep||0)
   if(rated){S.rating.sum+=1+A.comfort/25;S.rating.count++}
   for(const i of r.items||[])S.items[i]=(S.items[i]||0)+1
@@ -48,7 +49,7 @@ export function create(data,S,emit=()=>{}){
  function used(type,what){
   const g=goal()
   if(!g||S.active.failed||g.type!==type)return false
-  if(type==='talk'&&g.npc!==what||type==='buy'&&g.shop!==what)return false
+  if(type==='talk'&&g.npc!==what||type==='buy'&&g.shop!==what||type==='call'&&g.who!==what||type==='mend'&&g.part&&g.part!==what)return false
   advance();return true
  }
  const spot=()=>{const g=goal();return g&&(g.points?g.points[S.active.point]:g.at)}

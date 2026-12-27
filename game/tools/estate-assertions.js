@@ -3,12 +3,14 @@ screen='hud';game.newGame();game.story.abandon();S().weather='clear';S().money=5
 const walk=(to,label,limit=20,near_=.45,pace=.8)=>{let n=0;while(hypot(to[0]-avatar.x,to[1]-avatar.z)>near_){verify(n++<limit*60,label+' stuck at '+[avatar.x,avatar.z].map(v=>v.toFixed(1))+' going to '+to.map(v=>v.toFixed(1))+' by '+JSON.stringify(obstacle(avatar.x+sin(yaw)*.3,avatar.z-cos(yaw)*.3,.3)?.p));yaw=atan2(to[0]-avatar.x,avatar.z-to[1]);joy.y=pace;one()}joy.y=0;one()}
 const act_=label=>{const r=game.reach();verify(label instanceof RegExp?label.test(r?.label):r?.label===label,'expected '+label+', got '+r?.label);press('KeyE');one()}
 const seconds=n=>{for(let i=0;i<n*60;i++)one()},hold=(a,n)=>{yaw=a;joy.y=1;for(let i=0;i<n*60;i++)one();joy.y=0;one()}
+// Through an open gate, stepping round a car that has stopped in it.
+const through=(x,label)=>{let way=[],was=null,n=0;while(abs(avatar.x-x)>.6){verify(n++<60*12,label+' stuck');if(n%30===0){if(was&&dist(was,avatar)<.3)way=detour({x,z:G.z},.3,81,.4);was={...avatar}}while(way.length&&dist(way[0],avatar)<.35)way.shift();const q=way[0]||{x,z:G.z};yaw=atan2(q.x-avatar.x,avatar.z-q.z);joy.y=1;one()}joy.y=0;one()}
 const {links:round_,yards,tour,bounds:edge_}=grounds,G=grounds.gateAt,only=process.argv[process.argv.indexOf('estate')+1]
 if(!only||only==='raj'){
  // Gate: shut at night, open by day, and it lets a late visitor out.
  S().hour=20;avatar=point(G.x+7,G.z);seconds(2);hold(-PI/2,3);verify(!grounds.inside(avatar.x,avatar.z)&&!grounds.open,'shut at night');avatar=point(grounds.guards[1].x+1,grounds.guards[1].z);one();act_('Speak to the guard')
- S().hour=11;avatar=point(G.x+7,G.z);seconds(1);hold(-PI/2,3);verify(grounds.inside(avatar.x,avatar.z)&&grounds.open,'open by day')
- S().hour=19;seconds(1);hold(PI/2,3);verify(!grounds.inside(avatar.x,avatar.z),'a late visitor can leave');seconds(2);hold(-PI/2,3);verify(!grounds.inside(avatar.x,avatar.z),'and the gate shuts behind them')
+ S().hour=11;avatar=point(G.x+7,G.z);seconds(1);through(G.x-8,'in by day');verify(grounds.inside(avatar.x,avatar.z)&&grounds.open,'open by day')
+ S().hour=19;seconds(1);through(G.x+7,'late visitor');verify(!grounds.inside(avatar.x,avatar.z),'a late visitor can leave');seconds(2);hold(-PI/2,3);verify(!grounds.inside(avatar.x,avatar.z),'and the gate shuts behind them')
  // The boundary holds all the way round.
  S().hour=20;let leaks=[];for(let i=1;i<edge_.length;i++){const [a,b]=edge_[i-1],[c,d]=edge_[i],l=hypot(c-a,d-b);for(let k=1;k<l;k+=6){const x=mix(a,c,k/l),z=mix(b,d,k/l);if(!obstacle(x,z,.29))leaks.push([x|0,z|0])}}verify(!leaks.length,'gaps in the boundary at '+JSON.stringify(leaks))
  // Garden walk, fountain, boards and flag.

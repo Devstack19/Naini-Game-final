@@ -1,20 +1,24 @@
 // Execute the same simulation and geometry code without a WebGL context.
 const fs=require('fs'),esbuild=require('esbuild'),path=require('path')
 process.chdir(path.join(__dirname,'..'))
+// Chance is drawn from a seed, so a failure can be run again: SEED=7 node tools/check.cjs shops
+let dice=(+process.env.SEED||1)>>>0;Math.random=()=>{dice=dice+0x6D2B79F5>>>0;let t=dice;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296}
 const noop=()=>{},ctx=new Proxy({createLinearGradient:()=>({addColorStop:noop})},{get:(t,k)=>t[k]||noop})
-let element=()=>({style:{setProperty:noop},dataset:{},classList:{remove:noop,add:noop},getContext:()=>ctx})
+let element=()=>({style:{setProperty:noop},dataset:{},classList:{remove:noop,add:noop,toggle:noop,contains:()=>false},children:Array.from({length:5},()=>({classList:{toggle:noop}})),getContext:()=>ctx})
 Object.assign(global,{innerWidth:960,innerHeight:430,devicePixelRatio:1,document:{body:{prepend:noop},createElement:element,getElementById:element},localStorage:{},window:global,onkeydown:null,onkeyup:null,requestAnimationFrame:noop})
 let s=fs.readFileSync('src/main.js','utf8')
 .replace(/new T.WebGLRenderer\(.*\)/,'({shadowMap:{},setSize(){},render(){}})')
 .replace('const $=',"T.TextureLoader.prototype.load=function(name){let texture=new T.Texture();texture.name=name;return texture};const $=")
 .replace('\nstation()','\n// no async glTF in CPU checks')
-// node tools/check.cjs [export|story|shops|lakefront|hill|estate|world|drive <site ids>]
-// story: a bot plays the missions. shops: a bot walks into every shop, buys and leaves (shops 1/3 runs a third).
+// node tools/check.cjs [story|day|audit|arcs [ids]|shops|lakefront|hill|estate|world|drive <site ids>]
+// day: a call, a bonnet, fuel, a wet drive, a friend in a cafe, a change of character and a save that agrees.
+// story: a bot plays the opening missions. arcs: a bot plays the missions that start with a phone call. shops: a bot walks into every shop, buys and leaves (shops 1/3 runs a third).
+// homes: a bot lives a day in each of the three homes. journey: a bot rides the bus and rows a boat.
 // hill: a bot rides the ropeway, visits Snow View and the zoo.
 // estate: a bot visits Raj Bhavan, plays six holes and calls at the ridge schools.
 // lakefront: a bot trades at every stall, visits the temple court and walks Thandi Sadak end to end. world: every road, site and the ropeway. drive: a bot drives to each site.
 const has=k=>process.argv.includes(k),read=f=>fs.readFileSync('tools/'+f,'utf8')
 // The block keeps the bot's own names apart from the game's.
-s+='\n{\n'+(has('story')?read('bot.js')+read('story-assertions.js'):has('shops')?read('bot.js')+read('shop-assertions.js'):has('lakefront')?read('bot.js')+read('lakefront-assertions.js'):has('hill')?read('bot.js')+read('hill-assertions.js'):has('estate')?read('bot.js')+read('estate-assertions.js'):has('world')||has('drive')?read('bot.js')+read('world-assertions.js'):read('assertions.js'))+'\n}\n'
+s+='\n{\n'+(has('audit')?read('audit-assertions.js'):has('day')?read('bot.js')+read('day-assertions.js'):has('arcs')?read('bot.js')+read('arc-assertions.js'):has('story')?read('bot.js')+read('story-assertions.js'):has('shops')?read('bot.js')+read('shop-assertions.js'):has('lakefront')?read('bot.js')+read('lakefront-assertions.js'):has('hill')?read('bot.js')+read('hill-assertions.js'):has('homes')?read('bot.js')+read('home-assertions.js'):has('journey')?read('bot.js')+read('journey-assertions.js'):has('estate')?read('bot.js')+read('estate-assertions.js'):has('world')||has('drive')?read('bot.js')+read('world-assertions.js'):read('assertions.js'))+'\n}\n'
 let {outputFiles}=esbuild.buildSync({stdin:{contents:s,resolveDir:path.resolve('src')},platform:'node',bundle:true,write:false,format:'cjs'})
 new Function('require',outputFiles[0].text)(require)

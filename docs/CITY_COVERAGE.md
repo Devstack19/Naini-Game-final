@@ -10,7 +10,7 @@ Drives were checked leg by leg between neighbouring places. Some outer legs ran 
 
 | Place | State | Position | Evidence and gaps |
 |---|---|---|---|
-| Tallital, bus stand | Tested | Mapped | Story bot plays here. Five enterable shops, stepped footway above the stand, drains, trade signs, seen |
+| Tallital, bus stand | Tested | Mapped | Story bot plays here. Six enterable shops, bus stop, boat stand, stepped footway above the stand, drains, trade signs, seen |
 | Mallital, The Flats | Tested | Mapped | Story bot drives here. Five enterable shops and a hotel lobby nearby, seen |
 | Upper and Lower Mall Road | Tested | Mapped | Driven, seen. Six enterable shops and a hotel lobby, drains, trade signs |
 | Naini Lake and shoreline | Tested | Mapped | Shoreline check |
@@ -51,10 +51,11 @@ Drives were checked leg by leg between neighbouring places. Some outer legs ran 
 | Map and guidance | Tested | Covers the full world |
 | Stairs and covered drains | Tested in Mallital, Tallital and the Mall Road | 29 footway segments, none blocked. Drains are visual. Other districts not started |
 | Road markings beyond Mall Road | Not started | |
-| Shop hours | Tested | Eighteen shops open and shut by the clock, two hotels stay open. Other shopfronts are facades |
+| Shop hours | Tested | Nineteen shops open and shut by the clock, two hotels stay open. Other shopfronts are facades |
 | Market stalls | Tested | 21 traders with opening hours: 8 at Bhotia Market, 2 at the temple, 2 on Thandi Sadak, 2 at the ropeway, 5 at Snow View, 2 at the zoo |
 | Daily routines for residents | Not started | |
-| Hotel and shop interiors | Tested | Twenty single rooms: 8 in Mallital and Bara Bazaar, 5 in Tallital, 7 on the Mall Road. No upper floors or hotel bedrooms |
+| Hotel and shop interiors | Tested | Twenty-one public places: 8 in Mallital and Bara Bazaar, 6 in Tallital, 7 on the Mall Road. Three have their own full layout: Shah Motor Works, Willow Cafe, and Hotel Mall Crescent with a lobby, stair, bedroom and bathroom. The other 18 are single rooms with plain goods |
+| Petrol pump | Tested | Pahaad Fuels on the Tallital road. The place and the brand are invented |
 | Levels of detail for buildings | Not started | Distance hiding only |
 | Unreal features: Lumen, Nanite, virtual shadow maps, World Partition, Niagara, PCG | Not started | Unavailable in this engine |
 

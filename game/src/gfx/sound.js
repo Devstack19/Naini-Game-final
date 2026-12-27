@@ -1,9 +1,10 @@
 // Synthesised sound for the live game: engines, tyres, wind, rain on the road, footsteps, lapping water and thunder.
 const {max,min,exp,random,abs}=Math,clamp=(x,a=0,b=1)=>min(b,max(a,x))
-export function createSound(ac,out){
+// `air` carries what happens out in the street, so walls and closed windows can muffle it.
+export function createSound(ac,out,air=out){
  const sr=ac.sampleRate,noise=(sec,shape=()=>1)=>{const b=ac.createBuffer(1,sr*sec|0,sr),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(random()*2-1)*shape(i/sr);return b}
  const white=noise(2),filter=(type,f,q=.7)=>{const n=ac.createBiquadFilter();n.type=type;n.frequency.value=f;n.Q.value=q;return n},gain=v=>{const n=ac.createGain();n.gain.value=v;return n}
- const loop=(...chain)=>{const s=ac.createBufferSource();s.buffer=white;s.loop=true;s.playbackRate.value=.9+random()*.2;let n=s;for(const c of chain){n.connect(c);n=c}n.connect(out);s.start();return chain}
+ const loop=(...chain)=>{const s=ac.createBufferSource();s.buffer=white;s.loop=true;s.playbackRate.value=.9+random()*.2;let n=s;for(const c of chain){n.connect(c);n=c}n.connect(air);s.start();return chain}
  // Engine: a firing pulse rich in low harmonics, opened up by the throttle, over intake noise.
  const pulse=(h,odd)=>{const re=new Float32Array(h),im=new Float32Array(h);for(let i=1;i<h;i++){im[i]=(i%2?1:odd)/i**.85;re[i]=.25/i}return ac.createPeriodicWave(re,im)}
  const waves={car:pulse(24,.8),bike:pulse(28,1.15)},eng=ac.createOscillator(),sub=ac.createOscillator(),muffler=filter('lowpass',420,1.1),engVol=gain(0),wobble=gain(0)
@@ -15,9 +16,9 @@ export function createSound(ac,out){
  const heel=noise(.16,s=>exp(-s*52)),scuff=noise(.22,s=>min(1,s*60)*exp(-s*24)),slosh=noise(.5,s=>min(1,s*22)*exp(-s*8))
  // Everything around the listener that is not their own: the nearest engines, people talking, birds, and a police siren.
  const [passF,pass]=loop(filter('lowpass',520),gain(0)),buzz=ac.createOscillator(),buzzF=filter('lowpass',360,1.2),buzzVol=gain(0),murmur=[[330,2.6],[680,3.2],[1250,3]].map(([f,q])=>loop(filter('bandpass',f,q),gain(0))[1])
- buzz.setPeriodicWave(waves.car);buzz.connect(buzzF);buzzF.connect(buzzVol);buzzVol.connect(out);buzz.start()
+ buzz.setPeriodicWave(waves.car);buzz.connect(buzzF);buzzF.connect(buzzVol);buzzVol.connect(air);buzz.start()
  let wail=null,birdIn=2,bellIn=20
- const chirp=(f,g,s,l,vol,when)=>{const o=ac.createOscillator(),v=gain(0),t=ac.currentTime+when;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(g,t+l*s);o.frequency.exponentialRampToValueAtTime(f*.96,t+l);v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(vol,t+l*.2);v.gain.exponentialRampToValueAtTime(1e-4,t+l);o.connect(v);v.connect(out);o.start(t);o.stop(t+l+.02)}
+ const chirp=(f,g,s,l,vol,when)=>{const o=ac.createOscillator(),v=gain(0),t=ac.currentTime+when;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(g,t+l*s);o.frequency.exponentialRampToValueAtTime(f*.96,t+l);v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(vol,t+l*.2);v.gain.exponentialRampToValueAtTime(1e-4,t+l);o.connect(v);v.connect(air);o.start(t);o.stop(t+l+.02)}
  return {
   around(dt,{car=0,rate=0,big=false,crowd=0,birds=0,bell=0,siren=0}){
    ease(pass.gain,car*(.045+.10*rate),.12);ease(passF.frequency,360+rate*1300,.15);ease(buzz.frequency,(big?34:58)*(1+rate*1.5),.12);ease(buzzVol.gain,car*(.035+.03*rate),.12)
