@@ -38,10 +38,11 @@ function travelTo(done,label,limit=420){
    // Brake for a vehicle ahead, as any driver would.
    const slim=ride.userData.bike;for(let t=slim?1.6:3.4;t<6+speed*1.1;t+=1.2)if(vehicleAt(avatar.x+sin(heading)*t,avatar.z-cos(heading)*t,slim?.4:.9,ride)){goal=0;held=ticks}
    if(back>0){back--;joy.x=-Math.sign(turn)*.8;fire.y=-.8;// Look behind: stop short of a wall.
-    if(tries<3&&(slim?[1.2,1.8]:[2.3,3.2]).some(t=>obstacle(avatar.x-sin(heading)*t,avatar.z+cos(heading)*t,slim?.4:.95,true)||vehicleAt(avatar.x-sin(heading)*t,avatar.z+cos(heading)*t,slim?.3:.9,ride)))back=0}
+    if(tries<3&&(slim?[1.2,1.8]:[2.3,3.2]).some(t=>obstacle(avatar.x-sin(heading)*t,avatar.z+cos(heading)*t,slim?.4:.95,true)||vehicleAt(avatar.x-sin(heading)*t,avatar.z+cos(heading)*t,slim?.3:.9,ride)))back=0;// Never back over anybody.
+    for(const n of crowd)if(n.on&&n.hp>0&&!n.rag){const x=n.x-avatar.x,z=n.z-avatar.z,f=z*cos(heading)-x*sin(heading);if(f>0&&f<5&&abs(x*cos(heading)+z*sin(heading))<1.4)back=0}if(!back)fire.y=speed<-.3?.6:0}
    else{joy.x=clamp(turn*2.1,-1,1);let over=speed-goal*21;{let near_=false;for(const n of crowd)if(n.on&&n.hp>0&&!n.rag){const x=n.x-avatar.x,z=n.z-avatar.z,f=x*sin(heading)-z*cos(heading),o=x*cos(heading)+z*sin(heading);if(f>0&&f<4.5+speed*1.3&&abs(o)<1.5)near_=true}
     // Wait for people to cross. If somebody simply stands there, creep past them.
-    waited=near_?waited+1:max(0,waited-3);if(near_){goal=waited<200?0:min(goal,.07);held=ticks}}over=speed-goal*21;fire.y=over>1.2?-min(1,over*.22):over>0?0:min(1,.22-over*.55+max(0,ride.rotation.x)*1.4)}
+    waited=near_?waited+1:max(0,waited-3);if(near_){if(waited%60===30)press('KeyH');goal=waited<200?0:min(goal,.07);held=ticks}}over=speed-goal*21;fire.y=over>1.2?-min(1,over*.22):over>0?0:min(1,.22-over*.55+max(0,ride.rotation.x)*1.4)}
   }else{while(way.length&&hypot(way[0].x-avatar.x,way[0].z-avatar.z)<.45)way.shift();yaw=way.length?atan2(way[0].x-avatar.x,avatar.z-way[0].z):want;joy.x=0;joy.y=1}
   one()
   if(ride&&ride.userData.integrity<crash)back=70+50*((++bumps)%3)

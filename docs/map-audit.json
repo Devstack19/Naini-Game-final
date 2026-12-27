@@ -26,6 +26,8 @@
   "home-far-from-path": 0,
   "stop-inside-something": 0,
   "stop-far-from-path": 0,
+  "post-on-road": 0,
+  "person-on-road": 0,
   "door-blocked": 0,
   "door-without-path": 0
  },

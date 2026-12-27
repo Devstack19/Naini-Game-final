@@ -103,7 +103,7 @@ export function createTraffic(w,cars,size){
   const lateral=clamp(g.oTo-g.o,-1,1)*min(.34*g.v,1.3),rate=mix(g.oRate||0,lateral,1-exp(-dt*5));g.oRate=rate;g.o+=rate*dt
   // Distance to whatever is in the way.
   let gap=1e9,vLead=0,who=null;for(const n of near){if(n.t.g&&n.t.g===g.past&&clock<g.pastTill||n.t.p&&n.d<len&&abs(n.lat-g.o)<g.half*.7)continue;const front=n.d-n.t.r-len;if(n.d<0||front>reach)continue;const m=n.d<len+n.t.r*.5?-.1:g.wait>2.5?.1:n.t.kind==='walker'||n.t.kind==='you'?.32:.12;if(min(room(n,g.o),room(n,g.oTo)+.05)>=m)continue;if(n.along<-1.6&&room(n,g.o)>-.25&&n.t.kind==='car')continue;if(front<gap){gap=front;vLead=max(0,n.along);who=n.t}}
-  g.queue=who?.kind==='car';g.why=who
+  g.queue=who?.kind==='car'
   // Corners and road width set the pace.
   let v0=limit(g,here.e);if(abs(g.o)>.5)v0=min(v0,4.8);for(let d=2;d<4+g.v*2.2;d+=2.5){const p=on(g,min(g.s+d,g.P[g.P.length-1].c-.1),{}),q=on(g,min(g.s+d+2.5,g.P[g.P.length-1].c-.05),{}),k=abs(delta(p.a,q.a))/2.5;v0=min(v0,sqrt(1.9/max(k,1e-3)+d*2.4))}
   // One at a time through a junction, except behind the one that is already through.
@@ -113,15 +113,20 @@ export function createTraffic(w,cars,size){
    else if(h.from!==j.from&&h.g.lastFrom!==j.from)stop(j)
    if(holds.get(j.n)?.g===g)g.lastFrom=j.from
   }
-  function stop(j){const d=j.s-5.4-len-g.s;if(d>-1.5&&d<gap){gap=max(.05,d+1.6);vLead=0;who={kind:'junction'}}}
+  function stop(j){const d=j.s-5.4-len-g.s;if(d>-1.5&&d<gap){gap=max(.05,d+1.6);vLead=0;who={kind:'junction',n:j.n,g:holds.get(j.n)?.g}}}
   if(g.ending){const d=g.P[g.P.length-1].c-g.s-len-1;if(d<gap){gap=max(.05,d);vLead=0}if(d<2)g.gone=9}
   // Taxis and buses pull in now and then.
   if(g.stops&&g.halt<=0&&(g.haltIn-=dt)<0&&here.e.w>3&&!one&&!j){g.halt=5+random()*6;g.haltIn=50+random()*90}if(g.halt>0){g.halt-=dt;v0=g.halt>1?max(0,(g.halt-4)*1.2):v0}
   const a=g.userData.bike?2.6:g.need>=3?1.25:1.9,b=3.2,sx=1.7+max(0,g.v*1.05+g.v*(g.v-vLead)/(2*sqrt(a*b)));let acc=a*(1-(g.v/max(v0,.1))**4-(gap<1e8?(sx/max(gap,.15))**2:0));if(v0<.2)acc=-3
   g.v=max(0,g.v+clamp(acc,-9,a)*dt);if(gap<.35)g.v=0;g.brake=acc<-.7
-  g.wait=g.v<.3&&g.halt<=0?g.wait+dt:max(0,g.wait-dt*2)
+  g.why=who;g.wait=g.v<.3&&g.halt<=0?g.wait+dt:max(0,g.wait-dt*2)
   // Two that wait for each other: one of them squeezes through.
   const rival=who?.g;if(g.wait>3.2&&rival&&rival.why?.g===g&&rival.past!==g&&!g.userData.push){g.past=rival;g.pastTill=clock+4.5}
+  // The same for a ring of several, or one that waits for whoever has the junction.
+  else if(g.wait>5&&rival&&rival!==g&&!g.userData.push&&!(g.past===rival&&clock<g.pastTill)){
+   let c=rival;for(let n=0;c&&c!==g&&n<9;n++)c=c.wait>2?c.why?.g:null
+   if(c===g){g.past=rival;g.pastTill=clock+4.5;if(who.kind==='junction')holds.set(who.n,{g,t:clock})}
+  }
   // Patience runs out.
   g.hornIn-=dt;if(g.hornIn<0){const you=who?.kind==='you',folk=who?.kind==='walker';if((you&&g.wait>.8||folk&&g.wait>.7||g.wait>4&&random()<.3)){w.horn(g);if(who?.p)w.aside(who.p,g);g.hornIn=you?1.6+random()*3:4+random()*7;if(you&&g.wait>3&&random()<.6)w.shout(g)}else g.hornIn=.5+random()*.8}
   if(random()<dt*.012&&abs(g.curve||0)>.05)w.horn(g,.6) // a warning before a blind bend, as everyone does up here

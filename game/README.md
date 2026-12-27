@@ -24,9 +24,9 @@ The game starts at Tallital. It is an offline single-player prototype. Movement,
 | Bonnet | Stand at the nose of a parked vehicle and press E. |
 | Fuel | Stop beside a pump at Pahaad Fuels on the Tallital road and talk to Govind. |
 | Pause | Review controls, reset to Tallital or change graphics. Auto picks Low, Medium, High or Ultra from the device. Switching reloads the game. |
-| Keyboard | WASD moves and drives, Shift sprints, Space jumps or pulls the handbrake, E enters, exits or uses, F shoots, R reloads, V changes the camera distance, M opens the map, J the journal, C captures or frees the mouse and Escape pauses. |
+| Keyboard | WASD moves and drives, Shift sprints, Space jumps or pulls the handbrake, E enters, exits or uses, F shoots, R reloads, V changes the camera distance, M opens the map, J the journal, H sounds the horn, C captures or frees the mouse and Escape pauses. |
 | Mouse | Click to capture it. Move to look, left button fires, right button aims, wheel changes the distance. |
-| Gamepad | Left stick moves or steers, right stick looks. On foot: A jumps, X uses or reloads, Y enters a vehicle, LB, RB or a left stick click sprints, LT aims, RT fires. Driving: RT and LT are gas and brake, A is the handbrake, Y gets out. Back opens the map, Start pauses, a right stick click changes the camera distance. |
+| Gamepad | Left stick moves or steers, right stick looks. On foot: A jumps, X uses or reloads, Y enters a vehicle, LB, RB or a left stick click sprints, LT aims, RT fires. Driving: RT and LT are gas and brake, A is the handbrake, Y gets out, a left stick click sounds the horn. Back opens the map, Start pauses, a right stick click changes the camera distance. |
 
 ## Coverage and limits
 

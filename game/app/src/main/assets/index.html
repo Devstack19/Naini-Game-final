@@ -29,7 +29,7 @@ svg{width:55%;height:55%;fill:none;stroke:currentColor;stroke-width:1.75;stroke-
 #knob,#trigger{width:46%;height:46%;background:#f6f5ed80;display:grid;place-items:center}
 #trigger{background:#14232ebb;width:56%;height:56%;border-color:#ffdaa0;color:#ffe6b3}
 #right.active #trigger{background:#d79952e3}
-#jump{bottom:37vh;right:6vh}
+#jump,#horn{bottom:37vh;right:6vh}
 #enter{right:26.5vh;bottom:37vh;color:#ffdf9f;background:#141b21b5;border-color:#fada9e}
 #aim{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:4vh;height:4vh;filter:drop-shadow(0 0 .3vh #000)}
 #aim svg{width:100%;height:100%}
@@ -78,7 +78,7 @@ svg{width:55%;height:55%;fill:none;stroke:currentColor;stroke-width:1.75;stroke-
 #choices{display:flex;flex-wrap:wrap;gap:1.4vh}
 #choices button,#journal nav button,#start button{display:block;border-radius:1.2vh;padding:1.6vh 2.6vh;background:#23343d;font-size:2.8vh}
 #choices button:hover,#journal nav button:hover,#start button:hover{background:#385059}
-.desk .pad,.desk #jump,.desk #enter,.desk #dash{display:none}
+.desk .pad,.desk #jump,.desk #horn,.desk #enter,.desk #dash{display:none}
 #dash{bottom:50vh;right:16vh}
 #dash.on{background:#d79952e3}
 #fps{position:absolute;top:1vh;left:50%;transform:translateX(-50%);font:600 1.9vh Consolas,monospace;color:#d9f2df}
@@ -152,7 +152,7 @@ button:focus-visible{outline:.4vh solid #ffd58c;outline-offset:.4vh}
 <canvas id="mini" width="300" height="300" aria-label="Open map"></canvas>
 <div id="loc"><span id="place">Tallital</span><div id="life"><svg viewBox="0 0 20 20"><path d="M3 10h14M10 3v14"/></svg><div class="track"><i id="hp"></i></div></div><div id="breath"><div class="track"><i id="wind"></i></div></div><div id="money"></div><div id="time"></div></div>
 <div id="goal" hidden><div id="goalTitle"></div><div id="goalText"></div><div id="goalMore"></div></div>
-<div id="keys">Click to capture the mouse · Shift sprint · E use · Space jump or handbrake<br>P phone · M map · J journal · V camera distance · Esc pause and all controls</div><div id="fps" hidden></div><div id="wanted" hidden><svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.6l-5.9 3.2 1.2-6.6L2.5 9.6l6.6-.9z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.6l-5.9 3.2 1.2-6.6L2.5 9.6l6.6-.9z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.6l-5.9 3.2 1.2-6.6L2.5 9.6l6.6-.9z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.6l-5.9 3.2 1.2-6.6L2.5 9.6l6.6-.9z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.6l-5.9 3.2 1.2-6.6L2.5 9.6l6.6-.9z"/></svg></div>
+<div id="keys">Click to capture the mouse · Shift sprint · E use · Space jump or handbrake<br>P phone · M map · J journal · V camera distance · H horn · Esc pause and all controls</div><div id="fps" hidden></div><div id="wanted" hidden><svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.6l-5.9 3.2 1.2-6.6L2.5 9.6l6.6-.9z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.6l-5.9 3.2 1.2-6.6L2.5 9.6l6.6-.9z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.6l-5.9 3.2 1.2-6.6L2.5 9.6l6.6-.9z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.6l-5.9 3.2 1.2-6.6L2.5 9.6l6.6-.9z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.6l-5.9 3.2 1.2-6.6L2.5 9.6l6.6-.9z"/></svg></div>
 <div id="swing" aria-hidden="true" hidden></div>
 <button id="act" hidden></button>
 <div id="talk" hidden><div id="speaker"></div><div id="speech"></div><div id="choices"></div></div>
@@ -164,6 +164,7 @@ button:focus-visible{outline:.4vh solid #ffd58c;outline-offset:.4vh}
 <div id="right" class="pad" aria-label="Aim and fire"><div id="trigger"></div></div>
 <div id="aim"><svg viewBox="0 0 24 24"><path d="M12 3v5m0 8v5M3 12h5m8 0h5M12 12h.1"/></svg></div>
 <button class="round" id="enter" aria-label="Use vehicle" hidden></button>
+<button class="round" id="horn" aria-label="Horn" hidden><svg viewBox="0 0 24 24"><path d="M4 9v6h4l7 5V4L8 9zM18 8c2 2 2 6 0 8"/></svg></button>
 <button class="round" id="jump" aria-label="Jump"><svg viewBox="0 0 24 24"><circle cx="13" cy="5" r="2"/><path d="M5 9l5 1 5-2 4-5m-5 6-2 5 5-1 2 4M12 14l-2 5-6 1"/></svg></button>
 <button class="round" id="dash" aria-label="Sprint"></button>
 <div id="toast"></div><div id="marker" hidden></div><div id="hit"></div></div>
@@ -174,7 +175,7 @@ button:focus-visible{outline:.4vh solid #ffd58c;outline-offset:.4vh}
 <div id="pause" hidden><button class="round" id="resume">✕</button><section><h1>Nainital</h1>
 <p class="touch">Move with the left stick. Drag the view to look around. Hold and drag the right stick to fire and aim. Tap the pistol to reload.</p>
 <p class="touch">The arrow button sprints on foot and is the handbrake while driving. Walk up to a vehicle to enter. Steer on the left, push up or down on the right to drive or reverse. Release to brake. Walk into the lake to swim.</p>
-<dl class="pc"><div><dt>W A S D</dt><dd>Walk, drive and steer</dd></div><div><dt>Mouse</dt><dd>Look around, wheel for camera distance</dd></div><div><dt>Shift</dt><dd>Sprint</dd></div><div><dt>Ctrl</dt><dd>Stroll</dd></div><div><dt>Space</dt><dd>Jump, or handbrake when driving</dd></div><div><dt>E</dt><dd>Enter, leave, talk and use</dd></div><div><dt>Right / left click</dt><dd>Aim and fire</dd></div><div><dt>R</dt><dd>Reload</dd></div><div><dt>P</dt><dd>Phone: number keys pick, Esc goes back</dd></div><div><dt>M / J</dt><dd>Map and journal</dd></div><div><dt>V</dt><dd>Camera distance</dd></div><div><dt>Gamepad</dt><dd>Sticks, triggers for gas and brake, Y to enter, D-pad up for the phone</dd></div></dl>
+<dl class="pc"><div><dt>W A S D</dt><dd>Walk, drive and steer</dd></div><div><dt>Mouse</dt><dd>Look around, wheel for camera distance</dd></div><div><dt>Shift</dt><dd>Sprint</dd></div><div><dt>Ctrl</dt><dd>Stroll</dd></div><div><dt>Space</dt><dd>Jump, or handbrake when driving</dd></div><div><dt>E</dt><dd>Enter, leave, talk and use</dd></div><div><dt>Right / left click</dt><dd>Aim and fire</dd></div><div><dt>R</dt><dd>Reload</dd></div><div><dt>H</dt><dd>Horn, or the siren in a police car</dd></div><div><dt>P</dt><dd>Phone: number keys pick, Esc goes back</dd></div><div><dt>M / J</dt><dd>Map and journal</dd></div><div><dt>V</dt><dd>Camera distance</dd></div><div><dt>Gamepad</dt><dd>Sticks, triggers for gas and brake, Y to enter, D-pad up for the phone</dd></div></dl>
 <nav><button id="continue">Resume</button><button id="openMap">Map</button><button id="openJournal">Journal</button><button id="full">Full screen</button><button id="reset">Back to Tallital</button></nav>
 <div class="slots" id="keepSlots"></div><div class="slots" id="openSlots" style="margin-top:1.4vh"></div>
 <div id="prefs"><label>Graphics <select id="quality"><option value="auto">Auto</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label><label>On-screen help <select id="hudmode"><option value="full">Full</option><option value="minimal">Minimal</option><option value="hidden">Hidden</option></select></label><label><input id="bigtext" type="checkbox"> Larger text</label><label>Volume <input id="volume" type="range" min="0" max="1" step=".05"></label><label>Look speed <input id="look" type="range" min=".3" max="2.5" step=".1"></label><label><input id="invert" type="checkbox"> Invert vertical look</label><label><input id="showfps" type="checkbox"> Show frame rate</label></div></section></div>

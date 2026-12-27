@@ -21,7 +21,7 @@ export function createGame(w){
  function where(at){
   const key=String(at)
   const seat=w.spot(key);if(seat)return seat
-  if(!spots.has(key)){const [x,z]=typeof at==='string'?data.places[at].at:at;spots.set(key,w.safe(x,z,false))}
+  if(!spots.has(key)){const [x,z]=typeof at==='string'?data.places[at].at:at,lives=Object.values(data.characters).some(c=>c.home===at);spots.set(key,lives?w.verge(x,z):w.safe(x,z,false))}
   return spots.get(key)
  }
  const people=Object.entries(data.characters).map(([id,c])=>{const g=w.human(false,+c.coat,id);g.visible=false;return {id,...c,g,x:0,z:0,turn:0,t:Math.random()*6,at:undefined}})

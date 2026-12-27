@@ -1326,7 +1326,12 @@ const roads_=createTraffic({park,floorY,inside,valid,hidden,vehicleAt,halfOf,liv
  horn(g,k=1){const d=dist(g.position,avatar);if(d<80)sound?.horn(g.userData.model,k*clamp(1.1-d/75),d)},shout(g){const w=drivers_.get(g);if(w)voices?.say({g:w},LINES.road[rnd()*LINES.road.length|0])}},traffic,stage?stage.q.cars:9)
 // ---- the police
 const cruisers=Array.from({length:stage?{low:2,medium:3,high:4,ultra:5}[stage.q.name]:2},()=>{const g=motor(false,0xf1efe8,live?'police':'suv');g.visible=false;g.userData.police=true;return g}),fleets=[vehicles,traffic,cruisers]
-const law=createPolice({town,floorY,obstacle,roomAt,safe,hidden,vehicleAt,human:who=>human(false,0xb09a63,who),cruiser:()=>cruisers.find(g=>!g.given&&(g.given=true)),posts:data.beats,step(p,c,side){const b=c.g.userData.body,k=side>0?0:1;if(!b||!p.g.actor)return;let q=swings.get(c.g);if(!q)swings.set(c.g,q=swingers(b));q.open(k,.85);const y=floorY(p.x,p.z)-c.g.position.y,m=climbing(b,side,{build:buildOf(p.g.actor),ground:0,out:true,quick:1.15});m.pose.off=[m.far.x,0,m.far.z];p.climb={m,t:0};void y},
+// The nearest place to stand beside the carriageway, so nobody on duty holds up the road.
+function verge(x,z){
+ const h=floorY(x,z);for(let r=0;r<11;r+=.5)for(let i=0;i<(r?20:1);i++){const a=x+r*cos(i*TAU/20),b=z+r*sin(i*TAU/20),q=roadAt(a,b);if((q.segment?.w<2||q.gap>.55)&&valid(a,b)&&!inside(a,b)&&!roomAt(a,b)&&!obstacle(a,b,.42)&&abs(floorY(a,b)-h)<1.2)return {x:a,z:b}}
+ return safe(x,z,false)
+}
+const law=createPolice({town,floorY,obstacle,roomAt,safe,hidden,vehicleAt,human:who=>human(false,0xb09a63,who),cruiser:()=>cruisers.find(g=>!g.given&&(g.given=true)),posts:data.beats,verge,step(p,c,side){const b=c.g.userData.body,k=side>0?0:1;if(!b||!p.g.actor)return;let q=swings.get(c.g);if(!q)swings.set(c.g,q=swingers(b));q.open(k,.85);const y=floorY(p.x,p.z)-c.g.position.y,m=climbing(b,side,{build:buildOf(p.g.actor),ground:0,out:true,quick:1.15});m.pose.off=[m.far.x,0,m.far.z];p.climb={m,t:0};void y},
  env:{floorY,contact},
  net:()=>game.net,avatar:()=>avatar,ride:()=>ride,speed:()=>speed,heading:()=>ride?heading:yaw,vel:()=>ride?rideV:{x:pushX,z:pushZ},pace:()=>hypot(pushX,pushZ),wet:()=>wet,aiming:()=>aim>0&&!ride,alive:()=>health>0&&!stun&&!tumble,indoors:()=>!!cable,grip:()=>game.grip,pardon:()=>!game.on||game.talking,
  vehicles:()=>fleets.flat(),say:(p,...a)=>voices?.say(p,...a),notice:k=>toast({police:'The police are after you',lost:'You lost the police'}[k],3),alert:n=>{tone(620,.12,880);controls?.rumble(.3)},
@@ -1674,11 +1679,19 @@ $('volume').oninput=e=>{prefs.volume=localStorage.volume=+e.target.value;if(mast
 $('look').oninput=e=>{prefs.look=localStorage.look=+e.target.value}
 $('invert').onchange=e=>{prefs.invert=e.target.checked;localStorage.invert=prefs.invert?'1':'0'}
 $('mini').onclick=$('openMap').onclick=()=>screenMode('atlas')
-const controls=live?createControls({$,keys:new Proxy({},{get:(_,k)=>keys[k],set:(_,k,v)=>{keys[k]=v;return true}}),joy,fire,prefs,stage,desk:on=>desk(on),playing:()=>screen==='hud',riding:()=>!!ride,talking:()=>game.talking,act:()=>game.act(),phone:game_=>game.phone,jump,reload:loadAmmo,enter:()=>changeRide(),mode:id=>screenMode(id),save:()=>game.save(),look(dx,dy){yaw+=dx*prefs.look;pitch=clamp(pitch+dy*prefs.look*(prefs.invert?-1:1),-.54,.68);lookTimer=1.6}}):null
+const controls=live?createControls({$,keys:new Proxy({},{get:(_,k)=>keys[k],set:(_,k,v)=>{keys[k]=v;return true}}),joy,fire,prefs,stage,desk:on=>desk(on),playing:()=>screen==='hud',riding:()=>!!ride,talking:()=>game.talking,act:()=>game.act(),phone:game_=>game.phone,jump,hoot,reload:loadAmmo,enter:()=>changeRide(),mode:id=>screenMode(id),save:()=>game.save(),look(dx,dy){yaw+=dx*prefs.look;pitch=clamp(pitch+dy*prefs.look*(prefs.invert?-1:1),-.54,.68);lookTimer=1.6}}):null
 $('reset').onclick=()=>{restore();screenMode('hud');game.down()}
 $('enter').onclick=changeRide;$('info').onclick=loadAmmo
 function jump(){if(!wet&&!ride&&!air&&!stun&&!cable&&!tumble&&!(rising>0)){vy=5.1;stamina=max(0,stamina-6)}}
 $('jump').onpointerdown=jump
+// The horn: anyone standing in the way steps aside. A police car keeps its siren on this key.
+let hooted=-9
+function hoot(){
+ if(!ride||screen!=='hud'||game.talking||clock-hooted<.35)return
+ hooted=clock;sound?.horn(ride.userData.model||(ride.userData.bike?'scooter':'taxi'),1)
+ for(const n of crowd){if(!n.on||n.rag||n.indoor||n.hp<=0)continue;const x=n.x-avatar.x,z=n.z-avatar.z,f=x*sin(heading)-z*cos(heading),o=x*cos(heading)+z*sin(heading);if(f>0&&f<13&&abs(o)<2)town.aside(n,{face:heading,position:avatar})}
+}
+$('horn').onpointerdown=hoot
 function stick(e,t){
  let a=t.kind==='left'?joy:fire
  let r=innerHeight*.083,dx=e.clientX-t.x,dy=t.y-e.clientY,k=max(r,hypot(dx,dy))
@@ -1733,6 +1746,7 @@ onkeydown=e=>{
  if(e.code==='KeyE'&&!game.act())changeRide()
  if(e.code==='KeyC'){if(document.pointerLockElement){let s=screen;screen='';document.exitPointerLock();setTimeout(()=>screen=s,60)}else if(controls)controls.lock();else document.body.requestPointerLock?.()}
  if(e.code==='KeyV')controls?.cycle()
+ if(e.code==='KeyH'&&ride?.userData.model!=='police')hoot()
  if(e.code==='Space')jump()
  if(e.code==='KeyR')loadAmmo()
  }
@@ -1931,7 +1945,7 @@ function render(){
  let close=nearby(),lift=!close&&station_()>=0,icon=ride?'exit':lift?'cable':close?.userData.bike?'bike':'car'
  if(oldIcon!==icon){$('enter').innerHTML=icons[icon];$('trigger').innerHTML=icons[ride?'drive':'bullet'];oldIcon=icon}
  $('enter').hidden=wet||!!cable||(!ride&&!close&&!lift)
- $('aim').hidden=$('jump').hidden=!!ride||wet||game.talking
+ $('aim').hidden=$('jump').hidden=!!ride||wet||game.talking;$('horn').hidden=!ride||game.talking
  $('right').hidden=$('info').hidden=wet
  let status=ride?icons[ride.userData.bike?'bike':'car']+'<span>'+Math.round(abs(speed)*3.6)+' <small>km/h · '+Math.ceil(ride.userData.integrity)+'% · '+(tank(ride.userData.model).fuel==='battery'?'charge ':'fuel ')+Math.ceil(cond(ride).fuel/tank(ride.userData.model).cap*100)+'%</small></span>':icons.pistol+'<span>'+(reload>0?'•••':ammo)+' <small>/ 12</small></span>'
  if($('info').dataset.value!==status){$('info').innerHTML=status;$('info').dataset.value=status}
@@ -1977,7 +1991,7 @@ const game=createGame({
  T,scene,cam,sun,hemi,stage,dome:skyDome,water,canopy,asphalt,night,lamps,hd,$,storage:localStorage,roads:city.roads,places:[...city.places.filter(p=>!SITES.some(s=>hypot(s.x-p[1],s.z-p[2])<45)),...SITES.map(s=>[s.name,s.x,s.z])],
  blocked:(x,z)=>!!obstacle(x,z,.95,true)||inside(x,z),
  prop(parts){let g=grp();for(let [c,...p] of parts)box(g,c,...p);weld(g);g.visible=false;return g},
- rooms,roomAt,stalls:front.stalls,uses:[...rooms.flatMap(r=>(r.seats||[]).map(q=>({...q,r:.8,label:'Sit down',run:g=>g.sit(q)}))),...grounds.uses,...front.uses,...upland.uses],light:front.light,admit:what=>what==='golf'?grounds.links.start():upland.admit(),round:grounds.links.card,board:board_,scope(a,t){scope=8;bearing=a;tilt=t},human,park,safe,floorY,toast,tone,travel,screenMode,clearInput,restore,player,
+ rooms,roomAt,stalls:front.stalls,uses:[...rooms.flatMap(r=>(r.seats||[]).map(q=>({...q,r:.8,label:'Sit down',run:g=>g.sit(q)}))),...grounds.uses,...front.uses,...upland.uses],light:front.light,admit:what=>what==='golf'?grounds.links.start():upland.admit(),round:grounds.links.card,board:board_,scope(a,t){scope=8;bearing=a;tilt=t},human,park,safe,verge,floorY,toast,tone,travel,screenMode,clearInput,restore,player,
  kind:()=>ride?ride.userData.bike?'bike':'car':null,slot:()=>vehicles.indexOf(ride),vid:()=>ride?.userData.vid,
  closest(kind){let best=null,d=1e9;for(let v of vehicles)if(!!v.userData.bike===(kind==='bike')&&v.userData.integrity>0&&dist(v.position,avatar)<d){best=v;d=dist(v.position,avatar)}return best},
  supply(i){repair(i);{const v=vehicles[i],c=cond(v),t=tank(v.userData.model);c.fuel=max(c.fuel,t.cap*.3)}if(i)park(vehicles[1],-68.1,-42.26,1.62);else park(vehicles[0],-74.7,-42.15,-1.5)},

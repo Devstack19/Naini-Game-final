@@ -31,6 +31,7 @@ export function createControls(h){
     keys.hand=r&&b[0]>.5?1:0;keys.sprint=!r&&(b[4]>.5||b[10]>.5||b[5]>.5)?1:0;mouse.fire=!r&&b[7]>.4?1:0;mouse.aim=!r&&b[6]>.4?1:0
     if(u||v)h.look(u*abs(u)*dt*3.4,v*abs(v)*dt*2.1)
    }
+   if(hit(10)&&h.riding())h.hoot()
    if(hit(0)&&!h.riding())h.talking()?h.act():h.jump()
    if(hit(1)&&h.talking())h.act();if(hit(2)&&!h.act())h.reload();if(hit(3))h.enter();if(hit(11))zoom(ZOOMS[(ZOOMS.findIndex(z=>z>prefs.zoom+.01)+3)%3]);if(hit(8))h.mode('atlas');if(hit(9))h.mode('pause')
   }else if(hit(9)||hit(1))h.mode('hud');was=b
