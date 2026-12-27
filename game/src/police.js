@@ -16,7 +16,7 @@ export function createPolice(w,{officers=8,cars=4}={}){
  const S={heat:0,stars:0,last:{x:0,z:0},hide:0,seen:false,cuff:0,armed:0,calls:[],since:0,busted:0,on:true},dist=(a,b)=>hypot(a.x-b.x,a.z-b.z),me=()=>w.avatar(),town=w.town
  const force=Array.from({length:officers},(_,i)=>{const p=town.enlist(w.human(i%4===3?'policewoman':'police'),'police');p.duty='off';p.brain=brain;return p})
  const fleet=Array.from({length:cars},()=>{const g=w.cruiser();g.visible=false;const s=newState();s.of=g;g.state=s;return {g,s,mode:'off',crew:[],route:null,think:0,stuck:0,back:0,tries:0}})
- const posts=w.posts.map(([x,z,h])=>({x,z,h,p:null}))
+ const posts=w.posts.map(([x,z,h])=>({...w.safe(x,z,false),h,p:null}))
  let clock=0,callIn=0,footIn=0,carIn=0,seenAt=-99,blockIn=8
  const star=()=>{let n=0;while(n<5&&S.heat>=STEPS[n])n++;return n}
  // ---- sight

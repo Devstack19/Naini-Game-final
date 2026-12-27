@@ -7,6 +7,7 @@
   "tara": {"name": "Tara Pant", "role": "Research student", "home": null, "coat": "0x3b7568"},
   "guest": {"name": "Passenger", "role": "Visitor", "home": null, "coat": "0x9a5b3d"}
  },
+ "beats": [[-1045,-1262,2.6,1],[-1036,-1268,1.2],[-935,-1326,2.2],[-52,-30,-1.2,1],[-88,-52,0.4],[-748,-1258,1.0],[-962,-1092,0.2],[-398,-330,0.6],[-1010,-1386,1.6],[-28,-104,0.3]],
  "places": {
   "arrival": {"name": "Tallital bus stand", "at": [-38, -24]},
   "bag_spot": {"name": "Luggage bay", "at": [-30, -34]},

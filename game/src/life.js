@@ -177,7 +177,9 @@ export function createLife(w,size){
    for(const p of walkers){if(!p.on||p.post)continue;const d=dist(p,a);if(d>165||c>n&&d>45&&!p.rag&&w.hidden(p.x,p.z)&&(p.hp>0||p.down>90)&&(p.seenIn+=.22)>2.5)rest(p);else if(d<45)p.seenIn=0}}
   for(const p of walkers){if(!p.on)continue;live(p,dt,a);show(p,dt)}
  }
- const count=()=>{let n=0;for(const p of walkers)if(p.on)n++;return n}
+ const count=()=>{let n=0;for(const p of walkers)if(p.on&&!p.post)n++;return n}
+ // Somebody with a job of their own, steered from outside.
+ function enlist(g,role){const p={i:walkers.length,g,x:0,z:0,y:0,h:0,v:0,on:false,mode:'walk',t:random()*TAU,hp:100,rag:null,rest:0,rising:0,panic:0,plan:[],stuck:0,pace:1.3,cool:0,bumps:0,errand:1e9,side:1,role,post:true};g.visible=false;walkers.push(p);return p}
  function live(p,dt,a){
   p.talking=p.plan[0]?.meet?p.talking:false;p.cool-=dt;if(p.watch>0)p.watch-=dt
   if(p.rag){p.down+=dt;p.rest-=dt;if(p.rag.step)p.rag.step();const r=p.g.actor?.rag;if(p.hp>0&&(p.rest<=0||r?.calm>.7&&p.rest<2.2)){p.rag.release();p.rag=null;p.rising=1.65;p.x=p.g.position.x;p.z=p.g.position.z;p.y=floorY(p.x,p.z);p.h=-p.g.rotation.y;p.v=0;p.told=false;p.panic=p.role==='police'?0:9}else{p.x=p.g.position.x;p.z=p.g.position.z}return}
@@ -213,5 +215,5 @@ export function createLife(w,size){
  // The nearest person someone could speak to, or hit.
  function closest(x,z,r,ok=()=>true){let best=null;for(const p of walkers)if(p.on&&!p.rag&&p.hp>0&&ok(p)){const d=hypot(p.x-x,p.z-z);if(d<r){r=d;best=p}}return best}
  function reserve(role){const p=walkers.find(p=>!p.on)||walkers.filter(p=>!p.role&&!p.rag&&w.hidden(p.x,p.z)).sort((a,b)=>dist(b,me())-dist(a,me()))[0];if(!p)return null;if(p.on)rest(p);p.role=role;return p}
- return {folk:walkers,update,alarm,scare,strike,threatened,walk,face,free,put,rest,relocate,stroll,dump,load,closest,finish,aside,reserve,count,wanted,reset(){was=null},get clock(){return clock}}
+ return {folk:walkers,update,alarm,scare,strike,threatened,walk,face,free,put,rest,relocate,stroll,dump,load,closest,finish,aside,enlist,reserve,count,wanted,reset(){was=null},get clock(){return clock}}
 }

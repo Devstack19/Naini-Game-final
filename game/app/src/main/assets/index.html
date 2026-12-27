@@ -34,6 +34,13 @@ svg{width:55%;height:55%;fill:none;stroke:currentColor;stroke-width:1.75;stroke-
 #aim{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:4vh;height:4vh;filter:drop-shadow(0 0 .3vh #000)}
 #aim svg{width:100%;height:100%}
 .say{position:absolute;left:0;top:0;max-width:44vh;padding:.7vh 1.5vh;border-radius:1.6vh;background:#0f1a21d0;color:#fdf6e4;font-size:2.35vh;line-height:1.25;text-align:center;text-shadow:none;pointer-events:none;will-change:transform}
+#wanted{position:absolute;right:17.5vh;top:14.8vh;display:flex;gap:.7vh}
+#wanted svg{width:4.1vh;height:4.1vh;stroke:#fff9;stroke-width:1.4;fill:#0c151c80;filter:drop-shadow(0 .2vh .4vh #000)}
+#wanted .lit{fill:#ffc94a;stroke:#ffe9ad}
+#wanted.search .lit{animation:hunt 1s steps(2,jump-none) infinite}
+@keyframes hunt{from{opacity:1}to{opacity:.25}}
+#curtain{position:fixed;inset:0;display:grid;place-items:center;background:#0a0f14;color:#f2d497;font:800 11vh Arial;letter-spacing:.08em;opacity:0;pointer-events:none;transition:opacity .8s;z-index:5}
+#curtain.on{opacity:1}
 #toast,#marker{position:absolute;bottom:6vh;left:50%;transform:translateX(-50%);border-radius:1vh;background:#111e26cc;padding:1.7vh 3vh;opacity:0;transition:opacity .16s}
 #marker{top:5vh;bottom:auto;opacity:1;color:#ffe2a4}
 #swing{--p:0%;--m:0%;position:absolute;bottom:26.5vh;left:50%;transform:translateX(-50%);width:62vh;height:3vh;border-radius:1.5vh;background:linear-gradient(90deg,#f2d497,#e0a045) 0/var(--p) 100% no-repeat #0f1c23d9;border:.3vh solid #fffc}
@@ -112,7 +119,7 @@ button:focus-visible{outline:.4vh solid #ffd58c;outline-offset:.4vh}
 <canvas id="mini" width="300" height="300" aria-label="Open map"></canvas>
 <div id="loc"><span id="place">Tallital</span><div id="life"><svg viewBox="0 0 20 20"><path d="M3 10h14M10 3v14"/></svg><div class="track"><i id="hp"></i></div></div><div id="breath"><div class="track"><i id="wind"></i></div></div><div id="money"></div><div id="time"></div></div>
 <div id="goal" hidden><div id="goalTitle"></div><div id="goalText"></div><div id="goalMore"></div></div>
-<div id="keys">Click to capture the mouse · Shift sprint · E use · Space jump or handbrake<br>M map · J journal · V camera distance · Esc pause and all controls</div><div id="fps" hidden></div>
+<div id="keys">Click to capture the mouse · Shift sprint · E use · Space jump or handbrake<br>M map · J journal · V camera distance · Esc pause and all controls</div><div id="fps" hidden></div><div id="wanted" hidden><svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.6l-5.9 3.2 1.2-6.6L2.5 9.6l6.6-.9z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.6l-5.9 3.2 1.2-6.6L2.5 9.6l6.6-.9z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.6l-5.9 3.2 1.2-6.6L2.5 9.6l6.6-.9z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.6l-5.9 3.2 1.2-6.6L2.5 9.6l6.6-.9z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.6l-5.9 3.2 1.2-6.6L2.5 9.6l6.6-.9z"/></svg></div>
 <div id="swing" aria-hidden="true" hidden></div>
 <button id="act" hidden></button>
 <div id="talk" hidden><div id="speaker"></div><div id="speech"></div><div id="choices"></div></div>
@@ -128,6 +135,7 @@ button:focus-visible{outline:.4vh solid #ffd58c;outline-offset:.4vh}
 <div id="atlas" hidden><canvas id="map"></canvas><div id="brand">NAINITAL<small>Drag to explore · Tap to mark</small></div>
 <button class="round" id="close" aria-label="Close map">✕</button><div id="tools"><button id="plus">+</button><button id="minus">−</button><button id="center" aria-label="Center on me">◎</button></div>
 <nav id="pin" hidden><button id="travel">Travel here</button><button id="guide">Set waypoint</button><button id="erase">Clear</button></nav><div id="credits">© OpenStreetMap contributors (ODbL) · Microsoft footprints (CDLA 2.0)</div></div>
+<div id="curtain"></div>
 <div id="pause" hidden><button class="round" id="resume">✕</button><section><h1>Nainital</h1>
 <p class="touch">Move with the left stick. Drag the view to look around. Hold and drag the right stick to fire and aim. Tap the pistol to reload.</p>
 <p class="touch">The arrow button sprints on foot and is the handbrake while driving. Walk up to a vehicle to enter. Steer on the left, push up or down on the right to drive or reverse. Release to brake. Walk into the lake to swim.</p>

@@ -95,6 +95,8 @@ export function createGame(w){
   if(cp.kind)w.remount(cp.slot,cp.kind,cp)
   story.retry()
  }
+ // Taken in by the police: a fine, three hours gone and the job lost.
+ function arrest(n,fine){S.money-=fine;S.record.arrests++;S.record.fines+=fine;S.hour=(S.hour+3)%24;S.weather=follow(S.weather);sky.set(S.weather);if(S.active&&!S.active.failed)story.fail('You were arrested');save()}
  function quit(){retryAsked=false;if(S.active){story.abandon();weatherIn=60}}
  function start(m){
   if(m.start){const s=where(m.start);w.travel(s.x,s.z)}
@@ -309,7 +311,7 @@ export function createGame(w){
  }
  const a0=()=>w.avatar
  return {
-  S,story,net,sky,where,people,shops,reach,data,pay,tick,hud,act,next,lead,markers,journal,menu,newGame,freeRoam,resume,save,down,job,say,retry,
+  S,story,net,sky,where,people,shops,reach,data,pay,tick,hud,act,next,lead,markers,journal,menu,newGame,freeRoam,resume,save,down,arrest,job,say,retry,
   hit(n){hits+=n},
   key(code){if(!talk)return false;if(/^Digit[1-9]$/.test(code))next(+code[5]-1);else if(['KeyE','Enter','Space'].includes(code))next();return true},
   get on(){return on},get talking(){return !!talk},get talk(){return talk},get grip(){return on?sky.now.grip:1},get rain(){return on?sky.now.rain:0},

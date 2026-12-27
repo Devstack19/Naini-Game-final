@@ -27,6 +27,7 @@ import {pistol,SEAT} from './gfx/pistol.js'
 import {createVoices} from './gfx/voices.js'
 import {createLife,LINES} from './life.js'
 import {createTraffic} from './traffic.js'
+import {createPolice,FINES} from './police.js'
 import {drive,place,newState,stance,slide} from './drive.js'
 const $=id=>document.getElementById(id),{sin,cos,hypot,PI,abs,min,max,sqrt,atan2}=Math,TAU=PI*2,clamp=(x,a=0,b=1)=>max(a,min(b,x))
 import city from './city.json'
@@ -1175,6 +1176,8 @@ function drawMap(big=false){
  label(meters+' m',W-H*.16-meters*k*.5,H*.94,H*.025,'white')
  label('↑ N',W-H*.245,H*.09,H*.034,'white')
  }else label('N',W/2,28,26,'#fff')
+ if(law.stars&&!big){c.beginPath();c.arc(X(law.state.last.x),Y(law.state.last.z),(26+law.state.hide*1.6)*k,0,TAU);c.fillStyle='#e0403a2e';c.fill()}
+ for(const p of law.blips()){const hot=law.stars&&(clock*3+p.x)%1<.5;dot(p.x,p.z,p.car?(big?H*.007:8):(big?H*.005:6),law.stars?hot?'#ff5a4d':'#4f8dff':'#6fa3ff')}
  for(let v of vehicles)if(v!==ride)dot(v.position.x,v.position.z,big?H*.006:7,'#ffd287')
  let guide=game.lead()
  if(guide?.path){
@@ -1306,6 +1309,24 @@ function recruit([model,color]){
 const traffic=(live?FLEET:FLEET.filter(f=>f[0]!=='bike')).slice(0,stage?stage.q.cars:9).map(recruit),halfOf=g=>g.userData.half||(g.userData.bike?[.35,1]:[.96,2.14])
 const roads_=createTraffic({park,floorY,inside,valid,hidden,vehicleAt,halfOf,live,net:()=>game.net,avatar:()=>avatar,ride:()=>ride,speed:()=>speed,wet:()=>wet||!!cable,parked:()=>vehicles,folk:()=>crowd,grip:()=>game.grip,aside:(p,g)=>town.aside(p,g),hour:()=>game.on?game.S.hour:10,weather:()=>game.on?game.S.weather:'clear',
  horn(g,k=1){const d=dist(g.position,avatar);if(d<80)sound?.horn(g.userData.model,k*clamp(1.1-d/75),d)},shout(g){const w=drivers_.get(g);if(w)voices?.say({g:w},LINES.road[rnd()*LINES.road.length|0])}},traffic,stage?stage.q.cars:9)
+// ---- the police
+const cruisers=Array.from({length:stage?{low:2,medium:3,high:4,ultra:5}[stage.q.name]:2},()=>{const g=motor(false,0xf1efe8,live?'police':'suv');g.visible=false;g.userData.police=true;return g}),fleets=[vehicles,traffic,cruisers]
+const law=createPolice({town,floorY,obstacle,roomAt,safe,hidden,vehicleAt,human:who=>human(false,0xb09a63,who),cruiser:()=>cruisers.find(g=>!g.given&&(g.given=true)),posts:data.beats,env:{floorY,contact},
+ net:()=>game.net,avatar:()=>avatar,ride:()=>ride,speed:()=>speed,heading:()=>ride?heading:yaw,vel:()=>ride?rideV:{x:pushX,z:pushZ},pace:()=>hypot(pushX,pushZ),wet:()=>wet,aiming:()=>aim>0&&!ride,alive:()=>health>0&&!stun&&!tumble,indoors:()=>!!cable,grip:()=>game.grip,pardon:()=>!game.on||game.talking,
+ vehicles:()=>fleets.flat(),say:(p,...a)=>voices?.say(p,...a),notice:k=>toast({police:'The police are after you',lost:'You lost the police'}[k],3),alert:n=>{tone(620,.12,880);controls?.rumble(.3)},
+ // An officer fires: flash, report, and a hit or a puff of dust beside the player.
+ fired(p,hit,harm){p.flash=.05;const d=dist(p,avatar);sound?.gun(clamp(1-d/90,.15,.8));if(fx){const y=floorY(p.x,p.z)+1.42,a=atan2(avatar.x-p.x,p.z-avatar.z),x=p.x+sin(a)*.9,z=p.z-cos(a)*.9;fx.puff(x,y,z,{tint:[.75,.75,.78],from:.03,to:.3,life:.4,alpha:.2,floor:y-1.4});const u=hit?avatar.x:avatar.x+(rnd()-.5)*3,v=hit?avatar.z:avatar.z+(rnd()-.5)*3;if(!hit){const f=floorY(u,v);burst(u,f+.1,v,0xb8aa99,3,.02)}}
+  if(hit){if(ride&&!ride.userData.bike){dent(ride,3,rnd()<.5?1:-1);if(rnd()<.4)hurt(harm*.6)}else{hurt(harm);burst(avatar.x,floorY(avatar.x,avatar.z)+1.2,avatar.z,0x912526,5,.02);player.actor?.play('hit',{part:true})}}},
+ baton(p){p.g.actor?.play('cross',{rate:1.2});const at=clock;later.push({t:.32,run(){if(dist(p,avatar)<1.9&&!p.rag&&health>0){hurt(7);pushX+=sin(p.h)*2.4;pushZ-=cos(p.h)*2.4;player.actor?.play('hit',{part:true});tone(120,.08,70,true)}}});void at},
+ crunch(c,h){if(dist(c.s,avatar)<60){burst(h.x,c.g.position.y+.5,h.z,0xffad43,8,.04);sound?.crash(clamp(h.power*.06,.1,.8)*clamp(1.2-dist(c.s,avatar)/60));dent(c.g,h.power*1.2,-Math.sign(h.along||1),[h.x,c.g.position.y+.5,h.z],h.nx,h.nz)}
+  if(h.other?.v===ride&&ride&&h.power>2.5){dent(ride,h.power*1.5,1,[h.x,ride.position.y+.5,h.z],-h.nx,-h.nz);hurt(min(20,h.power*1.1));shake=max(shake,min(1,h.power/10))}},
+ busted:n=>arrest(n)},{officers:stage?{low:4,medium:6,high:8,ultra:10}[stage.q.name]:4,cars:cruisers.length})
+// Things that happen a moment from now.
+const later=[]
+function arrest(n){
+ if(!game.on)return;const fine=min(game.S.money,FINES[n]);later.push({t:1.6,run(){$('curtain').textContent='GIRAFTAAR';$('curtain').className='on'}},{t:4.2,run(){
+  if(ride){ride.userData.ridden=false;ride=null;speed=0}game.arrest(n,fine);law.reset();const k=data.beats.filter(b=>b[3]).sort((a,b)=>hypot(a[0]-avatar.x,a[1]-avatar.z)-hypot(b[0]-avatar.x,b[1]-avatar.z))[0];travel(k[0],k[1]);yaw=heading=k[2];health=max(health,60);ammo=12;$('curtain').className='';toast('Released with a warning. Fine '+fine.toLocaleString('en-IN')+' rupees',5)}})
+}
 const pool=Array.from({length:52},()=>{let m=new T.MeshBasicMaterial(),obj=part(scene,oak,m,0,0,0,1,1,1);obj.visible=false;obj.castShadow=false;return {obj,life:0}})
 let cursor=0
 // Effects by the colour the rules ask for: sparks, smoke, water, blood or grit.
@@ -1371,7 +1392,7 @@ function fall(g,vx,vz,lift=1.2,spin=0){
 }
 function nearby(){
  let best=4.75,found=null
- for(let v of vehicles){let d=dist(avatar,v.position);if(d<best){found=v;best=d}}
+ for(let v of [...vehicles,...cruisers.filter(g=>g.visible&&abs(g.v||0)<1.5)]){let d=dist(avatar,v.position);if(d<best){found=v;best=d}}
  return found
 }
 function safe(x,z,allowWater=true){
@@ -1382,6 +1403,7 @@ function safe(x,z,allowWater=true){
  return {x:-71,z:-43}
 }
 function travel(x,z){
+ law.reset()
  getUp(true);rising=0;if(ride)ride.userData.ridden=false;ride=null;cable=cableway.ride=null;scope=0;gondola.visible=false;speed=vy=air=0;avatar=safe(x,z);waypoint=null;wet=inside(avatar.x,avatar.z);pitch=.125
  if(dist(avatar,hub)>160)yaw=atan2(-460-avatar.x,avatar.z+620)
  heading=yaw;town.reset();roads_.reset()
@@ -1430,21 +1452,23 @@ function getUp(quiet=false){
 }
 // What a circle of the vehicle touches: walls, trees, the lake's edge or another vehicle.
 let strays=null,wedged=0
-function contact(x,z,r){
+function contact(x,z,r,me=body){
+ const own=me===body?ride:me.of
  if(!valid(x,z)||inside(x,z)){
  let nx=0,nz=0;for(let i=0;i<12;i++){let a=i*TAU/12,u=x+cos(a)*1.4,v=z+sin(a)*1.4;if(valid(u,v)&&!inside(u,v)){nx+=cos(a);nz+=sin(a)}}
  let d=hypot(nx,nz);if(!d){let q=near({x,z});nx=q.x-x;nz=q.z-z;d=hypot(nx,nz)||1}return {nx:nx/d,nz:nz/d,depth:.10}
  }
- let v=vehicleAt(x,z,r,ride)
+ let v=vehicleAt(x,z,r,own)
  if(v){
  let a=v.rotation.y,c=cos(a),s=sin(a),dx=x-v.position.x,dz=z-v.position.z,u=dx*c-dz*s,b=dx*s+dz*c,h=v.userData.half||(v.userData.bike?[.35,1]:[.96,2.14]),pu=h[0]+r-abs(u),pb=h[1]+r-abs(b),nu=0,nb=0,depth
  if(pu<pb){nu=u<0?-1:1;depth=pu}else{nb=b<0?-1:1;depth=pb}
- let q=v.userData.push,moving=v.v||0,face=v.face??-v.rotation.y
- if(!q&&clock-(v.freed??-9)<6&&hypot(rideV.x,rideV.z)<3)return {nx:nu*c+nb*s,nz:-nu*s+nb*c,depth:min(depth,.5),other:{x:v.position.x,z:v.position.z,vx:sin(face)*moving,vz:-cos(face)*moving,v}}
+ let q=v.userData.push,moving=v.v||0,face=v.face??-v.rotation.y,live_=v===ride?body:v.state&&v.visible?v.state:null
+ if(live_)return {nx:nu*c+nb*s,nz:-nu*s+nb*c,depth:min(depth,.5),other:{x:live_.x,z:live_.z,vx:live_.vx,vz:live_.vz,push:live_,mass:v.userData.bike?265:1100,v}}
+ if(!q&&clock-(v.freed??-9)<6&&hypot(me.vx,me.vz)<3)return {nx:nu*c+nb*s,nz:-nu*s+nb*c,depth:min(depth,.5),other:{x:v.position.x,z:v.position.z,vx:sin(face)*moving,vz:-cos(face)*moving,v}}
  if(!q)q=v.userData.push={x:v.position.x,z:v.position.z,h:-v.rotation.y,vx:v.roams||v.s!=null?sin(face)*moving:0,vz:v.roams||v.s!=null?-cos(face)*moving:0,w:0,fresh:true}
  return {nx:nu*c+nb*s,nz:-nu*s+nb*c,depth:min(depth,.5),other:{x:q.x,z:q.z,vx:q.vx,vz:q.vz,push:q,mass:v.userData.bike?210:kindOf(v)==='bus'||v.need===3?7400:980,v}}
  }
- return touching(x,z,r,strays)
+ return touching(x,z,r,me===body?strays:null)
 }
 // Vehicles that were hit slide, spin and settle; a bike goes down on its side.
 function shunt(dt){
@@ -1472,7 +1496,7 @@ function changeRide(){
  clearInput()
 }
 function vehicleAt(x,z,r,ignore=null){
- for(let v of [...vehicles,...traffic]){
+ for(let list of fleets)for(let v of list){
  if(v===ignore||!v.visible)continue
  let a=v.rotation.y,u=x-v.position.x,b=z-v.position.z
  let h=v.userData.half||(v.userData.bike?[.35,1]:[.96,2.14]);if(abs(u*cos(a)-b*sin(a))<h[0]+r&&abs(u*sin(a)+b*cos(a))<h[1]+r)return v
@@ -1490,6 +1514,12 @@ function hurt(h){
 // Knocked over by a vehicle. Without a skinned body the player is simply moved clear.
 function bowled(vx,vz,h,clear){let v=hypot(vx,vz);hurt(h);if(health&&(!live||!throwPlayer(vx*.9,1.1+v*.16,vz*.9,min(5,v*.5))))avatar=clear()}
 function loadAmmo(){if(!reload&&!ride&&!wet&&ammo<12){reload=1.18;tone(431,.144,132)}}
+// Whoever looks down the barrel puts their hands up, and it is a crime in its own right.
+let gunIn=0
+function gunpoint(){
+ const dx=sin(yaw),dz=-cos(yaw);let best=null,at=13;for(const n of crowd){if(!n.on||n.rag||n.hp<=0)continue;const x=n.x-avatar.x,z=n.z-avatar.z,f=x*dx+z*dz;if(f<.5||f>at||abs(x*dz-z*dx)>.35+f*.05)continue;at=f;best=n}
+ if(best&&!best.role){town.threatened(best);if(!(best.warned>clock)){best.warned=clock+12;law.crime('threat',.7)}}
+}
 function shoot(){
  if(wet||ride||cool>0||reload>0||stun)return
  if(!ammo){loadAmmo();return}
@@ -1515,11 +1545,12 @@ function shoot(){
  burst(target.x,target.g.position.y+1.16,target.z,0x912526,10,.031)
  $('aim').style.color='#ff9c79'
  if(target.hp>54){target.hp-=54;target.nudge=true;town.scare(target,avatar,14)}else town.strike(target,dir.x*3,dir.z*3,54,1.4)
+ law.crime('wounded',target.role?2.4:target.hp>0?1.2:1.8)
  }else if(best<95){
  let p=origin.clone().addScaledVector(dir,best);burst(p.x,p.y,p.z,hitVehicle?0xffb849:0xb8aa99,6,.023)
  if(hitVehicle&&vehicles.includes(hitVehicle))dent(hitVehicle,5,cos(heading-yaw)<0?-1:1)
  }
- town.alarm(avatar.x,avatar.z,'shot')
+ town.alarm(avatar.x,avatar.z,'shot');law.crime('shots',1)
  if(!ammo)loadAmmo()
 }
 function clearInput(){
@@ -1617,7 +1648,7 @@ function step(dt){
  clock+=dt;aim-=dt;immunity-=dt;flash-=dt;notice-=dt;lookTimer-=dt;cool-=dt
  if(cool<.079)$('aim').style.color=''
  if(reload>0){reload-=dt;if(reload<=0)ammo=12}
- if(stun>0){stun-=dt;if(stun<=0){restore();game.down()}}
+ if(stun>0){stun-=dt;if(stun<=0){law.reset();restore();game.down()}}
  let dx=clamp(joy.x+(keys.KeyD||0)-(keys.KeyA||0),-1,1),dz=clamp(joy.y+(keys.KeyW||0)-(keys.KeyS||0),-1,1)
  let trigger=Object.values(touch).some(t=>t.kind==='right')||keys.KeyF||controls?.mouse.fire
  if(controls?.mouse.aim&&!ride&&!wet)aim=max(aim,.16)
@@ -1651,7 +1682,7 @@ function step(dt){
  let y=ride.position.y+.5,solid=worst.other?.v
  if(worst.power>2.55){
  let power=min(68,worst.power**2*.26+3);dent(ride,power,worst.landing?0:-Math.sign(worst.along||fast||1),worst.landing?null:[worst.x,y,worst.z],worst.nx,worst.nz);hurt(power*(bike?.55:.40));shake=max(shake,min(1,worst.power/11));controls?.rumble(worst.power/12)
- if(solid){dent(solid,power*.8,1,[worst.x,y,worst.z],-worst.nx,-worst.nz);if(solid.userData.bike&&!solid.userData.down)solid.userData.down={roll:solid.rotation.z,side:rnd()<.5?-1:1,t:0}}
+ if(solid){dent(solid,power*.8,1,[worst.x,y,worst.z],-worst.nx,-worst.nz);if(worst.power>4&&(traffic.includes(solid)||cruisers.includes(solid)))law.crime('crash',cruisers.includes(solid)?1.2:.5);if(solid.userData.bike&&!solid.userData.down)solid.userData.down={roll:solid.rotation.z,side:rnd()<.5?-1:1,t:0}}
  if(!worst.landing)burst(worst.x,y,worst.z,0xffad43,16,.049);sound?sound.crash(clamp(worst.power*.09,.25,1)):tone(90,.28,18,true)
  if(bike&&ride&&worst.power>(worst.landing?9:5.6)&&!stun)throwPlayer(body.vx*.6-worst.nx*-1.2+sin(heading)*worst.power*.35,1.3+min(2.2,worst.power*.12),body.vz*.6+worst.nz*1.2-cos(heading)*worst.power*.35,2.5+worst.power*.2)
  }else if(worst.scrape>3&&rnd()<.4){burst(worst.x,y,worst.z,0xffad43,2,.03);if(rnd()<.2)tone(180,.08,60,true)}
@@ -1664,6 +1695,7 @@ function step(dt){
  }
  }else{
  yaw+=((keys.ArrowRight||0)-(keys.ArrowLeft||0)+edge)*dt*2.1
+ if(aim>0&&(gunIn-=dt)<0){gunIn=.14;gunpoint()}
  if(trigger){
  yaw+=dt*fire.x*1.89;pitch=clamp(pitch-dt*fire.y*1.08,-.56,.6);shoot()
  }
@@ -1709,18 +1741,20 @@ function step(dt){
  gun.visible=aim>0&&!ride&&!wet;muzzle.visible=cool>.145
  roads_.update(dt)
  // Knocked down by traffic that could not stop in time.
- for(const g of traffic){if(!g.visible||!(g.v>1.4)||g.userData.push||dist(g.position,avatar)>90)continue
+ for(const g of [...traffic,...cruisers]){if(!g.visible||!(g.v>1.4)||g.userData.push||dist(g.position,avatar)>90)continue
   const hx=halfOf(g)[0],hz=halfOf(g)[1],c=cos(g.face),q=sin(g.face),hits=(p,r)=>{const x=p.x-g.position.x,z=p.z-g.position.z;return abs(x*c+z*q)<hx+r&&abs(x*q-z*c)<hz+r}
   if(!ride&&!cable&&!tumble&&immunity<=0&&hits(avatar,.12)){bowled(q*g.v,-c*g.v,min(40,6+g.v*3.2),()=>safe(avatar.x+c*2.4,avatar.z+q*2.4));g.v*=.4}
   if(g.v>3)for(const n of crowd)if(n.on&&!n.rag&&!n.indoor&&n.hp>0&&hits(n,.05)){town.strike(n,q*g.v*.7,-c*g.v*.7,g.v*6,2,1+g.v*.1);g.v*=.5}
  }
  swift.length=0
  if(ride&&abs(speed)>2)swift.push({x:avatar.x,z:avatar.z,ux:sin(heading)*Math.sign(speed),uz:-cos(heading)*Math.sign(speed),speed:abs(speed)})
- for(const g of traffic)if(g.visible&&g.v>2.6&&dist(g.position,avatar)<70)swift.push({x:g.position.x,z:g.position.z,ux:sin(-g.rotation.y),uz:-cos(-g.rotation.y),speed:g.v})
+ for(const g of [...traffic,...cruisers])if(g.visible&&g.v>2.6&&dist(g.position,avatar)<70)swift.push({x:g.position.x,z:g.position.z,ux:sin(-g.rotation.y),uz:-cos(-g.rotation.y),speed:g.v})
+ for(let i=later.length-1;i>=0;i--)if((later[i].t-=dt)<=0)later.splice(i,1)[0].run()
+ law.update(dt)
  town.update(dt)
  // Hit by a vehicle: thrown clear with its speed.
  if(ride&&abs(speed)>2.4)for(const n of crowd){if(!n.on||n.rag||n.indoor||n.hp<=0||vehicleAt(n.x,n.z,.22)!==ride)continue
-  town.strike(n,sin(heading)*speed*.72,-cos(heading)*speed*.72,abs(speed)*7,min(6,abs(speed)*.35),1+abs(speed)*.16);if(abs(speed)>5)speed*=.9}
+  town.strike(n,sin(heading)*speed*.72,-cos(heading)*speed*.72,abs(speed)*7,min(6,abs(speed)*.35),1+abs(speed)*.16);law.crime('struck',n.role?2.2:n.hp>0?1:1.6);if(abs(speed)>5)speed*=.9}
  cableway.update(dt,avatar,sun.intensity)
  front.update(dt,avatar,game.on?game.S.hour:12,tone)
  upland.update(dt,avatar,game.on?game.S.hour:12,game.on?game.S.weather:'clear',sun.intensity,toast,game.on)
@@ -1768,7 +1802,7 @@ function render(){
  drawMap()
  let q=near(a),street=roadAt(a.x,a.z)
  let here=SITES.find(t=>hypot(t.x-a.x,t.z-a.z)<(t.near||45));$('place').textContent=wet?'Naini Lake':here?here.name:dist(a,hub)<140?'Tallital':dist(a,{x:-941,z:-1210})<239?'Mallital':street.gap<16&&street.name?street.name:dist(a,q)<70?zone(q.s):DISTRICTS.reduce((m,d)=>hypot(d[1]-a.x,d[2]-a.z)<hypot(m[1]-a.x,m[2]-a.z)?d:m)[0]
- $('toast').style.opacity=notice>0?1:0
+ $('toast').style.opacity=notice>0?1:0;{const n=law.stars,W=$('wanted');W.hidden=!n;if(n&&W.dataset.n!=n){W.dataset.n=n;for(let i=0;i<5;i++)W.children[i].classList.toggle('lit',i<n)}W.classList.toggle('search',law.searching)}
  $('hp').style.width=health+'%';$('wind').style.width=stamina+'%';$('breath').style.opacity=stamina<99?1:0;$('wind').style.background=winded?'#ff9c79':'#f3d38a';$('hp').style.background=health<32?'#ff7965':'#81deb1'
  $('hit').style.opacity=max(0,flash*1.66)
  let lead=game.lead();$('marker').hidden=!lead&&!stun
@@ -1799,7 +1833,7 @@ const slopeAt=(x,z)=>vec((floorY(x-1,z)-floorY(x+1,z))/2,1,(floorY(x,z-1)-floorY
 let last=0,elapsed=0,count=0,acc=0
 // The world moves in steps of a sixtieth of a second. Faster screens see the moments in between.
 const before={at:{x:0,z:0},yaw:0,eye:0},held=[];let turned=0
-function movers(f){f(player);for(const g of vehicles)if(g.visible)f(g);for(const g of traffic)if(g.visible)f(g);for(const n of crowd)if(n.on&&!n.rag)f(n.g)}
+function movers(f){f(player);for(const g of vehicles)if(g.visible)f(g);for(const g of traffic)if(g.visible)f(g);for(const g of cruisers)if(g.visible&&g!==ride)f(g);for(const n of crowd)if(n.on&&!n.rag)f(n.g)}
 function remember(){before.at.x=avatar.x;before.at.z=avatar.z;before.yaw=yaw;before.set=true;movers(o=>{const w=o.userData.last_??={p:new T.Vector3(),q:new T.Quaternion()};w.p.copy(o.position);w.q.copy(o.quaternion);w.at=clock})}
 function between(k){
  const jump_=dist(before.at,avatar);if(!before.set||tumble||jump_>1.6||k>=1)return render()
