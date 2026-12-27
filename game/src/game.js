@@ -7,6 +7,7 @@ import {inr,commit} from './wallet.js'
 import {createCalls} from './calls.js'
 import {createPhone} from './phone.js'
 import {partsOf,PRICE,poor,pumping,tank,litres} from './motoring.js'
+import {happening} from './calendar.js'
 import {createDealings} from './dealings.js'
 import {charge,take,shelf,comfort,pace,GEAR,worn} from './commerce.js'
 import {openAt} from './shops.js'
@@ -456,7 +457,7 @@ export function createGame(w){
  }
  // ---- saving
  function save(){
-  if(!on)return
+  if(!on||visiting)return
   if(fuelling)return settle() // settling pays and then saves
   const a=w.anchor()||w.avatar // out on the water or in the bus, the game resumes at the landing or the next stop
   S.player={x:a.x,z:a.z,yaw:w.yaw,kind:w.kind(),slot:w.slot(),vid:w.vid()};S.health=w.health;S.folk=w.folk()
@@ -489,6 +490,10 @@ export function createGame(w){
   Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,fresh(),{free:true,money:500,hour:10,unlocked:['rest','taxi','parcel']})
   on=true;w.figure(S.who);w.restore();sky.set('clear');placePeople();w.screenMode('hud');w.toast('Free roam. The story waits at the bus stand',4);save()
  }
+ // A visit: a clean town to look at, drive in or film. The game in hand is saved first, and nothing is written from here on.
+ let visiting=false
+ function visit(){const had=on;if(had)save();if(had||existing)storage['naini.resume']=had?'1':'';if(!storage['naini.resume'])delete storage['naini.resume'];visiting=true;Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,fresh(),{free:true,money:5000,hour:10,unlocked:['rest']});on=true;w.figure(S.who);w.restore();sky.set('clear');placePeople();w.screenMode('hud')}
+ const real=()=>{if(!on)existing?resume():freeRoam();S.needs.on=true;w.screenMode('hud');save()}
  function resume(){
   Object.assign(S,existing);on=true;sky.set(S.weather)
   w.figure(S.who);w.setGarage(S.vehicles);if(S.player)w.travel(S.player.x,S.player.z);else S.player={...where(data.leads[S.who].home),yaw:0};w.look(S.player.yaw);w.setHealth(S.health||100)
@@ -497,6 +502,7 @@ export function createGame(w){
   placePeople();w.setFolk(S.folk);w.screenMode('hud')
   if(S.active?.failed)events.fail(story.current(),S.active.failed)
  }
+ const happeningNow=()=>{const q=happening(S.day,S.hour,S.weather);return q.length?[q[0].name+' is on just now. Go and see.']:[]}
  // ---- journal
  function journal(){
   const m=story.current(),stars=S.rating.count?(S.rating.sum/S.rating.count).toFixed(1)+' ★':'No fares yet'
@@ -576,7 +582,7 @@ export function createGame(w){
  if(storage['naini.resume']&&existing){delete storage['naini.resume'];queueMicrotask(()=>resume())}
  return {
   S,story,net,sky,where,people,shops,reach,data,pay,tick,hud,act,next,lead,markers,journal,menu,newGame,freeRoam,resume,save,down,arrest,job,say,retry,
-  target,phone,calls,life,dealings,get comfort(){const c=comfort(S,S.weather);return on?{tire:c.tire/pace(S),ride:sky.now.grip<.9?c.ridewet:1}:{tire:1,ride:1}},saved(t){if(t)S.rep.town++;save()},switchTo,whereIs,inspect,settle,openSlot,slots,revive,presence,
+  visit,real,radioClock:h=>clockText(h??S.hour),radioNews:()=>{const b=happeningNow();return b},world:w,target,phone,calls,life,dealings,get comfort(){const c=comfort(S,S.weather);return on?{tire:c.tire/pace(S),ride:sky.now.grip<.9?c.ridewet:1}:{tire:1,ride:1}},saved(t){if(t)S.rep.town++;save()},switchTo,whereIs,inspect,settle,openSlot,slots,revive,presence,
   get fuelling(){return fuelling},get lens(){return lens},set lens(v){lens=v},
   hit(n){hits+=n},
   key(code){if(!talk){if(phone.key(code))return true;if(code==='KeyP'&&on){if(lens)lens=false;else ringUp();return true}return false}if(/^Digit[1-9]$/.test(code))next(+code[5]-1);else if(['KeyE','Enter','Space'].includes(code))next();return true},

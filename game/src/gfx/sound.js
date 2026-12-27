@@ -1,14 +1,14 @@
 // Synthesised sound for the live game: engines, tyres, wind, rain on the road, footsteps, lapping water and thunder.
 const {max,min,exp,random,abs}=Math,clamp=(x,a=0,b=1)=>min(b,max(a,x))
 // `air` carries what happens out in the street, so walls and closed windows can muffle it.
-export function createSound(ac,out,air=out){
+export function createSound(ac,out,air=out,veh=out){
  const sr=ac.sampleRate,noise=(sec,shape=()=>1)=>{const b=ac.createBuffer(1,sr*sec|0,sr),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(random()*2-1)*shape(i/sr);return b}
  const white=noise(2),filter=(type,f,q=.7)=>{const n=ac.createBiquadFilter();n.type=type;n.frequency.value=f;n.Q.value=q;return n},gain=v=>{const n=ac.createGain();n.gain.value=v;return n}
  const loop=(...chain)=>{const s=ac.createBufferSource();s.buffer=white;s.loop=true;s.playbackRate.value=.9+random()*.2;let n=s;for(const c of chain){n.connect(c);n=c}n.connect(air);s.start();return chain}
  // Engine: a firing pulse rich in low harmonics, opened up by the throttle, over intake noise.
  const pulse=(h,odd)=>{const re=new Float32Array(h),im=new Float32Array(h);for(let i=1;i<h;i++){im[i]=(i%2?1:odd)/i**.85;re[i]=.25/i}return ac.createPeriodicWave(re,im)}
  const waves={car:pulse(24,.8),bike:pulse(28,1.15)},eng=ac.createOscillator(),sub=ac.createOscillator(),muffler=filter('lowpass',420,1.1),engVol=gain(0),wobble=gain(0)
- eng.setPeriodicWave(waves.car);sub.type='sine';for(const o of [eng,sub])o.connect(muffler);muffler.connect(engVol);engVol.connect(out);eng.start();sub.start()
+ eng.setPeriodicWave(waves.car);sub.type='sine';for(const o of [eng,sub])o.connect(muffler);muffler.connect(engVol);engVol.connect(veh);eng.start();sub.start()
  const [intakeF,intake]=loop(filter('bandpass',900,.6),gain(0)),[tyreF,tyre]=loop(filter('bandpass',1450,5),gain(0)),[roadF,road]=loop(filter('lowpass',500),gain(0)),[windF,wind]=loop(filter('bandpass',420,.5),gain(0)),[,,rainV]=loop(filter('highpass',900),filter('lowpass',7200),gain(0)),[,lap]=loop(filter('lowpass',340),gain(0));void wobble
  let kind='',rpm=800,t=0
  const ease=(p,v,k=.08)=>Number.isFinite(v)&&p.setTargetAtTime(v,ac.currentTime,k)
