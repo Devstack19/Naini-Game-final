@@ -214,7 +214,8 @@ export function createOutings(w){
   reach(g){
    if(S.boat){const p=berthNear();return p&&hypot(S.boat.u,S.boat.v)<1.6?{label:'Tie up at '+p.name,run:tie}:null}
    if(riding()){const b=S.bus;return b.phase!=='riding'?null:b.halt?{label:'Get down at '+b.t.stops[b.at].name,run(){if(S.bus===b&&b.halt)alight('You get down at '+b.t.stops[b.at].name,b.t.stops[b.at])}}:{label:'Speak to the conductor',run:()=>ask(g)}}
-   if(S.bus?.phase==='waiting'&&dist(w.avatar(),S.bus.G.position)<6.5)return {label:'Board the bus to '+bound(S.bus.L),run:()=>choose(g)}
+   if(S.bus?.phase==='waiting'&&dist(w.avatar(),S.bus.G.position)<6.5){const G=S.bus.G,a=w.avatar(),x=a.x-G.position.x,z=a.z-G.position.z,c=cos(G.rotation.y),n=sin(G.rotation.y);// How far its side is: somebody standing closer than that is spoken to first.
+    return {label:'Board the bus to '+bound(S.bus.L),run:()=>choose(g),d:hypot(Math.max(0,abs(x*c-z*n)-1.25),Math.max(0,abs(x*n+z*c)-4.2))}}
   },
   // Window seat, or from outside once V is pressed.
   eye(out){const G=w.service,seated=!!riding()&&!S.out;G.userData.body?.cabin(seated?1:0);if(!seated)return null;out.set(SEAT[0]+.12,SEAT[1]+.72,SEAT[2]+.16).applyQuaternion(G.quaternion).add(G.position);return out},

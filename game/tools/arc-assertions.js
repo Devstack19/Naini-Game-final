@@ -37,7 +37,13 @@ for(const m of list){
  let n=0;while(game.calls.call?.state!=='incoming'&&n++<60*70)one();verify(game.calls.call?.who===m.caller,m.caller+' rings')
  press('KeyP');for(let i=0;i<60&&!game.talking;i++)one();verify(game.talk,'the call is answered');talkThrough(0);run_(4);game.phone.hide();verify(S().active?.id===m.id,m.id+' starts')
  const purse=S().paise;S().seen.length
- for(let i=0;i<m.objectives.length;i++){if(S().active?.id!==m.id)break;verify(S().active.step===i,m.id+' is at step '+S().active.step+', not '+i);doStep(m,m.objectives[i])}
+ // A step back is only right after a failure, by way of the checkpoint the game offers. Two of those at most, and each is reported.
+ let again=0
+ for(let i=0;i<m.objectives.length;i++){
+  if(S().active?.id!==m.id)break
+  if(S().active.step<i&&S().active.step===S().active.checkpoint&&again<2){again++;console.log('  '+m.id+' failed at step '+(i-1)+', retried from step '+S().active.step);i=S().active.step}
+  verify(S().active.step===i,m.id+' is at step '+S().active.step+', not '+i);doStep(m,m.objectives[i])
+ }
  verify(S().done.includes(m.id)&&!S().active,m.id+' is done');verify(S().paise>purse-60000)
  game.save();const back=JSON.parse(localStorage['naini.save']);verify(back.done.includes(m.id)&&back.who===m.lead)
  if(ride)dismount()

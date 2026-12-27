@@ -1282,6 +1282,11 @@ function park(g,x,z,a){
  // All wheels on the ground, whatever the slope. A motorcycle rests on its side stand.
  let q=stance(kindOf(g),x,z,a,floorY),d=g.userData.down;g.position.set(x,q.y+(d?abs(sin(d.roll))*.16:0),z);g.rotation.order='YXZ';g.rotation.set(q.pitch,-a,d?d.roll:q.roll+(g.userData.bike&&!g.userData.ridden?.15:0))
 }
+// Clear ground beside the road, as near as possible, for a car that has to be put somewhere.
+function bay(x,z){
+ for(let r=4;r<46;r+=2)for(let i=0;i<16;i++){const px=x+cos(i*TAU/16)*r,pz=z+sin(i*TAU/16)*r;for(let k=0;k<4;k++){const a=k*PI/4;if([-2,0,2].every(t=>{const u=px+sin(a)*t,v=pz-cos(a)*t;return !obstacle(u,v,1.05,true)&&!inside(u,v)&&roadAt(u,v).gap>1.2&&!vehicleAt(u,v,1.2)}))return [px,pz,a]}}
+ return null
+}
 function depot(){park(car,-74.7,-42.15,-1.5);park(bike,-68.1,-42.26,1.62)}
 depot()
 const cond=v=>v.userData.c??=condition(v.userData.vid??='s'+(++street),v.userData.model||(v.userData.bike?'scooter':'taxi'));let street=0
@@ -1366,7 +1371,8 @@ const law=createPolice({town,floorY,obstacle,roomAt,safe,hidden,vehicleAt,human:
 const later=[]
 function arrest(n){
  if(!game.on)return;const fine=min(game.S.money,FINES[n]);later.push({t:1.6,run(){$('curtain').textContent='GIRAFTAAR';$('curtain').className='on'}},{t:4.2,run(){
-  if(ride){ride.userData.ridden=false;ride=null;speed=0}game.arrest(n,fine);law.reset();const k=data.beats.filter(b=>b[3]).sort((a,b)=>hypot(a[0]-avatar.x,a[1]-avatar.z)-hypot(b[0]-avatar.x,b[1]-avatar.z))[0];travel(k[0],k[1]);yaw=heading=k[2];health=max(health,60);ammo=12;$('curtain').className='';toast('Released with a warning. Fine '+fine.toLocaleString('en-IN')+' rupees',5)}})
+  const car=ride;if(ride){ride.userData.ridden=false;ride=null;speed=0}game.arrest(n,fine);law.reset();const k=data.beats.filter(b=>b[3]).sort((a,b)=>hypot(a[0]-avatar.x,a[1]-avatar.z)-hypot(b[0]-avatar.x,b[1]-avatar.z))[0];travel(k[0],k[1]);{// The car is towed out of the lane and waits near the station.
+   const b=vehicles.includes(car)&&bay(k[0],k[1]);if(b)park(car,...b)}yaw=heading=k[2];health=max(health,60);ammo=12;$('curtain').className='';toast('Released with a warning. Fine '+fine.toLocaleString('en-IN')+' rupees',5)}})
 }
 const pool=Array.from({length:52},()=>{let m=new T.MeshBasicMaterial(),obj=part(scene,oak,m,0,0,0,1,1,1);obj.visible=false;obj.castShadow=false;return {obj,life:0}})
 let cursor=0
@@ -2019,6 +2025,8 @@ const game=createGame({
  kind:()=>ride?ride.userData.bike?'bike':'car':null,slot:()=>vehicles.indexOf(ride),vid:()=>ride?.userData.vid,
  closest(kind){let best=null,d=1e9;for(let v of vehicles)if(!!v.userData.bike===(kind==='bike')&&v.userData.integrity>0&&dist(v.position,avatar)<d){best=v;d=dist(v.position,avatar)}return best},
  supply(i){repair(i);{const v=vehicles[i],c=cond(v),t=tank(v.userData.model);c.fuel=max(c.fuel,t.cap*.3)}if(i)park(vehicles[1],-68.1,-42.26,1.62);else park(vehicles[0],-74.7,-42.15,-1.5)},
+ // A second try that needs a vehicle finds one that runs close by.
+ fetch(kind){const near=this.closest(kind);if(near&&dist(near.position,avatar)<45)return;const b=bay(avatar.x,avatar.z);if(!b)return;const v=repair(kind==='bike'?1:0),c=cond(v);c.fuel=max(c.fuel,tank(v.userData.model).cap*.3);park(v,...b)},
  remount(i,kind,p){if(p.vid)i=vehicles.findIndex(v=>v.userData.vid===p.vid);if(!vehicles[i])i=kind==='bike'?1:0;ride=p.vid?vehicles[i]:repair(i);ride.userData.touched=ride.userData.ridden=true;avatar=point(p.x,p.z);air=vy=speed=0;if(p.yaw!=null)heading=yaw=p.yaw;else{let r=game.net.snap(p.x,p.z).e,n=game.net.nodes;heading=yaw=atan2(n[r.b].x-n[r.a].x,n[r.a].z-n[r.b].z)}park(ride,p.x,p.z,heading)},
  wreck(){let best=null;for(let v of vehicles)if(v.userData.integrity<100&&dist(v.position,avatar)<30&&(!best||v.userData.integrity<best.userData.integrity))best=v;return best},
  fix:v=>repair(vehicles.indexOf(v)),

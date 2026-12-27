@@ -121,7 +121,7 @@ export function createGame(w){
   const cp=S.active?.cp;if(!cp)return
   w.travel(cp.x,cp.z);w.heal(100)
   if(cp.kind)w.remount(cp.slot,cp.kind,{...cp,vid:undefined})
-  story.retry()
+  story.retry();{const g=story.goal();if(g?.type==='enter'&&g.supply==null&&!w.ride)w.fetch(g.vehicle)}
  }
  // Taken in by the police: a fine, three hours gone and the job lost.
  function arrest(n,fine){commit(S,{paise:-Math.round(fine*100),why:'Police fine',party:'Mallital Police'});S.record.arrests++;S.record.fines+=fine;pass(3);S.weather=follow(S.weather);sky.set(S.weather);if(S.active&&!S.active.failed)story.fail('You were arrested');save()}
@@ -359,7 +359,7 @@ export function createGame(w){
   if(!on||talk||phone.open)return null
   if(lens)return {label:'Take the photo',run:photograph}
   if(w.ride||w.wet)return null
-  const out=w.outing(hand());if(out!==undefined)return out
+  const out=w.outing(hand());if(out!==undefined&&out?.d===undefined)return out
   const a=w.avatar,g=story.goal()
   if(w.seated)return {label:'Stand up',run:()=>w.sit(null)}
   const own=household(a);if(own)return own
@@ -370,7 +370,8 @@ export function createGame(w){
   const lid=w.lifted;if(lid&&dist(a,w.nose(lid))<1.7)return {label:'Look over the engine',run:()=>inspect(lid)}
   let best=null,d=2.9
   for(const p of people)if(p.here&&dist(a,p)<d){d=g?.type==='talk'&&g.npc===p.id?0:dist(a,p);best=p}
-  if(best)return {label:'Talk to '+best.name,run:()=>speak(best)}
+  if(best&&!(out&&out.d+.6<d))return {label:'Talk to '+best.name,run:()=>speak(best)}
+  if(out)return out
   for(const p of shops){
    if(p.room.open){if(dist(a,p)<2.7&&(p.room.stall||w.roomAt(a.x,a.z)===p.room))return {label:p.kind==='offerings'?'Speak to the priest':p.ask?p.ask:p.kind==='tickets'?'Buy a zoo ticket':p.kind==='hotel'?'Ask at reception':p.kind==='garage'?'Speak to the mechanic':'Shop at '+p.name,run:()=>trade(p)}}
    else if(Math.hypot(a.x-p.room.door[0],a.z-p.room.door[1])<1.8)return {label:p.name+' is closed',run:()=>w.toast('Opens at '+clockText(p.opens))}

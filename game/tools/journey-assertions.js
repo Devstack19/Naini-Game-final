@@ -18,6 +18,8 @@ if(part!=='boat'){
  // Waiting at the pole passes the time to just before it is due.
  const attend=(n,hour,re)=>{at(n,hour);const h=S().hour;press('KeyE');pick(re);wait(3);verify(S().hour>h+.05||O.state.bus,'time passes at the stop');return meet()}
  attend('tallital',11.2,/^Wait for the 12:00 to Sukha Tal/)
+ // Somebody standing nearer than the bus is spoken to first, and the bus is still there a step away.
+ {const p=game.people.find(p=>p.here&&p.id==='dev'),was=[p.x,p.z],me={...avatar},G=O.state.bus.G,side=o=>[G.position.x+cos(G.rotation.y)*o,G.position.z-sin(G.rotation.y)*o];[p.x,p.z]=side(4.2);avatar=point(...side(1.8));const near=label();avatar=point(...side(3.6));const far=label();[p.x,p.z]=was;avatar=me;one();verify(/^Board/.test(near)&&/^Talk to Dev/.test(far),'bus or Dev: '+near+' / '+far)}
  // Without the fare nobody boards. With it, it is taken once.
  S().money=5;press('KeyE');pick(/Lake View/);verify(!O.riding&&S().money===5,'no fare, no ride');S().money=500;press('KeyE');end();const said=game.talk.choices.find(c=>/Lake View/.test(c.label)).label,fare=+said.match(/₹(\d+)/)[1];pick(/Lake View/);verify(O.riding&&S().money===500-fare,'fare paid once')
  // On board: no jumping, shooting, leaving by the window or switching, and a save points at the stop ahead.
