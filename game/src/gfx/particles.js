@@ -150,7 +150,7 @@ varying vec2 vMark;void main(){float a=vMark.y*smoothstep(1.,.6,abs(vMark.x))*(.
   if(t&&hypot(x-t.x,z-t.z)<.12)return;const now={x,y:y+.012,z,nx,nz,a:alpha};trails.set(id,now);if(!t||hypot(x-t.x,z-t.z)>1.6)return
   const i=mk++%R;mp.set([t.x-t.nx*half,t.y,t.z-t.nz*half,t.x+t.nx*half,t.y,t.z+t.nz*half,x-nx*half,now.y,z-nz*half,x+nx*half,now.y,z+nz*half],i*12);ma.set([-1,t.a,1,t.a,-1,alpha,1,alpha],i*8);marked=true
  }
- const flush=(g,d)=>{for(const k in g.attributes)if(k!=='position'){const a=g.attributes[k];a.updateRange.offset=d[0]*a.itemSize;a.updateRange.count=(d[1]-d[0])*a.itemSize;a.needsUpdate=true}}
+ const flush=(g,d)=>{for(const k in g.attributes)if(k!=='position'){const a=g.attributes[k];a.clearUpdateRanges();a.addUpdateRange(d[0]*a.itemSize,(d[1]-d[0])*a.itemSize);a.needsUpdate=true}}
  const api={puff,streak,skid,
   sparks(x,y,z,n,o={}){for(let i=0;i<n;i++){const a=random()*PI*2,s=(o.speed||3)*(.4+random());streak(x,y,z,(o.vx||0)+cos(a)*s*.7,.6+random()*(o.speed||3),(o.vz||0)+sin(a)*s*.7,{life:.55,floor:o.floor??y-.6,width:.0045,...o})}},
   spray(x,y,z,n,o={}){const l=.35+U.gHaze.value.y*1.6+U.gSunColor.value.y*.06;for(let i=0;i<n;i++){const a=random()*PI*2,s=(o.speed||1.8)*(.3+random());streak(x+cos(a)*.1,y,z+sin(a)*.1,(o.vx||0)+cos(a)*s,1.1+random()*(o.up||2.4),(o.vz||0)+sin(a)*s,{tint:[l*.8,l*.9,l],life:.7,width:.011,floor:o.floor??y-.05,bounce:0,alpha:.55})}},

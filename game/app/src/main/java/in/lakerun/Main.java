@@ -23,7 +23,7 @@ public final class Main extends Activity {
    public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){
     String p=r.getUrl().getPath();
     if("game.local".equals(r.getUrl().getHost()) && p!=null && p.matches("/[a-zA-Z0-9_.-]+")){
-     String mime=p.endsWith(".js")?"application/javascript":p.endsWith(".html")?"text/html":p.endsWith(".png")?"image/png":p.endsWith(".jpg")?"image/jpeg":"application/octet-stream";
+     String mime=p.endsWith(".js")?"application/javascript":p.endsWith(".html")?"text/html":p.endsWith(".png")?"image/png":p.endsWith(".jpg")?"image/jpeg":p.endsWith(".webp")?"image/webp":p.endsWith(".json")?"application/json":"application/octet-stream";
      try{return new WebResourceResponse(mime,null,getAssets().open(p.substring(1)));}catch(IOException e){android.util.Log.e("NainiRun",p);}
     }
     return new WebResourceResponse("text/plain","UTF-8",null);
