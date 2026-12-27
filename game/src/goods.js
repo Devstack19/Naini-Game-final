@@ -36,7 +36,7 @@ export function stock(r,w,{side,door,bU,bW,dU}){
  const SWEET=['tray_bal','tray_singori','tray_laddu','tray_barfi','tray_katli','tray_choco','tray_peda','tray_jalebi'],hot=['tray_samosa','tray_kachori','tray_jalebi','bowl_gulab','bowl_rasgulla']
  const row=(q,names,step,o)=>{const n=max(1,floor(q.L/step));for(let i=0;i<n;i++)q.at(names[i%names.length],(i+.5)*q.L/n,0,0,0,o)}
  // A run of lit glass counter: two tiers of trays behind curved glass, a marble shelf for the scale and the till on top.
- const sweetCounter=(names,upper)=>{const L=cw-1.0,n=max(1,round(L/1.2)),q=L/n,x0=-cw/2;for(let i=0;i<n;i++){const x=x0+(i+.5)*q;prop('counter_sweet',x,0,cv+.02,0,{k:[q/1.2,1,1],color:+s.color?undefined:0x8d2038});for(let j=0;j<3;j++){prop(names[(i*3+j)%names.length],x+(j-1)*q*.315,.702,cv+.03,0,{k:[.98*q/1.2,1,.98]});prop(upper[(i*3+j)%upper.length],x+(j-1)*q*.315,.971,cv+.13,0,{k:[.95*q/1.2,.8,.95]})}}
+ const sweetCounter=(names,upper)=>{const warm=[1.6,1.2,.92],L=cw-1.0,n=max(1,round(L/1.2)),q=L/n,x0=-cw/2;for(let i=0;i<n;i++){const x=x0+(i+.5)*q;prop('counter_sweet',x,0,cv+.02,0,{k:[q/1.2,1,1],color:+s.color?undefined:0x8d2038});for(let j=0;j<3;j++){prop(names[(i*3+j)%names.length],x+(j-1)*q*.315,.702,cv+.03,0,{k:[.98*q/1.2,1,.98],warm});prop(upper[(i*3+j)%upper.length],x+(j-1)*q*.315,.971,cv+.13,0,{k:[.95*q/1.2,.8,.95],warm})}}
   prop('counter_unit',cw/2-.5,0,cv,0,{k:[1.6,1.01,1.05],color:0x72513a});prop('counter_stone',cw/2-.5,1.025,cv,0,{k:[1,1.2,1]});return L}
  ;({
   candles(){boards(.14,D-.05,W-.1,'8f6a46');front();shelves();rack();for(const q of [...back,...flank])fill(q,candle,.035);fill(bench,candle,.05);fill(counter,candle,.09)

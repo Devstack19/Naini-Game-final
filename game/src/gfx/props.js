@@ -99,6 +99,7 @@ export function createProps({renderer,scene,q}){
   mesh.onBeforeShadow=(_,o,cam,sun)=>{const span=sun.right*2;to(r.box?span<30&&away(cam)<16?2:0:span<100?2:1)};mesh.onAfterShadow=whole
   mesh.onBeforeRender=(_,scene,cam)=>{const d=away(cam);to(cam.layers.mask&1<<SMALL?d<(r.box?32:60)?3:d<110?2:1:r.box?d<16?2:0:1)};mesh.onAfterRender=whole
  }
+ const ONE=[1,1,1]
  // Join a list of placed models into meshes around (x,y,z).
  function join(items,x,y,z,lit,r){
   const out=[]
@@ -111,7 +112,8 @@ export function createProps({renderer,scene,q}){
     const e=M.elements,f=NM.elements,P=m.pos,N=m.nor
     for(let i=0;i<m.n;i++){const j=i*3,o=(a+i)*3,w=(a+i)*4,X=P[j],Y=P[j+1],Z=P[j+2];pos[o]=e[0]*X+e[4]*Y+e[8]*Z+e[12];pos[o+1]=e[1]*X+e[5]*Y+e[9]*Z+e[13];pos[o+2]=e[2]*X+e[6]*Y+e[10]*Z+e[14]
      p.set(f[0]*N[j]+f[3]*N[j+1]+f[6]*N[j+2],f[1]*N[j]+f[4]*N[j+1]+f[7]*N[j+2],f[2]*N[j]+f[5]*N[j+1]+f[8]*N[j+2]).normalize();nor[w]=p.x*127;nor[w+1]=p.y*127;nor[w+2]=p.z*127
-     const own=it.color!=null&&m.skin[i*4+2]>100;col[w]=(own?paint.r:m.col[j])*65535;col[w+1]=(own?paint.g:m.col[j+1])*65535;col[w+2]=(own?paint.b:m.col[j+2])*65535;col[w+3]=g?65535*(m.skin[i*4+1]<130?m.skin[i*4+1]/255*.32:.16+(m.skin[i*4+1]/255-.5)*1.5):65535}
+     // Clear glass shows what is behind it: next to no colour of its own, only a sheen. Goods under a strip lamp take its warmth.
+     const own=it.color!=null&&m.skin[i*4+2]>100,k=g&&m.skin[i*4+1]<130?[.22,.22,.22]:it.warm||ONE;col[w]=Math.min(1,(own?paint.r:m.col[j])*k[0])*65535;col[w+1]=Math.min(1,(own?paint.g:m.col[j+1])*k[1])*65535;col[w+2]=Math.min(1,(own?paint.b:m.col[j+2])*k[2])*65535;col[w+3]=g?65535*(m.skin[i*4+1]<130?m.skin[i*4+1]/255*.32:.16+(m.skin[i*4+1]/255-.5)*1.5):65535}
     uv.set(m.uv,a*2);skin.set(m.skin,a*4);if(/^curtain_/.test(it.name)&&!g){let lo=1e9,hi=-1e9;for(let i=0;i<m.n;i++){const Y=m.pos[i*3+1];if(Y<lo)lo=Y;if(Y>hi)hi=Y}for(let i=0;i<m.n;i++)skin[(a+i)*4+2]=Math.round((hi-m.pos[i*3+1])/(hi-lo||1)*30)}{const L=it.lm||m.lm;if(lit&&L&&lm)for(let i=0;i<m.n*2;i++)lm[a*2+i]=L[i]*65535}{const back=M.determinant()<0;for(let i=0;i<m.index.length;i+=3){idx[b+i]=m.index[i]+a;idx[b+i+1]=m.index[i+(back?2:1)]+a;idx[b+i+2]=m.index[i+(back?1:2)]+a}}a+=m.n;b+=m.index.length
    }
    const G=new T.BufferGeometry(),set=(k,d,s,norm)=>G.setAttribute(k,new T.BufferAttribute(d,s,norm));set('position',pos,3);set('normal',nor,4,true);set('color',col,4,true);if(!g){set('kit',uv,2);set('skin',skin,4,true);set('lm',lm,2,true)}G.setIndex(new T.BufferAttribute(idx,1));G.computeBoundingSphere()
@@ -121,7 +123,7 @@ export function createProps({renderer,scene,q}){
  }
  const E=new T.Euler(0,0,0,'YXZ'),Q=new T.Quaternion(),S=new T.Vector3(),matrix=(x,y,z,a,o)=>new T.Matrix4().compose(p.set(x,y,z),Q.setFromEuler(E.set(o?.rx||0,a,o?.rz||0,'YXZ')),Array.isArray(o?.k)?S.set(...o.k):S.setScalar(o?.k||1))
  const cells=new Map(),cell=(x,z)=>{const k=Math.floor(x/48)+':'+Math.floor(z/48);if(!cells.has(k)){const r={x:(Math.floor(x/48)+.5)*48,z:(Math.floor(z/48)+.5)*48,reach:q.cascades>1?170:110,items:[]};cells.set(k,r);rooms.push(r)}return cells.get(k)}
- function place(name,x,y,z,a=0,o){if(!KNOWN.has(name))throw Error('no such prop: '+name);(open||cell(x,z)).items.push({name,m:matrix(x,y,z,a,o),color:o?.color})}
+ function place(name,x,y,z,a=0,o){if(!KNOWN.has(name))throw Error('no such prop: '+name);(open||cell(x,z)).items.push({name,m:matrix(x,y,z,a,o),color:o?.color,warm:o?.warm})}
  // A plain board, wall or slab, cut to size and covered with one of the surfaces: 'teak:7a5236/1.2' is layer, colour, roughness.
  const LAYER=Object.fromEntries(index.layers.map((l,i)=>[l.name,i])),ink=new T.Color()
  function slab(x,y,z,W,H,D,a,mat){
