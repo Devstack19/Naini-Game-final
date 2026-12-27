@@ -42,8 +42,10 @@ import {createOutings} from './outings.js'
 import {createGround} from './ground.js'
 import {nearest as nearestRoad} from './journeys.js'
 import {createHomes,WARDROBE} from './homes.js'
-import {createProps} from './gfx/props.js'
+import {createProps,hasProp} from './gfx/props.js'
+import {createFacades} from './gfx/facades.js'
 import {createSwing} from './residence.js'
+import {createTelly} from './gfx/telly.js'
 import {createRoomLight} from './gfx/roomlight.js'
 import {createCivic,BEDS} from './civic.js'
 import {createCinema} from './cinema.js'
@@ -241,6 +243,7 @@ function shelf(e,t){
 const settle=h=>h>-.25?max(0,h+.16):h>-1?mix(0,-.84,(-.25-h)/.75):h+.16
 // The shore band sits level with the lake. Ground beyond it may fall away below lake level.
 // Everything with a room of its own: the shops, and the homes of the three people one can play.
+const shown_=[] // vehicles that stand in a showroom, made once the vehicle builder is ready
 const PREMISES=[...data.stores,...data.homes]
 const rooms=[],roomCells=new Set(),markRoom=(x,z)=>roomCells.add(cell(x,z))
 function roomAt(x,z,step=0){ // the shop room at a point, optionally with its doorstep
@@ -455,6 +458,7 @@ function terraces(p,x,z){
  }
  return list
 }
+const joinery={walls:[],shops:[],tanks:[],more:[]} // for gfx/facades.js: where the modelled windows, doors and shop fronts go
 const built=new Map(),density=(x,z)=>built.get(Math.floor(x/96)+':'+Math.floor(z/96))||0
 function architecture(){
  let groups=new Map()
@@ -512,12 +516,12 @@ function architecture(){
  if(top>limit+.5)continue // stands in the path of the cabins even at one storey
  let cell=Math.floor(x/96)+':'+Math.floor(z/96);built.set(cell,(built.get(cell)||0)+1)
  let key=Math.floor(x/256)*500+Math.floor(z/256)
- if(!groups.has(key))groups.set(key,{pos:[],uv:[],cols:[],faces:[],house:[]})
- let {pos,uv,cols,faces,house}=groups.get(key),bay=2.93,part=0,ident=chance(x,z,9),foot=max(...ys)
- function vertex(v,y,u,t,c,light=1){pos.push(v[0],y,v[1]);uv.push(u,t);if(live)light=1;cols.push(c.r*light,c.g*light,c.b*light);house.push(ident,foot,bay,part)}
+ if(!groups.has(key))groups.set(key,{pos:[],uv:[],cols:[],faces:[],house:[],plot:[]})
+ let {pos,uv,cols,faces,house,plot}=groups.get(key),bay=2.93,part=0,ident=chance(x,z,9),foot=max(...ys),line=foot,rise_=0,door=-9
+ function vertex(v,y,u,t,c,light=1){pos.push(v[0],y,v[1]);uv.push(u,t);if(live)light=1;cols.push(c.r*light,c.g*light,c.b*light);house.push(ident,line+(part?0:rise_*u),bay,part);plot.push(line,rise_,door)}
  const whole=p,middle=[x,z],shopHere=quarter&&p.some((_,i)=>{let f=frontage(p[i],p[(i+1)%p.length]);return PREMISES.some(s=>hypot(f.x-s.at[0],f.z-s.at[1])<3)})
  const steps=!site&&!shopHere&&terraces(p,x,z)
- let shopEdge=-1,mine=[],tallest=top
+ let shopEdge=-1,mine=[],tallest=top,entry=-1
  for(const strip of steps||[{p,cut:null}]){
  let p=strip.p,cut=strip.cut,x=middle[0],z=middle[1],area=0
  part=0
@@ -535,9 +539,12 @@ function architecture(){
  for(let i=0;i<=8;i++)for(let j=0;j<=8;j++)markRoom(...f.out(r.u+(i/8-.5)*r.W,-r.stoop+j/8*(r.D+r.stoop)))}
  top=max(top,y+max(...mine.map(r=>heightOf(r.store)))+.9)
  }
+ // The front door is on the side nearest a road or footway.
+ if(live&&entry<0&&!mine.length){let best=Infinity;for(let i=0;i<p.length;i++){if(cut&&cut[i]===1)continue;const a=p[i],b=p[(i+1)%p.length];if(hypot(a[0]-b[0],a[1]-b[1])<3)continue;const g=roadAt((a[0]+b[0])/2,(a[1]+b[1])/2).gap;if(g<best||entry<0){best=g;entry=i}}}else entry=-2
  for(let i=0;i<p.length;i++){
  if(cut&&cut[i]===1)continue // hidden inside the terrace above
  let a=p[i],b=p[(i+1)%p.length],len=hypot(a[0]-b[0],a[1]-b[1]),n=max(1,Math.round(len/2.93)),j=pos.length/3,lift=8+Math.floor(rnd()*13),o=live?lift+1-((foot-bottom)/3.14)%1:lift,t=o+(top-bottom)/3.14;bay=len/n
+ if(live){const ux=(a[1]-b[1])/len*.5,uz=(b[0]-a[0])/len*.5,g=t=>ground(mix(a[0],b[0],t)+ux,mix(a[1],b[1],t)+uz),g0=g(0),g1=g(1),up=max(0,g(.5)-(g0+g1)/2);line=g0+up;rise_=(g1-g0)/n;door=i===entry?Math.floor(chance(x,z,11)*n):-9}
  if(i===shopEdge){
  // The street wall is built around the open shop fronts.
  let f=mine[0].f,at=-len/2,panel=(u0,u1,y0,y1)=>{let j=pos.length/3,q=v=>(v/len+.5)*n,r=y=>o+(y-bottom)/3.14;for(let [u,y] of [[u0,y0],[u1,y0],[u1,y1],[u0,y1]])vertex(f.out(u,0),y,q(u),r(y),col,y===bottom?.53:1);faces.push(j,j+1,j+2,j,j+2,j+3)}
@@ -549,6 +556,9 @@ function architecture(){
  }
  let mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2,ang=atan2(a[1]-b[1],b[0]-a[0])
  let market=BAZAARS.some(([u,v,R])=>hypot(mx-u,mz-v)<R),base=ground(mx,mz)
+ const note=live?{a,b,len,n,o,bottom,top,seed:ident,ga:line,gk:rise_,door,free:roadAt(mx+sin(ang)*1.3,mz+cos(ang)*1.3).gap>.4,pipe:i===(entry<0?0:(entry+1)%p.length)&&len>2}:null
+ if(note){if(door>=0){const t=(door+.5)/n,X=mix(a[0],b[0],t)+sin(ang)*.7,Z=mix(a[1],b[1],t)+cos(ang)*.7;note.sill=max(ground(X,Z),floorY(X,Z))+.30}
+  if(i===shopEdge)note.holes=mine.map(r=>[len/2+r.u-r.W/2,len/2+r.u+r.W/2,r.y+HEIGHT+.6]);joinery.walls.push(note)}
  if(len>3&&roadAt(mx,mz).gap<10&&(market||hypot(mx+440,mz+610)<1450)){
  if(len>(market?3:5)&&roadAt(mx,mz).gap<6.5&&(market||base<1.2&&hypot(mx+465,mz+600)<798)){
  if(base<1.2)base=0
@@ -556,12 +566,15 @@ function architecture(){
  else if(quarter)fronts.push({quarter,x:mx,z:mz,ang,len,base})
  let face=(d,y,w,h,D,c,tilt=0)=>stamp(mx+sin(ang)*d,base+y,mz+cos(ang)*d,w,h,D,c,ang,cube,tilt)
  if(i!==shopEdge)face(.04,1.25,len-.26,2.58,.14,0x223333)
+ if(note&&i!==shopEdge)note.shut=true
  let burgundy=pick([0x3b584c,0x803a32,0x263b48,0xa3774e])
  face(.24,2.75,len-.08,.69,.43,burgundy)
  // No awning where a raised lane or stair passes at that height.
- let tip=[mx+sin(ang)*1.4,mz+cos(ang)*1.4];if(roadAt(...tip).gap>.2||floorY(...tip)<base+.3)face(.76,2.41,len,.084,1.5,burgundy,.19)
- if(i!==shopEdge)for(let i=.18;i<len;i+=1.7)stamp(a[0]+i*cos(ang)+.2*sin(ang),base+1.24,a[1]-i*sin(ang)+.2*cos(ang),.087,2.5,.078,0x99735b,ang)
+ let tip=[mx+sin(ang)*1.4,mz+cos(ang)*1.4];const awning=roadAt(...tip).gap>.2||floorY(...tip)<base+.3;if(awning)face(.76,2.41,len,.084,1.5,burgundy,.19)
+ if(live)joinery.shops.push({x:mx,z:mz,ang,len,base,shut:i!==shopEdge,awning,color:burgundy})
+ if(i!==shopEdge)for(let i=.18,step=live?len/max(1,Math.round(len/2.6)):1.7;i<len+.2;i+=step)stamp(a[0]+i*cos(ang)+.2*sin(ang),base+1.24,a[1]-i*sin(ang)+.2*cos(ang),.087,2.5,.078,0x99735b,ang)
  }
+ if(note)note.gallery=true
  for(let f=0;f<floors;f++){
  let y=top-f*3.14
  stamp(mx,y,mz,len+.24,.16,.91,f?0xcfc3ab:roof,ang)
@@ -576,20 +589,20 @@ function architecture(){
  let q=l0>=l1?p:[p[1],p[2],p[3],p[0]],out=q.map(([a,b])=>{let d=hypot(a-x,b-z);return [a+(a-x)/d*.62,b+(b-z)/d*.62]}),e=top-.12,rise=small*(site?.42:.24+.16*chance(x,z,1))
  let m1=[(q[1][0]+q[2][0])/2,(q[1][1]+q[2][1])/2],m2=[(q[3][0]+q[0][0])/2,(q[3][1]+q[0][1])/2],in1=small/max(l0,l1)*.42*(chance(x,z,2)>.5)
  let r1=[mix(m1[0],m2[0],in1),mix(m1[1],m2[1],in1)],r2=[mix(m2[0],m1[0],in1),mix(m2[1],m1[1],in1)]
- part=1
+ part=1;line=foot;rise_=0
  function slope(...v){let j=pos.length/3;v.forEach(([t,y],i)=>vertex(t,y,(l0>=l1?1:1)*(i===1||i===2?max(l0,l1):0)*.26,-1200,roof,i>1?1.06:.93));for(let i=2;i<v.length;i++)faces.push(j,j+i,j+i-1)}
  slope([out[0],e],[out[1],e],[r1,e+rise],[r2,e+rise]);slope([out[2],e],[out[3],e],[r2,e+rise],[r1,e+rise]);slope([out[1],e],[out[2],e],[r1,e+rise]);slope([out[3],e],[out[0],e],[r2,e+rise])
  }else if(live&&p.length>4&&p.length<13&&abs(area)>70&&abs(area)<1500&&top+3.2<limit&&chance(x,z,6)>.22&&p.every((a,i)=>{let b=p[(i+1)%p.length];return (a[0]-x)*(b[1]-z)-(b[0]-x)*(a[1]-z)<-.5})){
  // Any other outline that can be seen whole from its middle gets hipped tin sheets round a short ridge.
- part=1;const e=top-.12,span=Math.sqrt(abs(area)/2),rise=min(3.1,span*(.20+.12*chance(x,z,1))),keep=.16+.2*chance(x,z,2),eave=p.map(([a,b])=>{let d=hypot(a-x,b-z);return [a+(a-x)/d*.6,b+(b-z)/d*.6]}),peak=p.map(([a,b])=>[mix(x,a,keep),mix(z,b,keep)])
+ part=1;line=foot;rise_=0;const e=top-.12,span=Math.sqrt(abs(area)/2),rise=min(3.1,span*(.20+.12*chance(x,z,1))),keep=.16+.2*chance(x,z,2),eave=p.map(([a,b])=>{let d=hypot(a-x,b-z);return [a+(a-x)/d*.6,b+(b-z)/d*.6]}),peak=p.map(([a,b])=>[mix(x,a,keep),mix(z,b,keep)])
  for(let i=0;i<p.length;i++){const k=(i+1)%p.length,j=pos.length/3,w=hypot(eave[i][0]-eave[k][0],eave[i][1]-eave[k][1]);vertex(eave[i],e,0,-1200,roof);vertex(eave[k],e,w*.26,-1200,roof);vertex(peak[k],e+rise,w*.2,-1199,roof);vertex(peak[i],e+rise,w*.06,-1199,roof);faces.push(j,j+2,j+1,j,j+3,j+2)}
  const j=pos.length/3;for(const v of peak)vertex(v,e+rise,v[0]*.26,-1200,roof);for(const tri of T.ShapeUtils.triangulateShape(peak.map(a=>new T.Vector2(...a)),[]))faces.push(j+tri[2],j+tri[1],j+tri[0])
  }else{
- part=2;let j=pos.length/3
+ part=2;line=foot;rise_=0;let j=pos.length/3
  for(let v of p)vertex(v,top,v[0]*.26,-1200+v[1]*.26,roof)
  for(let tri of T.ShapeUtils.triangulateShape(p.map(a=>new T.Vector2(...a)),[]))faces.push(j+tri[2],j+tri[1],j+tri[0])
  if(abs(area)>90&&within(x,z,p)&&chance(x,z,3)>.35){
- stamp(x,top+.85,z,.66,1.5,.66,chance(x,z,4)>.3?0x15181a:0xd8dbd6,0,cyl);stamp(x,top+1.66,z,.27,.16,.27,0x15181a,0,cyl)
+ joinery.tanks.push([x,top,z,chance(x,z,4)*6]);stamp(x,top+.85,z,.66,1.5,.66,chance(x,z,4)>.3?0x15181a:0xd8dbd6,0,cyl);stamp(x,top+1.66,z,.27,.16,.27,0x15181a,0,cyl)
  if(chance(x,z,5)>.5)stamp(x+1.7,top+.4,z,1,.8,.42,0xd9dad2)
  }
  }
@@ -598,8 +611,8 @@ function architecture(){
  if(mine.length)for(let q of solids(whole,mine[0].f,mine))indexPoly(q,'wall',top-ground(x,z));else indexPoly(whole,'wall',steps?top:top-ground(x,z))
  count++
  }
- for(let {pos,uv,faces,cols,house} of groups.values()){
- let o=mesh(pos,uv,faces,walls);if(live)o.geometry.setAttribute('house',new T.Float32BufferAttribute(house,4));o.geometry.setAttribute('color',new T.Float32BufferAttribute(cols,3));o.castShadow=true;o.geometry.computeBoundingSphere();far.push([o,2100])
+ for(let {pos,uv,faces,cols,house,plot} of groups.values()){
+ let o=mesh(pos,uv,faces,walls);if(live){o.geometry.setAttribute('house',new T.Float32BufferAttribute(house,4));o.geometry.setAttribute('plot',new T.Float32BufferAttribute(plot,3))}o.geometry.setAttribute('color',new T.Float32BufferAttribute(cols,3));o.castShadow=true;o.geometry.computeBoundingSphere();far.push([o,2100])
  }
  console.log('Mapped buildings '+count)
 }
@@ -622,8 +635,12 @@ function lakeside(){
  if(i===3)continue
  x+=2.1
  piece(x,1.77,-4.06,3.55,3.48,.1,0x2c3f46)
- for(let k=-1;k<=1;k++){piece(x+k*1.1,1.48,-4.14,.069,2.95,.14,0x563d31);piece(x+k*1.13,5.19,-4.04,.977,1.57,.12,0x30444a)}
- for(let y of [.17,2.97,4.33,6.07])piece(x,y,-4.13,3.57,.13,.17,0x5a433a)
+ if(live){
+ // Stocked fronts by day, shutters by night, and shuttered windows on the balcony above.
+ const [X,Z]=local(x,-4.02);joinery.shops.push({x:X,z:Z,ang:a+PI,len:3.42,base:.13,shut:true});piece(x,3.16,-4.14,3.5,.36,.1,0x5a433a)
+ for(let k=-1;k<=1;k++){const [wx,wz]=local(x+k*1.13,-4.0);joinery.more.push(['win_bns',wx,4.42,wz,a+PI,{k:.78,color:0x4a5f52,near:60,reach:200}]);piece(x+k*1.13,5.0,-4.012,.92,1.12,.03,0x1d2a30);for(const e of [-1,1])piece(x+k*1.13+e*.36,5.0,-4.03,.18,1.10,.02,[0xc9b48a,0x9a5a4a,0x8fa3a0][k+1]);piece(x+k*1.13,5.0,-4.04,.03,1.12,.03,0x4a5f52);piece(x+k*1.13,5.18,-4.04,.92,.03,.03,0x4a5f52)}
+ }else for(let k=-1;k<=1;k++){piece(x+k*1.1,1.48,-4.14,.069,2.95,.14,0x563d31);piece(x+k*1.13,5.19,-4.04,.977,1.57,.12,0x30444a)}
+ for(let y of live?[4.33,6.07]:[.17,2.97,4.33,6.07])piece(x,y,-4.13,3.57,.13,.17,0x5a433a)
  let [mx,mz]=local(x,-4.38)
  sign(['SARAS MART','सरोवर क्राफ्ट','ORGANIC UTTARAKHAND','उत्तराखण्ड परिवहन निगम','TALLITAL','नैनीताल'][i+3],mx,mz,a+PI,'#70372b',3.48,3.22);if(live){const u=-sin(a)*.85,v=-cos(a)*.85;stamp(mx+u,3.62,mz+v,.5,.07,.16,0xffebbc,a);lamps.push([mx+u*1.6,3.5,mz+v*1.6,.22])}
  for(let k=-5;k<=5;k++)piece(x+k*.36,4.73,-4.72,.041,.85,.046,0x2c3531)
@@ -674,6 +691,13 @@ function mallital(){
  piece(0,h,side*d/2,w+1.2,.32,1.5,0xece4d6)
  for(let i=-w/2+1.5;i<w/2;i+=2.8){
  if(hall&&side===(hall.store.back?1:-1)&&abs(i-along(hall))<hall.W/2+.9)continue
+ if(live){
+ const [X,Z]=at(i,side*(d/2+.01)),f=a+(side<0?PI:0);joinery.more.push(['win_awt',X,.95,Z,f,{k:1.32,sx:.88,color:club?0x24554a:0x5a3a2c,near:70,reach:240}])
+ if(!club){const [x1,z1]=at(i,side*(d/2+.01));joinery.more.push(['win_ant',x1,5.7,z1,f,{k:.95,sx:1.3,color:0x5a3a2c,near:70,reach:240}])}
+ // Panes, drawn curtains and glazing bars inside the modelled frames.
+ const pane=(y,W,H,cloth)=>{piece(i,y,side*(d/2+.01),W,H,.03,0x1d2a30);for(const e of [-1,1])for(let j=0;j<3;j++)piece(i+e*(W/2-.07-j*.10),y,side*(d/2+.022+(j%2)*.006),.10,H-.06,.02,j%2?cloth:cloth-0x0c0c0c);for(const q of [-1,1])piece(i+q*W/6,y,side*(d/2+.035),.035,H,.03,club?0x24554a:0x5a3a2c);for(const q of [-.18,.2])piece(i,y+q*H,side*(d/2+.035),W,.035,.03,club?0x24554a:0x5a3a2c)}
+ pane(2.40,1.86,2.86,club?0xc9b48a:0x8f3a38);if(!club)pane(6.74,1.52,2.04,0xb9a888)
+ continue}
  piece(i,2.48,side*(d/2+.05),1.95,3.24,.19,0x293837)
  for(let j=-1;j<2;j++)piece(i+j*.68,2.48,side*(d/2+.19),.079,3.28,.076,0xeee3cb)
  piece(i,3.42,side*(d/2+.18),2,.077,.1,0xf1ede2)
@@ -796,14 +820,16 @@ const pane=(()=>{const c=document.createElement('canvas');c.width=256;c.height=1
  g.lineWidth=5;for(let i=0;i<16;i++){g.strokeStyle='rgba(226,228,220,'+(.03+chance(i,3,1)*.05)+')';g.beginPath();g.arc(chance(i,1,2)*256,90+chance(i,2,3)*70,24+chance(i,5,4)*50,3.6,5.4);g.stroke()}
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;return new T.MeshStandardMaterial({map,transparent:true,opacity:.75,roughness:.12,metalness:0,depthWrite:false,side:T.DoubleSide})})()
 const glass=(x,y,z,w,h,ang)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),pane);m.position.set(x,y,z);m.rotation.y=ang;m.renderOrder=3;scene.add(m);m.name='shop glass'}
-const props=live?createProps({renderer,scene,q:stage.q}):null,roomLight=live?createRoomLight(stage.q):null
+const props=live?createProps({renderer,scene,q:stage.q}):null,roomLight=live?createRoomLight(stage.q):null,telly=live?createTelly(scene):null,town_=live?createFacades({scene,props,q:stage.q,...joinery}):null,piece_=town_&&((n,x,y,z,a,o)=>town_.add(n,x,y,z,a,o))
 // Things in rooms that move by themselves: ceiling fans, the hands of clocks, the swing.
 const moving=[],hung=[],moves=(name,x,y,z,a)=>{const g=grp();g.position.set(x,y,z);g.rotation.order='YXZ';g.rotation.y=a;g.visible=false;if(name)props?.piece(g,name);const m={g,x,z,a,name};moving.push(m);return m}
 const fit_=(name,x,y,z,a=0,o)=>{const d={fan:['fan_head','fan_blades',.345],fan_lux:['fan_lux_head','fan_lux_blades',.26]}[name];if(d){props.place(d[0],x,y,z,a,o);moves(d[1],x,y-d[2],z,a).spin=2.6+chance(x,z,5)*1.6;return}
  props.place(name,x,y,z,a,o);if(name==='clock'){moves('clock_hour',x,y,z,a).hand=12;moves('clock_minute',x,y,z,a).hand=1}}
 function moveAbout(dt,hour){for(const m of moving){const near=(m.x-avatar.x)**2+(m.z-avatar.z)**2<784;m.g.visible=near;if(!near)continue;if(m.spin)m.g.rotation.y+=m.spin*dt*2;else if(m.hand)m.g.rotation.z=-hour%m.hand/m.hand*PI*2}
  for(const s of hung){const on=seated?.swing&&hypot(seated.x-s.at[0],seated.z-s.at[1])<1.2;if(on&&!s.on)s.shove(-.42);s.on=on;if(hypot(s.at[0]-avatar.x,s.at[1]-avatar.z)<40)s.step(dt,on?clamp((keys.KeyW||0)-(keys.KeyS||0)+(joy.y||0),-1,1):0,on?1:0)}}
-for(let r of rooms){const fit=()=>furnish(r,{prop:props&&fit_,swing:o=>{const m=moves('swing_lux',o.at[0],o.y,o.at[1],o.a),v=createSwing({...o,group:m.g});hung.push(v);return v},slab:props&&((...p)=>props.slab(...p)),glass,stamp(...a){(r.boxes||=[]).push(a);stamp(...a)},cyl,sphere,pine,oak,bead,chance,fine:(r,run)=>aside_(...r.f.out(r.u,r.D/2),34,run),sign:board,bright:c=>new T.Color(c).multiplyScalar(1.45),lamp:(x,y,z,k=1)=>{lamps.push([x,y,z,k,r.store.id]);(r.lights||=[]).push([x,y,z,k])},beam:o=>(r.beams||=[]).push(o),
+for(const m of piece_?joinery.more:[])piece_(...m)
+for(const [x,y,z,a] of piece_?joinery.tanks:[])piece_('tank_black',x,y,z,a,{near:70,reach:70})
+for(let r of rooms){const fit=()=>furnish(r,{prop:props&&fit_,fronted:town_&&((x,z,y,ang,len)=>town_.front({x,z,ang,len,base:y,shut:true})),swing:o=>{const m=moves('swing_lux',o.at[0],o.y,o.at[1],o.a),v=createSwing({...o,group:m.g});hung.push(v);return v},display:(...q)=>{if(live)shown_.push(q)},slab:props&&((...p)=>props.slab(...p)),glass,stamp(...a){(r.boxes||=[]).push(a);stamp(...a)},cyl,sphere,pine,oak,bead,chance,fine:(r,run)=>aside_(...r.f.out(r.u,r.D/2),34,run),sign:board,bright:c=>new T.Color(c).multiplyScalar(1.45),lamp:(x,y,z,k=1)=>{lamps.push([x,y,z,k,r.store.id]);(r.lights||=[]).push([x,y,z,k])},beam:o=>(r.beams||=[]).push(o),
  solid(p,h,type='wall'){indexPoly(p,type,h);return lastEntry},
  shutter(x,y,z,w,h,a){
  let parts=[[0,0,0,w,h,.05],[0,-h/2+.1,.06,.5,.05,.05]];for(let i=0;i<14;i++)parts.push([0,(i/13-.5)*(h-.12),.035,w-.04,.06,.05])
@@ -813,13 +839,13 @@ if(live)stage.ready.then(()=>props.load()).catch(e=>console.error(e))
 streetLife()
 const solid=(x,z,w,d,a,h)=>(block(x,z,w,d,a,'wall',h),lastEntry)
 const pumps=forecourt({stamp,solid,sign:board,lamp:(...p)=>lamps.push(p),roadAt,floorY,cyl})
-const front=lakefront({T,stamp,block,ground,floorY,roadAt,inside,obstacle,sign:board,scene,mat,cube,cyl,sphere,cone:pine,rock:oak,chance,city,traders:data.stalls,lamp:(...p)=>lamps.push(p),
+const front=lakefront({piece:piece_,model:n=>hasProp(n),T,stamp,block,ground,floorY,roadAt,inside,obstacle,sign:board,scene,mat,cube,cyl,sphere,cone:pine,rock:oak,chance,city,traders:data.stalls,lamp:(...p)=>lamps.push(p),
  solid})
 const upland=hill({T,stamp,solid,ground,floorY,roadAt,obstacle,sign:board,scene,mat,cube,cyl,sphere,cone:pine,rock:oak,chance,traders:data.stalls,stall:front.stall,deck,deckAt,rope,line:city.cable,lamp:(...p)=>lamps.push(p)})
-const cableway=landmarks({rope,T,stamp,block,ground,roadAt,inside,obstacle,within,floorY,tree,sign:board,scene,mat,part,grp,cube,cyl,sphere,cone:pine,details,city,chance,BAZAARS})
-const grounds=estate({T,stamp,solid,ground,floorY,roadAt,obstacle,within,sign:board,scene,mat,cube,cyl,sphere,cone:pine,rock:oak,chance,traders:data.stalls,stall:front.stall,deck,deckAt,course:city.golf,$,lamp:(...p)=>lamps.push(p)})
+const cableway=landmarks({rope,piece:piece_,model:n=>hasProp(n),T,stamp,block,ground,roadAt,inside,obstacle,within,floorY,tree,sign:board,scene,mat,part,grp,cube,cyl,sphere,cone:pine,details,city,chance,BAZAARS})
+const grounds=estate({piece:piece_,model:n=>hasProp(n),T,stamp,solid,ground,floorY,roadAt,obstacle,within,sign:board,scene,mat,cube,cyl,sphere,cone:pine,rock:oak,chance,traders:data.stalls,stall:front.stall,deck,deckAt,course:city.golf,$,lamp:(...p)=>lamps.push(p)})
 // Service bus and hire boats. The world they need is only read once the game is running.
-const outings=createOutings({T,data,lamp:(...p)=>lamps.push(p),day:()=>game?.S.day??1,hour:()=>game?.S.hour??9,free:()=>game.on&&!ride&&!wet&&!game.S.active&&!law.stars,stamp,cyl,sphere,solid,deck,floorY,inside,shore:geo.lake,scene,mat,box,weld:g=>weld(g),human,live,sign:board,verge,hidden,
+const outings=createOutings({T,data,post:piece_,piece:props&&((...p)=>props.piece(...p)),lamp:(...p)=>lamps.push(p),day:()=>game?.S.day??1,hour:()=>game?.S.hour??9,free:()=>game.on&&!ride&&!wet&&!game.S.active&&!law.stars,stamp,cyl,sphere,solid,deck,floorY,inside,shore:geo.lake,scene,mat,box,weld:g=>weld(g),human,live,sign:board,verge,hidden,
  oneWay:e=>roads_.oneWay(e),net:()=>game.net,get roads(){return roads_},get service(){return service_},get crowd(){return stage?.q.name==='low'?2:4},
  avatar:()=>avatar,input:()=>oar_,clock:()=>clock,weather:()=>game.on?game.S.weather:'clear',stamina:()=>winded?0:stamina,tire(d){stamina=clamp(stamina+d,0,100);if(!stamina)winded=true;else if(stamina>30)winded=false},
  look(d){yaw+=d},settle(h){yaw=heading=h;pitch=.1;pushX=pushZ=air=vy=aim=0;wet=false;clearInput()},
@@ -900,16 +926,18 @@ for(let i=0;i<geo.lake.length-1;i++){
  stamp(X,-.04,Z,.37,.21,l/n+.04,0xb7ad97,a)
  if(gap)continue
  indexPoly([[mix(x,u,k/n),mix(z,v,k/n)],[mix(x,u,(k+1)/n),mix(z,v,(k+1)/n)]],'curb',1.12)
- for(let y of [.25,.94,1.06])stamp(X,y,Z,.065,.066,l/n+.02,0x225447,a)
- for(let j=-2;j<=2;j++)stamp(X+sin(a)*j*l/n/5,.53,Z+cos(a)*j*l/n/5,.04,1,.04,0x24554b,a)
+ if(town_)town_.add('rail_lake',X,0,Z,a+PI/2,{sx:l/n/3,near:30,reach:420})
+ if(!live)for(let y of [.25,.94,1.06])stamp(X,y,Z,.065,.066,l/n+.02,0x225447,a)
+ if(!live)for(let j=-2;j<=2;j++)stamp(X+sin(a)*j*l/n/5,.53,Z+cos(a)*j*l/n/5,.04,1,.04,0x24554b,a)
  if(k%8===1){
- stamp(X,1.91,Z,.066,3.82,.066,0x1b332f,0,cyl);stamp(X,3.99,Z,.22,.46,.22,0xffebbc);lamps.push([X,3.99,Z]);stamp(X,4.32,Z,.31,.24,.31,0x183533,0,pine)
+ lamps.push([X,3.99,Z]);if(town_)town_.add('lamp_lake',X,.02,Z,a,{near:40,reach:900});else{stamp(X,1.91,Z,.066,3.82,.066,0x1b332f,0,cyl);stamp(X,3.99,Z,.22,.46,.22,0xffebbc);stamp(X,4.32,Z,.31,.24,.31,0x183533,0,pine)}
  }
  }
 }
 for(const m of outings.moored.slice(0,outings.piers.length*3))boat(m.x,m.z,m.a)
 function boat(x,z,a){
  let color=pick([0xa12d23,0x1b597c,0xd89b35,0x3e5c45])
+ if(town_)return town_.add('boat_row',x,-.03,z,a,{color,near:40,reach:900,bob:true})
  for(let side of [-1,1])for(let j=-4;j<=4;j++){
  let d=.66-.027*j*j,v=j*.566,ang=a+atan2(-.054*j*side,.566)
  let X=x+cos(a)*d*side+sin(a)*v,Z=z-sin(a)*d*side+cos(a)*v
@@ -1002,6 +1030,7 @@ const civic=createCivic(public_),pictures=createCinema(public_),events=createEve
 // With a graphics context a modelled vehicle fills the group once it has loaded; the simple one below is for the bots.
 const HALVES={suv:[.915,2],taxi:[.85,1.85],sedan:[.89,2.05],bike:[.38,1.03],scooter:[.36,.92],bus:[1.18,4.2],police:[.915,2.05],erick:[.54,1.3],pickup:[.77,1.94],ev:[.89,2.05]},garage_=[];let rides=null,made_=0
 function modelled(model,color){let g=grp();Object.assign(g.userData,{bike:model==='bike'||model==='scooter',integrity:100,model,color,half:HALVES[model]});garage_.push(g);return g}
+for(const [m,c,x,y,z,a] of shown_){const g=modelled(m,c);g.position.set(x,y,z);g.rotation.y=a;g.userData.shown=true}
 function motor(bike,color,model){
  model??=bike?made_%2?'scooter':'bike':['suv','sedan','taxi','suv','sedan'][made_%5];made_++
  if(live)return modelled(model,model==='taxi'&&color===0xe3dfce?0xd2d0c8:color)
@@ -1400,7 +1429,7 @@ const ambulance=recruit([live?'suv':'suv',0xf6f6f2]);ambulance.service=true;traf
 const roads_=createTraffic({barriers:()=>earth_?earth_.things():[],park,floorY,inside,valid,hidden,vehicleAt,halfOf,live,net:()=>game.net,avatar:()=>avatar,ride:()=>ride,speed:()=>speed,wet:()=>wet||aboard(),parked:()=>vehicles,folk:()=>crowd,grip:()=>game.grip,aside:(p,g)=>town.aside(p,g),hour:()=>game.on?game.S.hour:10,weather:()=>game.on?game.S.weather:'clear',
  horn(g,k=1){const d=dist(g.position,avatar);if(d<80)sound?.horn(g.userData.model,k*clamp(1.1-d/75),d)},shout(g){const w=drivers_.get(g);if(w)voices?.say({g:w},LINES.road[rnd()*LINES.road.length|0])}},traffic,stage?stage.q.cars:9)
 // ---- the police
-const cruisers=Array.from({length:stage?{low:2,medium:3,high:4,ultra:5}[stage.q.name]:2},()=>{const g=motor(false,0xf1efe8,live?'police':'suv');g.visible=false;g.userData.police=true;return g}),fleets=[vehicles,traffic,cruisers]
+const cruisers=Array.from({length:stage?{low:2,medium:3,high:4,ultra:5,cinematic:5}[stage.q.name]:2},()=>{const g=motor(false,0xf1efe8,live?'police':'suv');g.visible=false;g.userData.police=true;return g}),fleets=[vehicles,traffic,cruisers]
 // The nearest place to stand beside the carriageway, so nobody on duty holds up the road.
 function verge(x,z){
  const h=floorY(x,z);for(let r=0;r<11;r+=.5)for(let i=0;i<(r?20:1);i++){const a=x+r*cos(i*TAU/20),b=z+r*sin(i*TAU/20),q=roadAt(a,b);if((q.segment?.w<2||q.gap>.55)&&valid(a,b)&&!inside(a,b)&&!roomAt(a,b)&&!obstacle(a,b,.42)&&abs(floorY(a,b)-h)<1.2)return {x:a,z:b}}
@@ -1416,7 +1445,7 @@ const law=createPolice({town,floorY,obstacle,roomAt,safe,hidden,vehicleAt,human:
  baton(p){p.g.actor?.play('cross',{rate:1.2});const at=clock;later.push({t:.32,run(){if(dist(p,avatar)<1.9&&!p.rag&&health>0){hurt(7);pushX+=sin(p.h)*2.4;pushZ-=cos(p.h)*2.4;player.actor?.play('hit',{part:true});tone(120,.08,70,true)}}});void at},
  crunch(c,h){if(dist(c.s,avatar)<60){burst(h.x,c.g.position.y+.5,h.z,0xffad43,8,.04);sound?.crash(clamp(h.power*.06,.1,.8)*clamp(1.2-dist(c.s,avatar)/60));dent(c.g,h.power*1.2,-Math.sign(h.along||1),[h.x,c.g.position.y+.5,h.z],h.nx,h.nz)}
   if(h.other?.v===ride&&ride&&h.power>2.5){dent(ride,h.power*1.5,1,[h.x,ride.position.y+.5,h.z],-h.nx,-h.nz);hurt(min(20,h.power*1.1));shake=max(shake,min(1,h.power/10))}},
- busted:n=>arrest(n)},{officers:stage?{low:4,medium:6,high:8,ultra:10}[stage.q.name]:4,cars:cruisers.length})
+ busted:n=>arrest(n)},{officers:stage?{low:4,medium:6,high:8,ultra:10,cinematic:10}[stage.q.name]:4,cars:cruisers.length})
 // Things that happen a moment from now.
 const later=[]
 function arrest(n){
@@ -2049,7 +2078,7 @@ function render(){
  const shore=near(a),lakeNear=hypot(shore.x-x,shore.z-z)<420||wet,damp=stage.U.gPool.value>.03&&stage.q.mirror
  stage.mirrorPlane=damp&&!wet&&hypot(shore.x-x,shore.z-z)>9?{normal:slopeAt(a.x+sin(yaw)*3,a.z-cos(yaw)*3),point:vec(a.x,floorY(a.x,a.z)+.02,a.z)}:lakeNear?{normal:up,point:vec(0,-.095,0)}:null
  // Indoors the floor is the mirror, and the room itself is what polished things reflect.
- roomLight.update(props.rooms,cam.position,{lit:id=>lampsOn(id),dt:frameTime});const indoors=roomLight.on&&!ride?roomAt(cam.position.x,cam.position.z):null;stage.climate.room=roomLight.on?roomLight.room.box.id:null
+ town_.update(player.position,game?.S.hour??9,clock);if(game?.S)telly.update(rooms,player.position,game.S,clock);roomLight.update(props.rooms,cam.position,{lit:id=>lampsOn(id),dt:frameTime});const indoors=roomLight.on&&!ride?roomAt(cam.position.x,cam.position.z):null;stage.climate.room=roomLight.on?roomLight.room.box.id:null
  if(indoors&&stage.q.mirror)stage.mirrorPlane={normal:up,point:vec(cam.position.x,floorY(a.x,a.z)+.012,cam.position.z)}
  {const F=stage.U.gFeet.value;let i=0;if(indoors){for(const g of [player,...crew.filter(g=>g!==player&&!g.driver&&g.visible&&g.parent?.visible&&dist(g.position,a)<9)]){if(i>5)break;F[i++].set(g.position.x,floorY(g.position.x,g.position.z),g.position.z,1)}}for(;i<6;i++)F[i].w=0}
  stage.probeAt=ride?vec(a.x,alt+1.1,a.z):indoors?vec(...(([x,z])=>[x,indoors.y+(floorY(a.x,a.z)-indoors.y)+1.35,z])(indoors.f.out(indoors.u,indoors.D/2))):shiny;stage.hidden=ride?[ride,player]:[near_ride,player]
@@ -2226,7 +2255,7 @@ if(live)stage.ready.then(()=>loadRides(stage)).then(kit=>{
  stage.hooks.push(dt=>{
   cam.getWorldPosition(eye);const on=lampOn(),time=clock,sirens=[];wailing=0;lit.length=0;shiny=null;near_ride=null;let best=9
   for(const g of garage_){
-   const ud=g.userData,d=eye.distanceTo(g.position);if(!ud.body){if(d<210&&g.visible)kit.fit(g);else continue}
+   const ud=g.userData,d=eye.distanceTo(g.position);if(ud.shown)g.visible=d<40;if(!ud.body){if(d<210&&g.visible)kit.fit(g);else continue}
    if(!g.visible)continue;const b=ud.body,own=g===ride;if(ud.lidTo!=null){ud.lid=clamp((ud.lid||0)+(ud.lidTo?1:-1)*dt*1.5,0,1);b.bonnet(ud.lid);if(!ud.lid&&!ud.lidTo)ud.lidTo=null}const beat_=!own&&cruisers.includes(g)?law.car(g):null,driven=own||traffic.includes(g)||!!beat_?.crew;b.lod(d,q_);if(d<60&&!ud.bike)b.wipe(driven&&game.rain>.04?time*(game.rain>.5?5.4:3.1)+(ud.phase_??=rnd()*6):null,dt)
    if(d<best&&!ud.bike&&!ride){best=d;near_ride=g;shiny=p.copy(g.position).setY(g.position.y+1.1).clone()}
    if(own){b.pose(body,dt);b.lights(on,body.brake>.08||speed<-.3?1:0)}
@@ -2285,13 +2314,15 @@ if(live)stage.ready.then(()=>loadRides(stage)).then(kit=>{
   hot.length=0;const warm=(x,y,z,k,w,h)=>{const d=hypot(x-eye.x,y-eye.y,z-eye.z);if(d<13&&d>.8)hot.push([d,x,y,z,k*(1-d/13),w,h])}
   if(ride?.userData.body?.info.exhaust&&!tumble){p.set(...ride.userData.body.info.exhaust).applyQuaternion(ride.quaternion).add(ride.position);warm(p.x,p.y+.16,p.z,.55,.16,.22)}
   for(const g of garage_)if(g.visible&&g.userData.integrity<45&&!g.userData.bike){const a=-g.rotation.y;warm(g.position.x+sin(a)*1.5,g.position.y+1.35,g.position.z-cos(a)*1.5,1,.6,.5)}
-  for(const s of front.stalls)if(s.open&&['momos','tea','corn'].includes(s.store.kind))warm(s.lamp[0],s.lamp[1]-.75,s.lamp[2],.8,.42,.42)
+  for(const s of front.stalls)if(s.open&&['momos','tea','corn'].includes(s.store.kind)){warm(s.lamp[0],s.lamp[1]-.75,s.lamp[2],.8,.42,.42)
+   // Steam from the pots, smoke from the coals. A cold day shows more of it.
+   const d=hypot(s.lamp[0]-eye.x,s.lamp[2]-eye.z);if(d<16&&rnd()<dt*(cold?9:6)){const e=s.store.kind==='momos'?(rnd()<.5?-.85:.05):-.75,a=s.face,corn=s.store.kind==='corn';fx.puff(s.lamp[0]+cos(a)*e,s.lamp[1]-(corn?1.0:.55),s.lamp[2]-sin(a)*e,{tint:corn?[.5,.5,.52]:[.92,.94,1],from:.05,to:.42,life:1.7,drag:1.2,rise:.34,alpha:corn?.10:.2,spread:.12,floor:s.lamp[1]-1.4,wind:.5})}}
   hot.sort((a,b)=>a[0]-b[0]);const H=stage.pipe.uniforms;for(let i=0;i<4;i++){const h=hot[i],v=H.heat.value[i];v.w=0;if(!h)continue;p.set(h[1],h[2],h[3]).project(cam);if(p.z>1||abs(p.x)>1.3||abs(p.y)>1.3)continue;const f=cam.projectionMatrix.elements;v.set(p.x*.5+.5,p.y*.5+.5,0,h[4]);H.heatSize.value[i].set(h[5]*f[0]/h[0]*.5,h[6]*f[5]/h[0]*.5)}
   if(cold&&player.actor&&!ride&&!wet){const every=sprint?.9:winded?1.1:3.2;if(clock%every<dt){player.actor.world('head',p);const f=heading;fx.puff(p.x+sin(f)*.14,p.y+.02,p.z-cos(f)*.14,{vx:pushX+sin(f)*.55,vz:pushZ-cos(f)*.55,vy:.05,tint:[.9,.93,1],from:.03,to:.34,life:1.1,drag:2.4,rise:.12,alpha:.16,spread:.08,floor:p.y-2})}}
   fx.update(stage.climate.state)
  }
 }).catch(e=>console.log('Vehicles '+e.message+' '+(e.stack||'').split('\n')[1]))
-const q_=stage?{low:.45,medium:.7,high:1.1,ultra:1.6}[stage.q.name]:1
+const q_=stage?{low:.45,medium:.7,high:1.1,ultra:1.6,cinematic:2}[stage.q.name]:1
 upland.populate({human,park})
 grounds.populate({human,park})
 if(live)dress(scene)

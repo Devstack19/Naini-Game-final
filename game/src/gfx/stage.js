@@ -21,7 +21,7 @@ export function createStage(renderer,scene,cam,sun,hemi,WEATHER){
  renderer.toneMapping=T.NoToneMapping;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.BasicShadowMap;renderer.info.autoReset=false
  cam.near=.22;cam.far=9000;cam.layers.enable(SMALL);cam.layers.enable(SKYLESS)
  const casc=cascades(scene,sun,q),sky=createSky(renderer,scene,q),pipe=createPipeline(renderer,q),mirror=createMirror(renderer,scene,q),probe=createProbe(renderer,scene,q),cover=createCover(renderer,scene)
- const climate=createClimate({scene,sun,hemi,sky,cam,q},WEATHER),look=new T.Vector3(),eye=new T.Vector3(),was=new T.Vector3(1e9,0,0),at=new T.Vector3(),size=new T.Vector2()
+ const climate=createClimate({scene,sun,hemi,sky,cam,q},WEATHER),look=new T.Vector3(),eye=new T.Vector3(),was=new T.Vector3(1e9,0,0),noon=new T.Vector3(0,9,0),at=new T.Vector3(),size=new T.Vector2()
  let first=2,frame=0,scale=1,heavy=0
  const stage={q,want,auto,gpu,renderer,sky,pipe,mirror,probe,cover,climate,cascades:casc,U,
   ready:loadLibrary(renderer,q.cell),
@@ -38,7 +38,7 @@ export function createStage(renderer,scene,cam,sun,hemi,WEATHER){
   draw(dt,focus){
    frame++;renderer.info.reset();cam.updateMatrixWorld();cam.getWorldPosition(eye);cam.getWorldDirection(look);at.copy(look).setY(0).normalize()
    const cut=eye.distanceTo(was)>14;was.copy(eye)
-   sky.update(dt,first>0||cut&&eye.distanceTo(was)>400);for(const h of stage.hooks)h(dt,cam)
+   sky.update(dt,first>0||cut&&eye.distanceTo(was)>400||noon.distanceTo(sky.u.sun.value)>.02);noon.copy(sky.u.sun.value);for(const h of stage.hooks)h(dt,cam)
    casc.update(focus,eye,at,first>0||cut)
    const n=climate.state
    if(n.wet+n.lie+n.rain+n.snow>.004)cover.update(focus,dt,()=>stage.show(false),()=>stage.show(true));else U.gCoverBox.value.w=0

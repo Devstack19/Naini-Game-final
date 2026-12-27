@@ -17,7 +17,7 @@ export function cinema(r,w,dU,door){
  const g0=h-.35-gap,g1=h-.35;put(0,T/2,FOYER,2*g0,T,.14,cream);solid(-g0,g0,FOYER-.07,FOYER+.07,9);for(const e of [-1,1]){put(e*(g0+gap/2),(2.2+T)/2,FOYER,gap,T-2.2,.14,cream);put(e*(h-.175),T/2,FOYER,.35,T,.14,cream);solid(min(e*g1,e*h),max(e*g1,e*h),FOYER-.07,FOYER+.07,9)}
  w.fine(r,()=>{
  slab(-h+.06,h-.06,-.02,.008,.12,FOYER-.07,'marble:d9c9ae/1.1');for(const e of [-1,1]){slab(e*(h-.066),e*(h-.074),1.0,H,.24,FOYER-.07,'plain:e9dcc0/1.4');slab(e*(h-.066),e*(h-.085),0,1.0,.24,FOYER-.07,'teak:6a3328')}slab(-g0,g0,0,1,FOYER-.095,FOYER-.072,'teak:6a3328')
- slab(-.9,.9,.008,.02,.4,4.2,'rug:7a2328')
+ slab(-.9,.9,.008,.02,.4,4.2,'rug:7a2328');slab(-h+.06,h-.06,H-.022,H-.013,.2,FOYER-.07,'plain:e9e0cc/1.5');slab(-g0,g0,1,H-.02,FOYER-.082,FOYER-.072,'plain:e9dcc0/1.4');for(const e of [-1,1])slab(e*g0,e*h,2.2,H-.02,FOYER-.082,FOYER-.072,'plain:e9dcc0/1.4')
  // Ticket desk, price board, popcorn, posters in lit frames.
  const cu=-s*3.2,cv=3.2;for(let i=0;i<4;i++)prop('counter_unit',cu-.975+i*.65,0,cv-.02,0,{k:[1.083,1.05,1.1],color:0x6a2a26});prop('counter_stone',cu,1.06,cv,0,{k:[2.75,1.3,1.1]});prop('till',cu-.6,1.08,cv+.03,PI);prop('bottle_squash',cu-1.15,1.08,cv);prop('bottle_water',cu-1.05,1.08,cv+.05)
  {const u=cu+.95;put(u,1.38,cv,.55,.6,.42,0xdfe9ea);put(u,1.72,cv,.6,.1,.48,0xb8322a);put(u,1.18,cv,.5,.2,.38,0xf3e2a8);for(let i=0;i<12;i++)put(u-.2+i%4*.13,1.3+(i%3)*.03,cv-.12+(i/4|0)*.12,.05,.045,.05,0xf8efcf,sphere)}

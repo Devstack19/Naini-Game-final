@@ -19,7 +19,7 @@ export async function loadCast(stage,renderer){
  for(const [k,c] of Object.entries(info.clips))c.data=new Int16Array(raw,c.o,c.n*(3+N*3)),c.name=k
  function texture(url,srgb){
   const t=new T.Texture();t.flipY=false;if(srgb)t.colorSpace=T.SRGBColorSpace;t.anisotropy=small?2:8;t.image={width:1,height:1,data:null}
-  fetch(url).then(r=>r.blob()).then(b=>createImageBitmap(b,{colorSpaceConversion:'none',premultiplyAlpha:'none',...(small?{resizeWidth:srgb?1024:512,resizeHeight:srgb?1024:512,resizeQuality:'high'}:{})})).then(i=>{t.image=i;t.needsUpdate=true});return t
+  fetch(url).then(r=>r.blob()).then(b=>createImageBitmap(b,{colorSpaceConversion:'none',premultiplyAlpha:'none',...(small?{resizeWidth:srgb?1024:512,resizeHeight:srgb?1024:512,resizeQuality:'high'}:{})})).then(i=>{t.image=i;t.needsUpdate=true;t.userData.ready=true},e=>{t.userData.ready=true;console.error('picture '+url,e)});return t
  }
  function mesh(l){
   const [o,n]=l.v,g=new T.BufferGeometry(),p=new Float32Array(n*3),nn=new Int8Array(n*4),uv=new Uint16Array(n*2),j=new Uint8Array(n*4),w=new Uint8Array(n*4),part=new Float32Array(n)
@@ -84,7 +84,7 @@ export async function loadCast(stage,renderer){
    stop(fd=.2){if(shot){snap(fd);shot=null}},
    attach(o,bone,off,rot){o.matrixAutoUpdate=false;root.add(o);held.push({o,b:ix[bone],m:new T.Matrix4().compose(off,rot||Q(),one)})},
    world(n,out=V()){return root.localToWorld(out.copy(P[ix[n]]))},
-   lod(d,scale=1){const k=d<13*scale?0:d<38*scale?1:2;for(let i=0;i<3;i++)lods[i].visible=i===k;A.level=k},
+   lod(d,scale=1){const k=d<13*scale?0:d<38*scale?1:2;for(let i=0;i<3;i++)lods[i].visible=i===k&&!!f.map.userData.ready;A.level=k}, // nobody walks about unpainted while the picture loads,
    hide(){for(const m of lods)m.visible=false},
    update,fall,rise,joints:P
   }

@@ -52,9 +52,9 @@ export function flat(r,w,dU){
  prop(who==='meera'?'rug_a':'rug_b',far*(W/2-1.62),.014,lv);prop('table_low',far*(W/2-1.55),.014,lv);cup(far*(W/2-1.62),.424,lv-.22);prop('newspaper',far*(W/2-1.52),.424,lv+.16,.2);if(who==='meera')prop('vase',far*(W/2-1.5),.424,lv-.02);prop('slippers',far*(W/2-1.0),.02,lv+.72,lt+.3);flush(far*(W/2-1.8),far*(W/2-1.3),lv-.43,lv+.43,.4)
  for(let i=0;i<2;i++){const c=[(lu-far*.12),lv-.45+i*.9],[x,z]=at(...c);(r.seats||=[]).push({x,z,a:-r.f.ang+(far>0?-PI/2:PI/2),y:r.y})}
  {const u=far*1.5,v=P-.3;prop('cabinet_low',u,0,v,0);flush(u-.68,u+.68,v-.22,P,.66)
-  if(who==='kabir'){prop('tv_old',u+.2,.65,v);prop('radio',u-.45,.65,v+.02);}
+  if(who==='kabir'){prop('tv_old',u+.2,.65,v);r.tv={u:u+.15,y:.915,v:v-.178,t:0,w:.45,h:.33};prop('radio',u-.45,.65,v+.02);}
   else if(who==='meera'){prop('camera',u-.45,.65,v-.06,.3);prop('books',u+.4,.65,v+.02);prop('photo_0',u-.12,.65,v+.04,-.15,{k:1.3});prop('candle_jar',u+.1,.65,v-.08)}
-  else{for(const e of [-1,1])prop('speaker',u+e*.5,.65,v);prop('tv_flat',u,.65,v+.04,0,{k:.62})}}
+  else{for(const e of [-1,1])prop('speaker',u+e*.5,.65,v);prop('tv_flat',u,.65,v+.04,0,{k:.62});r.tv={u,y:.65+.365*.62,v:v+.04-.0185*.62,t:0,w:.573,h:.322}}}
  // ---- bathroom: tiles, basin, mirror, commode, a bucket and a mug
  const bu=s*(W/2-.87),tile={ayaan:'dfe8e6',meera:'e8e0d4',kabir:'d9dfd6'}[who];slab(s*(B+.05),s*(W/2-.06),-.02,.016,P+.05,D-.06,'tile:9fb0ae');for(const q of [[s*(W/2-.066),s*(W/2-.08),P+.05,D-.06],[s*(B+.05),s*(W/2-.06),D-.08,D-.066],[s*(B+.05),s*(B+.064),P+.05,D-.06]])slab(q[0],q[1],0,1.8,q[2],q[3],'tile:'+tile)
  prop('basin',bu+s*.35,0,D-.31);prop('mirror',bu+s*.35,1.5,D-.082);prop('toiletries',bu+s*.55,.86,D-.17,0,{k:.7});prop('commode',bu-s*.42,0,D-.4);flush(bu-s*.42-.2,bu-s*.42+.2,D-.7,D,.5);flush(bu+s*.35-.25,bu+s*.35+.25,D-.48,D,.9)
