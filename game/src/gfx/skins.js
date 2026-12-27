@@ -15,10 +15,13 @@ export const RINGS=/* glsl */`
 vec2 rings(vec2 p,float t,float amount){vec2 sum=vec2(0.);for(int l=0;l<2;l++){float s=l==0?2.6:4.3;vec2 q=p*s+float(l)*17.3,id=floor(q);for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 c=id+vec2(float(i),float(j)),h=hash22(c);float age=fract(t*(.9+h.x*.5)+h.y),r=length(q-c-h),w=age*1.25;if(hash12(c+floor(t*(.9+h.x*.5)+h.y)*3.7)>amount)continue;float k=sin((r-w)*28.)*smoothstep(.16,0.,abs(r-w))*(1.-age);sum+=normalize(q-c-h+1e-4)*k;}}return sum;}
 `
 export function terrainSkin(cover,box,reach){
+ // Rills washed out of the slopes by tools/erode.py: their tilt in red and green, running water in blue.
+ const cut={value:new T.DataTexture(new Uint8Array([128,128,0,255]),1,1)};cut.value.needsUpdate=true
+ new T.TextureLoader().load('erosion.webp',t=>{t.flipY=false;t.anisotropy=4;t.needsUpdate=true;cut.value=t},undefined,()=>{})
  const m=new T.MeshStandardMaterial({roughness:.95,vertexColors:false})
  return recipe(m,'terrain',s=>{
-  Object.assign(s.uniforms,{tCover:{value:cover},coverBox:{value:box},treeReach:{value:reach}})
-  s.fragmentShader=s.fragmentShader.replace(PARS,PARS+'\n'+LIB+'uniform sampler2D tCover;uniform vec4 coverBox;uniform float treeReach;vec2 bump;vec2 where;\n').replace(ROUGH,`${ROUGH}
+  Object.assign(s.uniforms,{tErode:cut,tCover:{value:cover},coverBox:{value:box},treeReach:{value:reach}})
+  s.fragmentShader=s.fragmentShader.replace(PARS,PARS+'\n'+LIB+'uniform sampler2D tCover,tErode;uniform vec4 coverBox;uniform float treeReach;vec2 bump,where,gully;\n').replace(ROUGH,`${ROUGH}
  {vec3 wn=inverseTransformDirection(normalize(vNormal),viewMatrix),gn=normalize(vNormal);vec2 p=vAir.xz;float dist=length(vViewPosition),steep=1.-wn.y;
  vec4 cov=texture2D(tCover,(p-coverBox.xy)/coverBox.zw);float n1=fbm(p*.013),n2=fbm(p*.11+4.),n3=vnoise(p*.9);
  float woods=smoothstep(.25,.7,cov.r+(n2-.5)*.5),town=smoothstep(.12,.6,cov.g+(n2-.5)*.35),turf=smoothstep(.4,.6,cov.b);
@@ -38,11 +41,15 @@ export function terrainSkin(cover,box,reach){
  {float l=dot(floor_.color,vec3(.3,.59,.11)),wild=1.-turf;floor_.color=mix(floor_.color,l*mix(vec3(1.02,.96,.52),vec3(.66,.92,.40),smoothstep(.30,.60,n1))*(1.-.30*away),wild*(.34+.56*away));float scrub=smoothstep(.46,.60,fbm(p*.085+7.)*.7+vnoise(p*.31)*.3)*away*wild*(1.-town*.45);floor_.color=mix(floor_.color,vec3(.040,.055,.022)*(.7+.8*n3),scrub*.8);}
  where=p;
  if(rocky>.01){vec3 w=abs(wn);vec2 rp=w.x>w.z?vAir.zy:vAir.xy;Surf r=libFree(${f(L.rock)},rp);Surf far_=lib(${f(L.rock)},rp*.13);r.color=mix(r.color,far_.color,away*.6);r.n=mix(r.n,far_.n,away*.7);r.color=mix(r.color,dot(r.color,vec3(.33))*vec3(1.02,1.,.92),.6);if(rocky>.5)where=rp;floor_=over(floor_,r,rocky);}
+ // Rain has cut rills down the slopes: washed stones and damp soil in the channels, paler ribs between them.
+ {vec3 cut=texture2D(tErode,(p-vec2(-4050.,-4260.))/vec2(7205.,8885.)).rgb;float wild=(1.-turf)*(1.-town)*smoothstep(.05,.22,steep),run=cut.z*wild;gully=(cut.xy-.5)*1.25*wild;
+ if(run>.02&&dist<160.)floor_=over(floor_,lib(${f(L.gravel)},p),run*.55*(1.-rocky*.6));
+ floor_.color*=1.-.42*run+.16*wild*(1.-cut.z);floor_.rough=mix(floor_.rough,.72,run*.5);}
  // Beyond the drawn trees the slope itself takes the colour of the canopy.
  float crown=smoothstep(treeReach*.80,treeReach*1.02,dist)*smoothstep(.12,.45,cov.r+(n2-.5)*.4+.16)*(1.-turf)*(1.-town*.8)*(1.-smoothstep(.40,.56,steep));
  float leaf=fbm(p*.055)*.6+vnoise(p*.21)*.4;floor_.color=mix(floor_.color,mix(vec3(.018,.030,.014),vec3(.062,.082,.030),leaf*leaf*1.4),crown);
  diffuseColor.rgb=floor_.color*mix(1.,floor_.ao,.75);roughnessFactor=mix(floor_.rough,.95,crown);bump=floor_.n*(1.-crown)*1.1;}`)
-   .replace(NORMAL,`normal=bend(normal,-vViewPosition,where,bump);\n${NORMAL}`)
+   .replace(NORMAL,`normal=normalize(normal-(viewMatrix*vec4(gully.x,0.,gully.y,0.)).xyz*1.25);normal=bend(normal,-vViewPosition,where,bump);\n${NORMAL}`)
  },{POROUS:'.97'})
 }
 export function roadSkin(foot=false){

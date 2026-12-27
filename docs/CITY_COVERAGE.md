@@ -59,6 +59,7 @@ Drives were checked leg by leg between neighbouring places. Some outer legs ran 
 | Unreal features: Lumen, Nanite, virtual shadow maps, World Partition, Niagara, PCG | Not started | Unavailable in this engine |
 
 ## Left out or inferred
+- Slopes away from roads, houses and the lake were reshaped by up to 9 m with a simulated water erosion (`game/tools/erode.py`). It also smooths repeated rows in the elevation extract. The ravines are plausible, not surveyed.
 - Every shop name, keeper, price and trade sign is invented. The buildings are mapped footprints, but what they really house is not known here.
 - The temple court layout, aarti time (18:00 to 19:00) and priest are representative, not a survey. So are the Thandi Sadak benches, shelters and bollards.
 - One mapped house beside the lower ropeway station, near (-856, -1430), was left out because the cabins would pass through it. Other houses under the line were lowered.

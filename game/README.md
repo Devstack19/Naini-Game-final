@@ -1,6 +1,10 @@
-# Nainital · Android open world
+# Nainital · open world for PC and Android
 
-Launch **Nainital** on the Medium Phone API 37.0 virtual phone. From PowerShell, run `.\Play.ps1` in this directory to start that profile if needed, install the latest `Nainital.apk` and bring it forward. Installing an update will interrupt the current play session. The package name stays `in.lakerun` for upgrade compatibility. The earlier race version is preserved in `previous`.
+**On a PC**, double-click `Play Nainital.cmd`, or run `node tools/serve.cjs 5178` here and open http://localhost:5178 in Chrome or Edge. Keep the black window open while you play.
+
+**On Android**, run `.\build.ps1 -Out build\Nainital-story.apk` and install that file. What was tested, and how fast it runs, is in [the test report](../docs/TEST_REPORT.md).
+
+`.\Play.ps1` starts the Medium Phone API 37.0 virtual phone if needed, installs `Nainital.apk` (still the original game) and brings it forward. Installing an update will interrupt the current play session. The package name stays `in.lakerun` for upgrade compatibility. The earlier race version is preserved in `previous`.
 
 The game starts at Tallital. It is an offline single-player prototype. Movement, traffic and damage are simulated locally. The source now has a four-mission opening story, parcel and taxi jobs, money, autosave, day and night, and weather. The committed `Nainital.apk` predates these. See [the status page](../docs/IMPLEMENTATION_STATUS.md).
 
@@ -15,14 +19,17 @@ The game starts at Tallital. It is an offline single-player prototype. Movement,
 | Car or bike icon | Enter the nearest available vehicle. Yellow dots mark vehicles on the map. Slow down and tap the exit icon to get out. |
 | Driving | Steer left and right using the left stick. Push the right stick up for acceleration or down for reverse. The left stick also supports one-thumb driving. Release to brake. |
 | Minimap | Open the map, drag it, use + and − to zoom, or use ◎ to center on the player. Tap within the playable area to travel or set a straight-line waypoint. |
-| Pause | Review controls, reset to Tallital or change graphics. Switching graphics reloads the game. Lite lowers resolution and disables real-time shadows, multisampling and lake reflections. |
-| Keyboard | WASD moves and drives, arrows left/right turn, E enters or exits, F shoots, R reloads, Space jumps, M opens the map, J the journal, C switches mouse look and Escape pauses. |
+| Sprint | Tap the double arrow and push the left stick. It lasts until you let go of the stick or run out of breath. |
+| Pause | Review controls, reset to Tallital or change graphics. Auto picks Low, Medium, High or Ultra from the device. Switching reloads the game. |
+| Keyboard | WASD moves and drives, Shift sprints, Space jumps or pulls the handbrake, E enters, exits or uses, F shoots, R reloads, V changes the camera distance, M opens the map, J the journal, C captures or frees the mouse and Escape pauses. |
+| Mouse | Click to capture it. Move to look, left button fires, right button aims, wheel changes the distance. |
+| Gamepad | Left stick moves or steers, right stick looks. On foot: A jumps, X uses or reloads, Y enters a vehicle, LB, RB or a left stick click sprints, LT aims, RT fires. Driving: RT and LT are gas and brake, A is the handbrake, Y gets out. Back opens the map, Start pauses, a right stick click changes the camera distance. |
 
 ## Coverage and limits
 
 The play area now spans about 7.0 by 8.6 km and has 6,117 buildings and 113 km of drivable road. [The coverage tracker](../docs/CITY_COVERAGE.md) lists every district. The original town area described next is roughly 4.2 by 4.0 km in local coordinates centered at 29.37986° N, 79.46407° E. The map follows the mapped lake polygon and 124 road and path sections, including separate Upper and Lower Mall Road and Thandi Sadak. The town layer contains 111 named entries, some duplicates. Labels are filtered by zoom and space. Of 3,586 extracted footprints, 3,468 become building meshes. The generator excludes water, obvious conflicts with streets, and locations that have special models. Some corners are inset for street clearance.
 
-The map is an interpretation. Imagery dates vary, and the date of a data release does not establish the date of every building. The road widths, hill elevations near the water, storefronts, signs, floors, colors, roofs, vegetation, traffic, people and detailed landmark geometry are estimated. The active bus frontage reuses the earlier Blender model, repositioned near the mapped New Bus Station. The separate renovated lakeside block, road islands, zebra crossings, the Flats, Boat House Club, Capitol Cinema and Naina Devi courtyard use new geometry. Thandi Sadak is a walking path, with relaxed vehicle access in the game. Missing buildings, uneven surfaces, simplified structures, occasional clipping and incomplete side streets remain possible. There are no enterable building interiors. Do not use the map for real-world navigation.
+The map is an interpretation. Imagery dates vary, and the date of a data release does not establish the date of every building. The road widths, hill elevations near the water, storefronts, signs, floors, colors, roofs, vegetation, traffic, people and detailed landmark geometry are estimated. The active bus frontage reuses the earlier Blender model, repositioned near the mapped New Bus Station. The separate renovated lakeside block, road islands, zebra crossings, the Flats, Boat House Club, Capitol Cinema and Naina Devi courtyard use new geometry. Thandi Sadak is a walking path, with relaxed vehicle access in the game. Missing buildings, uneven surfaces, simplified structures, occasional clipping and incomplete side streets remain possible. Twenty shops and hotels can be entered. The other buildings are shells. Do not use the map for real-world navigation.
 
 Vehicle contact uses multiple collision probes and bends mesh vertices on impact. The driving model is simplified. Pedestrians react to gunfire and nearby vehicles. Hits cause short red particle bursts and sufficient damage triggers a temporary 15-joint fall. Player health drops in crashes and traffic hits. Pedestrians do not shoot back. Reset restores the starting vehicles.
 
@@ -44,6 +51,7 @@ Open this folder in Android Studio. The project uses a hardware-accelerated offl
 - Additional visual references include [Boat House Club](https://www.boathouseclub.in/slider.html), [the Flats](https://www.euttaranchal.com/tourism/the-flatts.php) and [Naina Devi Temple](https://avianexperiences.com/attractions/naina-devi-temple). The mobile control layout was informed by [Feral Interactive’s control design diary](https://www.feralinteractive.com/en/games/laracroftguardianoflightmobile/android-ios/dev-diary/). Reference images are not embedded in the game.
 - Elevation from [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) via the [Skadi N29E079 tile](https://s3.amazonaws.com/elevation-tiles-prod/skadi/N29/N29E079.hgt.gz). tools/dem.py produces src/elevation.json. Heights are simplified near the shoreline.
 - [Poly Haven](https://polyhaven.com/license) CC0 textures and sky from [Asphalt 02](https://polyhaven.com/a/asphalt_02), [Plastered Stone Wall](https://polyhaven.com/a/plastered_stone_wall), [Forest Ground 04](https://polyhaven.com/a/forest_ground_04) and [Kloofendal partly cloudy sky](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky).
+- People are built with [MPFB 2](https://extensions.blender.org/add-ons/mpfb/) from the CC0 MakeHuman system assets. Their moves are CC0 animations from [Mesh2Motion](https://github.com/Mesh2Motion/mesh2motion-app). Twenty more CC0 material sets, trees, plants and rocks come from [Poly Haven](https://polyhaven.com/license). `assets.json` names the source of every file.
 - [Three.js](https://threejs.org/) MIT licence included in the app assets. See the parent README for the station references. Additional reference imagery included [Mall Road](https://www.ndtv.com/travel/how-to-explore-nainital-in-a-budget-of-rs-20-000-10891226), [Thandi Sadak](https://www.nainitaltourism.com/thandi_sadak.html) and [the lake and temple](https://timesofindia.indiatimes.com/travel/destinations/nainitals-naini-lake-where-nature-meets-mythology/articleshow/104218043.cms).
 
 

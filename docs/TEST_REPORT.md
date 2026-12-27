@@ -1,0 +1,95 @@
+# Test report, 27 December 2026
+
+**Result: every automatic check passes, and the game runs on this PC and in the Android emulator.** It looks much closer to the real Nainital than before. It is not equal to a big studio's AAA game. The gaps are listed under [What is not perfect](#what-is-not-perfect).
+
+![The valley from above the Mall](report/valley.jpg)
+
+## Results
+
+| Test | What it does | Result |
+|---|---|---|
+| Basics | Walking, swimming, two vehicles, crashes, gunshots, falls and getting up | Pass |
+| Story | A bot plays all four missions, retries, shops, saves, and goes through every weather at every hour | Pass |
+| Shops | The bot enters all twenty, buys every item, leaves, and finds them shut at night | Pass |
+| Lakefront | Temple, bargaining at the stalls, Thandi Sadak, golf booking, bollards | Pass, and 6 of 6 repeats |
+| Hill | Ropeway both ways, Snow View telescope, zoo | Pass |
+| Raj Bhavan | Gate, gardens and a full round of golf | Pass, 7 of 7 runs |
+| World | Every road and place can be reached | Pass |
+| Driving | The bot drives to the zoo and to Sherwood | Pass, 4 of 4 runs, with 0 to 1 bumps per drive |
+| Unit tests | Routes, missions, saves, code rules | 8 of 8 pass |
+| Files | Source, licence and fingerprint of all 56 asset files | Pass |
+| Long session on this PC | @@SOAK@@ | @@SOAKR@@ |
+| Android app | Installed and started in the Android 17 emulator, started the story, walked and sprinted by touch | @@EMU@@ |
+
+## Frame rate on this PC
+
+RTX 5070 Laptop, private Chrome window, final code. Average, then the slowest 1%.
+
+@@FPS@@
+
+The game picks Ultra on this PC. If it feels slow at full screen on the 2560 × 1600 display, choose High or Medium in the pause menu.
+
+In the Android emulator it showed 55 to 60 frames per second. **The emulator uses this PC's graphics chip, so that says nothing about a real phone.**
+
+## Problems found by testing, now fixed
+
+- A car that slid off a retaining wall got stuck for good. It now returns to the road after two seconds of trying.
+- A taxi you leaned on froze and blocked the Raj Bhavan gate. The driver now recovers and backs off.
+- Feet sank into the road in some places by the lake and into footpath slabs. Feet now stand on the ground and on each stair.
+- Clicking to capture the mouse could cover the game with an error message.
+- The telescope view did not return fully to normal.
+- The golf arrow could point at the wrong spot. This also happened at random before this work.
+- A warning was printed on every frame, which would slow phones.
+- Sunny skies had white specks where clouds should be.
+
+The lakefront check already failed before this work because the test looked for the wrong label. The test was corrected.
+
+## What you asked for
+
+| Asked for | State |
+|---|---|
+| Real map, real building footprints | 6,116 mapped buildings, mapped roads and lake, real elevation data |
+| Buildings stepped on the hill | Yes, on stone plinths and retaining walls |
+| Hydraulic erosion | Yes. 1.9 million simulated rain drops cut the slopes. Changes stay away from roads and houses |
+| Scanned PBR materials, normal and roughness maps, parallax depth, surface wear | Yes |
+| Forest and foliage, leaf translucency, wind | Yes, about 154,000 trees |
+| Soft sun shadows in cascades, ambient occlusion, subsurface light on skin and leaves, Fresnel | Yes |
+| Global illumination | Screen-space bounce and sky light. It is not ray traced |
+| HDRI lighting | Yes, taken from the game's own changing sky instead of a fixed photo |
+| Planar and live reflections, clear coat with metal flakes | Yes, on the lake, wet roads and vehicles |
+| Volumetric fog, god rays, aerial perspective | Yes |
+| Motion blur per object, HDR bloom, heat haze, ACES, sRGB grade | Yes |
+| Sunny, cloudy, fog, thunderstorm, rain, snow, day and night | Yes, and the weather changes by itself |
+| Rain, snow, smoke and spark particles, water ripples | Yes. Particle motion runs on the graphics chip |
+| Collisions, braking, bike lean, crash damage, ragdoll | Yes |
+| Animations | Walk, jog, sprint, jump, swim, fall, get up, ride, drive, aim, talk, golf swing. Feet follow the ground |
+| Detailed characters and a new car | Ten characters, two cars, taxi, bus, scooter and motorcycle |
+| Desktop and mobile | Mouse, keyboard, gamepad and touch, with four quality levels |
+
+| | |
+|---|---|
+| ![Night](report/night.jpg) | ![Rain on the Mall Road](report/rain.jpg) |
+| ![Snow](report/snow.jpg) | ![Fog](report/fog.jpg) |
+| ![Sunset](report/sunset.jpg) | ![Storm at the bus stand](report/storm.jpg) |
+| ![Scooter](report/scooter.jpg) | ![Sprint](report/sprint.jpg) |
+| ![Fall after a crash](report/ragdoll.jpg) | ![Feet on each stair](report/stairs.jpg) |
+| ![Slopes cut by water](report/erosion.jpg) | ![Android app](report/android.jpg) |
+
+## What is not perfect
+
+- **Not a copy of each real building.** Positions and outlines are real. Heights, colours, windows, roofs and shop names are estimated, because no free source has them.
+- **Not studio AAA.** Faces are simple with no lip movement, goods in shops are plain boxes, and houses close up repeat the same kinds of windows.
+- **Memory.** The Android app used about 1 GB in the emulator. Phones with little memory may close it.
+- **Loading** took about 40 seconds in the emulator.
+- Bots still bump a kerb or wall now and then on the narrow hill roads.
+
+## Not tested
+
+- A real phone: speed, heat, battery and touch feel.
+- A real gamepad, and mouse capture in an ordinary browser window.
+- Any PC other than this one, and browsers other than Chrome.
+- Lightning bolts, heat haze and water foam were not checked by eye at close range.
+
+## Run it again
+
+In `game/`: `node tools/check.cjs`, then the same with `story`, `shops`, `lakefront`, `hill`, `estate`, `world` and `drive zoo raj:sherwood`. Then `node --test tools/unit.mjs` and `node tools/assets.mjs`.

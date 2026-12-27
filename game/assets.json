@@ -179,6 +179,12 @@
   "bytes": 159276,
   "sha256": "d26759c379fcb326189095d27127e30c56e62c9c70708908770e87826c5f99e5"
  },
+ "erosion.webp": {
+  "source": "Computed by tools/erode.py from src/elevation.json (AWS Terrain Tiles, Skadi N29E079, see README.md)",
+  "licence": "Derived from public elevation data; attribution in README.md",
+  "bytes": 687450,
+  "sha256": "1d8426c0409b9b408db106c4e93002792c44198c80202caa056a412d6a439d36"
+ },
  "forest-Diffuse.jpg": {
   "source": "https://polyhaven.com/a/forest_ground_04",
   "licence": "CC0",
