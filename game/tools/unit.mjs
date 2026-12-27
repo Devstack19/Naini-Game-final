@@ -9,6 +9,7 @@ import {fresh,parse,load,store,swap,keep,peek,KEY} from '../src/save.js'
 import {commit,inr} from '../src/wallet.js'
 import {condition,burn,effect,pumping,tank,PARTS,service,estimate} from '../src/motoring.js'
 import {createCalls} from '../src/calls.js'
+import {trip,fareFor,busOpen,boatOpen,boat,row,fits} from '../src/journeys.js'
 const read=f=>JSON.parse(fs.readFileSync(new URL('../src/'+f,import.meta.url)))
 const data=read('missions.json'),city=read('city.json'),net=network(city.roads)
 const types=['goto','course','talk','use','buy','enter','exit','call','photo','fuel','inspect','mend'],vehicles=['car','bike','foot']
@@ -153,4 +154,19 @@ test('no undeclared names in the game code',async()=>{
  const define={};for(const n of names)if(!words.includes(n)&&!known.includes(n))define[n]='missing__'+n
  const out=buildSync({entryPoints:['src/main.js'],absWorkingDir:new URL('..',import.meta.url).pathname.replace(/^\/(\w:)/,'$1'),bundle:true,write:false,format:'iife',external:['three','three/*'],define,logLevel:'error'}).outputFiles[0].text
  assert.deepEqual([...new Set([...out.matchAll(/missing__([\w$]+)/g)].map(m=>m[1]))].sort(),[])
+})
+
+test('buses follow the roads and the one-way Mall',()=>{
+ const one=e=>/^(Upper|Lower) Mall Road$/.test(e.name||''),stops=data.bus.stops;let made=0
+ for(const a of stops)for(const b of stops){
+  if(a===b)continue;const t=trip(net,one,a,b);if(!t)continue;made++;const far=(e,n)=>e.a===n?e.b:e.a
+  t.legs.forEach((l,i)=>{assert.ok(l.e.w>=3,'too narrow for a bus');if(one(l.e))assert.equal(l.from,l.e.a,'against the one-way');if(i)assert.equal(far(t.legs[i-1].e,t.legs[i-1].from),l.from,'legs must join')})
+  assert.ok(t.from.s<t.to.s&&t.from.s>=95,'room for the run-up');assert.ok(Math.hypot(t.to.x-b.at[0],t.to.z-b.at[1])<4,'ends at the stop');assert.ok(fareFor(t.length)>=15&&fareFor(t.length)%5===0)
+ }
+ assert.ok(made>=stops.length*3,'trips '+made);assert.equal(busOpen(12,'clear'),'');assert.ok(busOpen(23,'clear'));assert.ok(busOpen(12,'snow'));assert.equal(boatOpen(12,'rain'),'');assert.ok(boatOpen(19,'clear')&&boatOpen(12,'storm'))
+})
+test('a boat glides, turns and never leaves the water',()=>{
+ const pool=(x,z)=>Math.hypot(x,z)<14,go=(b,s,i)=>{for(let k=0;k<s*60;k++){row(b,1/60,i,pool);assert.ok(Math.hypot(b.x,b.z)<14&&Number.isFinite(b.u+b.v+b.w+b.h))}return b}
+ const b=go(boat(0,0,0),4,{gas:1});assert.ok(b.z<-3&&Math.abs(b.x)<.1,'forward is where the bow points');assert.ok(go(boat(0,0,0),4,{steer:1}).h>.4)
+ for(let k=0;k<12;k++){const c=go(boat(0,0,k*Math.PI/6),20,{gas:1});assert.ok(fits(c,pool),'hull in the water');const h=c.h;go(c,8,{steer:k%2?1:-1});assert.ok(Math.abs(c.h-h)>1,'can turn at the bank')}
 })

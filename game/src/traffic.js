@@ -31,6 +31,8 @@ export function createTraffic(w,cars,size){
  }
  const corner=n=>degree(n)>2?5.2:2.6
  function next(g){
+  // A bus on a timetable knows its way; once that is used up it is ordinary traffic again.
+  if(g.plan){const l=g.plan.shift(),n=far(g.edge,g.from);if(!g.plan.length)g.plan=null;if(l&&l.from===n)return l.e;g.plan=null}
   const n=far(g.edge,g.from),all=nodeAt(n).out.filter(e=>e!==g.edge&&open(e,n,g.need)),h=heading(nodeAt(g.from),nodeAt(n)),usable=all.filter(e=>abs(delta(h,heading(nodeAt(n),nodeAt(far(e,n)))))<2.35)
   if(g.aim&&usable.length>1){const best=usable.map(e=>[e,dist(nodeAt(far(e,n)),g.aim)]).sort((a,b)=>a[1]-b[1]);return best[0][0]}
   if(usable.length){let k=usable.map(e=>(e.w>4?2.4:e.w>3?1.6:.6)*(degree(far(e,n))<2?.05:1)),r=random()*k.reduce((a,b)=>a+b,0),i=0;while(i<k.length-1&&(r-=k[i])>0)i++;return usable[i]}
@@ -72,7 +74,19 @@ export function createTraffic(w,cars,size){
   }
   g.visible=false;return false
  }
- function leave(g){g.visible=false;for(const [n,h] of holds)if(h.g===g)holds.delete(n)}
+ function leave(g){g.visible=false;g.plan=null;for(const [n,h] of holds)if(h.g===g)holds.delete(n)}
+ // Put a vehicle on a planned route, `s` metres along it, and keep it until it is released.
+ function dispatch(g,t,s){
+  leave(g);let i=t.legs.length-1;while(i>0&&t.legs[i].s>s)i--;const l=t.legs[i]
+  begin(g,l.e,l.from,min(l.e.d-.1,max(0,s-l.s)));g.plan=t.legs.slice(i+1);if(!g.plan.length)g.plan=null
+  extend(g);const p=on(g,g.s,{});for(const c of cars)if(c!==g&&c.visible&&!c.keep&&dist(c.position,p)<g.len+c.len+5)leave(c)
+  g.v=.6*limit(g,l.e);g.face=p.a;g.visible=true;g.gone=0;g.keep=true;g.userData.push=g.userData.down=null;g.userData.last_=null;g.bold=1;g.crewed=true;g.halt=0;g.hold=null;g.ending=false;park(g,p.x,p.z,p.a)
+ }
+ // Metres still to go to a stop, once it is on the stretch of lane being driven. Negative after passing it.
+ function ahead(g,q){
+  let best=null,d=9;for(const p of g.P||[]){if(p.e!==q.e)continue;const k=hypot(p.x-q.x,p.z-q.z);if(k<d){d=k;best=p}}
+  return best&&best.c+(q.x-best.x)*q.ux+(q.z-best.z)*q.uz-g.s
+ }
  const limit=(g,e)=>(e.w>4?11:e.w>3?/Mall/.test(e.name||'')?6.6:8.6:5.6)*(g.need>=3?.86:g.userData.bike?1.08:1)*(g.bold||1)*(.6+.4*w.grip())
  // ---- driving
  function gather(){
@@ -115,8 +129,9 @@ export function createTraffic(w,cars,size){
   }
   function stop(j){const d=j.s-5.4-len-g.s;if(d>-1.5&&d<gap){gap=max(.05,d+1.6);vLead=0;who={kind:'junction',n:j.n,g:holds.get(j.n)?.g}}}
   if(g.ending){const d=g.P[g.P.length-1].c-g.s-len-1;if(d<gap){gap=max(.05,d);vLead=0}if(d<2)g.gone=9}
+  if(g.hold!=null)v0=min(v0,sqrt(2.1*max(0,g.hold-.6))) // told to stop at a place
   // Taxis and buses pull in now and then.
-  if(g.stops&&g.halt<=0&&(g.haltIn-=dt)<0&&here.e.w>3&&!one&&!j){g.halt=5+random()*6;g.haltIn=50+random()*90}if(g.halt>0){g.halt-=dt;v0=g.halt>1?max(0,(g.halt-4)*1.2):v0}
+  if(g.stops&&!g.keep&&g.halt<=0&&(g.haltIn-=dt)<0&&here.e.w>3&&!one&&!j){g.halt=5+random()*6;g.haltIn=50+random()*90}if(g.halt>0){g.halt-=dt;v0=g.halt>1?max(0,(g.halt-4)*1.2):v0}
   const a=g.userData.bike?2.6:g.need>=3?1.25:1.9,b=3.2,sx=1.7+max(0,g.v*1.05+g.v*(g.v-vLead)/(2*sqrt(a*b)));let acc=a*(1-(g.v/max(v0,.1))**4-(gap<1e8?(sx/max(gap,.15))**2:0));if(v0<.2)acc=-3
   g.v=max(0,g.v+clamp(acc,-9,a)*dt);if(gap<.35)g.v=0;g.brake=acc<-.7
   g.why=who;g.wait=g.v<.3&&g.halt<=0?g.wait+dt:max(0,g.wait-dt*2)
@@ -146,10 +161,10 @@ export function createTraffic(w,cars,size){
   clock+=dt;closeIn-=dt;spawnIn-=dt;const a=me();if(!net())return
   if(!was||dist(was,a)>90){survey(a);let n=wanted(a);for(const g of cars)if(g.visible&&!g.keep&&dist(g.position,a)>150)leave(g);let c=cars.filter(g=>g.visible).length;for(const g of mixed())if(!g.visible&&c<n&&enter(g,true))c++}
   was={x:a.x,z:a.z};survey(a);gather()
-  if(spawnIn<=0){spawnIn=.35;const n=wanted(a);let c=0;for(const g of cars)if(g.visible)c++;if(c<n){const g=pick(cars.filter(g=>!g.visible));if(g)enter(g)}
+  if(spawnIn<=0){spawnIn=.35;const n=wanted(a);let c=0;for(const g of cars)if(g.visible)c++;if(c<n){const g=pick(cars.filter(g=>!g.visible&&!g.service));if(g)enter(g)}
    for(const g of cars){if(!g.visible||g.keep)continue;const d=dist(g.position,a);if(d>290||(d>240||g.gone>5||g.wait>14||c>n+2&&d>90)&&w.hidden(g.position.x,g.position.z)&&d>30)leave(g)}}
   for(const g of cars){if(!g.visible)continue;if(g.userData.push){g.shoved=true;continue}if(g.shoved){g.shoved=false;g.daze=1.2+random()*1.6;rejoin(g);continue}if(g.daze>0){g.daze-=dt;g.v=0;g.brake=true;continue}if(g.crewed===false||!g.P){g.v=0;continue}go(g,dt)}
  }
- const mixed=()=>cars.map(g=>[random(),g]).sort((a,b)=>a[0]-b[0]).map(q=>q[1])
- return {cars,update,enter,leave,begin,extend,on,rejoin,wanted,oneWay,reset(){was=null;closeAt=null},get near(){return close}}
+ const mixed=()=>cars.filter(g=>!g.service).map(g=>[random(),g]).sort((a,b)=>a[0]-b[0]).map(q=>q[1])
+ return {cars,update,dispatch,ahead,enter,leave,begin,extend,on,rejoin,wanted,oneWay,reset(){was=null;closeAt=null},get near(){return close}}
 }

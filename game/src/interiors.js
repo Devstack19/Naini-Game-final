@@ -2,12 +2,12 @@
 // `r` is a room cut by shops.js. u runs along the front wall, v into the building.
 const {sin,cos,min,max,abs,PI}=Math
 // Pieces shared by both. `put` takes room coordinates and heights above the floor.
-function kit(r,w,base=()=>0){
+export function kit(r,w,base=()=>0){
  const {f,u:U,y:Y}=r,{stamp,cyl,sphere,pine,oak}=w
  const put=(u,y,v,W,H,D,c,g,turn=0,tilt)=>{const [x,z]=f.out(U+u,v);stamp(x,Y+base(v)+y,z,W,H,D,w.bright(c),f.ang+turn,g,tilt)}
  const solid=(u0,u1,v0,v1,h)=>w.solid([[u0,v0],[u1,v0],[u1,v1],[u0,v1]].map(([u,v])=>f.out(U+u,v)),h)
  // Turned pieces: local x and z are swung by `t` before they are placed.
- const turned=(u,v,t)=>(x,y,z,W,H,D,c,g)=>put(u+x*cos(t)+z*sin(t),y,v+x*sin(t)-z*cos(t),W,H,D,c,g,-t)
+ const turned=(u,v,t)=>(x,y,z,W,H,D,c,g,tilt)=>put(u+x*cos(t)+z*sin(t),y,v+x*sin(t)-z*cos(t),W,H,D,c,g,-t,tilt)
  const chair=(u,v,t,wood=0x6b472f,cloth=0x8a3f33)=>{const p=turned(u,v,t);p(0,.44,0,.42,.045,.42,wood);p(0,.475,0,.37,.04,.37,cloth)
   for(const a of [-1,1])for(const b of [-1,1])p(a*.18,b>0?.45:.22,b*.18,.04,b>0?.9:.44,.04,wood);for(const y of [.62,.76,.88])p(0,y,.185,.36,.055,.025,wood)}
  const table=(u,v,R=.4,top=0x9a7048)=>{put(u,.735,v,R,.035,R,top,cyl);put(u,.37,v,.04,.72,.04,0x2f2a27,cyl);put(u,.02,v,R*.55,.03,R*.55,0x2f2a27,cyl);solid(u-R*.7,u+R*.7,v-R*.7,v+R*.7,.75)}
@@ -98,4 +98,39 @@ export function hotel(r,w,dU,door){
  {const u=far*(W/2-2.6);b.put(u,.73,wallV+.42,1.2,.04,.55,0x8a5f3d);for(const e of [-1,1])b.put(u+e*.55,.36,wallV+.42,.05,.72,.5,0x5a3d2a);b.put(u-.3,.77,wallV+.4,.3,.02,.22,0xf0ead8);b.put(u+.3,.87,wallV+.3,.32,.22,.04,0x20282a);solid(u-.6,u+.6,wallV+.12,wallV+.7,.76);b.chair(u,wallV+.98,PI)}
  b.pendant(eu,D-2.4,H,0xf0dcae);r.bed=r.f.out(r.u+eu,D-2.75);r.upstairs=r.f.out(r.u+su,top+.4)
  r.lamps=[[0,2.6,0],[eu,D-2.4,RISE]].map(([u,v,y])=>{const [x,z]=r.f.out(r.u+u,v);return [x,r.y+y+H-.5,z]});for(const l of r.lamps)w.lamp(...l,.4)
+}
+// Kabir's workshop: open to the road, a car on stands with its wheel off, the bench along the back wall and tyres to the ceiling.
+export function garage(r,w,dU,door){
+ const {cyl,sphere,pine}=w,{W,D,H}=r,k=kit(r,w),{put,solid,turned}=k,s=Math.sign(dU)||1,steel=0x9fa6a8,dark=0x2b2f31
+ for(const e of [-1,1]){put(e*(W/2-.1),H/2,.1,.2,H,.24,0x5e6361);solid(e*(W/2-.1)-.1,e*(W/2-.1)+.1,0,.22,9)}put(0,2.55,.1,W,.34,.24,0x3f5872)
+ // Stained cement, a drain and yellow lines for the bay.
+ put(0,.004,D/2,W-.14,.008,D-.2,0x6f6a62);for(let i=0;i<9;i++)put(-W*.38+w.chance(i,1,2)*W*.76,.011,.6+w.chance(i,2,3)*(D-1.6),.12+w.chance(i,3,1)*.22,.003,.1+w.chance(i,4,1)*.2,0x3a3632,cyl)
+ const bay=-s*(W*.18);for(const e of [-1,1])put(bay+e*1.25,.012,D*.42,.07,.004,D*.68,0xd9a92e);put(0,.012,.42,W-.8,.004,.1,0x2f3233)
+ // Bench: vice, a stripped carburettor, a radio, a charger, trays of nuts, a glass of tea.
+ const bv=D-.42,bw=W-1.9,bu=-s*.72;put(bu,.86,bv,bw,.07,.66,0x7a5a3a);for(const e of [-1,0,1])put(bu+e*(bw/2-.08),.42,bv,.1,.84,.56,0x4a3a2a);put(bu,.3,bv,bw-.2,.04,.5,0x5b4630);solid(bu-bw/2,bu+bw/2,bv-.35,D,.9)
+ put(bu-bw/2+.4,.95,bv-.2,.12,.12,.2,0x3f5872);put(bu-bw/2+.4,1.03,bv-.24,.16,.08,.05,0x3f5872);put(bu-bw/2+.4,.95,bv-.38,.012,.012,.12,steel,cyl)
+ put(bu-.7,.95,bv-.05,.09,.1,.09,0xb0b5b4,cyl);put(bu-.62,.93,bv+.05,.06,.07,.06,0xb0b5b4,cyl);put(bu-.45,.905,bv-.1,.34,.02,.24,dark);for(let i=0;i<10;i++)put(bu-.58+i%5*.065,.925,bv-.15+(i>4)*.1,.016,.018,.016,i%3?steel:0xb08d57,cyl)
+ put(bu+.25,1,bv+.12,.34,.2,.12,0x8a3f33);put(bu+.15,1.01,bv+.055,.055,.02,.055,0x1c2224,sphere);put(bu+.35,1.03,bv+.055,.12,.05,.01,0xefe3c4);put(bu+.42,1.25,bv+.12,.006,.32,.006,steel,cyl)
+ put(bu+.85,1.02,bv,.3,.24,.26,0x2f6f5a);put(bu+.85,1.06,bv-.135,.16,.1,.01,0xf4f0e4);for(const e of [-1,1])put(bu+.85+e*.1,.93,bv-.16,.03,.03,.06,e>0?0xc9402f:dark);put(bu+1.2,.94,bv-.1,.024,.09,.024,0xb5682c,cyl)
+ for(let i=0;i<5;i++)put(bu+bw/2-.25-i*.22,.42,bv,.085,.2,.085,[0xc9402f,0xd6a244,0x2f4b66,0x3f7f4a,0x9a9a92][i],cyl)
+ // Shadow board: every tool has a place, and two are missing.
+ put(bu-.5,1.72,D-.075,2.6,1.05,.03,0xc9b48a);for(let i=0;i<11;i++){if(i===4)continue;const h=.16+i*.03,x=bu-1.65+i*.15;put(x,2.02-h/2+.12,D-.1,.022,h,.012,steel);put(x,2.14,D-.1,.05,.045,.012,steel);put(x,2.02-h+.1,D-.1,.045,.04,.012,steel,cyl)}
+ for(let i=0;i<4;i++){put(bu+.12+i*.16,2.0,D-.1,.02,.2,.02,steel,cyl);put(bu+.12+i*.16,1.84,D-.1,.032,.13,.032,[0xc9402f,0xd6a244,0x2f4b66,0xc9402f][i],cyl)}put(bu-1.3,1.42,D-.1,.3,.03,.02,0x8a5a34);put(bu-1.12,1.42,D-.1,.05,.1,.04,steel);put(bu-.55,1.4,D-.1,.42,.035,.015,steel);put(bu+.3,1.42,D-.1,.16,.16,.02,0x3a3a3a,cyl,0,PI/2);put(bu+.3,1.42,D-.115,.12,.12,.02,0xc9b48a,cyl,0,PI/2)
+ // Tyres: a rack over the counter side and a stack by the door.
+ const tyre=(u,y,v,R=.31,flat=false)=>{if(flat){put(u,y,v,R,.18,R,0x1d1f20,cyl);put(u,y+.092,v,R*.62,.006,R*.62,0x3b3f41,cyl)}else{put(u,y,v,R,.18,R,0x1d1f20,cyl,PI/2,PI/2);put(u+s*-.093,y,v,R*.62,.006,R*.62,steel,cyl,PI/2,PI/2)}}
+ const tu=s*(W/2-.36);for(const y of [.98,1.72]){put(tu,y-.34,D-1.3,.5,.04,1.9,steel);for(let i=0;i<6;i++)put(tu,y,D-2.05+i*.27,.31,.2,.31,0x1d1f20,cyl,0,PI/2),put(tu,y,D-2.05+i*.27-.103,.18,.006,.18,0x3b3f41,cyl,0,PI/2)}for(const v of [D-2.25,D-.35])for(const e of [-.24,.24])put(tu+e,1.05,v,.04,2.1,.04,steel);solid(tu-.28,tu+.3,D-2.3,D,2.1)
+ for(let i=0;i<4;i++)tyre(-s*(W/2-.5),.1+i*.19,.75,.32,true);solid(-s*(W/2-.5)-.3,-s*(W/2-.5)+.3,.45,1.05,.85)
+ // The car being worked on: front end on stands, bonnet up, engine showing, one wheel off and lying beside it.
+ {const p=turned(bay,D*.44,PI/2),c=0x7b3028,L=.34;p(0,.62+L*.3,0,1.45,.46,1.3,c);p(-.02,.86,0,1.1,.1,1.02,dark);p(-.05,.93,0,.5,.16,.46,0x6f7577);p(-.05,1.03,0,.42,.05,.34,0x9a3f2c);for(let i=0;i<4;i++)p(-.2+i*.1,1.06,.0,.022,.06,.022,0x1c1e20,cyl);p(.36,.94,.3,.24,.16,.18,0x22282c);p(.36,.94,-.3,.18,.2,.18,0xdfe6e4);p(-.42,.92,.34,.12,.12,.12,0xb0b5b4,cyl)
+  p(.69,1.4,0,.04,.92,1.24,c,undefined,0);p(.67,1.4,0,.012,.8,1.1,0x4a2420);p(.5,1.15,.5,.015,.6,.015,steel,cyl)
+  p(-.735,.72,0,.03,.16,.8,dark);for(const e of [-1,1]){p(-.74,.73,e*.52,.03,.09,.09,0xf0ead0,sphere);p(-.74,.5,e*.3,.03,.12,.6,0xa9aeae);for(const x of [-.55,.6])p(x,.2,e*.55,.05,.4,.05,0xc9402f,pine)}
+  p(-.1,.36,.74,.05,.05,.12,steel,cyl,PI/2);p(-.1,.36,.69,.16,.02,.16,0x6f7577,cyl,PI/2);solid(bay-.72,bay+.72,D*.44-.78,D*.44+.8,1.1);tyre(bay+s*.98,.1,D*.44-.1,.3,true)}
+ // Trolley jack, creeper board, compressor, oil drum with a hand pump, and a waste bin.
+ put(bay-.1*s,.09,.62,.24,.1,.62,0xc9402f);put(bay-.1*s,.42,.36,.03,.7,.03,dark,cyl,0,.6);{const u=-s*(W/2-.42),v=D-1.25;put(u,.42,v,.2,.2,.72,0x3f5872);put(u,.74,v,.16,.18,.24,dark);put(u,.62,v+.25,.1,.12,.1,steel,cyl);for(const e of [-.28,.28])put(u,.1,v+e,.12,.1,.12,0x1d1f20,cyl,0,PI/2);solid(u-.25,u+.25,v-.4,v+.4,.85)
+  put(u,.42,v-.85,.28,.84,.28,0x2f6f8c,cyl);for(const y of [.28,.56])put(u,y,v-.85,.29,.03,.29,0x265a72,cyl);put(u,1.02,v-.85,.025,.4,.025,steel,cyl);put(u+s*.12,1.18,v-.85,.26,.03,.03,steel);solid(u-.28,u+.28,v-1.13,v-.57,.9)}
+ // Fluids and filters on the shelf above the bench, a work light and a fan belt or two.
+ put(bu+bw/2-.75,1.55,D-.16,1.35,.03,.26,0x6b4d35);for(let i=0;i<9;i++){const c=[0xd6a244,0x2f6f8c,0xc9402f,0x3f7f4a][i%4];put(bu+bw/2-1.32+i*.145,1.68,D-.16,.1,.23,.13,c);put(bu+bw/2-1.32+i*.145,1.82,D-.16,.022,.05,.022,dark,cyl);put(bu+bw/2-1.32+i*.145,1.66,D-.228,.07,.09,.004,0xf4f0e4)}
+ for(let i=0;i<3;i++){put(bu+bw/2-1.2+i*.3,1.3,D-.09,.11,.012,.11,0x1a1c1d,cyl,0,PI/2);put(bu+bw/2-1.2+i*.3,1.3,D-.1,.09,.014,.09,+r.store.tint,cyl,0,PI/2)}
+ {const [x,z]=r.f.out(r.u-s*(W*.2),D-.07);w.sign('SERVICE  ·  BODYWORK  ·  TYRES  ·  BATTERIES',x,z,r.f.ang,'#22384c',3.2,r.y+2.47)}
+ put(bay,H-.12,D*.45,.07,.05,1.2,0xfff6df);r.keeper=r.f.out(r.u+s*1.1,D-1.25);r.front=r.f.out(r.u+s*1.1,1.45);r.lamps=[[bay,D*.45]].map(([u,v])=>{const [x,z]=r.f.out(r.u+u,v);return [x,r.y+H-.4,z]});for(const l of r.lamps)w.lamp(...l,.4);void door
 }

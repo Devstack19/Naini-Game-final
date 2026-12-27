@@ -266,11 +266,23 @@ export function createGame(w){
   const g=story.goal();if(g?.type==='photo'&&!S.active.failed){const s=where(g.at),f=g.face,a=f?Math.atan2(f[0]-w.avatar.x,w.avatar.z-f[1]):w.yaw,off=Math.abs(Math.atan2(Math.sin(a-w.yaw),Math.cos(a-w.yaw)));if(dist(w.avatar,s)>(g.r||14))w.toast('Too far from the place');else if(off>.6)w.toast('The subject is out of the frame');else{lens=false;story.used('photo')}}else w.toast('Saved: '+shot.subject)
   save()
  }
+ // The workshop looks over whatever is parked by its door.
+ const bay=p=>w.near({x:p.room.door[0],z:p.room.door[1]},18)
+ function workshop(p,line){
+  const v=bay(p);if(!v)return trade(p,'Bring it to the door and I will have a look.')
+  const c=w.cond(v),m=v.userData.model||'taxi',k=S.who==='kabir'?.5:1,worn=PARTS.filter(q=>c[q.id]<.6),bad=worn.filter(q=>poor(c,q.id)),hurt=v.userData.integrity<100?Math.max(50,Math.round((100-v.userData.integrity)*12/10)*10):0,all=Math.round(worn.reduce((n,q)=>n+q.cost,0)*.9/10)*10
+  const doit=(cost,what,run,hours)=>()=>{if(!pay(cost,what))return workshop(p,'No credit, sorry. My father tried that once.');run();pass(hours);save();workshop(p,'Done. Start her up and listen.')}
+  const tell=line||(bad.length?bad.map(q=>q.name).join(', ')+(bad.length>1?' are':' is')+' finished. ':worn.length?'Nothing urgent, but '+worn[0].name.toLowerCase()+' will not last the season. ':'She is in good order. ')+(hurt?'The body has taken some knocks too.':'')
+  say([[p.keeper,c.plate+'. '+tell]],null,[
+   ...(worn.length?[{label:'Full service  '+inr(all*k),run:doit(all*k,'Full service',()=>{for(const q of worn){w.service(c,q.id);story.used('mend',q.id)}},1)}]:[]),
+   ...bad.slice(0,3).map(q=>({label:q.act+'  '+inr(q.cost*k),run:doit(q.cost*k,q.act,()=>{w.service(c,q.id);story.used('mend',q.id)},.25)})),
+   ...(hurt?[{label:'Straighten the body  '+inr(hurt*k),run:doit(hurt*k,'Body repair',()=>w.fix(v),1)}]:[]),{label:'Back',run:()=>trade(p,'Anything from the shelf?')}])
+ }
  function trade(p,line){
   const end=()=>say([[p.keeper,p.bye]])
   if(S.active&&p.items.every(i=>i.rest!=null))return say([[p.keeper,'Finish what you started, then I will find you a room.']])
   const price=i=>p.deal?Math.round(i.price*.8/5)*5||i.price:i.price
-  say([[p.keeper,line||p.hello]],null,[...p.items.map(i=>({label:i.name+'  '+inr(price(i)),run(){
+  say([[p.keeper,line||p.hello]],null,[...(p.kind==='garage'&&bay(p)?[{label:'Look over my vehicle',run:()=>workshop(p)}]:[]),...p.items.map(i=>({label:i.name+'  '+inr(price(i)),run(){
    if(i.pass==='golf'&&S.active)return say([[p.keeper,'Finish what you started first. The holes are not going anywhere.']])
    if(!pay(price(i),i.name))return
    if(i.heal)w.heal(i.heal)
@@ -296,10 +308,13 @@ export function createGame(w){
  }
  // ---- interaction with whatever is within reach
  const opening=()=>story.available().find(m=>!m.giver&&!m.caller)
+ // What a place in the world may ask of the game.
+ const hand=()=>({toast:w.toast,tone:w.tone,busy:!!S.active,wanted:w.wanted(),hour:S.hour,weather:S.weather,pay,say,board:w.board,scope:w.scope,sit:w.sit,pass(h){pass(h);w.heal(8);save()}})
  function reach(){
   if(!on||talk||phone.open)return null
   if(lens)return {label:'Take the photo',run:photograph}
   if(w.ride||w.wet)return null
+  const out=w.outing(hand());if(out!==undefined)return out
   const a=w.avatar,g=story.goal()
   if(w.seated)return {label:'Stand up',run:()=>w.sit(null)}
   if(fuelling&&dist(a,fuelling.v.position)<7)return {label:'Stop the pump  ·  '+litres(fuelling.p.given).toFixed(2)+' L  ·  '+inr(fuelling.p.paise/100),run:settle}
@@ -311,11 +326,11 @@ export function createGame(w){
   for(const p of people)if(p.here&&dist(a,p)<d){d=g?.type==='talk'&&g.npc===p.id?0:dist(a,p);best=p}
   if(best)return {label:'Talk to '+best.name,run:()=>speak(best)}
   for(const p of shops){
-   if(p.room.open){if(dist(a,p)<2.7&&(p.room.stall||w.roomAt(a.x,a.z)===p.room))return {label:p.kind==='offerings'?'Speak to the priest':p.ask?p.ask:p.kind==='tickets'?'Buy a zoo ticket':p.kind==='hotel'?'Ask at reception':'Shop at '+p.name,run:()=>trade(p)}}
+   if(p.room.open){if(dist(a,p)<2.7&&(p.room.stall||w.roomAt(a.x,a.z)===p.room))return {label:p.kind==='offerings'?'Speak to the priest':p.ask?p.ask:p.kind==='tickets'?'Buy a zoo ticket':p.kind==='hotel'?'Ask at reception':p.kind==='garage'?'Speak to the mechanic':'Shop at '+p.name,run:()=>trade(p)}}
    else if(Math.hypot(a.x-p.room.door[0],a.z-p.room.door[1])<1.8)return {label:p.name+' is closed',run:()=>w.toast('Opens at '+clockText(p.opens))}
   }
   const nose=w.bonnetAt();if(nose)return {label:'Open the bonnet',run:()=>w.openBonnet(nose)}
-  for(const u of w.uses)if(dist(a,u)<u.r){const label=typeof u.label==='function'?u.label(S.hour):u.label;if(label)return {label,run:()=>u.run({toast:w.toast,tone:w.tone,busy:!!S.active,hour:S.hour,weather:S.weather,pay,board:w.board,scope:w.scope,sit:w.sit,pass(h){pass(h);w.heal(8);save()}})}}
+  for(const u of w.uses)if(dist(a,u)<u.r){const label=typeof u.label==='function'?u.label(S.hour):u.label;if(label)return {label,run:()=>u.run(hand())}}
   return null
  }
  function act(){
@@ -360,7 +375,7 @@ export function createGame(w){
  function save(){
   if(!on)return
   if(fuelling)return settle() // settling pays and then saves
-  const a=w.avatar
+  const a=w.anchor()||w.avatar // out on the water or in the bus, the game resumes at the landing or the next stop
   S.player={x:a.x,z:a.z,yaw:w.yaw,kind:w.kind(),slot:w.slot(),vid:w.vid()};S.health=w.health;S.folk=w.folk()
   S.vehicles=w.garage();store(storage,S)
  }
@@ -479,6 +494,7 @@ export function createGame(w){
   get fuelling(){return fuelling},get lens(){return lens},set lens(v){lens=v},
   hit(n){hits+=n},
   key(code){if(!talk){if(phone.key(code))return true;if(code==='KeyP'&&on){if(lens)lens=false;else ringUp();return true}return false}if(/^Digit[1-9]$/.test(code))next(+code[5]-1);else if(['KeyE','Enter','Space'].includes(code))next();return true},
+  refund(n,why){commit(S,{paise:Math.round(n*100),why});save()},
   get on(){return on},get talking(){return !!talk||phone.open},get talk(){return talk},get grip(){return on?sky.now.grip:1},get rain(){return on?sky.now.rain:0},
   get quiet(){return on&&(sky.now.rain>.3||S.hour<6.5||S.hour>21.5)},get locked(){return on&&!!S.active}
  }

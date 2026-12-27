@@ -85,7 +85,7 @@ export async function loadRides(stage){
  {float bare=smoothstep(.30,.62,vDent*(.65+.7*vnoise(vBody.zy*24.+vBody.x*13.))+.18*step(.93,vnoise(vBody.zy*vec2(5.,70.)))*clamp(vDent*4.,0.,1.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.23,.22,.21),bare);roughnessFactor=mix(roughnessFactor,.72,bare);metalnessFactor=mix(metalnessFactor,.55,bare);}`)})
   if(model==='bus'){paint.metalness=.02;paint.roughness=.42}else if(model==='taxi')paint.metalness=.05
   if(small){paint.clearcoat=q.name==='low'?0:1;if(q.name==='low')paint.roughness=.22}
-  const glass=extend(glassSkin(0x0a1012),'dent',s=>{crumple(s,u);s.vertexShader='varying vec3 vPane;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvPane=position;');s.fragmentShader='varying vec3 vPane;\n'+s.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+  const glass=extend(glassSkin(0x0a1012),'dent',s=>{crumple(s,u);s.uniforms.cabin=u.cabin;s.vertexShader='varying vec3 vPane;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvPane=position;');s.fragmentShader='varying vec3 vPane;uniform float cabin;\n'+s.fragmentShader.replace('//CABIN','reflectedLight.indirectSpecular*=1.-.93*cabin;reflectedLight.directSpecular*=1.-.93*cabin;').replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
  if(wear>.38){vec2 g=vPane.zy*9.+vPane.x*9.,b=floor(g),f=fract(g);float a=9.,c=9.;for(int i=0;i<9;i++){vec2 o=vec2(i%3,i/3)-1.;float d=length(o+hash22(b+o)-f);if(d<a){c=a;a=d;}else c=min(c,d);}float line=(1.-smoothstep(.0,.022,c-a))*smoothstep(.38,.9,wear+vDent*.5)*.75;diffuseColor=mix(diffuseColor,vec4(.75,.8,.82,.9),line);roughnessFactor=mix(roughnessFactor,.6,line);}`)})
   glass.opacity=model==='bus'?.50:.58;glass.side=T.DoubleSide
   return {paint,glass,trim:trim(u,1),rig:trim(u,0),rigPaint:extend(paintSkin(color,{flake,dirt:.3}),'rig',()=>{})}
@@ -94,7 +94,7 @@ export async function loadRides(stage){
  const px=new Uint8Array(64*64*4);for(let i=0;i<4096;i++){const x=abs((i%64)-31.5)/31.5,y=abs((i>>6)-31.5)/31.5,f=t=>{t=clamp((1-t)/.5,0,1);return t*t*(3-2*t)};px.set([0,0,0,190*f(x)*f(y)],i*4)}
  const under=new T.DataTexture(px,64,64);under.magFilter=T.LinearFilter;under.needsUpdate=true;const shade=new T.MeshBasicMaterial({map:under,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});shade.userData.key='undershade';const flat=new T.PlaneGeometry(1,1).rotateX(-PI/2)
  function fit(g){
-  const {model,color}=g.userData,{info,parts}=models[model],u={lamp:{value:new T.Vector4(0,0,0,0)},dents:{value:Array.from({length:DENTS},()=>new T.Vector4(0,0,0,0))},push:{value:Array.from({length:DENTS},()=>new T.Vector4(0,0,0,0))},wear:{value:0},siren:{value:new T.Vector2(0,0)}},mats=finish(color,u,model),root=new T.Group(),levels=[[],[],[]]
+  const {model,color}=g.userData,{info,parts}=models[model],u={lamp:{value:new T.Vector4(0,0,0,0)},dents:{value:Array.from({length:DENTS},()=>new T.Vector4(0,0,0,0))},push:{value:Array.from({length:DENTS},()=>new T.Vector4(0,0,0,0))},wear:{value:0},cabin:{value:0},siren:{value:new T.Vector2(0,0)}},mats=finish(color,u,model),root=new T.Group(),levels=[[],[],[]]
   for(const o of [...g.children])if(!o.userData.keep)g.remove(o)
   g.add(root);const skins=[],put=(host,part,rig,set)=>{for(const [k,list] of Object.entries(parts[part]||{}))list.forEach((geo,l)=>{const m=new T.Mesh(geo,k==='glass'?mats.glass:k==='paint'?rig?mats.rigPaint:mats.paint:rig?mats.rig:mats.trim);m.castShadow=k!=='glass';m.receiveShadow=true;m.set=set;m.visible=l===1&&(!set||set==='shut');m.renderOrder=k==='glass'?2:0;host.add(m);levels[l].push(m);if(FRONT[model]&&(part==='body'||part==='shut'))skins.push({m,geo,k})})}
   if(parts.shut)put(root,'shut',false,'shut');else put(root,'body');const hinges=[],angle=[0,0]
@@ -150,6 +150,8 @@ export async function loadRides(stage){
    lights(night,brake=0,left=false,right=false,time=0){B.head=night;const l=u.lamp.value;l.x=night;l.y=night;l.z=brake>.05?1:0;l.w=(left||right)&&time%.8<.42?1:0},
    dent(at,dir,power){const i=count++%DENTS,d=u.dents.value[i],p=u.push.value[i],k=min(1,power/45);d.set(at.x,at.y,at.z,(info.kind==='bike'?.35:.55)+k*(info.kind==='bike'?.3:.75));p.set(dir.x,dir.y-.05,dir.z,1).multiplyScalar((info.kind==='bike'?.06:.09)+k*(info.kind==='bike'?.10:.24));p.w=.25+k*.75},
    wear(x){u.wear.value=x},
+   cabin(x){u.cabin.value=x}, // seen from a seat, the panes mirror the dim inside and not the sky
+
    seatFor(o={}){return Object.assign(o,{bike:info.kind==='bike',hip:info.hip,hands:B.grips(),feet:info.feet,drop:0})},
    dispose(){for(const m of Object.values(mats))m.dispose()}
   }

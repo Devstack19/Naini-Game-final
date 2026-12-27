@@ -1,9 +1,9 @@
 // Fixed camera views in the real renderer, so two builds can be compared from the same places.
-// Usage: node tools/shots.cjs <out dir> [view ids...]   options: --port 5178 --q low --size 800x450
+// Usage: node tools/shots.cjs <out dir> [view ids...]   options: --views file.json --port 5178 --q low --size 800x450
 // Needs Playwright with Chromium. Without a graphics card it runs on a software rasteriser, so its frame times say nothing about a real device.
 const path=require('path'),fs=require('fs'),{spawn}=require('child_process')
 const args=process.argv.slice(2),opt=(k,d)=>{const i=args.indexOf('--'+k);if(i<0)return d;return args.splice(i,2)[1]}
-const port=+opt('port',5178),q=opt('q','low'),[W,H]=opt('size','800x450').split('x').map(Number),out=args.shift()||'shots',views=JSON.parse(fs.readFileSync(path.join(__dirname,'views.json')))
+const port=+opt('port',5178),q=opt('q','low'),[W,H]=opt('size','800x450').split('x').map(Number),list=opt('views',path.join(__dirname,'views.json')),out=args.shift()||'shots',views=JSON.parse(fs.readFileSync(list))
 ;(async()=>{
  const {chromium}=require('playwright');fs.mkdirSync(out,{recursive:true})
  const up=await fetch('http://127.0.0.1:'+port+'/').then(r=>r.ok,()=>false),server=up?null:spawn(process.execPath,[path.join(__dirname,'serve.cjs'),String(port)],{stdio:'ignore'})

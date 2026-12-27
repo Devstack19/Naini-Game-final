@@ -22,7 +22,7 @@ for(const shop of game.shops.filter(s=>!s.room.stall).filter((_,i)=>i%share[1]==
  S().hour=mid;S().money=0;press('KeyE');talkThrough(0);verify(S().money===0,'no credit')
  press('KeyE');talkThrough(shop.items.length);one();verify(!game.talking,'farewell ends')
  // Walls and counter hold: push in 16 directions and never leave except by the front.
- for(let k=0;k<16;k++){avatar=point(...r.inside);yaw=k*TAU/16;joy.y=1;for(let i=0;i<150;i++){one();const v=r.f.in(avatar.x,avatar.z);if(v[1]<0)break;verify(roomAt(avatar.x,avatar.z)===r,shop.id+' leaked through a wall');verify(r.bed||v[1]<r.D-1.5,shop.id+' climbed the counter')}joy.y=0}
+ for(let k=0;k<16;k++){avatar=point(...r.inside);yaw=k*TAU/16;joy.y=1;for(let i=0;i<150;i++){one();const v=r.f.in(avatar.x,avatar.z);if(v[1]<0)break;verify(roomAt(avatar.x,avatar.z)===r,shop.id+' leaked through a wall');verify(r.bed||r.store.layout==='garage'||v[1]<r.D-1.5,shop.id+' climbed the counter')}joy.y=0}
  avatar=point(...r.inside)
  if(shop.closes-shop.opens<24){
   const night=(shop.closes+.5)%24;S().hour=night;one();verify(r.open,shop.id+' must not lock a customer in')
@@ -33,6 +33,10 @@ for(const shop of game.shops.filter(s=>!s.room.stall).filter((_,i)=>i%share[1]==
  }else{walk(r.threshold,shop.id+' leaving');walk(r.door,shop.id+' out')}
  console.log('  '+shop.name.padEnd(26)+r.W.toFixed(1)+' x '+r.D.toFixed(1)+' m, floor '+stepUp.toFixed(2)+' m up, camera reach '+far.toFixed(1)+' m, road '+roadAt(...r.door).gap.toFixed(1)+' m')
 }
+// The workshop looks over a worn car by its door: one job, a full service, the bodywork, and never on credit.
+if(share[0]===1){const shop=game.shops.find(s=>s.kind==='garage'),r=shop.room,v=vehicles[0],c=cond(v),out=r.f.out(r.u,-5);S().hour=11;park(v,...out,0);for(const k of ['oil','belt'])c[k]=.1;c.washer=.5;for(const k of ['coolant','battery','tyres'])c[k]=.9;v.userData.integrity=60;avatar=point(...r.front);for(let i=0;i<20;i++)one()
+ const pick=re=>{const i=game.talk?.choices?.findIndex(c=>re.test(c.label))??-1;verify(i>=0,'workshop offers '+re+': '+JSON.stringify(game.talk?.choices?.map(c=>c.label)));press('Digit'+(i+1))},end=()=>{while(!(game.talk?.choices&&game.talk.i===game.talk.lines.length-1))press('KeyE')}
+ S().money=0;press('KeyE');end();pick(/Look over/);end();pick(/Full service/);verify(c.oil===.1&&S().money===0,'no credit at the workshop');end();S().money=5000;pick(/Top up the oil/);verify(c.oil===1&&S().money===4100,'oil paid '+S().money);end();pick(/Full service/);verify(c.belt===1&&c.washer===1&&S().money===4100-620,'service paid '+S().money);end();const m=S().money;pick(/Straighten/);verify(vehicles[0].userData.integrity===100&&S().money===m-480,'body paid '+(m-S().money));verify(cond(vehicles[0]).oil===1,'the same car');end();pick(/Back/);talkThrough(shop.items.length+1);one();verify(!game.talking);restore();console.log('  Workshop service OK')}
 // A game saved inside a shop resumes on the street, not behind a shutter.
 {const r=rooms[0];travel(...r.inside);verify(!roomAt(avatar.x,avatar.z)&&dist(avatar,point(...r.door))<6,'resume lands outside')}
 // A guest who saved upstairs in the hotel wakes upstairs.

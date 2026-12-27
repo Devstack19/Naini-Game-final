@@ -17,12 +17,12 @@ function detour(to,h=.6,n=61,R=.36){
 }
 // Steer along the same guidance the HUD arrow shows.
 function travelTo(done,label,limit=420){
- let held=-99,tries=0,jam=null,way=[],crash=ride?.userData.integrity,stuck=0,last={...avatar},back=0,mark=ticks
+ let again=false,held=-99,tries=0,jam=null,way=[],crash=ride?.userData.integrity,stuck=0,last={...avatar},back=0,mark=ticks
  while(!done()){
   verify((ticks-mark)/60<limit,label+' took too long at '+[avatar.x,avatar.z].map(Math.round))
   // A failed job is tried again from its checkpoint, and a rider who has come off gets back on.
-  if(game.talking&&S().active?.failed){press('Digit1');one();continue}
-  if(!ride&&game.target()?.note&&vehicles.slice(0,2).includes(nearby())&&ticks%30===0)changeRide()
+  if(game.talking&&S().active?.failed){press('Digit1');again=true;one();continue}
+  if(!ride&&(game.target()?.note||again&&game.story.goal()?.type==='enter')&&vehicles.slice(0,2).includes(nearby())&&ticks%30===0)changeRide()
   let l=game.lead(ride?7:16);if(!l){joy.x=joy.y=fire.x=fire.y=0;one();continue}
   // Keep to the left lane, as the traffic does.
  let aim=l.next,q=ride&&l.left>25?1.35:0,dir=atan2(aim.x-avatar.x,avatar.z-aim.z)

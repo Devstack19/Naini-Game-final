@@ -22,6 +22,9 @@ The game starts at Tallital. It is an offline single-player prototype. Movement,
 | Sprint | Tap the double arrow and push the left stick. It lasts until you let go of the stick or run out of breath. |
 | Phone | P or the phone button. Calls, messages, people, diary, camera, photos, wallet, vehicles, map and weather. Open People to play as Kabir or Meera. |
 | Bonnet | Stand at the nose of a parked vehicle and press E. |
+| Bus | Press E at a stop, marked B on the map, and choose where to go. Board when the bus is in. V switches between the window seat and outside. E speaks to the conductor. |
+| Boat | Press E at the end of a pier. Forward rows, left and right turn, back slows, Shift pulls hard. E ties up at any of the three stands. |
+| Workshop | Park by the door of Shah Motor Works in Tallital and speak to the mechanic. |
 | Fuel | Stop beside a pump at Pahaad Fuels on the Tallital road and talk to Govind. |
 | Pause | Review controls, reset to Tallital or change graphics. Auto picks Low, Medium, High or Ultra from the device. Switching reloads the game. |
 | Keyboard | WASD moves and drives, Shift sprints, Space jumps or pulls the handbrake, E enters, exits or uses, F shoots, R reloads, V changes the camera distance, M opens the map, J the journal, H sounds the horn, C captures or frees the mouse and Escape pauses. |
