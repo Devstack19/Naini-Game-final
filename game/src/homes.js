@@ -87,7 +87,7 @@ export function flat(r,w,dU){
  })
  // Where one stands to use things, and where the owner is found when somebody else is being played.
  const face=(u,v,a)=>{const [x,z]=at(u,v);return {x,z,a}}
- r.spots={bed:face(far*(W/2-1.9),P+1.04),wardrobe:face(s*(B-.72),D-.95),trunk:face(far*(W/2-.62),P+1.04),stove:face(s*(W/2-.95),1.75+.62)}
+ r.spots={bed:face(far*(W/2-1.9),P+1.04),wardrobe:face(s*(B-.72),D-.95),trunk:face(far*(W/2-.62),P+1.04),stove:face(s*(W/2-.95),1.75+.62),light:face(s*(W/2-.85),1.5)}
  {const [a,b]=[at(s*(B-.55),P),at(s*(B+.58),P)];r.ways=[{x:a[0],z:a[1]},{x:b[0],z:b[1]}]}
  {const [x,z]=at(far*.35,P+.95);r.rest=[x,z,PI-r.f.ang]}
  r.keeper=r.rest;r.front=at(0,1.6)
@@ -118,6 +118,7 @@ export function createHomes(w){
   at(a){const r=w.roomAt(a.x,a.z);return homes.find(h=>h.r===r)||null},
   door:a=>homes.find(h=>Math.hypot(a.x-h.r.door[0],a.z-h.r.door[1])<1.7||Math.hypot(a.x-h.r.threshold[0],a.z-h.r.threshold[1])<.9),
   open(h,s=6){if(!h.want)w.door();h.want=1;h.hold=s},
+  click(){w.door()},
   spot:(h,a)=>Object.entries(h.r.spots).filter(([,q])=>here(a,q)<.8).sort((x,y)=>here(a,x[1])-here(a,y[1]))[0]?.[0],
   piece:(h,a)=>h.pieces.filter(p=>here(a,p)<p.P.r+.75).sort((x,y)=>here(a,x)-here(a,y))[0],
   lift(h,p){held={h,p,from:[p.u,p.v,p.t]};p.e.h=-9},

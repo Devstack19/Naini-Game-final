@@ -2,7 +2,7 @@
 
 Written by `node tools/inventory.mjs` from the files themselves. Every piece below is original work, modelled by the Blender Python in `tools/blender/`, kept as an editable `.blend` and exported to the GLB the game loads. Sizes are width × height × depth in metres. "Used in" lists the source files that name the piece; a dash means it is built but not placed yet.
 
-**396 models, 1,430,358 triangles.** Built but not placed: bed_double, bed_double_b, bedside, curtain_drawn, table_desk, tray_steel, bag_duffel, bench_steel, sack_jute, suitcase, blind_roller, bolster, panel_relief.
+**396 models, 1,438,116 triangles.** Built but not placed: bed_double, bed_double_b, bedside, curtain_drawn, table_desk, tray_steel, bag_duffel, bench_steel, sack_jute, suitcase, blind_roller, bolster, panel_relief.
 
 ## Homes, hotel and shared furniture
 
@@ -275,7 +275,7 @@ Source `tools/blender/props_civic.py` and `blender/props-civic.blend`, runtime `
 
 ## Naini Crest residence and Hotel Mall Crescent
 
-Source `tools/blender/props_lux.py` and `blender/props-lux.blend`, runtime `props-lux.glb` (3029 kB, 71 pieces, 243,732 triangles).
+Source `tools/blender/props_lux.py` and `blender/props-lux.blend`, runtime `props-lux.glb` (3103 kB, 71 pieces, 249,182 triangles).
 
 | Piece | Size (m) | Triangles | Used in |
 |---|---|---|---|
@@ -325,8 +325,8 @@ Source `tools/blender/props_lux.py` and `blender/props-lux.blend`, runtime `prop
 | panel_relief | 1.22 × 1.92 × 0.06 | 552 | – |
 | panel_walnut | 1.00 × 2.62 × 0.04 | 2,172 | interiors.js, residence.js |
 | pendant_three | 0.45 × 1.36 × 0.35 | 2,148 | residence.js |
-| plant_olive | 0.83 × 1.75 × 0.83 | 1,878 | interiors.js, offices.js, residence.js |
-| pot_herbs | 0.20 × 0.27 × 0.19 | 312 | residence.js |
+| plant_olive | 0.83 × 1.80 × 0.91 | 6,536 | interiors.js, offices.js, residence.js |
+| pot_herbs | 0.34 × 0.15 × 0.35 | 1,104 | residence.js |
 | pouf | 0.62 × 0.43 × 0.62 | 2,160 | residence.js |
 | rug_maze | 3.60 × 0.01 × 2.60 | 92 | interiors.js, residence.js |
 | rug_plain | 3.00 × 0.01 × 2.20 | 212 | interiors.js, residence.js |
@@ -353,7 +353,7 @@ Source `tools/blender/props_lux.py` and `blender/props-lux.blend`, runtime `prop
 
 ## House fronts, shore, market and boats
 
-Source `tools/blender/props_town.py` and `blender/props-town.blend`, runtime `props-town.glb` (3540 kB, 68 pieces, 195,672 triangles).
+Source `tools/blender/props_town.py` and `blender/props-town.blend`, runtime `props-town.glb` (3540 kB, 68 pieces, 197,980 triangles).
 
 | Piece | Size (m) | Triangles | Used in |
 |---|---|---|---|
@@ -374,7 +374,7 @@ Source `tools/blender/props_town.py` and `blender/props-town.blend`, runtime `pr
 | front_cloth | 2.60 × 2.40 × 0.51 | 7,752 | gfx/facades.js |
 | front_fruit | 2.60 × 2.42 × 0.88 | 8,688 | gfx/facades.js |
 | front_kirana | 2.60 × 2.40 × 0.56 | 5,696 | gfx/facades.js |
-| front_shut | 2.60 × 2.40 × 0.25 | 1,366 | gfx/facades.js |
+| front_shut | 2.60 × 2.40 × 0.25 | 3,674 | gfx/facades.js |
 | front_sweet | 2.60 × 2.40 × 0.60 | 9,016 | gfx/facades.js |
 | lamp_lake | 0.66 × 4.57 × 0.45 | 1,104 | lakefront.js, main.js |
 | lamp_lake_far | 0.39 × 4.57 × 0.45 | 66 | lakefront.js, main.js |
@@ -448,4 +448,4 @@ Source `tools/blender/vehicles.py`, three levels of detail each.
 
 ## Baked room light
 
-28 rooms lit in Blender Cycles by `tools/blender/bake.py`: books, cafe, candles, capitol, chemist, club, crest, home_ayaan, home_kabir, home_meera, hospital, kirana, m_bakery, m_books, m_cafe, m_candles, m_gifts, m_hotel, m_wool, school, sweets, t_bakery, t_chemist, t_dhaba, t_fruit, t_garage, t_kirana, wool.
+37 rooms lit in Blender Cycles by `tools/blender/bake.py`: bank, books, cafe, candles, capitol, chemist, club, crest, cyber, fire, gallery, home_ayaan, home_kabir, home_meera, hospital, kirana, m_bakery, m_books, m_cafe, m_candles, m_gifts, m_hotel, m_wool, motors, police, post, school, service, sweets, t_bakery, t_chemist, t_dhaba, t_fruit, t_garage, t_kirana, visitors, wool.

@@ -171,7 +171,7 @@ def occlusion(tree,me,n,reach,ground):
    if h[0] is not None:hit+=1-h[3]/reach*.7
    elif ground and d.z<0 and p.z+d.z*reach<0:hit+=1-p.z/(-d.z)/reach*.7
   out[v.index]=1-hit/n
- return out
+ return np.maximum(out,.22) # deep corners stay readable
 def drape(V,F,cols,frames=60,pins=None,air=1.,stiff=8,mass=.35,thick=.008,quality=7):
  # Let a cloth fall on the given solids: V, F in game axes, cols a list of (V,F). Returns the settled points.
  sc=bpy.context.scene;sc.gravity=(0,0,-9.81);made=[]
