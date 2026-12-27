@@ -8,6 +8,7 @@ import {createCalls} from './calls.js'
 import {createPhone} from './phone.js'
 import {PARTS,PRICE,poor,pumping,tank,litres} from './motoring.js'
 import {openAt} from './shops.js'
+import {WARDROBE} from './homes.js'
 import {WEATHER,follow,daylight} from './sky.js'
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c])
 const clockText=h=>String(Math.floor(h)%24).padStart(2,'0')+':'+String(Math.floor(h%1*6)*10).padStart(2,'0')
@@ -26,7 +27,7 @@ export function createGame(w){
  }
  const people=Object.entries(data.characters).map(([id,c])=>{const g=w.human(false,+c.coat,id);g.visible=false;return {id,...c,g,x:0,z:0,turn:0,t:Math.random()*6,at:undefined}})
  // Shopkeepers of the enterable shops and open stalls.
- const shops=[...w.rooms,...w.stalls].map(r=>{const g=w.human(false,+r.store.coat);g.visible=false;return {...r.store,room:r,g,x:r.keeper[0],z:r.keeper[1],turn:Math.PI-r.face,t:Math.random()*6}})
+ const shops=[...w.rooms.filter(r=>!r.store.home),...w.stalls].map(r=>{const g=w.human(false,+r.store.coat);g.visible=false;return {...r.store,room:r,g,x:r.keeper[0],z:r.keeper[1],turn:Math.PI-r.face,t:Math.random()*6}})
  for(const p of shops)w.park(p.g,p.x,p.z,p.turn)
  const beacon=new T.Mesh(new T.CylinderGeometry(1,1,1,20,1,true),w.stage?new T.ShaderMaterial({transparent:true,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending,uniforms:{gNight:w.stage.U.gNight,gTime:w.stage.U.gTime},
   vertexShader:'varying float h;varying vec3 n,v;void main(){h=position.y+.5;vec4 p=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=p.xyz;gl_Position=projectionMatrix*p;}',
@@ -41,17 +42,27 @@ export function createGame(w){
   if(p.covers)return S.who===p.covers?p.home:null
   const m=story.current();if(m&&(p.id in (m.cast||{})||m.objectives.some((o,i)=>i<=S.active.step&&o.cast&&p.id in o.cast)))return cast[p.id]
   const d=!m&&S.diary.find(d=>d.state==='set'&&d.who===p.id&&due(d)>-.35);if(d)return d.place
-  const left=!m&&S.people[p.id]?.player;if(left)return [left.x,left.z]
+  const left=!m&&S.people[p.id]?.player;if(left)return left.home?'home_'+p.id:[left.x,left.z]
+  if(!m&&!S.people[p.id]&&w.homes.of(p.id)&&night()&&!story.available().some(m=>m.giver===p.id))return 'home_'+p.id
   return cast[p.id]??data.leads[p.id]?.home??null
  }
  const due=d=>(S.day-d.day)*24+S.hour-d.hour
+ const night=()=>S.hour>=21.5||S.hour<6.5
+ // The two who are not being played go home for the night and are back at work in the morning. Their homes stay as they left them.
+ function routines(){
+  for(const id of LEADS){
+   const o=S.people[id],h=w.homes.of(id);w.homes.dress(h,id===S.who?S.home:o?.home);if(id===S.who||!o||o.active)continue
+   if(night()){if(!o.player?.home&&!(o.player&&dist(o.player,w.avatar)<70)){const [x,z,a]=h.r.rest;o.player={x,z,yaw:a,home:true}}}
+   else if(o.player?.home&&S.hour>=7)o.player=null
+  }
+ }
  function placePeople(){
-  const cast=story.cast()
+  routines();const cast=story.cast()
   for(const p of people){
    const at=whereIs(p,cast);p.g.visible=false
    if(!at){p.here=false;continue}
    const s=where(at);p.here=true
-   if(p.x!==s.x||p.z!==s.z){p.x=s.x;p.z=s.z;const r=net.snap(s.x,s.z,'foot');p.turn=s.sit?s.a:Math.atan2(r.x-s.x,s.z-r.z);w.park(p.g,p.x,p.z,p.turn)}p.sit=!!s.sit
+   if(p.x!==s.x||p.z!==s.z){p.x=s.x;p.z=s.z;const r=net.snap(s.x,s.z,'foot');p.turn=s.a!=null?s.a:Math.atan2(r.x-s.x,s.z-r.z);w.park(p.g,p.x,p.z,p.turn)}p.sit=!!s.sit
   }
  }
  // ---- dialogue: a list of [speaker, line], then an optional set of choices
@@ -256,7 +267,7 @@ export function createGame(w){
   phone.hide();lens=false;w.sit(null);save();const L=data.leads[id]
   if(!swap(S,id,{paise:L.money*100,items:{...L.items},unlocked:[...L.unlocked]}))return 'Not now'
   w.curtain(L.name.split(' ')[0].toUpperCase(),()=>{
-   const at=S.player||where(L.home);w.arrive(at,S.player,id,S.health);if(S.active&&!story.current())S.active=null
+   const at=S.player||where(night()?'home_'+id:L.home);w.arrive(at,S.player,id,S.health);if(S.active&&!story.current())S.active=null
    guide=null;ringIn=25;placePeople();w.toast(L.name+'  ·  '+L.role,3.5);save();if(S.active?.failed)events.fail(story.current(),S.active.failed)
   });return ''
  }
@@ -279,6 +290,7 @@ export function createGame(w){
    ...(hurt?[{label:'Straighten the body  '+inr(hurt*k),run:doit(hurt*k,'Body repair',()=>w.fix(v),1)}]:[]),{label:'Back',run:()=>trade(p,'Anything from the shelf?')}])
  }
  function trade(p,line){
+  if(p.kind==='booking')return w.counter(hand(),p)
   const end=()=>say([[p.keeper,p.bye]])
   if(S.active&&p.items.every(i=>i.rest!=null))return say([[p.keeper,'Finish what you started, then I will find you a room.']])
   const price=i=>p.deal?Math.round(i.price*.8/5)*5||i.price:i.price
@@ -306,10 +318,43 @@ export function createGame(w){
   if(p.service&&(!S.active||p.service!=='work'&&p.service!=='rest'))return services[p.service]()
   say([[p.id,S.active?'Finish what you started, then we will talk.':'Lovely day for the lake.']])
  }
+ // ---- at home: the door, the bed, clothes, the trunk, the stove and the furniture
+ function household(a){
+  const H=w.homes,q=H.held
+  if(q)return q.ok?{label:'Put the '+q.p.P.name+' down',run(){const d=H.drop();if(d){S.home.set[d.p.id]=[d.p.u,d.p.v,Math.atan2(Math.sin(d.p.t),Math.cos(d.p.t))].map(v=>+v.toFixed(3));save()}}}:{label:'No room here  ·  put it back',run:()=>H.putBack()}
+  const h=H.at(a),d=H.door(a);if(d&&!d.want)return h?{label:'Open the door',run:()=>H.open(d)}:d.id===S.who?{label:'Unlock your door',run:()=>H.open(d)}:{label:'Knock at '+d.name,run:()=>knock(d)}
+  if(!h||h.id!==S.who)return null
+  const at=H.spot(h,a);if(at)return {bed:{label:'Lie down',run:rest},wardrobe:{label:'Open the wardrobe',run:dress},trunk:{label:'Open the trunk',run:()=>trunk()},stove:{label:'Use the stove',run:cook}}[at]
+  const p=H.piece(h,a);return p?{label:'Move the '+p.P.name,run:()=>H.lift(h,p)}:null
+ }
+ function knock(h){
+  const p=people.find(p=>p.id===h.id),[x,z]=h.r.rest,name=data.leads[h.id].name.split(' ')[0],in_=p.here&&Math.hypot(p.x-x,p.z-z)<9
+  if(!in_)return w.toast('Nobody is at home');if(S.hour>=22.5||S.hour<6.5)return w.toast('No answer. '+name+' must be asleep')
+  w.homes.open(h,9);say([[h.id,'It is open. Mind the step and come in.']])
+ }
+ function rest(){
+  if(S.active)return w.toast('Finish what you started, then you can sleep')
+  say([['you',night()?'Long day. The lake is quiet now.':'My own bed, for once.']],null,[{label:'Sleep until 07:00',run:()=>nap(7)},{label:'Lie down for two hours',run:()=>nap((S.hour+2)%24)},{label:'Not now'}])
+ }
+ function nap(hour){w.curtain(data.leads[S.who].name.split(' ')[0].toUpperCase(),()=>{sleep(hour);placePeople()})}
+ function dress(){
+  const L=WARDROBE[S.who];say([['you','What will it be today?']],null,[...L.map(([name],i)=>({label:name+(i===S.worn?'  ·  wearing it':''),run(){if(i===S.worn)return;S.worn=i;w.figure(S.who,i);pass(.1);w.toast(name+' on');save()}})),{label:'Close it'}])
+ }
+ function trunk(page=0,into=null){
+  const bag=S.items,box=S.home.stash,names=o=>Object.keys(o).filter(k=>o[k]>0),move=(from,to,id)=>{from[id]--;if(!from[id])delete from[id];to[id]=(to[id]||0)+1;save()},label=(o,id)=>(data.items[id]||id)+(o[id]>1?'  ×'+o[id]:'')
+  if(!into){
+   const n=names(box).reduce((t,k)=>t+box[k],0);return say([['you',n?'There '+(n>1?'are '+n+' things':'is one thing')+' in the trunk.':'The trunk is empty.']],null,[...(names(bag).length?[{label:'Put something away',run(){if(S.active)return w.toast('You may need what you carry until the job is done');trunk(0,'in')}}]:[]),...(n?[{label:'Take something out',run:()=>trunk(0,'out')}]:[]),{label:'Close the lid'}])
+  }
+  const from=into==='in'?bag:box,to=into==='in'?box:bag,L=names(from);if(!L.length)return trunk();const p=page*6>=L.length?0:page
+  say([['you',into==='in'?'What stays here?':'What do I need?']],null,[...L.slice(p*6,p*6+6).map(id=>({label:label(from,id),run(){move(from,to,id);trunk(p,into)}})),...(L.length>6?[{label:'More',run:()=>trunk(p+1,into)}]:[]),{label:'Done',run:()=>trunk()}])
+ }
+ function cook(){
+  say([['you','The gas is on. What shall I make?']],null,[{label:'A glass of tea',run(){pass(.2);w.heal(12);w.toast('Ginger tea, strong and sweet');save()}},{label:'Dal and rice  '+inr(40),run(){if(!pay(40,'Groceries'))return;pass(.7);w.heal(50);w.toast('Better than the dhaba');save()}},{label:'Turn it off'}])
+ }
  // ---- interaction with whatever is within reach
  const opening=()=>story.available().find(m=>!m.giver&&!m.caller)
  // What a place in the world may ask of the game.
- const hand=()=>({toast:w.toast,tone:w.tone,busy:!!S.active,wanted:w.wanted(),hour:S.hour,weather:S.weather,pay,say,board:w.board,scope:w.scope,sit:w.sit,pass(h){pass(h);w.heal(8);save()}})
+ const hand=()=>({toast:w.toast,tone:w.tone,busy:!!S.active,wanted:w.wanted(),hour:S.hour,weather:S.weather,pay,say,board:w.board,scope:w.scope,sit:w.sit,day:S.day,get ticket(){return S.ticket},set ticket(t){S.ticket=t;save()},refund(n,why){commit(S,{paise:Math.round(n*100),why});save()},pass(h){pass(h);w.heal(8);save()}})
  function reach(){
   if(!on||talk||phone.open)return null
   if(lens)return {label:'Take the photo',run:photograph}
@@ -317,6 +362,7 @@ export function createGame(w){
   const out=w.outing(hand());if(out!==undefined)return out
   const a=w.avatar,g=story.goal()
   if(w.seated)return {label:'Stand up',run:()=>w.sit(null)}
+  const own=household(a);if(own)return own
   if(fuelling&&dist(a,fuelling.v.position)<7)return {label:'Stop the pump  ·  '+litres(fuelling.p.given).toFixed(2)+' L  ·  '+inr(fuelling.p.paise/100),run:settle}
   if(g?.type==='use'&&dist(a,where(g.at))<2.8)return {label:g.label,run:()=>story.used('use')}
   const hurt=w.fallen();if(hurt&&!hurt.aid)return {label:'Help them',run:()=>help(hurt)}

@@ -1,6 +1,7 @@
-// The town bus and the hired boat in the world: stop poles, piers, the boat itself, and the player as a passenger or at the oars.
-import {trip,fareFor,busOpen,boatOpen,boat,row,fits,berth,WIND} from './journeys.js'
+// The town bus and the hired boat in the world: the bus stand, stop poles, piers, the boat itself, and the player as a passenger or at the oars.
+import {line,departures,fareFor,busOpen,boatOpen,boat,row,fits,berth,WIND,HALT} from './journeys.js'
 const {sin,cos,hypot,abs,min,max,atan2,PI}=Math,turn=(a,b)=>atan2(sin(b-a),cos(b-a))
+const clock=h=>{const m=Math.floor(h*60+1e-6);return String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
 const GUST=.6 // the bearing the wind comes along, as in the weather
 export function createOutings(w){
  const {T,data,stamp,cyl,sphere,solid,deck,sign,floorY,inside,shore,oneWay}=w,uses=[],moored=[]
@@ -25,56 +26,135 @@ export function createOutings(w){
  const stops=data.bus.stops.map(s=>{
   const q=w.verge(s.at[0],s.at[1]),y=floorY(q.x,q.z),a=atan2(s.at[0]-q.x,s.at[1]-q.z);stamp(q.x,y+1.25,q.z,.045,2.5,.045,0x4d5553,0,cyl);stamp(q.x,y+2.45,q.z,.3,.05,.3,0xb8322a,a,cyl,PI/2);stamp(q.x+sin(a)*.03,y+2.45,q.z+cos(a)*.03,.22,.05,.22,0xf2ead6,a,cyl,PI/2)
   sign('BUS  ·  '+s.name.toUpperCase(),q.x+sin(a)*.05,q.z+cos(a)*.05,a,'#1f4a3a',1.5,y+1.95).userData.reach=70;stamp(q.x+sin(a)*.05,y+1.4,q.z+cos(a)*.05,.42,.55,.03,0xf2ead6,a);for(let i=0;i<6;i++)stamp(q.x+sin(a)*.07,y+1.58-i*.07,q.z+cos(a)*.07,.34,.018,.012,i?0x55605c:0xb8322a,a)
-  const p={...s,pole:q};uses.push({x:q.x,z:q.z,r:3.2,label:h=>S.bus?S.bus.phase==='coming'?'Cancel the wait':null:busOpen(h,w.weather())||'Catch a bus from '+s.name,run:g=>S.bus?drop('You let the bus go'):board(p,g)});return p
+  const p={...s,pole:q};uses.push({x:q.x,z:q.z,r:3.2,label:h=>S.bus?S.bus.phase==='coming'?'Let this one go':null:busOpen(h,w.weather())||sign_(p),run:g=>S.bus?drop('You let the bus go'):timetable(p,g)});return p
  })
+ // ---- the bus stand: a roofed shelter with a ticket window, benches, luggage and a board of departures
+ const stalls=[],waiting=[],benches=[],taken=c=>waiting.some(p=>hypot(p.seat.x-c.x,p.seat.z-c.z)<.1);let screen=null,shown='',noticeIn=0
+ {
+  const d=data.bus.stand,[X,Z,a]=d.at,y=floorY(X,Z),at=(u,v)=>[X+cos(a)*u+sin(a)*v,Z-sin(a)*u+cos(a)*v],put=(u,h,v,W,H,D,c,g,tilt)=>{const [x,z]=at(u,v);stamp(x,y+h,z,W,H,D,c,a,g,tilt)},wall=(u0,u1,v0,v1,h)=>{const [x,z]=at((u0+u1)/2,(v0+v1)/2);solid(x,z,u1-u0,v1-v0,a,h)}
+  const steel=0x5f6d70,cream=0xe6dcc4,green=0x2f5a4a,wood=0x8a6442
+  // Plinth, posts, truss and a corrugated roof that falls to the back.
+  put(0,-.13,0,7.6,.3,4.4,0x8f8878);for(let i=0;i<8;i++)put(-3.33+i*.95,.021,0,.012,.004,4.3,0x6f695c)
+  for(const u of [-3.6,0,3.6])for(const v of [-1.95,1.85]){const h=v>0?2.95:2.6;put(u,h/2,v,.09,h,.09,steel);if(v>0)wall(u-.06,u+.06,v-.06,v+.06,3)}
+  for(const u of [-3.6,0,3.6])put(u,2.72,-.05,.07,.09,4.0,steel,undefined,-.09);put(0,2.83,-.1,7.9,.045,4.9,0x7d3a30,undefined,-.09);for(let i=0;i<20;i++)put(-3.8+i*.4,2.86,-.1,.07,.05,4.9,0x8f463a,undefined,-.09);put(0,2.78,-.1,7.7,.03,4.7,new T.Color(0xd8d2c2).multiplyScalar(2.6),undefined,-.09)
+  // Back wall: a dado, whitewash above it, and one end closed against the wind.
+  put(0,.5,-1.98,7.3,1,.1,green);put(0,1.75,-1.98,7.3,1.55,.09,cream);put(3.62,.5,-.9,.1,1,2.2,green);put(3.62,1.75,-.9,.09,1.55,2.2,cream);wall(-3.7,3.7,-2.05,-1.9,2.6);wall(3.55,3.7,-2,.2,2.6)
+  // Ticket office: a closed booth with a counter, a grille, a lamp, ticket rolls and the takings tin.
+  const bu=-2.45;put(bu,.5,.1,2.2,1,.12,green);put(bu,1.03,.1,2.3,.05,.42,wood);for(let i=0;i<14;i++)if(abs(i-6.5)>1.2)put(bu-1.02+i*.157,1.5,.1,.014,.9,.014,steel,cyl);put(bu,1.96,.1,2.2,.06,.06,steel);put(bu,2.3,.1,2.2,.62,.1,cream)
+  put(bu+1.1,1.3,-.93,.09,2.6,2.0,cream);put(bu-1.13,1.3,-.93,.09,2.6,2.0,cream);wall(bu-1.2,bu+1.16,-1.95,.18,2.6)
+  for(let i=0;i<4;i++)put(bu-.75+i*.13,1.1,.02,.05,.09,.05,[0xd9c26a,0xc96a5a,0x6a9ac0,0x7fae6a][i],cyl);put(bu+.6,1.11,.0,.3,.12,.2,0x3f4a52);put(bu+.6,1.18,.0,.26,.02,.16,0x59666e);put(bu+.05,1.06,.18,.24,.012,.16,0xf2ead6);put(bu-.55,2.2,-1.9,.5,.36,.02,0x7a4a2c);put(bu-.55,2.2,-1.885,.42,.28,.02,0xb9c9c0)
+  {const [x,z]=at(bu,.17);sign('टिकट  ·  TICKETS',x,z,a,'#2f5a4a',1.9,y+2.3).userData.reach=45}
+  {const [x,z]=at(0,2.46);sign(d.sign,x,z,a,d.color,4.6,y+3.0).userData.reach=110}
+  // Benches of slats on iron legs, and what people carry.
+  const seat=(u,v,L)=>{for(let i=0;i<3;i++)put(u,.45,v-.16+i*.15,L,.035,.12,wood);for(let i=0;i<2;i++)put(u,.68+i*.17,v-.29,L,.11,.03,wood);for(const e of [-1,1])for(const q of [-.14,.12])put(u+e*(L/2-.15),.22,v+q,.05,.44,.05,0x2f3436);wall(u-L/2,u+L/2,v-.32,v+.2,.5)
+   for(let i=0;i<Math.floor(L/.7);i++){const [x,z]=at(u-L/2+.45+i*.7,v+.02);chairs.push({x,z,a:PI-a,y})}}
+  const chairs=[];seat(1.5,-1.5,3.4);seat(1.5,.25,2.6)
+  for(const c of chairs)uses.push({...c,r:.8,label:()=>taken(c)?null:'Sit down',run:g=>g.sit(c)})
+  const bag=(u,v,W,H,D,c)=>{put(u,H/2+.02,v,W,H,D,c);put(u,H+.05,v,W*.4,.04,.03,0x2b2320);put(u-W*.3,H/2+.02,v+D/2+.005,.03,H*.96,.01,0x2b2320);put(u+W*.3,H/2+.02,v+D/2+.005,.03,H*.96,.01,0x2b2320)}
+  bag(3.25,-.55,.42,.6,.26,0x3d5c78);bag(3.22,-.1,.5,.36,.3,0x7a3a34);bag(-.62,-1.55,.55,.42,.32,0x6a5a3a);wall(3.0,3.5,-.75,.1,.6);wall(-.92,-.34,-1.75,-1.38,.5)
+  put(-.95,.36,1.55,.36,.72,.36,0x3a6a58,cyl);put(-.95,.73,1.55,.38,.03,.38,0x23443a,cyl);wall(-1.1,-.8,1.4,1.7,.75)
+  // A painted map of the line, notices, a drinking-water pot and a tube light.
+  put(3.05,1.65,-1.915,.8,.62,.02,0xf2ead6);{const n=data.bus.lines[0].stops.length;put(3.05,1.62,-1.9,.62,.02,.01,0xb8322a);for(let i=0;i<n;i++)put(2.74+i*.62/(n-1),1.62,-1.895,.03,.03,.01,0x1f4a3a,sphere)}put(3.05,1.84,-1.9,.5,.05,.01,0x1f4a3a)
+  put(-.75,1.6,-1.915,.34,.46,.02,0xf4efe0);put(-.75,1.72,-1.9,.24,.05,.01,0xb8322a);for(let i=0;i<4;i++)put(-.75,1.62-i*.06,-1.9,.24,.018,.01,0x59635e);put(.9,2.52,-.2,1.3,.05,.09,0xfff6df)
+  {const [x,z]=at(.9,-.2);w.lamp(x,y+2.35,z,.4)}{const [x,z]=at(bu,-.7);w.lamp(x,y+2.2,z,.25)}
+  // The board: black, with yellow lettering, redrawn as the day goes on.
+  {const c=document.createElement('canvas');c.width=512;c.height=256;const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(2.5,1.25),new T.MeshBasicMaterial({map,toneMapped:true})),[x,z]=at(1.4,-1.90);m.position.set(x,y+1.72,z);m.rotation.y=a;w.scene.add(m);put(1.4,1.72,-1.93,2.62,1.36,.04,0x1b1e1f);screen={c,g:c.getContext('2d'),map,m,x,z}}
+  const k=at(bu,-.55),f=at(bu,1.15),room={store:{kind:'booking',items:[],ask:'Ticket window',...d},stall:true,keeper:k,front:f,door:f,face:a,lamp:[at(bu,0)[0],y+2.1,at(bu,0)[1]],shutter:{visible:false}};room.gate=o=>{room.open=o};room.gate(false);stalls.push(room)
+  benches.push(...chairs.map(c=>({...c,y})))
+ }
+ function notice(dt){
+  if((noticeIn-=dt)>0)return;noticeIn=.5;const near=dist(w.avatar(),screen),open=!busOpen(w.hour(),w.weather());screen.m.visible=near<60
+  if(w.live&&near<70&&!waiting.length)for(const i of [0,3]){const p=w.human(false,null,null),c=benches[i];p.seat=c;p.position.set(c.x,c.y,c.z);p.rotation.y=-c.a;waiting.push(p)}
+  for(const p of waiting){p.visible=near<70&&open;if(p.actor)p.actor.mood.sit=true}
+  if(near>60)return
+  const rows=calls(stops.find(s=>s.id===data.bus.stand.stop),4).flatMap(c=>c.next.map(d=>[clock(d.at),bound(c.L),state(d)])),text=clock(w.hour()).slice(0,4)+JSON.stringify(rows);if(text===shown)return;shown=text
+  const g=screen.g;g.fillStyle='#0d1112';g.fillRect(0,0,512,256);g.textBaseline='middle';g.font='600 25px sans-serif';g.fillStyle='#e8e4d4';g.textAlign='left';g.fillText('DEPARTURES  ·  प्रस्थान',20,28);g.textAlign='right';g.fillText(clock(Math.floor(w.hour()*6)/6),492,28);g.fillStyle='#3b4446';g.fillRect(16,50,480,2)
+  g.font='500 27px sans-serif';rows.forEach(([t,to,st],i)=>{const Y=80+i*44;g.textAlign='left';g.fillStyle='#f2c14a';g.fillText(t,20,Y);g.fillText(to,118,Y);g.textAlign='right';g.fillStyle=st==='on time'?'#8fcf8a':st==='cancelled'?'#e0644e':'#f0a04a';g.fillText(st,492,Y)});if(!rows.length){g.textAlign='center';g.fillStyle='#f2c14a';g.fillText('No more buses tonight',256,140)}
+  screen.map.needsUpdate=true
+ }
  // ---- state
  const S={bus:null,boat:null,eye:null};let hull=null,oars=[],mate=null,talkIn=0,said=new Set(),strokeIn=0
- const planned=new Map(),plan=(a,b)=>{const k=a.id+'>'+b.id;if(!planned.has(k))planned.set(k,trip(w.net(),oneWay,a,b));return planned.get(k)}
- // ---- the bus
- function board(from,g){
+ // ---- the timetable: two lines, each a string of stops along one way through town
+ const lines=data.bus.lines.map(L=>({...L,on:L.stops.map(id=>stops.find(s=>s.id===id)),t:null})),way=L=>L.t||=line(w.net(),oneWay,L.on),bound=L=>L.on[L.on.length-1].name
+ const calls=(p,n=3)=>lines.flatMap(L=>{const k=L.on.indexOf(p);return k<0||k===L.on.length-1?[]:[{L,k,next:departures(L,k,w.day(),w.hour(),w.weather(),n)}]})
+ const state=d=>d.off?'cancelled':d.late>1?d.late+' min late':'on time'
+ function sign_(p){const c=calls(p,1).filter(c=>c.next.length).sort((a,b)=>a.next[0].at-b.next[0].at)[0];return c?'Timetable  ·  '+bound(c.L)+' '+clock(c.next[0].at)+', '+state(c.next[0]):'Timetable  ·  no more buses tonight'}
+ const wayTo=(L,k,j)=>way(L).stops[j].s-way(L).stops[k].s,ride=(L,k,j)=>fareFor(wayTo(L,k,j))
+ function timetable(p,g){
   const shut=busOpen(g.hour,g.weather);if(shut)return g.toast(shut);if(g.wanted)return g.toast('Not while the police are after you');if(g.busy)return g.toast('Finish or set aside your mission first')
-  const to=stops.filter(s=>s!==from).map(s=>({s,t:plan(from,s)})).filter(q=>q.t&&q.t.length<3400).sort((a,b)=>a.t.length-b.t.length).slice(0,4)
-  g.say([['Timetable',from.name+'. Pay the conductor when you get on.']],null,[...to.map(({s,t})=>({label:s.name+'  ₹'+fareFor(t.length)+'  ·  '+Math.max(1,Math.round(t.length/360))+' min',run(){call(from,s,t,g)}})),{label:'Leave'}])
+  const C=calls(p);if(!C.some(c=>c.next.length))return g.toast('No more buses tonight')
+  g.say(C.map(c=>['Timetable','To '+bound(c.L)+': '+(c.next.map(d=>clock(d.at)+(d.off?' cancelled':d.late>1?' ('+d.late+' min late)':'')).join(',  ')||'no more tonight')+'.']),null,
+   [...C.flatMap(c=>{const d=c.next.find(d=>!d.off);return d?[{label:'Wait for the '+clock(d.at)+' to '+bound(c.L),run(){
+     const left=d.due-w.hour()-LEAD/60;if(left<.05)return g.toast('It is nearly here')
+     w.curtain(clock(d.at),()=>{if(S.bus||dist(w.avatar(),p.pole)>30)return;g.pass(max(0,d.due-w.hour()-LEAD/60))})}}]:[]}),{label:'Leave'}])
  }
- function call(from,to,t,g){
-  const G=w.service;let d=t.from.s-95;for(let b=95;b<t.from.s-14;b+=12){const s=t.from.s-b,l=t.legs.filter(l=>l.s<=s).pop(),n=w.net().nodes[l.from],k=(s-l.s)/l.e.d,m=w.net().nodes[l.e.a===l.from?l.e.b:l.e.a];d=s;if(b>200||w.hidden(n.x+(m.x-n.x)*k,n.z+(m.z-n.z)*k))break}
-  w.roads.dispatch(G,t,max(2,d));S.bus={phase:'coming',from,to,t,G,fare:fareFor(t.length),time:0,stay:0};g.toast('The bus to '+to.name+' is on its way. Wait by the road',4)
+ // ---- the bus. It comes by the clock to the stop where the player is standing, and leaves with or without them.
+ const LEAD=17;let watchIn=0
+ function watch(dt){
+  if(S.bus||(watchIn-=dt)>0)return;watchIn=.4;if(!w.free())return
+  const me=w.avatar(),p=stops.find(p=>dist(me,p.pole)<28);if(!p||busOpen(w.hour(),w.weather()))return
+  for(const c of calls(p)){const d=c.next.find(d=>!d.off);if(d&&d.key!==S.gone&&(d.due-w.hour())*60<LEAD)return send(p,c,d)}
+ }
+ function send(p,{L,k},slot){
+  const G=w.service,t=way(L),from=t.stops[k];let d=from.s-95;for(let b=95;b<from.s-14;b+=12){const s=from.s-b,l=t.legs.filter(l=>l.s<=s).pop(),n=w.net().nodes[l.from],k=(s-l.s)/l.e.d,m=w.net().nodes[l.e.a===l.from?l.e.b:l.e.a];d=s;if(b>200||w.hidden(n.x+(m.x-n.x)*k,n.z+(m.z-n.z)*k))break}
+  w.roads.dispatch(G,t,max(2,d));S.gone=slot.key;S.bus={phase:'coming',L,k,t,from,pole:p.pole,slot,G,time:0,stay:0,still:0};w.toast('The '+clock(slot.at)+' to '+bound(L)+' is coming',3)
  }
  function release(){const b=S.bus;if(!b)return;b.G.hold=null;b.G.keep=false;b.G.plan=null;S.bus=null}
  function drop(why){release();if(why)w.toast(why,3.5)}
  const riding=()=>S.bus&&(S.bus.phase==='riding'||S.bus.phase==='letoff')
- function alight(text,refund){
-  const b=S.bus,G=b.G,h=G.face,k=b.phase==='letoff'||refund?null:b.t.to.kerb,side={x:G.position.x-cos(h)*2.1,z:G.position.z-sin(h)*2.1},p=w.verge(...(k||[side.x,side.z]));S.eye=null;release();w.land(p,h);w.toast(text,3.5);if(refund)w.refund(b.fare,'Bus fare returned')
+ function alight(text,at,refund){
+  const b=S.bus,G=b.G,h=G.face,k=at?.kerb,side={x:G.position.x-cos(h)*2.1,z:G.position.z-sin(h)*2.1},p=w.verge(...(k||[side.x,side.z]));S.eye=null;release();w.land(p,h);w.toast(text,3.5);if(refund)w.refund(b.fare,'Bus fare returned')
  }
  function bus(dt){
-  const b=S.bus;if(!b)return;const G=b.G,me=w.avatar();b.time+=dt;b.still=G.v<.2?(b.still||0)+dt:0
+  watch(dt);const b=S.bus;if(!b)return;const G=b.G,me=w.avatar(),goal=riding()?b.t.stops[b.at]:b.from;b.time+=dt;b.still=G.v<.2?b.still+dt:0
   // Off the planned way with the stop nowhere ahead: that bus is not coming any more.
-  const d=w.roads.ahead(G,b.phase==='coming'||b.phase==='waiting'?b.t.from:b.t.to)
-  if(!G.visible||G.userData.push||!G.plan&&b.phase!=='waiting'&&d==null){if(riding())return alight('The bus has broken down. The conductor gives your fare back',true);return drop('That bus is not coming. Ask for the next one')}
+  const d=w.roads.ahead(G,goal),here=d!=null&&(d<4.5&&G.v<.2||d<16&&b.still>2)
+  if(!G.visible||G.userData.push||!G.plan&&b.phase!=='waiting'&&!b.halt&&d==null){if(riding())return alight('The bus has broken down. The conductor gives your fare back',null,true);return drop('That bus is not coming. The next one is on the timetable')}
   if(b.phase==='coming'){
    G.hold=d==null?null:max(0,d);if(d!=null&&d<14)G.halt=.3
-   if(d!=null&&(d<4.5&&G.v<.2||d<16&&b.still>2)){b.phase='waiting';b.stay=28;w.door();w.toast('The bus to '+b.to.name+' is in',3)}
-   else if(b.time>100)return drop('The bus is stuck in traffic. Ask for the next one')
-   if(dist(me,b.from.pole)>130)return drop('You walked away from the stop')
+   if(here){b.phase='waiting';b.stay=28;w.door();w.toast('The bus to '+bound(b.L)+' is in',3)}
+   else if(b.time>100)return drop('The bus is stuck in traffic. The next one is on the timetable')
+   if(dist(me,b.pole)>130)return drop()
   }else if(b.phase==='waiting'){
-   G.hold=0;G.halt=.3;b.stay-=dt;if(b.stay<0||dist(me,G.position)>70)return drop('The bus has left')
+   G.hold=0;G.halt=.3;b.stay-=dt;if(b.stay<0||dist(me,G.position)>70)return drop(dist(me,G.position)<40?'The bus has left':'')
   }else{
    if(b.phase==='letoff'){G.hold=max(0,b.off-G.s);G.halt=.3;if(G.v<.15)return alight('You get down here')}
-   else{G.hold=d==null?null:max(0,d);if(d!=null&&d<14)G.halt=.3;if(d!=null&&(d<4.5&&G.v<.2||d<16&&b.still>2))return alight('Arrived: '+b.to.name)}
+   else if(b.halt){G.hold=0;G.halt=.3;if((b.halt-=dt)<=0){b.halt=0;b.at++;G.hold=null;b.still=0;w.door()}}
+   else{G.hold=d==null?null:max(0,d);if(d!=null&&d<14)G.halt=.3;if(here){if(b.at===b.to)return alight('Arrived: '+goal.name,goal);b.halt=HALT;w.door();w.toast(goal.name+'.  Next stop '+b.t.stops[b.at+1].name,3.5)}}
    carry(dt)
   }
  }
  // Seat by a left window, behind the door. The view turns with the bus.
  const SEAT=[-.80,1.42,-.42],v=new T.Vector3(),pose={hip:[...SEAT],yaw:0,pitch:.04,roll:0,sit:1,feet:[[-.92,1.02,-.92],[-.68,1.02,-.92]],hands:[{p:[-.93,1.52,-.78],w:.9},{p:[-.67,1.52,-.78],w:.9}]}
  function carry(){const G=S.bus.G,h=G.face;if(S.was!=null)w.look(turn(S.was,h));S.was=h;const a=w.avatar();a.x=G.position.x;a.z=G.position.z}
- function getOn(g){const b=S.bus;if(!g.pay(b.fare,'Bus fare to '+b.to.name))return;b.phase='riding';b.time=b.still=0;S.was=null;S.out=false;w.settle(b.G.face-1.1);b.G.hold=null;w.door();carry();company(b.G)}
+ function getOn(g,j,ticket){
+  const b=S.bus;if(b?.phase!=='waiting')return g.toast('The bus has left');const to=b.t.stops[j],fare=ride(b.L,b.k,j)
+  if(ticket){b.fare=ticket.paid;g.ticket=null}else{if(!g.pay(fare,'Bus fare to '+to.name))return;b.fare=fare}
+  b.phase='riding';b.to=j;b.at=b.k+1;b.time=b.still=b.halt=0;S.was=null;S.out=false;w.settle(b.G.face-1.1);b.G.hold=null;w.door();carry();company(b.G)
+ }
+ function choose(g){
+  const b=S.bus;if(g.busy)return g.toast('Finish or set aside your mission first');if(g.wanted)return g.toast('Not while the police are after you')
+  b.stay=max(b.stay,24);const t=valid(g),mine=t&&t.line===b.L.id&&t.from===b.from.id?b.t.stops.findIndex(s=>s.id===t.to):-1
+  g.say([['Conductor','Get in, get in. Where to?']],null,[...(mine>b.k?[{label:'Show the ticket to '+b.t.stops[mine].name,run:()=>getOn(g,mine,t)}]:[]),...b.t.stops.map((s,j)=>[s,j]).filter(([,j])=>j>b.k&&j!==mine).map(([s,j])=>({label:s.name+'  ₹'+ride(b.L,b.k,j)+'  ·  '+max(1,Math.round(wayTo(b.L,b.k,j)/360))+' min',run:()=>getOn(g,j)})),{label:'Not this one'}])
+ }
+ // ---- tickets, sold at the stand for the same day
+ const valid=g=>g.ticket&&g.ticket.day===g.day?g.ticket:null
+ function counter(g,p){
+  const from=stops.find(s=>s.id===data.bus.stand.stop),C=calls(from,2),t=valid(g),next=C[0]?.next[0],bye={label:'Leave',run:()=>g.say([[p.keeper,p.bye]])}
+  if(t){
+   const off=!C.find(c=>c.L.id===t.line)?.next.some(d=>!d.off)||next?.off,back=off?t.paid:max(0,t.paid-5)
+   return g.say([[p.keeper,'You have a ticket to '+stops.find(s=>s.id===t.to).name+'. '+(next?'The '+clock(next.at)+' is '+(next.off?'cancelled.':next.late>1?next.late+' minutes late.':'on time.'):'There are no more buses tonight.')]],null,[{label:'Give it back  ₹'+back,run(){g.ticket=null;g.refund(back,'Bus ticket returned');g.toast(off?'The whole fare came back':'Five rupees kept for the paper')}},bye])
+  }
+  if(busOpen(g.hour,g.weather)||!next)return g.say([[p.keeper,busOpen(g.hour,g.weather)||'The last bus has gone. Try the taxis.']])
+  g.say([[p.keeper,p.hello],[p.keeper,'Next is the '+clock(next.at)+', '+(next.off?'and that one is cancelled':next.late>1?next.late+' minutes late':'on time')+'.']],null,[...C.flatMap(({L,k})=>L.on.map((s,j)=>[s,j]).filter(([,j])=>j>k).map(([s,j])=>({label:s.name+'  ₹'+ride(L,k,j),run(){const paid=ride(L,k,j);if(!g.pay(paid,'Bus ticket to '+s.name))return;g.ticket={line:L.id,from:from.id,to:s.id,day:g.day,paid};g.toast('Ticket to '+s.name+'. Show it to the conductor today',4)}}))),bye])
+ }
  // A few people already aboard.
  const others=[];function company(G){
   if(!w.live||others.length)return;for(const [x,z] of [[.80,-1.22],[-.80,1.98],[.80,2.78],[.42,.38]].slice(0,w.crowd)){const p=w.human(false,null,null);p.userData.keep=true;G.add(p);p.position.set(0,0,0);p.driver=G;p.board={hip:[x,1.42,z],yaw:0,pitch:.05,roll:0,sit:1,feet:[[x-.12,1.02,z-.5],[x+.12,1.02,z-.5]],hands:[{p:[x-.13,1.52,z-.36],w:.9},{p:[x+.13,1.52,z-.36],w:.9}]};others.push(p)}
  }
  function ask(g){
-  const b=S.bus
-  g.say([['Conductor',b.to.name+' ahead. What is it?']],null,[{label:'Let me off here',run(){const G=b.G;b.phase='letoff';b.off=G.s+G.v*G.v/4+3}},{label:'Rest your eyes until '+b.to.name,run(){w.curtain(b.to.name.toUpperCase(),()=>{if(S.bus!==b||!riding())return;g.pass(.4);w.roads.dispatch(b.G,b.t,max(2,b.t.to.s-1));alight('Arrived: '+b.to.name)})}},{label:'Stay on'}])
+  const b=S.bus,to=b.t.stops[b.to]
+  g.say([['Conductor',b.t.stops[b.at].name+' next. You are down for '+to.name+'.']],null,[{label:'Let me off here',run(){if(S.bus!==b||b.phase!=='riding')return;const G=b.G;b.phase='letoff';b.off=G.s+G.v*G.v/4+3}},{label:'Rest your eyes until '+to.name,run(){w.curtain(to.name.toUpperCase(),()=>{if(S.bus!==b||!riding())return;g.pass(.4);w.roads.dispatch(b.G,b.t,max(2,to.s-1));alight('Arrived: '+to.name,to)})}},{label:'Stay on'}])
  }
  // ---- the boat
  function build(){
@@ -128,13 +208,13 @@ export function createOutings(w){
   if(riding()){const G=S.bus.G;player.position.copy(G.position);player.quaternion.copy(G.quaternion);if(m)m.board=pose;for(const p of others)if(p.actor)p.actor.mood.board=p.board;return true}
   return false
  }
- return {uses,stops,piers,moored,state:S,get aboard(){return !!S.boat||!!riding()},get boating(){return !!S.boat},get riding(){return !!riding()},get service(){return w.service},get hull(){return hull},
-  update(dt){bus(dt);sail(dt);if(!S.boat&&!riding())S.was=null},place,
+ return {uses,stops,lines,piers,moored,stalls,counter,calls,state:S,get aboard(){return !!S.boat||!!riding()},get boating(){return !!S.boat},get riding(){return !!riding()},get service(){return w.service},get hull(){return hull},
+  update(dt){bus(dt);sail(dt);notice(dt);if(!S.boat&&!riding())S.was=null},place,
   // What E does. Undefined means nothing out here concerns the player.
   reach(g){
    if(S.boat){const p=berthNear();return p&&hypot(S.boat.u,S.boat.v)<1.6?{label:'Tie up at '+p.name,run:tie}:null}
-   if(riding())return S.bus.phase==='riding'?{label:'Speak to the conductor',run:()=>ask(g)}:null
-   if(S.bus?.phase==='waiting'&&dist(w.avatar(),S.bus.G.position)<6.5)return {label:'Board for '+S.bus.to.name+'  ₹'+S.bus.fare,run:()=>getOn(g)}
+   if(riding()){const b=S.bus;return b.phase!=='riding'?null:b.halt?{label:'Get down at '+b.t.stops[b.at].name,run(){if(S.bus===b&&b.halt)alight('You get down at '+b.t.stops[b.at].name,b.t.stops[b.at])}}:{label:'Speak to the conductor',run:()=>ask(g)}}
+   if(S.bus?.phase==='waiting'&&dist(w.avatar(),S.bus.G.position)<6.5)return {label:'Board the bus to '+bound(S.bus.L),run:()=>choose(g)}
   },
   // Window seat, or from outside once V is pressed.
   eye(out){const G=w.service,seated=!!riding()&&!S.out;G.userData.body?.cabin(seated?1:0);if(!seated)return null;out.set(SEAT[0]+.12,SEAT[1]+.72,SEAT[2]+.16).applyQuaternion(G.quaternion).add(G.position);return out},
@@ -142,5 +222,5 @@ export function createOutings(w){
   // Moved by a mission, a save or a switch: whatever was going on ends quietly.
   reset(){release();if(S.boat){S.boat=null;hull.visible=false}S.was=null},
   // Where a save should put somebody who is out on the water or in the bus.
-  anchor(){if(S.boat){const p=piers.reduce((m,p)=>hypot(p.end.x-S.boat.x,p.end.z-S.boat.z)<hypot(m.end.x-S.boat.x,m.end.z-S.boat.z)?p:m);return p.end}if(riding()){const [x,z]=S.bus.t.to.kerb;return {x,z}}return null}}
+  anchor(){if(S.boat){const p=piers.reduce((m,p)=>hypot(p.end.x-S.boat.x,p.end.z-S.boat.z)<hypot(m.end.x-S.boat.x,m.end.z-S.boat.z)?p:m);return p.end}if(riding()){const [x,z]=S.bus.t.stops[S.bus.at].kerb;return {x,z}}return null}}
 }

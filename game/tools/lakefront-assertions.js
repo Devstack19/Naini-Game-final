@@ -1,7 +1,7 @@
 // Bhotia Market, Naina Devi temple court and Thandi Sadak, used on foot.
 screen='hud';game.newGame();game.story.abandon();S().weather='clear'
 const walk=(to,label,limit=20,near_=.45,pace=.8)=>{let n=0;while(hypot(to[0]-avatar.x,to[1]-avatar.z)>near_){verify(n++<limit*60,label+' stuck at '+[avatar.x,avatar.z].map(v=>v.toFixed(1))+' going to '+to.map(v=>v.toFixed(1))+' by '+JSON.stringify(obstacle(avatar.x+sin(yaw)*.3,avatar.z-cos(yaw)*.3,.3)?.p));yaw=atan2(to[0]-avatar.x,avatar.z-to[1]);joy.y=pace;one()}joy.y=0;one()}
-const sellers=game.shops.filter(s=>s.room.stall);verify(sellers.length===data.stalls.length,'stalls built: '+sellers.map(s=>s.id))
+const sellers=game.shops.filter(s=>s.room.stall&&s.kind!=='booking');verify(sellers.length===data.stalls.length,'stalls built: '+sellers.map(s=>s.id))
 const luck=Math.random
 for(const p of sellers){
  const r=p.room,mid=(p.opens+p.closes)/2;S().hour=mid;S().money=9000

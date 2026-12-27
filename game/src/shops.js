@@ -1,7 +1,8 @@
 // Shops that can be entered. Rooms are cut into mapped footprints. What they sell is data in missions.json.
 import {cafe,hotel,garage,RISE} from './interiors.js'
 import {stock} from './goods.js'
-const {sin,cos,min,max,abs,hypot}=Math,LAYOUT={cafe,hotel,garage}
+import {flat} from './homes.js'
+const {sin,cos,min,max,abs,hypot}=Math,LAYOUT={cafe,hotel,garage,flat}
 // The hotel's back room stands above the lobby, so its walls and ceiling reach higher.
 export const heightOf=s=>HEIGHT+(s.layout==='hotel'?RISE:0)
 export const openAt=(s,h)=>s.closes>=s.opens?h>=s.opens&&h<s.closes:h>=s.opens||h<s.closes
@@ -73,7 +74,7 @@ export function furnish(r,w){
   // A long house keeps closed shopfronts beside the open one.
   if(g>2.4){const q=g-plain;put(e*(W/2+plain+q/2),1.25,-.04,q,2.58,.14,0x223333);for(let i=.1;i<q;i+=1.7)put(e*(W/2+plain+i),1.24,-.2,.087,2.5,.078,0x99735b)}
  }
- r.door=f.out(U+dU,-r.stoop);r.threshold=f.out(U+dU,.6);r.inside=f.out(U+dU,1.3);r.face=f.ang
+ r.door=f.out(U+dU,-r.stoop);r.threshold=f.out(U+dU,.6);r.inside=f.out(U+dU,1.3);r.face=f.ang;r.doorway={u:U+dU}
  if(s.layout)LAYOUT[s.layout](r,w,dU,door);else{
   // Counter with the keeper behind it, wall to wall with a flap. The goods are in goods.js.
   const cw=W-.14,cv=D-1.55
@@ -81,8 +82,8 @@ export function furnish(r,w){
   r.keeper=f.out(U,D-.85);r.front=f.out(U,cv-.75);w.fine(r,()=>stock(r,w,{side,door,bU,bW,dU}))
  }
  // Fascia sign, and the rolling shutter used outside opening hours.
- const at=f.out(U,-.48);w.sign(s.sign,at[0],at[1],f.ang,s.color,min(W-.2,s.layout?6.4:4.6),Y+3)
- const mid=f.out(U,-.02),g=w.shutter(mid[0],Y+1.2,mid[1],W-.02,2.42,f.ang),bar=w.solid([[-W/2,-.05],[W/2,-.05],[W/2,.06],[-W/2,.06]].map(([u,v])=>f.out(U+u,v)),9)
+ const at=f.out(U,-.48);if(!s.home)w.sign(s.sign,at[0],at[1],f.ang,s.color,min(W-.2,s.layout?6.4:4.6),Y+3)
+ const mid=f.out(U,-.02),g=s.home?{visible:false}:w.shutter(mid[0],Y+1.2,mid[1],W-.02,2.42,f.ang),bar=w.solid((s.home?[[dU-.55,.04],[dU+.55,.04],[dU+.55,.16],[dU-.55,.16]]:[[-W/2,-.05],[W/2,-.05],[W/2,.06],[-W/2,.06]]).map(([u,v])=>f.out(U+u,v)),9)
  r.gate=open=>{r.open=open;bar.h=open?-9:9;r.shutter=g};r.gate(false)
  // Nothing else may be placed on the doorstep while the town is being built.
  const keep=w.solid([[dU-1,-1-r.stoop],[dU+1,-1-r.stoop],[dU+1,0],[dU-1,0]].map(([u,v])=>f.out(U+u,v)),9);r.settled=()=>{keep.h=-9}

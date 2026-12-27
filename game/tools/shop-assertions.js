@@ -1,5 +1,5 @@
 // Every enterable shop: walk in from the street, buy everything, get out, and find it shut at night.
-verify(rooms.length===data.stores.length,'rooms built: '+rooms.map(r=>r.store.id)+' of '+data.stores.length)
+verify(rooms.length===data.stores.length+data.homes.length,'rooms built: '+rooms.map(r=>r.store.id)+' of '+data.stores.length)
 screen='hud';game.newGame();game.story.abandon();S().weather='clear'
 const walk=(to,label,limit=12)=>{let n=0,way=[],was=null;while(hypot(to[0]-avatar.x,to[1]-avatar.z)>.35){verify(n++<limit*60,label+' stuck at '+[avatar.x,avatar.z].map(v=>v.toFixed(1))+' going to '+to.map(v=>v.toFixed(1)));if(n%30===0){if(was&&dist(was,avatar)<.2)way=detour({x:to[0],z:to[1]},.25,97,.4);was={...avatar}}while(way.length&&dist(way[0],avatar)<.3)way.shift();const q=way[0]||{x:to[0],z:to[1]};yaw=atan2(q.x-avatar.x,avatar.z-q.z);joy.y=.6;one()}joy.y=0;one()}
 // `shops 1/3` runs one third of them, so the parts can run side by side.

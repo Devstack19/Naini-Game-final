@@ -5,28 +5,42 @@ const label=()=>game.reach()?.label||'',fresh_=(hour=10,money=2000)=>{S().hour=h
 game.newGame();game.story.abandon();S().free=true;S().done.push('m01')
 const stop=n=>O.stops.find(s=>s.id===n),pier=n=>O.piers.find(p=>p.id===n)
 if(part!=='boat'){
- for(const s of O.stops){travel(s.pole.x,s.pole.z);fresh_();verify(/^Catch a bus/.test(label()),s.name+' offers the bus: '+label());verify(roadAt(s.pole.x,s.pole.z).gap>0,s.name+' pole stands clear of the road')}
- travel(stop('tallital').pole.x,stop('tallital').pole.z);fresh_(23);verify(/First bus/.test(label()),'no bus at night');fresh_()
- const call=re=>{press('KeyE');choose(re);verify(O.state.bus?.phase==='coming','bus called')}
- const meet=()=>{const t=wait(110,()=>O.state.bus?.phase!=='coming');verify(O.state.bus?.phase==='waiting','the bus comes, got '+O.state.bus?.phase+' '+$('toast').textContent);const G=O.state.bus.G,q=O.state.bus.t.from;verify(hypot(G.position.x-q.x,G.position.z-q.z)<17,'stops at the pole');
-  for(let i=0;i<900&&!/^Board/.test(label());i++){yaw=atan2(G.position.x-avatar.x,avatar.z-G.position.z);joy.y=1;one()}joy.y=0;verify(/^Board/.test(label()),'can reach the bus on foot');return t}
+ // One menu at a time: read to the end of what is said, then press the number of the choice.
+ const end=()=>{for(let i=0;i<9&&game.talk&&!(game.talk.choices&&game.talk.i===game.talk.lines.length-1);i++)press('KeyE')},pick=re=>{end();const i=game.talk?.choices?.findIndex(c=>re.test(c.label))??-1;verify(i>=0,'no choice '+re+' in '+JSON.stringify(game.talk?.choices?.map(c=>c.label)));press('Digit'+(i+1))},shutUp=()=>{for(let i=0;i<9&&game.talk;i++){end();if(game.talk?.choices)press('Digit'+game.talk.choices.length)}}
+ const due=(p,line)=>O.calls(p).find(c=>c.L.id===line).next.find(d=>!d.off),at=(n,hour)=>{travel(stop(n).pole.x,stop(n).pole.z);fresh_(hour)}
+ // Every pole shows the hour of its next bus, at night the first one of the morning, in snow the reason.
+ for(const s of O.stops){at(s.id,10.1);verify(/^Timetable  ·  .+ \d\d:\d\d, (on time|\d+ min late|cancelled)$/.test(label()),s.name+' timetable: '+label());verify(roadAt(s.pole.x,s.pole.z).gap>0,s.name+' pole stands clear of the road');verify(O.calls(s).length===(s.id==='flats'?2:1),s.name+' lines')}
+ at('tallital',23);verify(/First bus/.test(label()),'no bus at night');S().hour=10;S().weather='snow';one();verify(/No buses/.test(label()),'none in snow');S().weather='clear'
+ // The bus keeps its hour: nothing before it, then it comes by itself, waits, and goes without the player.
+ S().day=1;at('tallital',9.1);{const d=due(stop('tallital'),'up');verify(d.at===10,'the ten o\'clock');wait((d.due-S().hour)*60-20);verify(!O.state.bus,'no bus before its time');const t=wait(75,()=>O.state.bus?.phase==='waiting');verify(t>=0,'the bus comes by itself');const off=(S().hour-d.due)*60;verify(off>-9&&off<45,'close to its hour, '+off.toFixed(0)+' min');verify(wait(32,()=>!O.state.bus)>0,'and leaves without the player');wait(6);verify(!O.state.bus,'and does not come twice')}
+ const meet=(re=/^Board/)=>{const t=wait(130,()=>O.state.bus?.phase==='waiting');verify(t>=0,'the bus comes: '+$('toast').textContent);const G=O.state.bus.G,q=O.state.bus.from;verify(hypot(G.position.x-q.x,G.position.z-q.z)<17,'stops at the pole')
+  for(let i=0;i<900&&!re.test(label());i++){yaw=atan2(G.position.x-avatar.x,avatar.z-G.position.z);joy.y=1;one()}joy.y=0;verify(re.test(label()),'can reach the bus on foot: '+label());return t}
+ // Waiting at the pole passes the time to just before it is due.
+ const attend=(n,hour,re)=>{at(n,hour);const h=S().hour;press('KeyE');pick(re);wait(3);verify(S().hour>h+.05||O.state.bus,'time passes at the stop');return meet()}
+ attend('tallital',11.2,/^Wait for the 12:00 to Sukha Tal/)
  // Without the fare nobody boards. With it, it is taken once.
- call(/Lake View/);const came=meet();S().money=5;press('KeyE');verify(!O.riding&&S().money===5,'no fare, no ride');S().money=500;const fare=O.state.bus.fare;press('KeyE');verify(O.riding&&S().money===500-fare,'fare paid once')
+ S().money=5;press('KeyE');pick(/Lake View/);verify(!O.riding&&S().money===5,'no fare, no ride');S().money=500;press('KeyE');end();const said=game.talk.choices.find(c=>/Lake View/.test(c.label)).label,fare=+said.match(/₹(\d+)/)[1];pick(/Lake View/);verify(O.riding&&S().money===500-fare,'fare paid once')
  // On board: no jumping, shooting, leaving by the window or switching, and a save points at the stop ahead.
- const G=O.state.bus.G;wait(8);verify(G.v>1,'the bus drives on');verify(dist(avatar,G.position)<.5&&!wet,'the player rides along');jump();shoot();press('KeyF');one();verify(O.riding&&!air&&game.switchTo('kabir')!=='','held in the seat');game.save()
- {const p=JSON.parse(JSON.stringify(S().player)),k=O.state.bus.t.to.kerb;verify(hypot(p.x-k[0],p.z-k[1])<.01&&!p.kind,'a save resumes at the next stop')}
- // Paint the window view, then the outside one.
+ const G=O.state.bus.G;verify(wait(20,()=>G.v>1)>=0,'the bus drives on');verify(dist(avatar,G.position)<.5&&!wet,'the player rides along');jump();shoot();press('KeyF');one();verify(O.riding&&!air&&game.switchTo('kabir')!=='','held in the seat');game.save()
+ {const p=JSON.parse(JSON.stringify(S().player)),k=O.state.bus.t.stops[O.state.bus.at].kerb;verify(hypot(p.x-k[0],p.z-k[1])<.01&&!p.kind,'a save resumes at the next stop')}
  render();verify(hypot(cam.position.x-G.position.x,cam.position.z-G.position.z)<2.2,'the eye is in the bus');press('KeyV');render();verify(hypot(cam.position.x-G.position.x,cam.position.z-G.position.z)>2.5,'V looks from outside');press('KeyV')
- const rode=wait(260,()=>!O.riding);verify(rode>0&&hypot(avatar.x+159.96,avatar.z+673.25)<22,'set down at Lake View bend, at '+[avatar.x,avatar.z].map(v=>v.toFixed(0)));verify(!wet&&!obstacle(avatar.x,avatar.z,.2)&&roadAt(avatar.x,avatar.z).gap>-.2&&health===60&&S().money===500-fare,'on the kerb, unhurt, charged once')
- console.log('Bus: came in '+came.toFixed(0)+' s, rode '+rode.toFixed(0)+' s to '+$('place').textContent)
- // Off early.
- travel(stop('bend').pole.x,stop('bend').pole.z);fresh_();call(/The Flats/);meet();press('KeyE');wait(12);press('KeyE');verify(game.talking,'the conductor answers');choose(/off here/);const off=wait(30,()=>!O.riding);verify(off>=0&&!wet&&!O.state.bus,'let off on the way');verify(hypot(avatar.x+1015,avatar.z+1239)>200,'before the stop')
- // A nap to the end, whatever the traffic.
- travel(stop('flats').pole.x,stop('flats').pole.z);fresh_();call(/Sukha/);meet();press('KeyE');wait(3);press('KeyE');choose(/Rest your eyes/);wait(3);verify(!O.riding&&hypot(avatar.x+1864.9,avatar.z+1332.6)<26,'woken at Sukha Tal');verify(!O.state.bus&&!O.service.keep,'the bus goes free')
- // The bus breaks down under the player: fare back, feet on the ground.
- travel(stop('tallital').pole.x,stop('tallital').pole.z);fresh_();call(/Lake View/);meet();const had=S().money;press('KeyE');wait(5);O.service.userData.push={x:O.service.position.x,z:O.service.position.z,h:0,vx:0,vz:0,w:0};wait(1);verify(!O.riding&&S().money===had,'a crash returns the fare');O.service.userData.push=null
- // Walking off, and being moved by the game, both let the bus go.
- travel(stop('tallital').pole.x,stop('tallital').pole.z);fresh_();wait(2);call(/Lake View/);travel(300,300);one();verify(!O.state.bus&&!O.service.keep,'travel cancels the wait')
+ const rode=wait(260,()=>!O.riding);verify(rode>0&&hypot(avatar.x+159.96,avatar.z+673.25)<22,'set down at Lake View bend, at '+[avatar.x,avatar.z].map(v=>v.toFixed(0)));verify(!wet&&!obstacle(avatar.x,avatar.z,.2)&&roadAt(avatar.x,avatar.z).gap>-.2&&health>=60&&S().money===500-fare,'on the kerb, unhurt, charged once')
+ console.log('Bus: rode '+rode.toFixed(0)+' s to Lake View bend')
+ // Through the boat stand, where it halts and one may get down, a ticket for further on in hand.
+ attend('boats',12.5,/to Sukha Tal/);press('KeyE');pick(/Sukha/);const halt=wait(200,()=>O.state.bus?.halt>0);verify(halt>0&&/^Get down at The Flats/.test(label()),'halts at The Flats: '+label());const go=wait(9,()=>O.riding&&!O.state.bus.halt&&O.service.v>1);verify(go>0,'and drives on');press('KeyE');verify(game.talking,'the conductor answers');pick(/off here/);verify(wait(30,()=>!O.riding)>=0&&!wet&&!O.state.bus,'let off on the way')
+ // The other line, slept through to its last stop.
+ attend('sukha',9.6,/to Tallital/);press('KeyE');pick(/Tallital/);wait(3);press('KeyE');pick(/Rest your eyes/);wait(3);verify(!O.riding&&hypot(avatar.x+66,avatar.z+31)<26,'woken at Tallital, at '+[avatar.x,avatar.z].map(v=>v.toFixed(0)));verify(!O.riding&&O.state.bus?.phase!=='letoff','the ride is over')
+ // The ticket window: walk in under the roof, buy, get it back, buy again, ride on it for nothing more.
+ const booth=O.stalls[0],shop=game.shops.find(p=>p.kind==='booking');at('tallital',10.1);wait(1);verify(booth.open&&shop,'the window is open');{let n=0;while(hypot(booth.front[0]-avatar.x,booth.front[1]-avatar.z)>.5&&n++<900){yaw=atan2(booth.front[0]-avatar.x,avatar.z-booth.front[1]);joy.y=1;one()}joy.y=0;verify(n<900,'the window can be reached on foot')}
+ yaw=atan2(shop.x-avatar.x,avatar.z-shop.z);one();verify(label()==='Ticket window','at the window: '+label());S().money=300;press('KeyE');pick(/Mallital/);const T_=S().ticket;verify(T_?.to==='boats'&&S().money===300-T_.paid,'ticket paid');press('KeyE');pick(/Give it back/);verify(!S().ticket&&S().money===295,'five rupees kept');shutUp();press('KeyE');pick(/Lake View/);const cash=S().money;verify(S().ticket?.to==='bend','second ticket')
+ for(const c of [0,1]){const u=game.reach&&O.uses.filter(q=>typeof q.label==='function'&&q.label(10)==='Sit down')[c];verify(u,'a free seat in the shelter');avatar=point(u.x,u.z);one();u.run({sit});verify(seated,'sits');sit(null)}
+ attend('tallital',11.2,/to Sukha Tal/);S().money=cash;press('KeyE');pick(/Show the ticket to Lake View/);verify(O.riding&&!S().ticket&&S().money===cash,'the ticket is the fare')
+ // The bus breaks down under the player: the price of the ticket back, feet on the ground.
+ wait(5);O.service.userData.push={x:O.service.position.x,z:O.service.position.z,h:0,vx:0,vz:0,w:0};wait(1);verify(!O.riding&&S().money===cash+fare,'a crash returns the fare '+S().money);O.service.userData.push=null
+ // Yesterday's ticket is only paper. Moving away lets the bus go.
+ S().ticket={line:'up',from:'tallital',to:'bend',day:S().day-1,paid:20};attend('tallital',14.2,/to Sukha Tal/);press('KeyE');end();verify(!game.talk.choices.some(c=>/ticket/.test(c.label)),'an old ticket is not taken');shutUp();travel(300,300);one();verify(!O.state.bus&&!O.service.keep,'travel lets it go');S().ticket=null
+ // No bus is sent to somebody at the wheel or in the middle of a mission.
+ at('tallital',9.9);game.job('parcel');for(let i=0;i<9&&game.talk;i++)press('Digit1');if(S().active){travel(stop('tallital').pole.x,stop('tallital').pole.z);S().hour=9.95;wait(40);verify(!O.state.bus,'not during a job');game.story.abandon()}
 }
 if(part!=='bus'){
  for(const p of O.piers){

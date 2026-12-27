@@ -9,7 +9,7 @@ import {fresh,parse,load,store,swap,keep,peek,KEY} from '../src/save.js'
 import {commit,inr} from '../src/wallet.js'
 import {condition,burn,effect,pumping,tank,PARTS,service,estimate} from '../src/motoring.js'
 import {createCalls} from '../src/calls.js'
-import {trip,fareFor,busOpen,boatOpen,boat,row,fits} from '../src/journeys.js'
+import {line,departures,running,slotAt,fareFor,busOpen,boatOpen,boat,row,fits} from '../src/journeys.js'
 const read=f=>JSON.parse(fs.readFileSync(new URL('../src/'+f,import.meta.url)))
 const data=read('missions.json'),city=read('city.json'),net=network(city.roads)
 const types=['goto','course','talk','use','buy','enter','exit','call','photo','fuel','inspect','mend'],vehicles=['car','bike','foot']
@@ -92,6 +92,11 @@ test('version 2 saves keep their money, story and vehicles',()=>{
  const s=parse(JSON.stringify(old));assert.equal(s.money,2130);assert.equal(s.paise,213000);assert.equal(s.who,'ayaan');assert.deepEqual(s.done,old.done);assert.equal(s.vehicles[0].id,'v0');assert.equal(s.vehicles[0].ok,80);assert.equal(s.record.fines,200)
  assert.ok(!JSON.stringify(s).includes('"money"'),'one amount is stored, not two');assert.equal(parse(JSON.stringify(s)).money,2130)
 })
+test('version 3 saves gain a home, clothes and a ticket for everybody',()=>{
+ const own={paise:500,health:90,items:{torch:1},unlocked:[],rating:{sum:0,count:0},active:null,player:{x:1,z:2,yaw:0},ledger:[],diary:[],phone:{log:[],threads:{},photos:[],muted:false},rel:{dev:1},worn:null},old={...fresh(),...own,save_version:3,people:{kabir:{...own,paise:900}}};delete old.home;delete old.ticket
+ const s=parse(JSON.stringify(old));assert.equal(s.save_version,4);assert.deepEqual(s.home,{stash:{},set:{}});assert.deepEqual(s.people.kabir.home,{stash:{},set:{}});assert.equal(s.worn,0);assert.equal(s.ticket,null);assert.equal(s.people.kabir.paise,900);assert.deepEqual(s.items,{torch:1});assert.equal(s.rel.dev,1)
+ s.home.stash.torch=2;assert.ok(swap(s,'kabir'));assert.deepEqual(s.home.stash,{},'trunks are not shared');assert.ok(swap(s,'ayaan'));assert.equal(s.home.stash.torch,2)
+})
 test('an unreadable save falls back to the last good one, a newer one is left alone',()=>{
  const box={},s=fresh();s.money=10;store(box,s);s.money=20;store(box,s);box[KEY]=box[KEY].slice(0,50)
  const b=load(box,()=>{});assert.equal(b.money,10);assert.ok(b.recovered&&box[KEY+'.damaged'])
@@ -156,14 +161,22 @@ test('no undeclared names in the game code',async()=>{
  assert.deepEqual([...new Set([...out.matchAll(/missing__([\w$]+)/g)].map(m=>m[1]))].sort(),[])
 })
 
-test('buses follow the roads and the one-way Mall',()=>{
- const one=e=>/^(Upper|Lower) Mall Road$/.test(e.name||''),stops=data.bus.stops;let made=0
- for(const a of stops)for(const b of stops){
-  if(a===b)continue;const t=trip(net,one,a,b);if(!t)continue;made++;const far=(e,n)=>e.a===n?e.b:e.a
+test('both bus lines follow the roads and the one-way Mall',()=>{
+ const one=e=>/^(Upper|Lower) Mall Road$/.test(e.name||''),far=(e,n)=>e.a===n?e.b:e.a
+ for(const L of data.bus.lines){
+  const on=L.stops.map(id=>data.bus.stops.find(s=>s.id===id)),t=line(net,one,on);assert.ok(t&&on.every(Boolean),L.id);assert.equal(t.stops.length,on.length)
   t.legs.forEach((l,i)=>{assert.ok(l.e.w>=3,'too narrow for a bus');if(one(l.e))assert.equal(l.from,l.e.a,'against the one-way');if(i)assert.equal(far(t.legs[i-1].e,t.legs[i-1].from),l.from,'legs must join')})
-  assert.ok(t.from.s<t.to.s&&t.from.s>=95,'room for the run-up');assert.ok(Math.hypot(t.to.x-b.at[0],t.to.z-b.at[1])<4,'ends at the stop');assert.ok(fareFor(t.length)>=15&&fareFor(t.length)%5===0)
+  assert.ok(t.stops[0].s>=95,'room for the run-up');t.stops.forEach((q,i)=>{assert.ok(Math.hypot(q.x-on[i].at[0],q.z-on[i].at[1])<4,'passes '+q.name);if(i)assert.ok(q.s>t.stops[i-1].s+100,'stops in order');if(i)assert.equal(fareFor(q.s-t.stops[0].s)%5,0)})
  }
- assert.ok(made>=stops.length*3,'trips '+made);assert.equal(busOpen(12,'clear'),'');assert.ok(busOpen(23,'clear'));assert.ok(busOpen(12,'snow'));assert.equal(boatOpen(12,'rain'),'');assert.ok(boatOpen(19,'clear')&&boatOpen(12,'storm'))
+ assert.equal(busOpen(12,'clear'),'');assert.ok(busOpen(23,'clear'));assert.ok(busOpen(12,'snow'));assert.equal(boatOpen(12,'rain'),'');assert.ok(boatOpen(19,'clear')&&boatOpen(12,'storm'))
+})
+test('the timetable keeps its word',()=>{
+ const L=data.bus.lines[0],n=departures(L,0,3,9.5,'clear',4);assert.deepEqual(n.map(d=>d.at),[10,11,12,13]);assert.deepEqual(departures(L,0,3,9.5,'clear',4),n,'the same answer twice')
+ assert.equal(slotAt(L,2,10),10+2*L.gap/60);assert.equal(departures(L,0,3,20.9,'clear').length,0,'none after the last')
+ let late=0,off=0;for(let day=1;day<60;day++)for(let h=6;h<=20;h++){const c=running(L,day,h,'clear'),s=running(L,day,h,'storm');assert.ok(!c.off&&c.late>=0&&c.late<=9);late+=c.late>1;off+=s.off;assert.ok(s.late>=c.late)}
+ assert.ok(late>100&&late<400,'some run late: '+late);assert.ok(off>150&&off<400,'storms take some off: '+off);assert.ok(departures(L,0,3,9.5,'snow').every(d=>d.off))
+ // A late bus is still ahead until it has really come.
+ for(let day=1;day<40;day++){const d=departures(L,0,day,9.5,'clear',1)[0];if(d.late>3){assert.equal(departures(L,0,day,10+1/60,'clear',1)[0].n,d.n);return}}assert.fail('no late bus found')
 })
 test('a boat glides, turns and never leaves the water',()=>{
  const pool=(x,z)=>Math.hypot(x,z)<14,go=(b,s,i)=>{for(let k=0;k<s*60;k++){row(b,1/60,i,pool);assert.ok(Math.hypot(b.x,b.z)<14&&Number.isFinite(b.u+b.v+b.w+b.h))}return b}

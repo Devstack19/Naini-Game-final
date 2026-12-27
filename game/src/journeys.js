@@ -1,4 +1,4 @@
-// Getting about without driving: the town bus, and a rowing boat hired by the lake.
+// Getting about without driving: the town bus and its timetable, and a rowing boat hired by the lake.
 // The rules are here and need no graphics. main.js draws the bus and the boat, game.js sells the tickets, missions.json holds stops, piers and prices.
 const {sin,cos,hypot,abs,min,max,atan2,exp,PI}=Math,clamp=(v,a,b)=>max(a,min(b,v)),turn=(a,b)=>atan2(sin(b-a),cos(b-a))
 // ---- a route is a list of legs: a road segment and the end it is entered from
@@ -22,19 +22,35 @@ export function nearest(net,p,need=3){
  let best=null,d=1e9;for(const e of net.edges){if(e.w<need||!net.main.car.has(e.a))continue;const a=net.nodes[e.a],b=net.nodes[e.b],u=b.x-a.x,v=b.z-a.z,t=clamp(((p.x-a.x)*u+(p.z-a.z)*v)/(u*u+v*v||1),0,1),q=hypot(a.x+u*t-p.x,a.z+v*t-p.z);if(q<d){d=q;best={e,t,x:a.x+u*t,z:a.z+v*t,gap:q}}}
  return best
 }
-// One trip: a run-up of road behind the first stop for the bus to come along, then the way to the second.
-export function trip(net,oneWay,a,b,back=240,need=3){
- const N=net.nodes,far=(e,n)=>e.a===n?e.b:e.a,way=wayFor(net,oneWay,need),p={x:a.at[0],z:a.at[1]},at=nearest(net,p,need),to=nearest(net,{x:b.at[0],z:b.at[1]},need);if(!at||!to||at.e===to.e)return null
- let best=null;for(const from of [at.e.a,at.e.b]){if(oneWay(at.e)&&from!==at.e.a)continue;const more=way({e:at.e,from},{x:b.at[0],z:b.at[1]});if(!more)continue;const c=more.reduce((s,l)=>s+l.e.d,0)+(from===at.e.a?1-at.t:at.t)*at.e.d;if(!best||c<best.c)best={c,from,more}}
+// A line: a run-up of road behind the first stop for the bus to come along, then the way past every stop in turn.
+export function line(net,oneWay,list,back=240,need=3){
+ const N=net.nodes,far=(e,n)=>e.a===n?e.b:e.a,way=wayFor(net,oneWay,need),spot=s=>({x:s.at[0],z:s.at[1]}),near=list.map(s=>nearest(net,spot(s),need)),at=near[0];if(near.some(q=>!q)||at.e===near[1].e)return null
+ let best=null;for(const from of [at.e.a,at.e.b]){if(oneWay(at.e)&&from!==at.e.a)continue;const more=way({e:at.e,from},spot(list[1]));if(!more)continue;const c=more.reduce((s,l)=>s+l.e.d,0)+(from===at.e.a?1-at.t:at.t)*at.e.d;if(!best||c<best.c)best={c,from,more}}
  if(!best)return null
  const legs=[{e:at.e,from:best.from}],head=(e,n)=>{const q=N[n],r=N[far(e,n)];return atan2(r.x-q.x,q.z-r.z)};let run=0
  while(run<back){const f=legs[0],h=head(f.e,f.from),q=N[f.from].out.filter(e=>e!==f.e&&e.w>=need&&!legs.some(l=>l.e===e)&&(!oneWay(e)||e.b===f.from)).map(e=>({e,from:far(e,f.from)})).map(l=>[abs(turn(head(l.e,l.from),h)),l]).filter(q=>q[0]<1.6).sort((x,y)=>x[0]-y[0])[0];if(!q)break;legs.unshift(q[1]);run+=q[1].e.d}
- const first=legs.length-1;legs.push(...best.more);let sum=0;for(const l of legs){l.s=sum;sum+=l.e.d}
- const stop=(s,i,q)=>{const l=legs[i],t=l.from===l.e.a?q.t:1-q.t,n=N[l.from],m=N[far(l.e,l.from)],ux=(m.x-n.x)/l.e.d,uz=(m.z-n.z)/l.e.d,d=t*l.e.d,x=n.x+ux*d,z=n.z+uz*d;return {...s,e:l.e,leg:i,s:l.s+d,x,z,ux,uz,kerb:[x+uz*(l.e.w+1.1),z-ux*(l.e.w+1.1)]}}
- return {legs,length:best.c,from:stop(a,first,at),to:stop(b,legs.length-1,to)}
+ const at_=[legs.length-1];legs.push(...best.more);at_.push(legs.length-1)
+ for(let i=2;i<list.length;i++){const more=way({...legs[legs.length-1]},spot(list[i]));if(!more)return null;legs.push(...more);at_.push(legs.length-1)}
+ let sum=0;for(const l of legs){l.s=sum;sum+=l.e.d}
+ const stops=list.map((s,k)=>{const i=at_[k],q=near[k],l=legs[i],t=l.from===l.e.a?q.t:1-q.t,n=N[l.from],m=N[far(l.e,l.from)],ux=(m.x-n.x)/l.e.d,uz=(m.z-n.z)/l.e.d,d=t*l.e.d,x=n.x+ux*d,z=n.z+uz*d;return {...s,e:l.e,leg:i,s:l.s+d,x,z,ux,uz,kerb:[x+uz*(l.e.w+1.1),z-ux*(l.e.w+1.1)]}})
+ return {legs,stops,length:stops[stops.length-1].s-stops[0].s}
 }
 export const fareFor=metres=>10+5*Math.ceil(metres/500)
 export const busOpen=(hour,weather)=>weather==='snow'?'No buses until the road is cleared':hour<6||hour>=21?'First bus at 06:00':''
+// ---- the timetable. A bus an hour each way, a few minutes later at each stop along the line. Hours are written as decimals.
+export const FIRST=6,LAST=20,HALT=5
+const luck=(a,b,c)=>{const t=sin(a*127.1+b*311.7+c*74.7)*43758.5453;return t-Math.floor(t)}
+export const slotAt=(line,k,n)=>n+(line.from+k*line.gap)/60
+// How one departure is doing: minutes late, or taken off. The same day, hour and weather always give the same answer.
+export function running(line,day,n,weather){
+ const r=luck(day,n,line.from+3),slow={rain:4,drizzle:2,mist:5,fog:6,storm:9}[weather]||0
+ return {off:weather==='snow'||weather==='storm'&&r<.3,late:Math.round((r>.72?(r-.72)*22:0)+slow*r*1.4)}
+}
+// The next departures from stop k: when they are due, how late they run and whether they run at all.
+export function departures(line,k,day,hour,weather,count=3){
+ const out=[];for(let n=FIRST;n<=LAST&&out.length<count;n++){const at=slotAt(line,k,n),q=running(line,day,n,weather);if((q.off?at:at+q.late/60)>hour)out.push({n,at,due:at+q.late/60,key:line.id+day+'.'+n,...q})}
+ return out
+}
 // ---- the boat. h is the heading, u the speed along the keel, v sideways, w the turn.
 export const WIND={clear:.12,cloudy:.22,mist:.05,fog:.04,drizzle:.25,rain:.38,storm:1.1,snow:.12}
 export const boatOpen=(hour,weather)=>weather==='storm'?'The boats are staying in':hour<6||hour>=18?'Boats go out from 06:00 to 18:00':''
