@@ -97,7 +97,7 @@ export function school(r,w,dU,door){
  slab(-1.95,.75,.98,2.12,b-.095,b-.07,'pine:b98d57');for(let i=0;i<8;i++)print([5,4,7,9,15,12,2,8][i],-1.62+(i%5)*.52,1.82-(i/5|0)*.52,b-.092,.36,.44);prop('bell_school',1.9,2.0,b-.07)
  for(let i=0;i<4;i++)prop('umbrella',h-.2,0,1.6+i*.13,-R,{rz:.08});prop('extinguisher',h-.07,1.35,2.5,-R)
  // ---- classroom: the board, the platform, nine double desks, a clock, maps and pictures
- slab(X0-(WX-1.4)/2,X0+(WX-1.4)/2,0,.16,b+.2,b+1.5,'teak:8a6038/1.3');prop('blackboard',X0,1.6,b+.075,0,{k:[q.s,1,1]})
+ slab(X0-(WX-1.4)/2,X0+(WX-1.4)/2,0,.16,b+.2,b+1.5,'teak:8a6038/1.3');prop('blackboard',X0,1.6,b+.077,PI)
  prop('desk_teacher',1.75,.16,b+1.0,0,{k:[.86,1,.85]});prop('globe_school',2.08,.92,b+1.0,.4);prop('book_stack',1.5,.92,b+.95);prop('newspaper',1.78,.92,b+1.05,.1,{k:.7})
  for(const v of ROWS)for(const X of COLS){prop('desk_school',X,0,v-.2,0);const n=v*7+X*3|0;prop('book_stack',X-.34,.69,v-.42,.1,{k:.75});prop(n%2?'books':'newspaper',X+.3,.69,v-.42,0,{k:.42});if(n%3)prop('satchel_'+'abcd'[n%4],X+.35,.0,v-.18,.3,{k:.8})}
  print(9,-h+.075,1.75,4.6,1.4,1.0,-1);for(let i=0;i<3;i++)print([0,2,11][i],-h+.075,1.75,6.0+i*.62,.5,.5,-1);prop('clock',X0,2.3,m-.08);for(let i=0;i<6;i++)print([10,1,3,11,0,2][i],X0-2.4+i*.95,1.6,m-.08,.6,.46)

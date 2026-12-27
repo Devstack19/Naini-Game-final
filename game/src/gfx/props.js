@@ -8,6 +8,7 @@ import index from '../kit.json'
 import names from '../props.json'
 import {U,recipe} from './core.js'
 import {MIRROR,REFLECT} from './skins.js'
+import {SMALL} from './views.js'
 import baked from '../lights.json'
 const KNOWN=new Set(Object.values(names).flat()),count=index.layers.length
 async function loadSurfaces(renderer,want){
@@ -88,11 +89,22 @@ export function createProps({renderer,scene,q}){
   for(const f of faces)if(f.run)continue;else if(f.it){const n=f.uv.length/2,o=f.it.lm=new Float32Array(n*2);for(let i=0;i<n;i++){if(f.uv[i*2]+f.uv[i*2+1]<2e-4)continue;o[i*2]=(f.x+.5+Math.min(1,Math.max(0,f.uv[i*2]))*(f.W-1))/SIZE;o[i*2+1]=(f.y+.5+Math.min(1,Math.max(0,f.uv[i*2+1]))*(f.H-1))/SIZE}}else for(let i=0;i<4;i++){let a=i===1||i===2?1:0,c=i>1?1:0;if(f.turn)[a,c]=[c,a];f.m.lm[(f.o+i)*2]=(f.x+.5+a*(f.W-1))/SIZE;f.m.lm[(f.o+i)*2+1]=(f.y+.5+c*(f.H-1))/SIZE}
   return hash
  }
+ // Boards and walls first, then big things, middling ones and small goods, so that a pass can stop where it has seen enough.
+ const extent=m=>m.size??=(()=>{const lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(let i=0;i<m.pos.length;i++){const k=i%3,v=m.pos[i];if(v<lo[k])lo[k]=v;if(v>hi[k])hi[k]=v}return Math.hypot(hi[0]-lo[0],hi[1]-lo[1],hi[2]-lo[2])})()
+ const tier=(it,m)=>{if(it.slab)return 0;const k=extent(m)*Math.cbrt(Math.abs(it.m.determinant()));return k>1.5?1:k>.45?2:3}
+ let lavish=false // draws everything in every pass, to measure what leaving things out saves
+ // The sun's wide shadows, reflections and distant views do without the small goods; close to, everything is drawn.
+ function thrift(mesh,ends,r){
+  const all=ends[3],to=k=>{mesh.geometry.drawRange.count=lavish?all:ends[k]},whole=()=>{mesh.geometry.drawRange.count=all},away=cam=>{const e=cam.matrixWorld.elements;return Math.hypot(e[12]-r.x,e[14]-r.z)-(r.box?0:34)}
+  mesh.onBeforeShadow=(_,o,cam,sun)=>{const span=sun.right*2;to(r.box?span<30&&away(cam)<16?2:0:span<100?2:1)};mesh.onAfterShadow=whole
+  mesh.onBeforeRender=(_,scene,cam)=>{const d=away(cam);to(cam.layers.mask&1<<SMALL?d<(r.box?32:60)?3:d<110?2:1:r.box?d<16?2:0:1)};mesh.onAfterRender=whole
+ }
  // Join a list of placed models into meshes around (x,y,z).
- function join(items,x,y,z,lit){
+ function join(items,x,y,z,lit,r){
   const out=[]
   for(const g of [0,1]){
    let n=0,t=0;const list=[];for(const it of items){const m=it.slab?g?null:it.slab:models[it.name]?.[g];if(m){list.push([it,m]);n+=m.n;t+=m.index.length}}if(!n)continue
+   const ends=[0,0,0,0];if(r&&!g){const T_=new Map(list.map(q=>[q,tier(...q)]));list.sort((a,b)=>T_.get(a)-T_.get(b));for(const q of list)for(let k=T_.get(q);k<4;k++)ends[k]+=q[1].index.length}
    const pos=new Float32Array(n*3),nor=new Int8Array(n*4),uv=new Float32Array(n*2),col=new Uint16Array(n*4),skin=new Uint8Array(n*4),lm=g?null:new Uint16Array(n*2),idx=n>65535?new Uint32Array(t):new Uint16Array(t);let a=0,b=0
    for(const [it,m] of list){
     M.copy(it.m);M.elements[12]-=x;M.elements[13]-=y;M.elements[14]-=z;NM.getNormalMatrix(M);if(it.color!=null)paint.set(it.color)
@@ -103,7 +115,7 @@ export function createProps({renderer,scene,q}){
     uv.set(m.uv,a*2);skin.set(m.skin,a*4);if(/^curtain_/.test(it.name)&&!g){let lo=1e9,hi=-1e9;for(let i=0;i<m.n;i++){const Y=m.pos[i*3+1];if(Y<lo)lo=Y;if(Y>hi)hi=Y}for(let i=0;i<m.n;i++)skin[(a+i)*4+2]=Math.round((hi-m.pos[i*3+1])/(hi-lo||1)*30)}{const L=it.lm||m.lm;if(lit&&L&&lm)for(let i=0;i<m.n*2;i++)lm[a*2+i]=L[i]*65535}{const back=M.determinant()<0;for(let i=0;i<m.index.length;i+=3){idx[b+i]=m.index[i]+a;idx[b+i+1]=m.index[i+(back?2:1)]+a;idx[b+i+2]=m.index[i+(back?1:2)]+a}}a+=m.n;b+=m.index.length
    }
    const G=new T.BufferGeometry(),set=(k,d,s,norm)=>G.setAttribute(k,new T.BufferAttribute(d,s,norm));set('position',pos,3);set('normal',nor,4,true);set('color',col,4,true);if(!g){set('kit',uv,2);set('skin',skin,4,true);set('lm',lm,2,true)}G.setIndex(new T.BufferAttribute(idx,1));G.computeBoundingSphere()
-   const mesh=new T.Mesh(G,g?clear:solid);mesh.position.set(x,y,z);mesh.castShadow=!g&&q.cascades>1;mesh.receiveShadow=!g;mesh.renderOrder=g?4:0;mesh.matrixAutoUpdate=false;mesh.updateMatrix();mesh.name=g?'props glass':'props';out.push(mesh)
+   const mesh=new T.Mesh(G,g?clear:solid);mesh.position.set(x,y,z);mesh.castShadow=!g&&q.cascades>1;mesh.receiveShadow=!g;mesh.renderOrder=g?4:0;mesh.matrixAutoUpdate=false;mesh.updateMatrix();mesh.name=g?'props glass':'props';if(r&&!g)thrift(mesh,ends,r);out.push(mesh)
   }
   return out
  }
@@ -120,14 +132,16 @@ export function createProps({renderer,scene,q}){
   (open||cell(x,z)).items.push({slab:m,m:matrix(x,y,z,a)})
  }
  const shared=new Map(),drop=r=>{for(const m of r.built){scene.remove(m);m.geometry.dispose()}r.built=null}
- return {load,place,slab,models,get ready(){return ready},
+ return {load,place,slab,models,get ready(){return ready},set lavish(v){lavish=v},
+  // Where the copies of a model nearest to a point stand, as [x,y,z,heading].
+  find:(name,x,z)=>rooms.flatMap(r=>r.items).filter(i=>i.name===name).map(i=>i.m.elements).map(e=>[e[12],e[13],e[14],Math.atan2(e[8],e[10])]).sort((a,b)=>Math.hypot(a[0]-x,a[2]-z)-Math.hypot(b[0]-x,b[2]-z)),
   shape:name=>{if(!KNOWN.has(name))throw Error('no such prop: '+name);return join([{name,m:new T.Matrix4()}],0,0,0)[0].geometry},
   rooms,
   room(x,z,reach,run,box){const was=open,r=open={x,z,reach,items:[],box};try{run()}finally{open=was}if(r.items.length)rooms.push(r);return r},
   // A thing that can be moved: its meshes go into a group of its own.
   piece(group,name,color,o){if(!KNOWN.has(name))throw Error('no such prop: '+name);const key=color==null&&!o?name:null,f=()=>{const made=key&&shared.get(key)||join([{name,m:matrix(o?.x||0,o?.y||0,o?.z||0,o?.a||0,o),color}],0,0,0);if(key)shared.set(key,made);for(let m of made){if(key){m=new T.Mesh(m.geometry,m.material);m.renderOrder=/glass/.test(name)?4:0}m.castShadow=true;m.receiveShadow=true;group.add(m)}};ready?f():wait.push(f);return group},
   update(a){if(!ready)return;let next=null,far=1e9;for(const r of rooms)if(!r.built&&r.items.length){const d=Math.hypot(r.x-a.x,r.z-a.z);if(d<r.reach&&d<far){far=d;next=r}}
-   for(const r of rooms){const d=Math.hypot(r.x-a.x,r.z-a.z);if(d<r.reach){if(r===next){const y=r.items[0].m.elements[13];r.lit=false;if(r.box){r.hash=pack(r);r.lit=baked[r.box.id]?.hash===r.hash;if(baked[r.box.id]&&!r.lit)console.warn('light of '+r.box.id+' is out of date')}r.built=join(r.items,r.x,y,r.z,r.lit);for(const m of r.built)scene.add(m)}if(r.built)for(const m of r.built)m.visible=true}else if(r.built){if(d>r.reach+30)drop(r);else for(const m of r.built)m.visible=false}}},
+   for(const r of rooms){const d=Math.hypot(r.x-a.x,r.z-a.z);if(d<r.reach){if(r===next){const y=r.items[0].m.elements[13];r.lit=false;if(r.box){r.hash=pack(r);r.lit=baked[r.box.id]?.hash===r.hash;if(baked[r.box.id]&&!r.lit)console.warn('light of '+r.box.id+' is out of date')}r.built=join(r.items,r.x,y,r.z,r.lit,r);for(const m of r.built)scene.add(m)}if(r.built)for(const m of r.built)m.visible=true}else if(r.built){if(d>r.reach+30)drop(r);else for(const m of r.built)m.visible=false}}},
   // Everything the light baker needs to know about one room, in room coordinates.
   dump(r,full){r.hash=pack(r);const [m,pane]=join(r.items,0,0,0,true),g=m.geometry.attributes,b=r.box,n=g.position.count,pos=new Float32Array(n*3);for(let i=0;i<n;i++){const [u,v]=b.f.in(g.position.getX(i),g.position.getZ(i));pos.set([u-b.u,g.position.getY(i)-b.y,v],i*3)}m.geometry.dispose()
    // For pictures made in Blender: surfaces, normals and glass as well.

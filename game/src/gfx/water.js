@@ -45,6 +45,8 @@ void main(){
  float lap=smoothstep(.455,.52,bank+.05*sin(gTime*1.1+vnoise(v.xz*.6)*7.)+.06*(vnoise(v.xz*2.2+gTime*.2)-.5));float foam=lap*smoothstep(.45,.75,fbm(v.xz*9.+dir*gTime*.4))*.16*(.15+w);c=mix(c,light*.75,foam);
  gl_FragColor=vec4(throughAir(c,cameraPosition,v),1.);}`.replace('void main(){\n vec3 ray','uniform vec4 gMirrorPlane;bool gMirrorPlane_(){return gMirrorPlane.y>.9999&&abs(gMirrorPlane.w-.095)<.02;}\nvoid main(){\n vec3 ray')})
  m.userData.key='lake'
+ // From the peaks, 3 km off, the depth buffer cannot tell the surface from the bed a metre below it. Six steps settle it, and are a hair up close.
+ m.polygonOffset=true;m.polygonOffsetFactor=0;m.polygonOffsetUnits=-6
  const o=new T.Mesh(new T.ShapeGeometry(new T.Shape(shore.map(([x,z])=>new T.Vector2(x,-z)))),m);o.rotation.x=-Math.PI/2;o.position.y=-.095;o.layers.set(0);scene.add(o)
  let which=0,drops=[],cx=0,cz=0,acc=0,idle=0
  return {mesh:o,uniforms:u,level:-.095,

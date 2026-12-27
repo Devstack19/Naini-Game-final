@@ -64,19 +64,19 @@ Source `tools/blender/props_home.py` and `blender/props-home.blend`, runtime `pr
 | guitar | 0.38 × 1.01 × 0.24 | 1,896 | homes.js |
 | helmet | 0.27 × 0.26 × 0.32 | 694 | homes.js |
 | hob | 0.62 × 0.11 × 0.39 | 2,848 | goods.js, homes.js |
-| jar | 0.10 × 0.16 × 0.10 | 756 | civic.js, goods.js, homes.js, interiors.js |
+| jar | 0.10 × 0.16 × 0.10 | 756 | civic.js, goods.js, homes.js, interiors.js, script.js |
 | kadhai | 0.54 × 0.13 × 0.48 | 680 | goods.js, homes.js |
 | kettle | 0.26 × 0.23 × 0.20 | 592 | goods.js, homes.js, interiors.js, residence.js |
 | lamp_floor | 0.39 × 1.58 × 0.39 | 1,008 | goods.js, homes.js |
 | lamp_table | 0.30 × 0.40 × 0.30 | 1,104 | goods.js, offices.js |
 | loaf | 0.24 × 0.08 × 0.12 | 756 | goods.js |
-| menu | 0.12 × 0.16 × 0.11 | 90 | goods.js, interiors.js, main.js |
+| menu | 0.12 × 0.16 × 0.11 | 90 | goods.js, interiors.js, main.js, pahad.js, studio.js |
 | mirror | 0.44 × 0.59 × 0.02 | 444 | civic.js, goods.js, homes.js |
 | money_plant | 0.22 × 0.47 × 0.22 | 1,672 | homes.js, interiors.js |
 | newspaper | 0.31 × 0.01 × 0.40 | 134 | civic.js, goods.js, homes.js, interiors.js, offices.js |
 | pan_tea | 0.35 × 0.11 × 0.20 | 562 | goods.js, homes.js, residence.js |
 | pendant | 0.34 × 0.72 × 0.34 | 900 | homes.js, interiors.js |
-| picture | 0.85 × 0.65 × 0.03 | 764 | interiors.js |
+| picture | 0.85 × 0.65 × 0.03 | 764 | desk.js, interiors.js, pahad.js, studio.js |
 | plant_palm | 1.04 × 0.97 × 1.10 | 5,072 | civic.js, interiors.js, offices.js |
 | plant_rubber | 0.40 × 1.08 × 0.42 | 1,124 | civic.js, homes.js, interiors.js, offices.js, residence.js |
 | plant_small | 0.44 × 0.21 × 0.43 | 1,032 | civic.js, offices.js |
@@ -140,7 +140,7 @@ Source `tools/blender/props_shop.py` and `blender/props-shop.blend`, runtime `pr
 | bags_paper | 0.21 × 0.03 × 0.28 | 264 | goods.js |
 | ball_yarn | 0.11 × 0.11 × 0.11 | 1,632 | goods.js |
 | bananas | 0.19 × 0.32 × 0.20 | 1,584 | goods.js |
-| basket | 0.51 × 0.17 × 0.50 | 1,236 | goods.js |
+| basket | 0.51 × 0.17 × 0.50 | 1,236 | goods.js, script.js |
 | battery | 0.25 × 0.21 × 0.18 | 890 | dealings.js, game.js, interiors.js, main.js, motoring.js |
 | bell_brass | 0.07 × 0.10 × 0.07 | 544 | civic.js, goods.js, interiors.js, offices.js |
 | boat_model | 0.20 × 0.20 × 0.06 | 1,072 | goods.js, offices.js |
@@ -275,7 +275,7 @@ Source `tools/blender/props_civic.py` and `blender/props-civic.blend`, runtime `
 
 ## Naini Crest residence and Hotel Mall Crescent
 
-Source `tools/blender/props_lux.py` and `blender/props-lux.blend`, runtime `props-lux.glb` (3103 kB, 71 pieces, 249,182 triangles).
+Source `tools/blender/props_lux.py` and `blender/props-lux.blend`, runtime `props-lux.glb` (3100 kB, 71 pieces, 249,182 triangles).
 
 | Piece | Size (m) | Triangles | Used in |
 |---|---|---|---|
@@ -340,7 +340,7 @@ Source `tools/blender/props_lux.py` and `blender/props-lux.blend`, runtime `prop
 | swing_lux | 1.95 × 2.35 × 0.90 | 35,708 | main.js |
 | table_dining | 2.30 × 0.76 × 1.05 | 1,320 | residence.js |
 | table_marble | 1.53 × 0.41 × 0.83 | 2,116 | interiors.js, residence.js |
-| throw_sofa | 0.65 × 1.11 × 0.28 | 3,344 | residence.js |
+| throw_sofa | 0.64 × 0.46 × 0.75 | 3,344 | residence.js |
 | top_stone | 1.00 × 0.03 × 0.64 | 108 | residence.js |
 | towels_rail | 0.60 × 0.55 × 0.09 | 1,800 | interiors.js, residence.js |
 | tray_brass | 0.36 × 0.13 × 0.36 | 1,052 | interiors.js, residence.js |

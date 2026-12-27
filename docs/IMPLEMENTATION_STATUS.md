@@ -1,53 +1,43 @@
 # Status, 27 December 2026
 
-What is left of the upgrade brief, by requirement number: [TRACKER.md](TRACKER.md).
+What is left of the briefs, by requirement number: [TRACKER.md](TRACKER.md). Test results and pictures: [TEST_REPORT.md](TEST_REPORT.md). Every model: [ASSET_INVENTORY.md](ASSET_INVENTORY.md).
 
-Test results, frame rates and pictures: [TEST_REPORT.md](TEST_REPORT.md).
+"Bot" is the automatic player of `tools/check.cjs`. It walks, drives, talks and pays through the same code as a person, but without a picture. "Seen" means photographed in Chromium on a machine without a graphics card.
 
 | Feature | State | Evidence |
 |---|---|---|
-| Missions m01–m04, retry, rewards | Working | Bot completes all four |
-| Fifteen further missions: First Light, The Last Connection, High Water, A Town in Pictures, The Midnight Exhibition | Working in simulation | Bot completes each one, starting it directly |
-| Three playable people, each with own money, pockets, phone and progress | Working | `day` check, switched in a browser |
-| Phone with ten apps, calls, messages, meetings, photos | Working | `day` and unit checks, seen in browser |
-| Fuel, engine parts, bonnet, petrol pump | Working | Unit, `day` and `arcs lc1` checks, seen in browser |
-| Willow Cafe and Hotel Mall Crescent with an upstairs room, furnished | Working | Bot uses both, seen in browser |
-| Save version 4, backup, three slots | Working | Unit check, saved and reopened in a browser |
-| Parcel and taxi jobs | Working in simulation | Unit test |
-| Save and autosave | Working in simulation | Unit and story tests |
-| Route guidance | Working | Unit test, map seen in browser |
-| Day, night and seven weathers, wet ground, lying snow | Working | Simulation, all seen in browser |
-| Expanded city | Working | See `CITY_COVERAGE.md` |
-| Photoreal renderer with four quality levels | Working | Seen in browser. 54-step automatic session without errors |
-| Animated characters, sprint, ragdoll, feet on stairs | Working | Simulation, seen in browser |
-| Vehicle physics, crash damage, lean, falls, recovery from ledges | Working | Bot drives, seen in browser |
-| Mouse, keyboard and touch | Working | Seen in browser and emulator |
-| Gamepad | Built | Not tried with a real gamepad |
-| Water erosion of the slopes | Working | Seen in browser, all checks repeated afterwards |
-| Shipped `run.js` | Rebuilt | Runs in the Android emulator |
-| Android APK | Builds, signature verifies | Installed and played briefly in the Android 17 emulator. No real phone |
-| Twenty-one enterable shops and hotels, opening hours, purchases | Working | Bot enters, buys every item, leaves and finds them shut at night. Seen in browser |
-| Goods, fittings and price boards for each trade in the eighteen shops | Working | Bot walks in and out of all, photographed |
-| Shah Motor Works: service, single repairs, bodywork, on whatever is parked by the door | Working | Bot pays for each job in the `shops` check, seen in browser |
-| Town bus: two lines, six stops, hourly timetable, delays and cancellations in bad weather, tickets, halts on the way, get off early or sleep to the end | Working | `journey bus` and unit checks, seen in browser |
-| Tallital bus stand: ticket window, shelter, live departures board | Working | Bot walks in, buys, returns and uses a ticket. Seen in browser |
-| Homes for Ayaan, Kabir and Meera: lock, sleep, change clothes, store things, cook, move furniture, visit each other | Working | `homes` check, seen in browser |
-| Rowing boats at three stands, alone or with a boatman, wind, storms, half refund | Working | `journey boat`, seen in browser |
-| Ropeway stations, Snow View terrace and telescopes, zoo with tickets, hours and feeding | Working | Bot rides both ways, walks the stair and the zoo path, and tests the gate, feeding and closing time. Seen in browser |
-| Temple court, twelve market stalls with bargaining, Thandi Sadak | Working | Bot buys every item, bargains, rings the bells, walks the path and sits on a bench. Seen in browser |
-| Dialogue and shop menu | Working | Seen in browser |
-| Police response | Built earlier | Runs in the simulation check |
-| Hospital, school, co-op, VR | Not started | |
-| Unreal rendering overhaul | Set aside by the owner. The Three.js renderer was rebuilt instead | |
+| **Look** | | |
+| 396 furniture, shop, office and street models made in Blender, 1.44 million triangles, with editable `.blend` files | Working | `assets.mjs`, inventory, seen |
+| Every enterable room furnished with them: 35 shops, offices and hotels, 3 homes | Working | Bots use all of them, seen |
+| Room light worked out by Blender Cycles for every room, day and lamps apart, on Low as well | Working | The game compares each picture with the room's layout and says so when it is out of date |
+| Naini Crest, a 208 m² furnished lakeside residence with swing, dining kitchen, library, dressing room and bath, let by the night | Working | `shops` check, seen |
+| Modelled windows, sills, shopfronts, awnings, tanks and street furniture near the player | Working | Seen |
+| Volumetric clouds, sun, moon and stars, seven weathers, wet ground, lying snow | Working | Every weather at every hour in `story`, seen |
+| Lake with waves, reflections and shallows, modelled rowing boats | Working | `journey boat`, seen |
+| Dust in sunbeams, steam from hot drinks, wet footprints indoors, curtains that stir, running wall clocks, televisions with programmes | Working | Seen in part. Movement was not watched on a real screen |
+| Five graphics levels: Low, Medium, High, Ultra, Cinematic | Working | Speed not measured since the new models went in |
+| **Play** | | |
+| Opening missions m01 to m04 and fifteen further ones | Working | Bot completes each |
+| Three playable people, each with own money, pockets, phone, home and progress | Working | `day`, `homes` |
+| One unbroken day: flat, wardrobe, bed, tea, bonnet, wet drive, sweets, boat, hotel, home, sleep, save | Working | `tour` |
+| Phone with calls, messages, diary, camera, wallet, map search, weather, radio and more | Working | `day` and unit checks, seen |
+| Shop stock, gifts, bank, hired and owned vehicles, driving tests, companions, running a cafe | Working | `trade` |
+| Hospital with lift and ward, 108 ambulance, school, cinema, weekly events, chance meetings, daily routines of named people | Working | `civic` |
+| Police post, post office, bank, visitor centre, service centre, cyber cafe, fire station, gallery, vehicle showroom | Working | `shops`. The cyber cafe's computers cannot be used yet |
+| Bus with timetable and stand, boats, ropeway, zoo, golf, temple, market, Thandi Sadak | Working | `journey`, `hill`, `estate`, `lakefront` |
+| Ground that changes: soaked slopes, slides, settling roads, tremors, repair crews and diversions | Working | `earth`, `earth-test.mjs`. An invented model. It says nothing about real slopes or real safety |
+| Tourism, driving and creator modes, film camera, key remapping, reading aids | Working | `modes` |
+| Two-player co-op through a server on your own network | Working in simulation | `coop-test.mjs`, `together`. Not tried with two real browsers |
+| VR view | Built | Never tried on a headset |
+| Saves: version 7, migration from 1 to 6, backup copy, three slots | Working | Unit check |
+| PC and Android from one bundle | Builds | See the test report for what was run |
 
 ## Known issues
-- `game/Nainital.apk` and `game/NainiRun.apk` are still the original game.
-- An APK built here has a new debug key, so Android will refuse it as an update to the original. Uninstalling the original first would erase its data.
-- The Android app used about 1.3 GB of memory in the emulator.
-- Bots still bump a kerb or wall now and then on narrow hill roads.
-- The bus has no conductor in sight, and it is only driven while the player is near a stop. Elsewhere the timetable is just the clock. Boat hire has no time limit.
-- Outfits recolour the same clothes. In a home only the chair, side table, plant and lamp can be moved.
-- A person who has just come into view can look black for a moment until their texture has loaded.
-- A driver who runs into the lake road queue several times is arrested. The test bot does so in about one run of eight, before and after this milestone.
+- **Speed is unknown.** This work was done without a graphics card, a phone or loudspeakers. The frame rates in `PERFORMANCE.md` are from before the new models.
+- `game/Nainital.apk` and `game/NainiRun.apk` are still the original game. An APK built here has its own debug key, so Android refuses it over the original. Do not remove the original to get round that: its saved game would go with it.
+- Outfits recolour the same clothes. The cut does not change.
+- The bus has no conductor in sight and is only driven while the player is near a stop.
+- Bots still bump a kerb or wall now and then on narrow hill roads, and 35 known map faults are listed in `map-audit.json`.
 - The phone is a panel on the screen, not an object in the hand.
-- The upgrade was tested without a graphics card, a phone or loudspeakers. Its frame rate and sound have not been checked.
+- Thirteen finished models have no place in the game yet. They are named in the inventory.
+- Not started: building and renovating houses, the computers in the cyber cafe. Unreal Engine is set aside until the owner is back at their desktop. The `.blend` files are kept for it.

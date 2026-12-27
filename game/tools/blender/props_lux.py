@@ -66,11 +66,11 @@ def cushion_b(p): # woven checks
   c=[sum(p.V[v][k] for v in f)/len(f) for k in(0,2)];a=(int((c[0]+9)*36)%2)^(int((c[1]+9)*36)%2);p.C[i]=linear(0x26272a if a else 0xe6e0d4)
 @prop
 def bolster(p):p.lathe(0,.0,0,[(0,-.31),(.07,-.31),(.092,-.29),(.098,-.25),(.098,.25),(.092,.29),(.07,.31),(0,.31)],LIN,24,rz=pi/2);[p.lathe(e*.312,0,0,[(0,-.006),(.018,-.005),(.018,.005),(0,.006)],LIN,12,rz=pi/2) for e in(-1,1)]
-def thrown(p,m,w,d,at,cols,seed,ry=0,frames=46,stiff=2):
- V,F=grid(w,d,26,30,0,.02,random.Random(seed));V=[(x*cos(ry)+z*sin(ry)+at[0],y+at[1]+.02*sin(x*9+seed),-x*sin(ry)+z*cos(ry)+at[2]) for x,y,z in V];V=drape(V,F,cols,frames=frames,stiff=stiff,mass=.3);cloth(p,V,F,m,thick=.010)
+def thrown(p,m,w,d,at,cols,seed,ry=0,frames=46,stiff=2,tuck=0):
+ V,F=grid(w,d,26,30,0,.02,random.Random(seed));V=[(x*cos(ry)+z*sin(ry)+at[0],y+at[1]+.02*sin(x*9+seed),-x*sin(ry)+z*cos(ry)+at[2]) for x,y,z in V];V=drape(V,F,cols,frames=frames,stiff=stiff,mass=.3,pins=[i for i in range(len(V)) if i%31<tuck] or None);cloth(p,V,F,m,thick=.010)
 @prop
-def throw_sofa(p): # a knitted throw over the front edge of a seat whose top is .47 above the floor
- thrown(p,'boucle:8f9299*',.62,1.15,(0,.56,.22),[block(0,.375,.05,1.6,.19,.86,.05),block(0,.12,.05,1.6,.24,.80,.03)],5,.22)
+def throw_sofa(p): # a knitted throw tucked behind the seat cushion of sofa_lux and hanging over its front edge
+ thrown(p,'boucle:8f9299*',.62,1.10,(0,.485,.36),[block(0,.365,.09,1.6,.22,.82,.05),block(0,.185,0,1.6,.23,1.02,.03)],5,0,tuck=3)
 @prop
 def chair_boucle(p): # a round tub chair on a hidden swivel; the sitter looks to +z
  p.cyl(0,.03,0,.24,.05,BLKM,n=28);p.lathe(0,.05,0,[(0,0),(.36,0),(.41,.05),(.42,.16),(.38,.24),(0,.25)],BOU,36);p.lathe(0,.29,.05,[(0,0),(.30,0),(.345,.045),(.34,.11),(.27,.150),(0,.158)],BOU,34)
