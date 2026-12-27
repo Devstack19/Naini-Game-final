@@ -13,6 +13,7 @@ export const LINES={
  photo:['Smile please!','Ek aur, ek aur!','Lake bhi aani chahiye.','Say cheese!'],
  buy:['Kitne ka hai?','Thoda kam karo bhaiya.','Ek plate dena.','Do chai, kam cheeni.','This one looks good.'],
  cold:['Bahut thand hai!','Baarish aa gayi, jaldi!','Umbrella hotel mein reh gaya.'],
+ jacked:['Arre! Kya kar rahe ho?','Chhodo mujhe!','Bachao!','Please, gaadi mat lo!'],
  stolen:['Meri gaadi! Chor! Chor!','Oye! Gaadi wapas karo!','Police! Meri gaadi le gaya!'],
  road:['Oye! Beech sadak mein kya kar raha hai?','Hatna bhai!','Side please!','Time waste mat karo yaar!','Chalna hai ya nahi?'],
  snow:['Barf! Look, snow!','Photo lo, photo!','Dilli mein yeh kahan milta hai!']

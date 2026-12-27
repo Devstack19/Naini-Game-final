@@ -2,20 +2,23 @@
 // crumple zones drawn in the vertex shader, and the anchor points that hold a driver or rider.
 import * as T from 'three'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
+import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {paintSkin,glassSkin} from './skins.js'
 import {U,recipe} from './core.js'
 const {sin,cos,min,max,PI,abs}=Math,clamp=(v,a,b)=>max(a,min(b,v)),DENTS=6,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
-const NAMES=['suv','taxi','sedan','bus','bike','scooter']
+const NAMES=['suv','taxi','sedan','bus','bike','scooter','police','erick','pickup']
 export async function loadRides(stage){
  const q=stage.q,small=q.name==='low'||q.name==='medium',loader=new GLTFLoader(),models={}
  await Promise.all(NAMES.map(async n=>{
   const g=(await loader.loadAsync(`ride-${n}.glb`)).scene,m={parts:{},info:null};g.traverse(o=>{
    if(o.userData.ride)m.info=JSON.parse(o.userData.ride)
-   const k=o.isMesh&&/^(body|steer|fork|wheel\d)(paint|trim|glass)(\d)/.exec(o.name);if(k){const a=o.geometry.attributes;a.surf=a._surf||a._SURF;delete a._surf;delete a._SURF;delete a.uv;o.geometry.computeBoundingSphere();((m.parts[k[1]]??={})[k[2]]??=[])[+k[3]]=o.geometry}
+   const k=o.isMesh&&/^(body|steer|fork|wheel\d|door\d)(paint|trim|glass)(\d)/.exec(o.name);if(k){const a=o.geometry.attributes;a.surf=a._surf||a._SURF;delete a._surf;delete a._SURF;delete a.uv;o.geometry.computeBoundingSphere();((m.parts[k[1]]??={})[k[2]]??=[])[+k[3]]=o.geometry}
   });models[n]=m
+  // With the doors shut a car is one body; the hinged pieces only take over while a door is moving.
+  if(m.parts.door0){m.parts.shut={};for(const k of Object.keys(m.parts.body))m.parts.shut[k]=m.parts.body[k].map((g,l)=>{const j=mergeGeometries([g,m.parts.door0[k]?.[l],m.parts.door1[k]?.[l]].filter(Boolean));j.computeBoundingSphere();return j})}
  }))
  // ---- materials
- const HEAD=`varying vec3 vSurf;uniform vec4 lamp;\n`
+ const HEAD=`varying vec3 vSurf;uniform vec4 lamp;uniform vec2 siren;\n`
  const crumple=(s,u)=>{
   s.uniforms.dents=u.dents;s.uniforms.push=u.push;s.uniforms.wear=u.wear
   s.vertexShader=`uniform vec4 dents[${DENTS}],push[${DENTS}];varying float vDent;\n`+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
@@ -27,10 +30,10 @@ export async function loadRides(stage){
  function trim(u,dented){
   const m=new T.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:1,emissive:0xffffff})
   return recipe(m,'ride-trim'+dented,s=>{
-   s.uniforms.lamp=u.lamp;s.vertexShader='attribute vec3 surf;varying vec3 vSurf,vAt;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSurf=surf;vAt=position;')
+   s.uniforms.lamp=u.lamp;s.uniforms.siren=u.siren;s.vertexShader='attribute vec3 surf;varying vec3 vSurf,vAt;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSurf=surf;vAt=position;')
    s.fragmentShader=HEAD+'varying vec3 vAt;\n'+s.fragmentShader.replace('#include <roughnessmap_fragment>','float rough=vSurf.x;float roughnessFactor=rough;').replace('#include <metalnessmap_fragment>',`float metalnessFactor=vSurf.y;
  float id=floor(vSurf.z+.5);{float dust=${dented?'smoothstep(.55,.12,vAt.y+vnoise(vAt.xz*7.)*.2)*.45':'.10+.16*vnoise(vAt.zy*9.)'}*step(id,.5);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.165,.125),dust);roughnessFactor=mix(roughnessFactor,.92,dust);metalnessFactor*=1.-dust;}`)
-    .replace('#include <emissivemap_fragment>',`{vec3 e=vec3(0.),d=diffuseColor.rgb;if(id==1.)e=vec3(1.,.93,.80)*lamp.x*34.;else if(id==2.)e=vec3(1.,.035,.02)*(lamp.y*1.6+lamp.z*13.);else if(id==3.)e=d.g>.5?d*(.05+2.6*lamp.x):vec3(1.,.34,.03)*lamp.w*13.;else if(id==6.)e=vec3(.35,.8,.75)*.35*lamp.x;totalEmissiveRadiance=e;}`)
+    .replace('#include <emissivemap_fragment>',`{vec3 e=vec3(0.),d=diffuseColor.rgb;if(id==1.)e=vec3(1.,.93,.80)*lamp.x*34.;else if(id==2.)e=vec3(1.,.035,.02)*(lamp.y*1.6+lamp.z*13.);else if(id==3.)e=d.g>.5?d*(.05+2.6*lamp.x):vec3(1.,.34,.03)*lamp.w*13.;else if(id==6.)e=vec3(.35,.8,.75)*.35*lamp.x;else if(id==7.)e=vec3(1.,.03,.02)*siren.x*24.;else if(id==8.)e=vec3(.04,.16,1.)*siren.y*30.;totalEmissiveRadiance=e;}`)
    if(dented)crumple(s,u)
   },{SNOWPROOF:'.5'})
  }
@@ -49,10 +52,13 @@ export async function loadRides(stage){
  const px=new Uint8Array(64*64*4);for(let i=0;i<4096;i++){const x=abs((i%64)-31.5)/31.5,y=abs((i>>6)-31.5)/31.5,f=t=>{t=clamp((1-t)/.5,0,1);return t*t*(3-2*t)};px.set([0,0,0,190*f(x)*f(y)],i*4)}
  const under=new T.DataTexture(px,64,64);under.magFilter=T.LinearFilter;under.needsUpdate=true;const shade=new T.MeshBasicMaterial({map:under,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});shade.userData.key='undershade';const flat=new T.PlaneGeometry(1,1).rotateX(-PI/2)
  function fit(g){
-  const {model,color}=g.userData,{info,parts}=models[model],u={lamp:{value:new T.Vector4(0,0,0,0)},dents:{value:Array.from({length:DENTS},()=>new T.Vector4(0,0,0,0))},push:{value:Array.from({length:DENTS},()=>new T.Vector4(0,0,0,0))},wear:{value:0}},mats=finish(color,u,model),root=new T.Group(),levels=[[],[],[]]
+  const {model,color}=g.userData,{info,parts}=models[model],u={lamp:{value:new T.Vector4(0,0,0,0)},dents:{value:Array.from({length:DENTS},()=>new T.Vector4(0,0,0,0))},push:{value:Array.from({length:DENTS},()=>new T.Vector4(0,0,0,0))},wear:{value:0},siren:{value:new T.Vector2(0,0)}},mats=finish(color,u,model),root=new T.Group(),levels=[[],[],[]]
   for(const o of [...g.children])if(!o.userData.keep)g.remove(o)
-  g.add(root);const put=(host,part,rig)=>{for(const [k,list] of Object.entries(parts[part]||{}))list.forEach((geo,l)=>{const m=new T.Mesh(geo,k==='glass'?mats.glass:k==='paint'?rig?mats.rigPaint:mats.paint:rig?mats.rig:mats.trim);m.castShadow=k!=='glass';m.receiveShadow=true;m.visible=l===1;m.renderOrder=k==='glass'?2:0;host.add(m);levels[l].push(m)})}
-  put(root,'body');const patch=new T.Mesh(flat,shade);patch.scale.set(info.half[0]*(info.kind==='bike'?1.5:2.5),1,info.half[1]*(info.kind==='bike'?2.1:2.35));patch.position.y=.022;patch.renderOrder=1;g.add(patch)
+  g.add(root);const put=(host,part,rig,set)=>{for(const [k,list] of Object.entries(parts[part]||{}))list.forEach((geo,l)=>{const m=new T.Mesh(geo,k==='glass'?mats.glass:k==='paint'?rig?mats.rigPaint:mats.paint:rig?mats.rig:mats.trim);m.castShadow=k!=='glass';m.receiveShadow=true;m.set=set;m.visible=l===1&&(!set||set==='shut');m.renderOrder=k==='glass'?2:0;host.add(m);levels[l].push(m)})}
+  if(parts.shut)put(root,'shut',false,'shut');else put(root,'body');const hinges=[],angle=[0,0]
+  function hinge(){if(hinges.length)return;put(root,'body',false,'split');info.doors.forEach((at,k)=>{const h=new T.Group(),o=new T.Group();h.position.set(...at);o.position.set(...at).multiplyScalar(-1);h.add(o);root.add(h);put(o,'door'+k,false,'split');hinges.push(h)})}
+  const show=()=>levels.forEach((L,l)=>L.forEach(m=>m.visible=l===B.level&&(!m.set||m.set===(B.ajar?'split':'shut'))))
+  const patch=new T.Mesh(flat,shade);patch.scale.set(info.half[0]*(info.kind==='bike'?1.5:2.5),1,info.half[1]*(info.kind==='bike'?2.1:2.35));patch.position.y=.022;patch.renderOrder=1;g.add(patch)
   const wheels=info.wheels.map((w,i)=>{const hub=new T.Group(),turn=new T.Group();hub.position.set(...w.at);hub.add(turn);put(turn,'wheel'+(w.mesh??i),true);root.add(hub);return {hub,turn,r:w.r,at:w.at}})
   let fork=null,axis=null,wheelRim=null
   if(info.fork){fork=new T.Group();fork.position.set(...info.fork.at);root.add(fork);put(fork,'fork',true);axis=V(0,cos(info.fork.rake),sin(info.fork.rake));fork.add(wheels[0].hub);wheels[0].hub.position.sub(fork.position)}
@@ -60,7 +66,8 @@ export async function loadRides(stage){
   const hands=[[0,0,0],[0,0,0]],tmp=V(),Q=new T.Quaternion();let count=0,roll=0,blink=0,smooth=0
   const B={info,root,model,wheels,mats,lamp:u.lamp.value,level:1,head:0,
    get seat(){return info},
-   lod(d,scale=1){const k=(small?1:0)+0,l=max(k,d<15*scale?0:d<50*scale?1:2);if(l===B.level)return;levels[B.level].forEach(m=>m.visible=false);levels[l].forEach(m=>m.visible=true);B.level=l},
+   lod(d,scale=1){const k=(small?1:0)+0,l=max(k,d<15*scale?0:d<50*scale?1:2);if(l===B.level)return;B.level=l;show()},
+   ajar:false,door(k,a){if(!info.doors)return;angle[k]=a;const open=angle[0]>.002||angle[1]>.002;if(open){hinge();hinges.forEach((h,i)=>h.rotation.y=(i?-1:1)*angle[i])}if(open!==B.ajar){B.ajar=open;show()}},siren(r,b){u.siren.value.set(r,b)},
    // steer: road wheel angle; spins: metres rolled front and rear; travel: spring movement per wheel; lift: how far the body sits off its rest height
    pose({steer=0,spin=[0,0],travel=null},dt=0){
     if(info.kind==='bike'){patch.rotation.z=-g.rotation.z;patch.visible=Math.abs(g.rotation.z)<.9}

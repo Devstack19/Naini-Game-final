@@ -28,6 +28,7 @@ import {createVoices} from './gfx/voices.js'
 import {createLife,LINES} from './life.js'
 import {createTraffic} from './traffic.js'
 import {createPolice,FINES} from './police.js'
+import {boarding as climbing,doors as swingers} from './boarding.js'
 import {drive,place,newState,stance,slide} from './drive.js'
 const $=id=>document.getElementById(id),{sin,cos,hypot,PI,abs,min,max,sqrt,atan2}=Math,TAU=PI*2,clamp=(x,a=0,b=1)=>max(a,min(b,x))
 import city from './city.json'
@@ -934,7 +935,7 @@ function loft(parent,color,sections,n=20,exponent=1,fold=0){
 }
 const weld=welder(T,weaveShader)
 // With a graphics context a modelled vehicle fills the group once it has loaded; the simple one below is for the bots.
-const HALVES={suv:[.915,2],taxi:[.85,1.85],sedan:[.89,2.05],bike:[.38,1.03],scooter:[.36,.92],bus:[1.18,4.2]},garage_=[];let rides=null,made_=0
+const HALVES={suv:[.915,2],taxi:[.85,1.85],sedan:[.89,2.05],bike:[.38,1.03],scooter:[.36,.92],bus:[1.18,4.2],police:[.915,2.05],erick:[.54,1.3],pickup:[.77,1.94]},garage_=[];let rides=null,made_=0
 function modelled(model,color){let g=grp();Object.assign(g.userData,{bike:model==='bike'||model==='scooter',integrity:100,model,color,half:HALVES[model]});garage_.push(g);return g}
 function motor(bike,color,model){
  model??=bike?made_%2?'scooter':'bike':['suv','sedan','taxi','suv','sedan'][made_%5];made_++
@@ -1302,16 +1303,18 @@ function busBody(){
  blob(g,1.5,4.1);g.userData.integrity=100;g.userData.half=[1.2,3.85];return weld(g)
 }
 // ---- traffic: hill taxis, family cars, two-wheelers and the state bus
-const FLEET=[['taxi',0xe3dfce],['suv',0xeae4d2],['scooter',0x8a2f28],['sedan',0x8c2f2a],['taxi',0xe3dfce],['bike',0x20242c],['bus',0xe2ddcc],['suv',0x33566f],['sedan',0xd9dad6],['scooter',0x2f5f86],['taxi',0xe3dfce],['suv',0x5b5f63],['bike',0x1d3a2c],['sedan',0x656c7d],['suv',0xf0efe9],['scooter',0xe8e4da],['bus',0xe2ddcc],['sedan',0x7b3028],['taxi',0xe3dfce],['bike',0x7a1f1c],['suv',0x2b2e33],['sedan',0xa9b4b2],['scooter',0x3a3d44],['suv',0x8f9b8c]]
-function recruit([model,color]){
- const two=model==='bike'||model==='scooter',g=model==='bus'?live?modelled('bus',color):busBody():motor(two,color,model);g.roams=true;g.need=model==='bus'?3:two?2.1:2.2;g.v=0;g.face=0;g.wait=0;g.visible=false;g.stops=model==='taxi'||model==='bus';return g
+const FLEET=[['taxi',0xe3dfce],['suv',0xeae4d2],['scooter',0x8a2f28],['erick',0x1f5a3a],['taxi',0xe3dfce],['bike',0x20242c],['bus',0xe2ddcc],['pickup',0xd8c48c],['suv',0x33566f],['sedan',0xd9dad6],['scooter',0x2f5f86],['taxi',0xe3dfce],['erick',0x8a2f28],['bike',0x1d3a2c],['sedan',0x656c7d],['suv',0xf0efe9],['scooter',0xe8e4da],['bus',0xe2ddcc],['sedan',0x7b3028],['taxi',0xe3dfce],['bike',0x7a1f1c],['suv',0x2b2e33],['sedan',0xa9b4b2],['scooter',0x3a3d44],['suv',0x8f9b8c]]
+function recruit(spec){
+ const [model,color]=spec
+ const two=model==='bike'||model==='scooter',g=model==='bus'?live?modelled('bus',color):busBody():motor(two,color,model);g.roams=true;g.need=model==='bus'?3:two?2.1:2.2;g.v=0;g.face=0;g.wait=0;g.visible=false;g.stops=['taxi','bus','erick'].includes(model);g.spec=spec;return g
 }
-const traffic=(live?FLEET:FLEET.filter(f=>f[0]!=='bike')).slice(0,stage?stage.q.cars:9).map(recruit),halfOf=g=>g.userData.half||(g.userData.bike?[.35,1]:[.96,2.14])
+const traffic=(live?FLEET:FLEET.filter(f=>!['bike','erick','pickup'].includes(f[0]))).slice(0,stage?stage.q.cars:9).map(recruit),halfOf=g=>g.userData.half||(g.userData.bike?[.35,1]:[.96,2.14])
 const roads_=createTraffic({park,floorY,inside,valid,hidden,vehicleAt,halfOf,live,net:()=>game.net,avatar:()=>avatar,ride:()=>ride,speed:()=>speed,wet:()=>wet||!!cable,parked:()=>vehicles,folk:()=>crowd,grip:()=>game.grip,aside:(p,g)=>town.aside(p,g),hour:()=>game.on?game.S.hour:10,weather:()=>game.on?game.S.weather:'clear',
  horn(g,k=1){const d=dist(g.position,avatar);if(d<80)sound?.horn(g.userData.model,k*clamp(1.1-d/75),d)},shout(g){const w=drivers_.get(g);if(w)voices?.say({g:w},LINES.road[rnd()*LINES.road.length|0])}},traffic,stage?stage.q.cars:9)
 // ---- the police
 const cruisers=Array.from({length:stage?{low:2,medium:3,high:4,ultra:5}[stage.q.name]:2},()=>{const g=motor(false,0xf1efe8,live?'police':'suv');g.visible=false;g.userData.police=true;return g}),fleets=[vehicles,traffic,cruisers]
-const law=createPolice({town,floorY,obstacle,roomAt,safe,hidden,vehicleAt,human:who=>human(false,0xb09a63,who),cruiser:()=>cruisers.find(g=>!g.given&&(g.given=true)),posts:data.beats,env:{floorY,contact},
+const law=createPolice({town,floorY,obstacle,roomAt,safe,hidden,vehicleAt,human:who=>human(false,0xb09a63,who),cruiser:()=>cruisers.find(g=>!g.given&&(g.given=true)),posts:data.beats,step(p,c,side){const b=c.g.userData.body,k=side>0?0:1;if(!b||!p.g.actor)return;let q=swings.get(c.g);if(!q)swings.set(c.g,q=swingers(b));q.open(k,.85);const y=floorY(p.x,p.z)-c.g.position.y,m=climbing(b,side,{build:buildOf(p.g.actor),ground:0,out:true,quick:1.15});m.pose.off=[m.far.x,0,m.far.z];p.climb={m,t:0};void y},
+ env:{floorY,contact},
  net:()=>game.net,avatar:()=>avatar,ride:()=>ride,speed:()=>speed,heading:()=>ride?heading:yaw,vel:()=>ride?rideV:{x:pushX,z:pushZ},pace:()=>hypot(pushX,pushZ),wet:()=>wet,aiming:()=>aim>0&&!ride,alive:()=>health>0&&!stun&&!tumble,indoors:()=>!!cable,grip:()=>game.grip,pardon:()=>!game.on||game.talking,
  vehicles:()=>fleets.flat(),say:(p,...a)=>voices?.say(p,...a),notice:k=>toast({police:'The police are after you',lost:'You lost the police'}[k],3),alert:n=>{tone(620,.12,880);controls?.rumble(.3)},
  // An officer fires: flash, report, and a hit or a puff of dust beside the player.
@@ -1392,7 +1395,7 @@ function fall(g,vx,vz,lift=1.2,spin=0){
 }
 function nearby(){
  let best=4.75,found=null
- for(let v of [...vehicles,...cruisers.filter(g=>g.visible&&abs(g.v||0)<1.5)]){let d=dist(avatar,v.position);if(d<best){found=v;best=d}}
+ for(let v of live?[...vehicles,...cruisers.filter(g=>g.visible&&law.empty(g)),...traffic.filter(g=>g.visible&&g.v<4.5&&!g.userData.push)]:vehicles){let d=dist(avatar,v.position);if(d<best){found=v;best=d}}
  return found
 }
 function safe(x,z,allowWater=true){
@@ -1404,7 +1407,7 @@ function safe(x,z,allowWater=true){
 }
 function travel(x,z){
  law.reset()
- getUp(true);rising=0;if(ride)ride.userData.ridden=false;ride=null;cable=cableway.ride=null;scope=0;gondola.visible=false;speed=vy=air=0;avatar=safe(x,z);waypoint=null;wet=inside(avatar.x,avatar.z);pitch=.125
+ stopBoard();getUp(true);rising=0;if(ride)ride.userData.ridden=false;ride=null;cable=cableway.ride=null;scope=0;gondola.visible=false;speed=vy=air=0;avatar=safe(x,z);waypoint=null;wet=inside(avatar.x,avatar.z);pitch=.125
  if(dist(avatar,hub)>160)yaw=atan2(-460-avatar.x,avatar.z+620)
  heading=yaw;town.reset();roads_.reset()
 }
@@ -1482,15 +1485,70 @@ function shunt(dt){
  if(vehicles.includes(v)?!on:p.t>1.6&&hypot(p.vx,p.vz)<.4&&abs(p.w)<.4){v.userData.push=null;if(traffic.includes(v)){v.v=0;v.face=p.h;v.freed=clock}} // the driver recovers and backs away, even with someone still leaning on the bumper
  }
 }
+// ---- getting in and out, with the whole movement shown
+let boarding=null,crewUp_=null;const swings=new Map()
+const groundUnder=(g,x,z)=>{const h=-g.rotation.y,X=g.position.x+cos(h)*x-sin(h)*z,Z=g.position.z+sin(h)*x+cos(h)*z;return {x:X,z:Z,y:floorY(X,Z)-g.position.y}}
+const buildOf=a=>({hip:a.f.J[0].y,foot:a.f.foot})
+function startBoard(g,out=false){
+ const b=g.userData.body,bike=g.userData.bike,H=g.userData.half,spot=s=>{const p=groundUnder(g,s*(H[0]+.5),b.info.kind==='bus'?-3.1:b.info.hip[2]+.25);return valid(p.x,p.z)&&!obstacle(p.x,p.z,.24)&&!inside(p.x,p.z)&&abs(p.y)<1.1&&!vehicleAt(p.x,p.z,.18,g)?p:null}
+ // The driver sits on the right; the other side will do when a wall is in the way.
+ let side=b.info.kind==='bus'||bike?-1:1,p=spot(side);if(!p&&b.info.kind!=='bus'){side=-side;p=spot(side)}if(!p)return false
+ const d=drivers_.get(g),victim=!out&&d?.actor?d:null,taken=traffic.includes(g)||cruisers.includes(g),m=climbing(b,side,{build:buildOf(player.actor),ground:p.y,out,quick:law.stars?1.3:1.1,pull:victim?{hip:null}:null})
+ boarding={g,m,side,out,phase:out?'do':'walk',t:0,victim,at:null};if(taken&&!out)claim(g);air=vy=0;aim=0;sprint=false
+ if(out)g.userData.ridden=false
+ return true
+}
+// A car taken from the road is no longer traffic. Somebody else sets out in its place.
+function claim(g){
+ const i=traffic.indexOf(g);if(cruisers.includes(g)){law.take(g);law.crime('steal car',2.2);return}if(i<0)return
+ roads_.leave(g);g.visible=true;g.v=0;g.halt=0;g.brake=1;g.signal=0;g.roams=false;g.userData.last_=null;traffic.splice(i,1);vehicles.push(g);const n=recruit(g.spec);traffic.push(n);crewUp_?.(n)
+ const old=vehicles.slice(2).find(v=>v!==g&&v!==ride&&dist(v.position,avatar)>150);if(old&&vehicles.length>7){vehicles.splice(vehicles.indexOf(old),1);scene.remove(old);old.userData.body?.dispose();const k=garage_.indexOf(old);if(k>=0)garage_.splice(k,1)}
+}
+// The driver comes out by the collar, lands on the road, and has something to say about it.
+function dragOut(o){
+ const g=o.g,d=o.victim,b=g.userData.body,s=b.info.kind==='bike'?1:o.side;d.visible=true;o.victim=null;o.drag={d,m:climbing(b,s,{build:buildOf(d.actor),ground:groundUnder(g,s*(g.userData.half[0]+.5),0).y,out:true,quick:1.25,dragged:true})};drivers_.delete(g);d.actor.mood.ride=null;d.actor.mood.board=o.m.pullFrom=o.drag.m.pose
+ voices?.say({g:d},pickLine(LINES.jacked))
+}
+const pickLine=l=>l[rnd()*l.length|0]
+function letGo(o){
+ const {d,m}=o.drag,g=o.g,h=-g.rotation.y,s=g.userData.bike?1:o.side,q=groundUnder(g,m.pose.hip[0],m.pose.hip[2]);o.drag=null
+ const n=town.enlist(d,null);n.post=false;n.hp=100;town.put(n,q.x,q.z,h);n.owner=true;scene.add(d);d.position.copy(g.position);d.quaternion.copy(g.quaternion);d.updateWorldMatrix(true,true);d.driver=null;d.userData.keep=false;town.strike(n,cos(h)*s*1.5,sin(h)*s*1.5,8,1.4,.4);n.told=true;d.actor.mood.board=d.actor.mood.ride=null;town.alarm(q.x,q.z,'steal',avatar);law.crime('carjack',1.7);later.push({t:4.6,run(){if(n.on&&n.hp>0){voices?.say(n,pickLine(LINES.stolen),3);if(rnd()<.6)town.scare(n,avatar,6)}}})
+}
+function boardStep(dt){
+ const o=boarding,{g,m}=o,h=-g.rotation.y;o.t+=dt
+ if(o.phase==='walk'){
+  // In the vehicle's frame: straight to the door, or round the nearer end when the body is in the way.
+  const u=avatar.x-g.position.x,w=avatar.z-g.position.z,a=u*cos(h)+w*sin(h),b=w*cos(h)-u*sin(h),H=g.userData.half,X=H[0]+.36,Z=H[1]+.36,n=m.near
+  let tx=n.x,tz=n.z;const across=a*n.x<0||abs(a)<H[0];if(across&&abs(b)<Z-.12&&abs(n.z)<H[1]){tx=(a<0?-1:1)*max(X,abs(a));tz=(o.end??=(n.z+b>0?1:-1))*Z}else if(across&&abs(n.z)<H[1]){tx=Math.sign(n.x)*X;tz=Math.sign(b)*Z}
+  const x=(tx-a)*cos(h)-(tz-b)*sin(h),z=(tx-a)*sin(h)+(tz-b)*cos(h),d=hypot(n.x-a,n.z-b),l=hypot(x,z)||1,v=min(4.6,1.4+d*2.4),face=d>.45?atan2(x,-z):h+n.h;pushX+=((d>.05?x/l*v:0)-pushX)*min(1,dt*10);pushZ+=((d>.05?z/l*v:0)-pushZ)*min(1,dt*10)
+  if(!obstacle(avatar.x+pushX*dt,avatar.z,.18))avatar.x+=pushX*dt;if(!obstacle(avatar.x,avatar.z+pushZ*dt,.18))avatar.z+=pushZ*dt
+  heading+=delta(heading,face)*min(1,dt*11);if(d<.10&&abs(delta(heading,h+m.near.h))<.35||o.t>4.5){o.phase='do';o.t=0;pushX=pushZ=0;player.actor.mood.board=m.pose}
+  if(o.t>1&&(joy.x||joy.y||keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD)){boarding=null}
+  return
+ }
+ if(o.out)player.actor.mood.board=m.pose
+ const done=m.update(dt);for(const e of m.events.splice(0)){if(e==='pull'&&o.victim){dragOut(o)}else if(e==='open'||e==='push')sound?.door?.(.7);else if(e==='shut')later.push({t:.30/1.2,run:()=>sound?.door?.(1)})}
+ if(o.drag?.m.update(dt))letGo(o)
+ const p=m.pose.hip,w=groundUnder(g,p[0],p[2]);avatar.x=w.x;avatar.z=w.z;yaw+=o.out?0:delta(yaw,h)*min(1,dt*1.6)
+ if(done){
+  if(o.drag)letGo(o);player.actor.mood.board=null;boarding=null
+  if(o.out){const f=groundUnder(g,m.far.x,m.far.z);avatar=valid(f.x,f.z)&&!obstacle(f.x,f.z,.2)?{x:f.x,z:f.z}:safe(f.x,f.z,false);heading=h+m.near.h}
+  else mountUp(g)
+ }
+}
+function mountUp(v){ride=v;v.userData.down=v.userData.push=null;v.userData.ridden=true;heading=-v.rotation.y;avatar=point(v.position.x,v.position.z);air=vy=speed=0;clearInput()}
+function stopBoard(){if(!boarding)return;const o=boarding;if(o.drag)letGo(o);boarding=null;if(player.actor)player.actor.mood.board=null;o.g.userData.body?.door(0,0);o.g.userData.body?.door(1,0)}
 function changeRide(){
- if(cable||tumble||rising>0)return
+ if(cable||tumble||rising>0||boarding)return
  if(!ride&&!nearby()){let i=station_();if(i>=0)return board_(i)}
  if(ride){
  if(abs(speed)>3)return toast('Slow down to exit')
- let v=ride;v.userData.ridden=false;if(live)park(v,v.position.x,v.position.z,heading);ride=null;speed=0;avatar=safe(avatar.x+cos(heading)*1.77,avatar.z+sin(heading)*1.77,false)
+ let v=ride;v.userData.ridden=false;if(live)park(v,v.position.x,v.position.z,heading);ride=null;speed=0;if(live&&player.actor&&v.userData.body&&startBoard(v,true))return clearInput();avatar=safe(avatar.x+cos(heading)*1.77,avatar.z+sin(heading)*1.77,false)
  }else{
  let v=nearby();if(!v||wet)return
  if(!v.userData.integrity)return toast('Vehicle disabled. Find Kabir at the garage')
+ if(live&&player.actor&&v.userData.body){if(!startBoard(v))toast('No room to open the door');return clearInput()}
+ if(traffic.includes(v))return
  ride=v;v.userData.down=v.userData.push=null;v.userData.ridden=true;heading=yaw=-v.rotation.y;pitch=.159;avatar=point(v.position.x,v.position.z);air=vy=speed=0
  }
  clearInput()
@@ -1652,13 +1710,15 @@ function step(dt){
  let dx=clamp(joy.x+(keys.KeyD||0)-(keys.KeyA||0),-1,1),dz=clamp(joy.y+(keys.KeyW||0)-(keys.KeyS||0),-1,1)
  let trigger=Object.values(touch).some(t=>t.kind==='right')||keys.KeyF||controls?.mouse.fire
  if(controls?.mouse.aim&&!ride&&!wet)aim=max(aim,.16)
- if(stun>0||game.talking||tumble){dx=dz=0;trigger=false}
+ if(stun>0||game.talking||tumble||boarding){dx=dz=0;trigger=false}
+ if(boarding&&(stun>0||tumble))stopBoard()
  rising-=dt;shake=max(0,shake-dt*2.6);shunt(dt)
  let grip=game.grip
  if(cable){
  cable.t+=dt*9/cableway.length;let q=cableway.along(cable.from?1-min(1,cable.t):min(1,cable.t)),lane=cable.from?1.7:-1.7;q.x+=cos(gondola.rotation.y)*lane;q.z-=sin(gondola.rotation.y)*lane;cableway.ride=cable;avatar.x=q.x;avatar.z=q.z;air=max(0,q.y-3-floorY(q.x,q.z));vy=0;wet=false
  gondola.position.set(q.x,q.y,q.z);gondola.visible=true
  if(cable.t>=1){let e=upland.ends[1-cable.from];cable=cableway.ride=null;air=0;gondola.visible=false;avatar=safe(e.gate.x,e.gate.z,false);yaw=heading=e.yaw;toast('Arrived')}
+ }else if(boarding){boardStep(dt)
  }else if(ride){
  let bike=ride.userData.bike,kind=bike?'bike':'car'
  // Anything that moved the vehicle outside the simulation (a mission, a save, a bot) starts it afresh.
@@ -1735,8 +1795,10 @@ function step(dt){
  // The camera follows the falling body; control returns once it lies still.
  let r=player.actor.rag;tumble+=dt;avatar.x=player.position.x;avatar.z=player.position.z;if(!stun&&(!r||r.calm>.45&&tumble>1.1||tumble>6.5))getUp()
  }else if(ride&&player.actor){player.position.copy(ride.position);player.quaternion.copy(ride.quaternion)}
+ else if(boarding?.phase==='do'){player.position.copy(boarding.g.position);player.quaternion.copy(boarding.g.quaternion)}
  else{player.position.set(avatar.x,y,avatar.z);player.rotation.set(0,-heading,0)}
  player.visible=!ride||ride.userData.bike||!!player.actor&&!!ride.userData.seat
+ for(const [g,q] of swings)if(!q.update(dt))swings.delete(g)
  player.pose(phase,ride?0:min(1,hypot(dx,dz)),!!ride,aim>0,wet)
  gun.visible=aim>0&&!ride&&!wet;muzzle.visible=cool>.145
  roads_.update(dt)
@@ -1767,23 +1829,25 @@ function step(dt){
  if(sound)sound.update(dt,{ride:ride&&!tumble?{model:ride.userData.model,speed,gas:body?.gas||0,slip:body&&!body.air?max(abs(body.skid[0]),abs(body.skid[1])):0}:null,rain:game.rain,gale:stage.climate.state.wind,wet:stage.climate.state.wet,shore:game.on?clamp(1-abs(ground(avatar.x,avatar.z))/3)*(inside(avatar.x-9,avatar.z)||inside(avatar.x+9,avatar.z)||inside(avatar.x,avatar.z-9)||inside(avatar.x,avatar.z+9)?1:.25):0})
  else if(vol){rainGain.gain.value=game.rain*.2;vol.gain.value=ride?.035:0;engine.frequency.value=(ride?.userData.bike?68:42)+abs(speed)*5}
 }
-let next=0,oldIcon='',eyeY=0
+let next=0,oldIcon='',eyeY=0;const rig={in:0,two:0,aim:0,d:3.4,side:.42,at:0}
 function render(){
  let a=avatar,two=ride?.userData.bike,ground_=wet?-.11:floorY(a.x,a.z)+air
  // Height follows smoothly, so kerbs and springs do not shake the picture.
  let goal=ride&&live?body.y:ground_;eyeY=abs(goal-eyeY)>3?goal:mix(eyeY,goal,ride?.12:.28)
  let alt=live?eyeY:ground_,rush=ride?min(1,abs(speed)/24):sprint?.22:0,d=ride?live?two?3.7+rush*.9:5.1+rush*1.2:6.9:aim>0?2.26:wet?3.2:tumble?4.4:3.4+rush
+ // The camera eases between walking, aiming and driving instead of jumping.
+ const ease=(k,to,s)=>rig[k]=!live||clock-rig.at>.5?to:mix(rig[k],to,1-Math.exp(-frameTime*s));ease('in',ride?1:0,4);if(ride)ease('two',two?1:0,4);ease('aim',aim>0&&!ride?1:0,11);d=ease('d',d,aim>0?11:4.5);const gap=ease('side',ride?0:aim>0?.51:.42,6);rig.at=clock
  if(live&&aim<=0&&!tumble&&!(scope>0))d*=prefs.zoom||1
- let h=alt+(wet?.91:ride?two?1.35:1.42:tumble?.7:1.47),side=ride?0:aim>0?.51:.42
+ let h=alt+mix(wet?.91:tumble?.7:1.47,mix(1.42,1.35,rig.two),rig.in),side=gap
  for(let t=.35;t<d;t+=.25){
  let x=a.x-sin(yaw)*t+cos(yaw)*side,z=a.z+cos(yaw)*t+sin(yaw)*side
  if(obstacle(x,z,.23,false,h+t*pitch-floorY(x,z))){d=max(.22,t-.24);break}
  }
  let x=a.x-sin(yaw)*d+cos(yaw)*side,z=a.z+cos(yaw)*d+sin(yaw)*side
- let level=h+d*Math.tan(pitch)+(ride?live?two?.35:.55:1.28:aim>0?.1:.30),room=!ride&&roomAt(a.x,a.z,.3)
+ let level=h+d*Math.tan(pitch)+mix(mix(.30,.1,rig.aim),live?mix(.55,.35,rig.two):1.28,rig.in),room=!ride&&roomAt(a.x,a.z,.3)
  if(room)level=min(level,room.y+2.12) // stay below the lintel and the ceiling
  cam.position.set(x,max(floorY(x,z)+.45,level),z)
- cam.rotation.order='YXZ';cam.rotation.set(-pitch-(ride?.095:aim>0?.018:.042),-yaw,ride&&two?-body.lean*.16:0)
+ cam.rotation.order='YXZ';cam.rotation.set(-pitch-mix(mix(.042,.018,rig.aim),.095,rig.in),-yaw,ride&&two?-body.lean*.16:0)
  if(shake>0||rush>.45&&ride){let k=shake*shake*.07+max(0,rush-.45)*.0035;cam.rotation.x+=sin(clock*61)*k;cam.rotation.y+=sin(clock*47+2)*k;cam.rotation.z+=sin(clock*53+4)*k*.7;cam.position.y+=sin(clock*71)*k*.4}
  if(d<.65)player.visible=false
  let fov=mix(cam.fov,scope>0?9:aim>0&&!ride?47:55+rush*(ride?13:9),scope>0?.12:.10)
@@ -1878,10 +1942,10 @@ if(live)stage.ready.then(()=>loadCast(stage,renderer)).then(cast=>{
  const eye=vec(),head=vec(),aimAt=vec(),near_=vec(),off=vec(),turn=new T.Quaternion();window.dev&&(dev.cast=cast)
  const solid=(x,z,r,y)=>{const h=y-floorY(x,z);return !!obstacle(x,z,r,false,h)},level=(x,z)=>inside(x,z)?-.25:tread(x,z)??floorY(x,z)
  // Keep a falling body out of the cars around it: over the bonnet, against the doors or across the roof.
- const metal=[...vehicles.filter(g=>!g.userData.bike),...traffic.filter(g=>!g.userData.bike)]
+ const metal=garage_
  function shove(a,b,r){
   for(const g of metal){
-   const i=g.userData.body?.info;if(!i||!g.visible)continue;const dx=a.x-g.position.x,dz=a.z-g.position.z,hx=i.half[0]+r,hz=i.half[1]+r;if(dx*dx+dz*dz>hz*hz+hx*hx)continue
+   const i=g.userData.body?.info;if(!i||!g.visible||g.userData.bike)continue;const dx=a.x-g.position.x,dz=a.z-g.position.z,hx=i.half[0]+r,hz=i.half[1]+r;if(dx*dx+dz*dz>hz*hz+hx*hx)continue
    const h=-g.rotation.y,c=cos(h),s=sin(h),u=dx*c+dz*s,w=dx*s-dz*c,y=a.y-g.position.y,top=(w>i.half[1]*.42&&g.userData.model!=='bus'?.58:.97)*i.height+r;if(abs(u)>=hx||abs(w)>=hz||y>=top||y<-.3)continue
    const p=hx-abs(u),q=hz-abs(w),t=(top-y)*.8,own=g===ride,vx=own?body.vx:0,vz=own?body.vz:0
    if(t<p&&t<q){a.y+=min(top-y,.09);b.y=a.y;b.x+=(a.x-vx/60-b.x)*.12;b.z+=(a.z-vz/60-b.z)*.12}
@@ -1889,7 +1953,7 @@ if(live)stage.ready.then(()=>loadCast(stage,renderer)).then(cast=>{
   }
  }
  function join(g){
-  const who=cast.NAMED[g.who]||cast.STREET[g.serial%cast.STREET.length],a=cast.actor(g,who,g.who?null:g.tint??[null,0x7a3b32,0x3c5468,0x5d6b45,0x8a6a3c,0x4a4458][g.serial%6],{floorAt:level,hits:solid,shove,dye:g.who?0:(g.serial*5+Math.floor(g.serial/9))%9})
+  const who=cast.NAMED[g.who]||cast.STREET[g.serial%cast.STREET.length],a=cast.actor(g,who,null,{floorAt:level,hits:solid,shove,serial:g.who?0:g.serial+1})
   if(!g.who&&g!==player)a.root.scale.setScalar(.95+.10*chance(g.serial,7,3))
   for(const o of [...g.children])if(o!==a.root&&o!==gun)o.visible=false
   g.actor=a;g.pose=(phase,run,bike,aiming,swim)=>{a.mood.aim=aiming;a.mood.swim=swim}
@@ -1917,7 +1981,7 @@ if(live){fx=createParticles(scene,stage.q,stage.pipe);}
 if(live)stage.ready.then(()=>loadRides(stage)).then(kit=>{
  rides=kit;const eye=vec(),fwd=vec(),p=vec(),lit=[];const hot=[];let puffAt=0,stepAt=0,wasAir=0,wakeAt=0
  // Traffic has people at the wheel and on the saddle.
- const drivers=drivers_,crewUp=g=>{const d=human(false,null,null);d.userData.keep=true;g.add(d);d.position.set(0,0,0);d.driver=g;drivers.set(g,d)};for(const g of traffic)crewUp(g)
+ const drivers=drivers_,crewUp=g=>{const d=human(false,null,null);d.userData.keep=true;g.add(d);d.position.set(0,0,0);d.driver=g;drivers.set(g,d)};crewUp_=crewUp;for(const g of traffic)crewUp(g)
  const lampOn=()=>clamp((stage.U.gNight.value-.05)*5,0,1)||(['fog','mist','storm','rain','snow'].includes(game.on?game.S.weather:'')?.55:0)
  stage.hooks.push(dt=>{
   cam.getWorldPosition(eye);const on=lampOn(),time=clock;lit.length=0;shiny=null;near_ride=null;let best=9
@@ -1929,7 +1993,7 @@ if(live)stage.ready.then(()=>loadRides(stage)).then(kit=>{
    else if(driven){ud.roll=(ud.roll||0)+(g.v||0)*dt;const t=clamp((g.turning||0)*.9,-.5,.5);b.pose({steer:t,spin:[ud.roll,ud.roll]},dt);b.lights(on,(g.brake||g.v<.3)&&!ud.push?1:0,g.signal<0||g.halt>0,g.signal>0||g.daze>0,time+ud.integrity)}
    else{b.pose({steer:ud.bike?-.35:.08},0);b.lights(0,0)}
    if(driven&&on>.1&&d<85)lit.push([own?-1:d,g,b])
-   const w=drivers.get(g);if(w){w.visible=d<75&&!ud.push;if(ud.push&&ud.bike&&!ud.spilt&&w.actor){ud.spilt=true;spill(g,w)}else if(!ud.push&&!ud.down)ud.spilt=false;if(w.actor)w.actor.mood.ride=b.seatFor(w.pose_??={stoop:ud.model==='bike'?.20:.06,brake:0,gas:0,lean:0,stand:0})}
+   const w=drivers.get(g);if(w){w.visible=d<75&&!ud.push;if(ud.push&&ud.bike&&!ud.spilt&&w.actor){ud.spilt=true;spill(g,w)}else if(!ud.push&&!ud.down)ud.spilt=false;if(w.actor&&!w.actor.mood.board)w.actor.mood.ride=b.seatFor(w.pose_??={stoop:ud.model==='bike'?.20:.06,brake:0,gas:0,lean:0,stand:0})}
   }
   // Headlamps light the road; the nearest vehicles come first.
   lit.sort((a,b)=>a[0]-b[0]);stage.climate.carried=lit.slice(0,stage.q.lights>5?4:1).map(([,g,b])=>{const l=b.info.lamps[0],x=g.userData.bike?0:l[0]*.0;p.set(x,l[1],l[2]-.15).applyQuaternion(g.quaternion).add(g.position);fwd.set(0,-.13,-1).normalize().applyQuaternion(g.quaternion);return {p:[p.x,p.y,p.z],d:[fwd.x,fwd.y,fwd.z],color:[1,.92,.78],power:(g.userData.bike?190:330)*on,range:g.userData.bike?34:46,cone:.80,soft:.17}})

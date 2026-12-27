@@ -6,7 +6,7 @@ import numpy as np
 from mathutils import Vector,Matrix
 HERE=os.path.dirname(os.path.abspath(__file__));OUT=os.path.join(HERE,'..','..','app','src','main','assets')
 sin,cos,pi,tau=math.sin,math.cos,math.pi,math.tau
-# finish: colour, roughness, metalness, glow (0 none, 1 head lamp, 2 tail and brake, 3 indicator, 4 paint, 5 glass, 6 dial)
+# finish: colour, roughness, metalness, glow (0 none, 1 head lamp, 2 tail and brake, 3 indicator, 4 paint, 5 glass, 6 dial, 7 red and 8 blue beacon)
 BLACK=((.018,.018,.02),.55,0,0);RUBBER=((.022,.022,.023),.92,0,0);CHROME=((.86,.87,.88),.12,1,0);STEEL=((.48,.49,.5),.34,1,0);DARK=((.05,.052,.055),.42,.7,0);CLOTH=((.10,.095,.09),.95,0,0);LEATHER=((.055,.035,.025),.55,0,0);BEIGE=((.36,.31,.24),.85,0,0);UNDER=((.008,.008,.009),.9,0,0)
 LAMP=((.95,.95,.92),.12,0,1);TAIL=((.42,.012,.012),.16,0,2);AMBER=((.75,.22,.02),.18,0,3);PAINT=((1,1,1),.35,.2,4);GLASS=((.03,.04,.045),.04,0,5);DIAL=((.02,.02,.022),.2,0,6);PLATE=((.86,.86,.84),.5,0,0);TAXI=((.92,.62,.05),.5,0,0);ALLOY=((.55,.56,.58),.28,.95,0)
 parts=[]
@@ -107,6 +107,12 @@ def soften(poly,r=.05,n=4):
 def text(s,size,at,rot,extrude=.0008):
  c=bpy.data.curves.new('t','FONT');c.body=s;c.size=size;c.extrude=extrude;c.align_x='CENTER';c.align_y='CENTER';c.resolution_u=2;o=bpy.data.objects.new('t',c);bpy.context.collection.objects.link(o);only(o);bpy.ops.object.convert(target='MESH');o=bpy.context.object;o.data.transform(rot.to_4x4());o.data.transform(Matrix.Translation(at));return o
 def lerp(a,b,t):return a+(b-a)*t
+def inset(poly,d):
+ # Move an outline in (or out, if negative) by a fixed distance.
+ P=[Vector(p) for p in poly];n=len(P);area=sum(P[i].x*P[(i+1)%n].y-P[(i+1)%n].x*P[i].y for i in range(n));k=1 if area>0 else -1;out=[]
+ for i in range(n):
+  a=(P[i]-P[i-1]);b=(P[(i+1)%n]-P[i]);a=a.normalized() if a.length>1e-7 else b.normalized();b=b.normalized() if b.length>1e-7 else a;m=Vector((-a.y-b.y,a.x+b.x))*k;m=m.normalized() if m.length>1e-6 else Vector((0,0));out.append(tuple(P[i]+m*d))
+ return out
 def curve(K,x):
  # smooth keyed curve: [(x,value)...]
  if x<=K[0][0]:return K[0][1]
@@ -192,6 +198,8 @@ def car(S):
  for o in openings():cut(body,o)
  arches=lambda R,d0=W-.27,d1=W+.3:[lathe([(s*d0,.001),(s*d0,R),(s*d1,R),(s*d1,.001)],56,'x',(0,y,r)) for y in(yf,yr) for s in(-1,1)]
  for o in arches(r+.052):cut(body,o)
+ door0=soften([(yA(zb)-.02+S.get('door0',0),.29),(yA(belt)+.0+S.get('door0',0),belt-.05),(yA(zb)-.10,belt+.02),(yA(zt)-.045,H-.075),(B,H-.075),(B,.29)],.05,3);leaf=lambda g,s:prism(inset(door0,g),'x',s*.45,s*1.4);DOOR={1:'door0',-1:'door1'}
+ for s in(1,-1):d=dup(body);cut(d,leaf(.0022,s),'INTERSECT');cut(body,leaf(-.0022,s));add(d,PAINT,DOOR[s])
  # shut lines: thin cuts that expose a dark inner skin a few millimetres down
  w_=.0042
  def seam(poly,axis,a,b,closed=True):
@@ -200,9 +208,9 @@ def car(S):
    p,q=P[i],P[(i+1)%n];d=(q-p)
    if d.length<1e-4:continue
    m=Vector((-d.y,d.x)).normalized()*w_/2;e=d.normalized()*w_/2;o=prism([tuple(p-e-m),tuple(q+e-m),tuple(q+e+m),tuple(p-e+m)],axis,a,b);yield o
- door0=soften([(yA(zb)-.02+S.get('door0',0),.29),(yA(belt)+.0+S.get('door0',0),belt-.05),(yA(zb)-.10,belt+.02),(yA(zt)-.045,H-.075),(B,H-.075),(B,.29)],.05,3);k=yr+r+.075
+ k=yr+r+.075
  door1=soften([(B,.29),(B,H-.075),(yC(zt)+S['c'][0]-.05,H-.075),(yC(zb)+S['c'][1]-.05,belt-.02),(k,r+.32),(k+.02,.29)],.06,3);cutters=[]
- for d in(door0,door1):
+ for d in(door1,):
   for s in(-1,1):cutters+=list(seam(d,'x',s*.45,s*1.4))
  hood=[(-W*.80,L*.99),(-W*.83,A[0]+.10),(-W*.60,A[0]+.035),(W*.60,A[0]+.035),(W*.83,A[0]+.10),(W*.80,L*.99)];cutters+=list(seam(soften(hood,.06,3),'z',nose-.02,belt+.25,False))
  zl=S.get('gate',.50);cutters+=list(seam(soften([(-W*.62,belt-.02),(-W*.66,zl+.04),(-W*.60,zl),(W*.60,zl),(W*.66,zl+.04),(W*.62,belt-.02)],.05,3)[3:-3],'y',-L-1,-L+.20,False))
@@ -212,7 +220,7 @@ def car(S):
  # Keep only what lies on the original skin: the deep groove walls are never seen.
  bm=bmesh.new();bm.from_mesh(body.data);bad={v for v in bm.verts if (skin.find_nearest(v.co)[3] or 0)>.012};bmesh.ops.delete(bm,geom=[f for f in bm.faces if any(v in bad for v in f.verts)],context='FACES');bm.to_mesh(body.data);bm.free()
  inner=solid(-.007);cut(inner,cabin())
- for o in openings(-.004)+arches(r+.045):cut(inner,o)
+ for o in openings(-.004)+arches(r+.045)+[leaf(-.010,s) for s in(1,-1)]:cut(inner,o)
  add(body,PAINT);add(inner,UNDER)
  # ---- conforming parts: a grown copy of the body, cropped to an outline
  def patch(p,g,finish,mirror=False,holes=(),back=.05,smooth=35,node='body'):
@@ -221,8 +229,8 @@ def car(S):
    i=solid(-back);cut(o,i)
   for h in holes:cut(o,h)
   return add(o,finish,node,smooth,mirror)
- for o in openings(.010):
-  g=solid(-.012);cut(g,o,'INTERSECT');i=solid(-.017);cut(g,i);add(g,GLASS)
+ for q,o in enumerate(openings(.010)):
+  g=solid(-.012);cut(g,o,'INTERSECT');i=solid(-.017);cut(g,i);add(g,GLASS,{0:'door0',1:'door1'}.get(q,'body'))
  # cladding round the arches and along the sills
  ring=lambda y,s:lathe([(s*(W-.2),r+.040),(s*(W+.2),r+.040),(s*(W+.2),r+S['clad']),(s*(W-.2),r+S['clad'])],56,'x',(0,y,r),True)
  if S['clad']>.05:
@@ -254,7 +262,10 @@ def car(S):
  # ---- handles, mirrors, wipers, rails, aerial
  for y in(B+.13,yr+r+.20 if S.get('handle1') is None else S['handle1']):
   p,_=onside(y,S['crease']+.055);add(tube([(p.x-.012,y+.085,p.z),(p.x+.026,y+.062,p.z),(p.x+.030,y,p.z),(p.x+.026,y-.062,p.z),(p.x-.012,y-.085,p.z)],.0105,8,4,flat=.7),CHROME if S.get('chrome',True) else PAINT,mirror=True);add(ball(p.x-.012,y,p.z,.016,.055,.024,14),UNDER,mirror=True)
+  if y>B:
+   for o,k_ in zip(parts[-4:],('door0','door1','door0','door1')):o['node']=k_
  my,mz=yA(zb)-.14,belt+.085;add(tube([(hwz(belt)-.02,my,belt+.02),(W+.02,my+.005,mz-.03),(W+.05,my+.01,mz-.02)],.022,8,4,flat=.6),BLACK,mirror=True);add(ball(W+.115,my+.015,mz,.112,.062,.072,22,.62),PAINT,mirror=True);add(ball(W+.115,my-.036,mz,.094,.016,.056,18,.5),((.7,.72,.74),.03,1,0),mirror=True);add(box(W+.19,my+.045,mz,.05,.03,.012,.005),AMBER,mirror=True)
+ for i,o in enumerate(parts[-8:]):o['node']=('door0','door1')[i%2]
  for x0,x1 in((-.52,.02),(.05,.56)):
   q=lambda x,z:Vector((x,yA(z)+.005-(abs(x)/S['wb'])**4*.16,z));add(tube([q(x0+.12,belt-.015)+Vector((0,.05,0)),q((x0+x1)/2,belt+.045),q(x1,belt+.075)],.006,6,4),BLACK);add(tube([q(x0+.10,belt+.035),q(x1+.06,belt+.105)],.005,5),BLACK)
  if S.get('rails'):
@@ -269,7 +280,10 @@ def car(S):
  seat(.36,fy);seat(-.36,fy);add(box(0,ry_,fz-.04,W*1.52,.48,.17,.055,3),CLOTH);add(box(0,ry_-.25,fz+.25,W*1.50,.14,.55,.055,3,rx(.22)),CLOTH)
  for x in(-.42,0,.42):add(box(x,ry_-.33,fz+.57,.24,.09,.14,.035,3,rx(.16)),CLOTH)
  add(box(0,(A[0]+A[3])/2,.245,W*1.84,A[0]-A[3]-.2,.05,.01),((.03,.03,.032),.95,0,0));dy=yA(belt)-.36;add(box(0,dy+.10,belt-.13,W*1.72,.42,.22,.06,3),((.035,.035,.038),.8,0,0));add(box(0,dy-.09,belt-.17,W*1.60,.12,.13,.03,2),BEIGE);add(box(0,dy-.095,belt-.045,.24,.03,.14,.01),DIAL);add(ball(.36,dy-.02,belt-.02,.17,.10,.075,18,.7),((.03,.03,.033),.8,0,0));add(box(.36,dy-.10,belt-.035,.26,.015,.085,.01),DIAL);add(box(0,dy-.45,fz-.02,.17,.70,.16,.03),((.04,.04,.042),.7,0,0));add(tube([(0,dy-.32,fz+.05),(0,dy-.34,fz+.15)],.010,8),CHROME);add(ball(0,dy-.345,fz+.17,.024,.024,.03,12),LEATHER)
- for s in(-1,1):add(box(s*(W-.17),(A[0]+A[3])/2+.12,belt-.24,.05,A[0]-A[3]-1.0,.28,.02),BEIGE)
+ y0,y1=(A[0]+A[3])/2+.12+(A[0]-A[3]-1.0)/2,(A[0]+A[3])/2+.12-(A[0]-A[3]-1.0)/2
+ for s in(-1,1):
+  add(box(s*(W-.17),(B-.02+y1)/2,belt-.24,.05,B-.02-y1,.28,.02),BEIGE);f=min(y0,yA(zb)-.16);n_=DOOR[s];c_=(f+B+.04)/2;w_1=f-B-.04
+  add(box(s*(W-.168),c_,belt-.25,.05,w_1,.34,.02),BEIGE,n_);add(box(s*(W-.20),c_-.03,belt-.20,.07,w_1*.62,.05,.02,3),((.05,.05,.052),.7,0,0),n_);add(box(s*(W-.168),c_,.42,.05,w_1,.20,.02),((.05,.05,.052),.8,0,0),n_);add(tube([(s*(W-.205),f-.10,belt-.10),(s*(W-.215),f-.16,belt-.10)],.009,8),CHROME,n_)
  add(ball(0,yA(H-.20)-.10,H-.17,.115,.014,.034,14,.6),BLACK)
  st=Vector((.36,dy-.26,belt-.045));tl=.42 # wheel tilt from upright
  Rm=rx(-tl);O=lambda x,z:(x,0,z);ringp=[(cos(a)*.182,0,sin(a)*.182) for a in [i/28*tau for i in range(28)]];o=tube(ringp,.0145,10,1,True);add(o,LEATHER,'steer',60);add(ball(0,.012,-.005,.062,.026,.055,16,.75),((.03,.03,.032),.6,0,0),'steer')
@@ -281,8 +295,27 @@ def car(S):
  add(tube([(W*.45,-L+.55,.22),(W*.5,-L+.16,.21),(W*.5,-L-.015,.215)],.027,12),STEEL);tw=S.get('tyre',.205);wx=W-tw*.5-.012;wheels=[]
  for i,(x,y) in enumerate(((-wx,yf),(wx,yf),(-wx,yr),(wx,yr))):wheels.append(wheel(f'wheel{i}',r,tw,S['rim'],(x,r,-y),S.get('wheel','alloy'),1 if x>0 else -1) if i<2 else dict(at=(x,r,-y),r=r,w=tw))
  for i,(x,y) in enumerate(((-wx,yf),(wx,yf))):add(box(x*.93,y-.115,r+.02,.06,.07,.14,.015),((.45,.02,.02),.4,.2,0))
- drop(ref);hipx=.36
- return dict(kind='car',half=[W+.02,L],height=H,wheels=[dict(at=w['at'],r=w['r'],w=w['w'],mesh=i%2) for i,w in enumerate(wheels)],steer=dict(at=[st.x,st.z,-st.y],tilt=tl,r=.182),hip=[hipx,fz+.10,-(fy-.10)],feet=[[hipx-.10,.34,-(dy-.16)],[hipx+.13,.34,-(dy-.18)]],lamps=[[cx,cz,-on(cx,cz)[0].y]],tail=[[sum(p[0] for p in t)/len(t),sum(p[1] for p in t)/len(t),L]],exhaust=[W*.5,.215,L+.02],mass=S['mass'])
+ if S.get('police'):
+  # White patrol car: blue band with a red line, lettering that follows the panels, and a roof beacon.
+  blue=((.015,.05,.30),.32,.1,0);red=((.50,.02,.02),.32,.1,0);y0,y1=yf-r-.10,yr+r+.10
+  for z,h,f in((belt-.225,.10,blue),(belt-.155,.022,red)):
+   for s in(1,-1):
+    o=solid(.0035);cut(o,box(s*W,(yf+yr)/2+.1,z,.6,yf-yr+1.7,h,0),'INTERSECT');cut(o,solid(-.02))
+    for a in arches(r+.055):cut(o,a)
+    d=dup(o);cut(d,leaf(.0022,s),'INTERSECT');cut(o,leaf(-.0022,s));add(d,f,DOOR[s]);add(o,f)
+  def letter(t_,size,y,z,s,node,f):
+   o=text(t_,size,(0,0,0),rz(s*pi/2)@rx(pi/2))
+   for v in o.data.vertices:q,_=onside(y+v.co.y,z+v.co.z);v.co=Vector((s*(q.x+.0035),y+v.co.y,z+v.co.z))
+   add(o,f,node,60)
+  for s in(1,-1):letter('POLICE',.155,(yA(zb)+B)/2-.10,belt-.42,s,DOOR[s],blue);letter('112',.12,(B+k)/2+.02,belt-.40,s,'body',red);letter('UTTARAKHAND',.052,(yA(zb)+B)/2-.10,belt-.30,s,DOOR[s],((.03,.03,.03),.5,0,0))
+  o=text('POLICE',.17,(0,0,0),rz(pi));ref2=BVHTree.FromObject(ref,bpy.context.evaluated_depsgraph_get())
+  for v in o.data.vertices:h=ref2.ray_cast(Vector((v.co.x,L*.70+v.co.y,3)),Vector((0,0,-1)))[0];v.co=Vector((v.co.x,L*.70+v.co.y,(h.z if h else nose)+.0035))
+  add(o,blue,'body',60);bz=H+.055;by=mid+.12
+  add(box(0,by,bz-.035,1.16,.24,.035,.012),BLACK);add(box(0,by,bz+.035,.20,.22,.09,.02,3),((.75,.76,.78),.2,.3,0))
+  for s,g in((1,7),(-1,8)):add(box(s*.335,by,bz+.035,.46,.23,.10,.035,4),((.55,.01,.012) if g==7 else (.012,.05,.60),.10,0,g))
+  add(tube([(.42,-L+.35,H-.12),(.42,-L+.20,H+.75)],.004,6),BLACK)
+ drop(ref);hipx=.36;hinge=[[round(s*(W-.05),4),0,round(-(yA(zb)-.03+S.get('door0',0)),4)] for s in(1,-1)]
+ return dict(kind='car',half=[W+.02,L],height=H,wheels=[dict(at=w['at'],r=w['r'],w=w['w'],mesh=i%2) for i,w in enumerate(wheels)],steer=dict(at=[st.x,st.z,-st.y],tilt=tl,r=.182),hip=[hipx,fz+.10,-(fy-.10)],feet=[[hipx-.10,.34,-(dy-.16)],[hipx+.13,.34,-(dy-.18)]],lamps=[[cx,cz,-on(cx,cz)[0].y]],tail=[[sum(p[0] for p in t)/len(t),sum(p[1] for p in t)/len(t),L]],exhaust=[W*.5,.215,L+.02],mass=S['mass'],doors=hinge,handle=[W+.03,S['crease']+.055,-(B+.13)])
 SUV=dict(L=3.995,W=1.79,H=1.64,belt=1.045,r=.332,rim=.216,axles=(1.255,-1.245),nose=.93,tail=.95,crease=.80,plan=5.2,top=[(-1,.86),(-.90,1.00),(-.6,1.045),(.28,1.045),(.46,1.02),(.78,.965),(.93,.90),(1,.80)],cabin=(1.02,.26,-1.60,-1.93),wb=.80,wt=.605,pillar=-.18,c=(.36,.30),quarter=(.24,.30,.10,.10),clad=.115,seat=(.12,.60,-.72),mass=1180,
  lamp=[(.44,.755),(.80,.72),(.86,.80),(.84,.865),(.47,.835)],bulbs=(-.085,.05),drl=[(.45,.845),(.85,.875),(.85,.862),(.45,.832)],grille=[(-.43,.66),(-.45,.83),(.45,.83),(.43,.66)],intake=[(-.52,.35),(-.46,.50),(.46,.50),(.52,.35)],fog=(.68,.47),rear=[(.56,.80),(.60,1.0),(.89,1.03),(.90,.84)],ind=[(.60,.90),(.61,.94),(.89,.96),(.89,.92)],rev=[(.58,.82),(.59,.86),(.76,.875),(.76,.835)],plate=(.56,.70),number='UK 04 AB 2712',rails=True,gate=.50)
 TAXI_=dict(L=3.70,W=1.655,H=1.66,belt=1.03,r=.295,rim=.185,axles=(1.215,-1.185),nose=.92,tail=.95,crease=.78,plan=4.8,top=[(-1,.88),(-.93,1.0),(-.6,1.03),(.36,1.03),(.52,1.01),(.80,.955),(.94,.88),(1,.78)],cabin=(1.13,.52,-1.60,-1.78),wb=.755,wt=.60,pillar=-.10,c=(.36,.30),quarter=(.22,.28,.12,.09),clad=0,seat=(.22,.60,-.62),mass=880,taxi=True,wheel='steel',chrome=False,straight=True,bars=3,tyre=.165,
@@ -448,7 +481,81 @@ def scooter():
   if o['node']==N:o.data.transform(Matrix.Translation(-piv))
  wh=[wheel('wheel0',r,.09,.135,(0,r,-yf),'steel',1),wheel('wheel1',r,.10,.135,(0,r,-yr),'steel',1)];c=lambda v:[round(v.x,4),round(v.z,4),round(-v.y,4)]
  return dict(kind='bike',half=[.36,.92],height=1.1,wheels=[dict(at=w['at'],r=w['r'],w=w['w']) for w in wh],fork=dict(at=c(piv),rake=rake),grips=[c(x) for x in gr],hip=[0,.955,.34],feet=[[-.10,.455,-.12],[.10,.455,-.12]],lamps=[c(Vector(h))],tail=[[0,.655,.87]],exhaust=[.155,.31,.76],mass=110)
-BUILD={'suv':lambda:car(SUV),'taxi':lambda:car(TAXI_),'sedan':lambda:car(SEDAN),'bus':bus,'bike':bike,'scooter':scooter}
+BUILD={'suv':lambda:car(SUV),'police':lambda:car(POLICE),'erick':lambda:erick(),'pickup':lambda:pickup(),'taxi':lambda:car(TAXI_),'sedan':lambda:car(SEDAN),'bus':bus,'bike':bike,'scooter':scooter}
+POLICE={**SUV,'police':True,'number':'UK 04 GA 0112','L':4.10}
+def erick():
+ # The battery rickshaw that now works the Mall: open sides, fringed canopy, two benches face to face.
+ r=.215;yf,yr=1.02,-.62;G=((.05,.05,.052),.5,.4,0);N='fork';W=.50
+ add(box(0,-.28,.36,.94,1.95,.07,.025,3),PAINT);add(box(0,-.28,.40,.88,1.88,.015,.004),RUBBER);add(box(0,.72,.40,.80,.46,.06,.02),PAINT)
+ # cowl
+ rows=[]
+ for i in range(15):
+  t=i/14;z=lerp(.36,1.04,t);w=lerp(.40,.455,t)*(1-.10*sin(t*pi));y=1.02+.10*sin(t*pi*.7)-.10*t;rows.append([Vector((math.copysign(abs(cos(a))**.5,cos(a))*w,y-.20+math.copysign(abs(sin(a))**.7,sin(a))*(.20 if sin(a)>0 else .02),z)) for a in [j/32*tau for j in range(32)]])
+ add(grid(rows),PAINT,smooth=60);add(ball(0,1.155,.80,.095,.05,.095,24),CHROME);add(ball(0,1.18,.80,.080,.035,.080,22),LAMP)
+ for s in(-1,1):add(ball(s*.27,1.095,.80,.045,.03,.035,16),AMBER);add(ball(s*.42,-1.265,.62,.03,.02,.06,14),TAIL)
+ # frame, canopy, windscreen
+ for s in(-1,1):
+  add(tube([(s*.455,.98,1.0),(s*.45,.86,1.40),(s*.44,.72,1.74)],.016,10),CHROME);add(tube([(s*.47,.22,.40),(s*.465,.20,1.05),(s*.45,.18,1.75)],.016,10),CHROME);add(tube([(s*.47,-1.22,.40),(s*.465,-1.22,1.10),(s*.45,-1.20,1.75)],.016,10),CHROME);add(tube([(s*.47,.20,.86),(s*.47,-1.22,.86)],.012,8),CHROME);add(box(s*.47,-.50,.62,.018,1.40,.40,.006),PAINT);add(box(s*.481,-.50,.66,.004,1.20,.10,.001),((.80,.62,.08),.45,.1,0))
+ roof=[]
+ for i in range(13):
+  t=i/12;y=lerp(.98,-1.34,t);d=.03*sin(t*pi);roof.append([Vector((x*(.52),y,1.76+d+.07*(1-abs(x)**2.4)+(-.05 if q else 0))) for x,q in [(-1+j/8,0) for j in range(17)]]+[Vector((x*.515,y,1.742+d+.065*(1-abs(x)**2.4))) for x in [1-j/8 for j in range(17)]])
+ add(grid(roof),((.10,.22,.42),.75,0,0),smooth=60)
+ for s in(-1,1):
+  V=[];F=[]
+  for j in range(59):y=lerp(.96,-1.32,j/58);V+=[(s*.522,y,1.762),(s*.526,y,1.762-(.052 if j%2 else .085))]
+  add(make(V,[(2*j,2*j+1,2*j+3,2*j+2) for j in range(58)]),((.78,.56,.10),.8,0,0))
+ add(prism(soften([(-.43,1.06),(-.42,1.70),(.42,1.70),(.43,1.06)],.05),'y',.862,.868),GLASS);add(tube([(-.43,.885,1.05),(.43,.885,1.05)],.012,8),CHROME)
+ # benches
+ for y,b,k in((.52,.36,0),(-.98,-1.18,1),(.03,.17,1)):
+  add(box(0,y,.70,.78 if k else .46,.34,.10,.04,3),((.28,.04,.05),.6,0,0));add(box(0,b,.96,.78 if k else .40,.07,.36,.03,3),((.28,.04,.05),.6,0,0));add(box(0,y,.52,.70 if k else .40,.30,.26,.02),G)
+ add(box(0,-1.262,.72,.90,.02,.40,.008),PAINT);add(text('NAINITAL  E-RICKSHAW',.062,(0,-1.2745,.82),rx(pi/2)),((.85,.70,.12),.5,0,0));add(box(0,-1.275,.47,.30,.008,.10,.003),TAXI);add(text('UK 04 ER 2207',.040,(0,-1.2805,.47),rx(pi/2)),((.01,.01,.01),.6,0,0))
+ add(tube([(-.36,yr,r),(.36,yr,r)],.024,10),DARK);add(box(0,yr,r+.10,.60,.40,.10,.03),G);add(ball(0,yr,r,.09,.09,.09,16),DARK)
+ # handlebar and front wheel on one pivot
+ piv=Vector((0,yf-.16,1.0));P=lambda x,y,z:tuple(Vector((x,y,z))-piv);gr=[];rake=.28
+ for s in(-1,1):
+  add(tube([P(s*.07,yf,r),P(s*.07,yf-.05,.44)],.016,10),DARK,N);a,b=Vector(P(s*.10,yf-.19,1.05)),Vector(P(s*.31,yf-.30,1.05));add(tube([P(0,yf-.17,1.03),tuple(a),tuple(b)],.012,10,5),CHROME,N);add(tube([tuple(lerp(a,b,.4)),tuple(b+(b-a)*.04)],.0175,12),RUBBER,N);gr.append(lerp(a,b,.75))
+ add(tube([P(0,yf-.05,.44),P(0,yf-.17,1.03)],.018,10),DARK,N);add(box(*P(0,yf-.17,1.07),.16,.07,.05,.015),DIAL,N)
+ wh=[wheel('wheel0',r,.085,.125,(0,r,-yf),'steel',1),wheel('wheel2',r,.09,.125,(-.40,r,-yr),'steel',-1),wheel('wheel3',r,.09,.125,(.40,r,-yr),'steel',1)];w=[dict(at=q['at'],r=q['r'],w=q['w']) for q in wh];c=lambda v:[round(v.x,4),round(v.z,4),round(-v.y,4)]
+ return dict(kind='trike',half=[.54,1.30],height=1.84,wheels=[w[0],{**w[0],'mesh':9},w[1],w[2]],fork=dict(at=c(piv),rake=rake),grips=[c(x) for x in gr],hip=[0,.80,-.46],feet=[[-.15,.43,-.86],[.15,.43,-.86]],lamps=[[0,.80,-1.2]],tail=[[.42,.62,1.27]],exhaust=[0,.3,1.3],mass=420)
+def pickup():
+ # Small goods carrier: blunt cab, planked bed, whatever the bazaar ordered today.
+ r=.27;yf,yr=1.12,-1.05;W=.74;L=1.88
+ def cab(g):
+  rows=[]
+  for i in range(29):
+   t=-1+2*i/28;y=1.16+math.copysign(1-(1-abs(t))**2,t)*(.70+g);q=abs(t);e=max(.05,1-abs(math.copysign(1-(1-abs(t))**2,t))**12)**(1/8);row=[]
+   for j in range(44):
+    a=j/44*tau;ca,sa=cos(a),sin(a);x=math.copysign(abs(ca)**(2/9),ca);z=math.copysign(abs(sa)**(2/8),sa);zz=1.09+(.77+g)*z*e;tum=1-.10*max(0,(zz-1.05)/.8)**1.2;lean=.42*max(0,(zz-1.02)/.85)**1.25;row.append(Vector((x*(W+g)*e*tum,y-lean*max(0,(y-1.16)/.7),zz)))
+   rows.append(row)
+  return grid(rows)
+ body=cab(0);cut(body,cab(-.045));wind=soften([(-.60,1.10),(-.55,1.68),(.55,1.68),(.60,1.10)],.07);sidew=soften([(1.52,1.12),(1.28,1.68),(.66,1.68),(.66,1.12)],.05);holes=[prism(wind,'y',1.30,3),prism(sidew,'x',.4,1.4),prism(sidew,'x',-1.4,-.4),prism(soften([(-.48,1.20),(-.48,1.62),(.48,1.62),(.48,1.20)],.05),'y',.2,.75)]
+ arch=lambda R:[lathe([(s*.42,.001),(s*.42,R),(s*1.2,R),(s*1.2,.001)],44,'x',(0,y,r)) for y in(yf,yr) for s in(-1,1)]
+ for h in holes+arch(r+.055):cut(body,h)
+ add(body,PAINT)
+ for h in(prism([(a*1.02,1.1+(b-1.1)*1.02) for a,b in wind],'y',1.30,3),prism(inset(sidew,-.012),'x',.4,1.4),prism(inset(sidew,-.012),'x',-1.4,-.4)):g=cab(-.012);cut(g,h,'INTERSECT');cut(g,cab(-.017));add(g,GLASS)
+ for s in(-1,1):
+  P=soften([(1.60,.42),(1.56,1.10),(1.29,1.72),(.60,1.72),(.60,.42)],.05,3);tree=None;add(tube([(s*(W+.0035-.10*W*max(0,(b-1.05)/.8)**1.2),a,b) for a,b in P],.0035,5,1,True),UNDER)
+  add(box(s*(W+.012),.74,1.0,.02,.12,.022,.006),BLACK);add(tube([(s*(W-.03),1.60,1.12),(s*(W+.13),1.70,1.22)],.010,8),BLACK);add(box(s*(W+.15),1.70,1.32,.13,.05,.22,.025),BLACK);add(box(s*(W+.15),1.673,1.32,.11,.006,.19,.01),((.7,.72,.74),.03,1,0))
+  add(lathe([(-.04,.085),(.012,.088),(.016,.078),(.004,.070)],26,'y',(s*.50,L-.035,.80)),CHROME);add(ball(s*.50,L-.030,.80,.072,.030,.072,20),LAMP);add(box(s*.655,L-.075,.80,.07,.07,.11,.02),AMBER)
+  add(box(s*.60,-1.94,.60,.16,.03,.09,.01),TAIL);add(box(s*.44,-1.94,.60,.10,.03,.09,.01),AMBER)
+ add(box(0,L-.03,.50,1.44,.12,.17,.04,3),((.05,.05,.052),.6,0,0));add(box(0,L-.02,.95,.74,.02,.07,.01),BLACK);add(box(0,L+.034,.50,.46,.01,.11,.003),TAXI);add(text('UK 04 CB 6613',.066,(0,L+.040,.50),rz(pi)@rx(pi/2)),((.01,.01,.01),.6,0,0))
+ # bed
+ BD=((.10,.23,.34),.55,.1,0);WD=((.30,.17,.08),.85,0,0);add(box(0,-.76,.62,1.48,2.34,.07,.01),BD);add(box(0,-.76,.665,1.40,2.26,.02,.004),WD)
+ for s in(-1,1):
+  for z in(.76,.87,.98):add(box(s*.725,-.76,z,.026,2.32,.085,.006),BD)
+  for y in(.36,-.38,-1.12,-1.86):add(box(s*.745,y,.86,.03,.05,.40,.006),((.75,.55,.08),.5,.1,0))
+ for z in(.76,.87,.98):add(box(0,-1.92,z,1.44,.026,.085,.006),BD);add(box(0,.39,z,1.44,.026,.085,.006),BD)
+ add(tube([(-.70,.40,1.02),(-.70,.40,1.55),(.70,.40,1.55),(.70,.40,1.02)],.018,8,5),((.75,.55,.08),.5,.1,0));add(text('HORN  PLEASE',.085,(0,-1.9345,.87),rx(pi/2)),((.90,.72,.12),.5,0,0));add(box(0,-1.94,.46,.46,.01,.11,.003),TAXI);add(text('UK 04 CB 6613',.066,(0,-1.946,.46),rx(pi/2)),((.01,.01,.01),.6,0,0))
+ # load: sacks, crates and gas cylinders
+ for i,(x,y,z,a) in enumerate(((-.42,.05,.80,.1),(-.38,-.32,.80,-.1),(-.44,-.70,.80,.05),(-.40,-.12,.98,.2),(-.42,-.52,.98,-.15))):add(ball(x,y,z,.26,.19,.105,20,.72,rz(a)),((.55,.47,.32),.95,0,0))
+ for x,y,z in((.36,.08,.82),(.36,-.38,.82),(.36,-.14,1.11)):add(box(x,y,z,.46,.40,.26,.008),WD);[add(box(x+q*.12-.12,y,z+.13,.08,.34,.05,.03,3),((.62,.20,.05),.6,0,0)) for q in range(3)]
+ for x in(-.45,-.12,.21,.54):add(lathe([(0,.12),(.03,.155),(.40,.155),(.48,.10),(.50,.04)],24,'z',(x,-1.60,.68)),((.50,.05,.04),.45,.3,0),smooth=50);add(lathe([(.49,.085),(.56,.085),(.56,.078),(.49,.078)],20,'z',(x,-1.60,.68),True),((.50,.05,.04),.45,.3,0))
+ # cab fittings
+ add(box(0,1.35,.42,1.30,.95,.05,.01),UNDER);add(box(0,.80,.78,1.24,.42,.14,.04,3),CLOTH);add(box(0,.58,1.08,1.22,.11,.52,.04,3,rx(.08)),CLOTH);add(box(0,1.56,1.00,1.26,.26,.22,.05,3),((.04,.04,.042),.8,0,0));st=Vector((.34,1.36,1.06));add(tube([(cos(i/24*tau)*.175,0,sin(i/24*tau)*.175) for i in range(24)],.013,8,1,True),BLACK,'steer',60);[add(tube([(0,.01,0),(cos(a)*.17,0,sin(a)*.17)],.011,6),BLACK,'steer') for a in(.2,pi-.2,-pi/2)];add(tube([tuple(st),(.34,1.55,.92)],.022,8),BLACK)
+ add(box(0,-.3,.50,.70,3.0,.12,.02),UNDER);wh=[]
+ for i,(x,y) in enumerate(((-.62,yf),(.62,yf),(-.62,yr),(.62,yr))):wh.append(wheel(f'wheel{i}',r,.16,.165,(x,r,-y),'steel',1 if x>0 else -1))
+ for y in(yf,yr):add(tube([(-.6,y,r),(.6,y,r)],.035,10),DARK)
+ return dict(kind='car',half=[W+.03,1.94],height=1.86,wheels=[dict(at=w['at'],r=w['r'],w=w['w']) for w in wh],steer=dict(at=[st.x,st.z,-st.y],tilt=.7,r=.175),hip=[.34,.92,-.78],feet=[[.24,.48,-1.36],[.46,.48,-1.38]],lamps=[[.50,.80,-L-.02]],tail=[[.6,.6,1.95]],exhaust=[-.4,.3,1.9],mass=1150)
 def finish(name,info):
  nodes={}
  for o in parts:nodes.setdefault((o['node'],{4:'paint',5:'glass'}.get(json.loads(o['finish'])[3],'trim')),[]).append(o)
@@ -481,9 +588,10 @@ def preview(name,made,info,folder,tint):
   node,kind,_=o.name.split('.');wh=info['wheels']
   if node.startswith('wheel'):
    a=wh[int(node[5])]['at'];o.location=(a[0],-a[2],a[1])
-   if len(wh)==4 and 'mesh' in wh[0]:q=dup(o);b=wh[int(node[5])+2]['at'];q.location=(b[0],-b[2],b[1]);extra.append(q)
+   if len(wh)==4 and 'mesh' in wh[0] and int(node[5])<2:q=dup(o);b=wh[int(node[5])+2]['at'];q.location=(b[0],-b[2],b[1]);extra.append(q)
   if node=='steer':a=info['steer']['at'];o.location=(a[0],-a[2],a[1]);o.rotation_euler=(-info['steer']['tilt'],0,0)
   if node=='fork':a=info['fork']['at'];o.location=(a[0],-a[2],a[1])
+  if node.startswith('door'):a=info['doors'][int(node[4])];o.matrix_world=Matrix.Translation((a[0],-a[2],0))@Matrix.Rotation(math.radians(-55 if node[4]=='0' else 0)*-1*(1 if node[4]=='0' else -1)*-1,4,'Z')@Matrix.Translation((-a[0],a[2],0))
   m=bpy.data.materials.new(o.name);m.use_nodes=True;nt=m.node_tree;b=nt.nodes['Principled BSDF']
   if kind=='paint':b.inputs['Base Color'].default_value=(*tint,1);b.inputs['Roughness'].default_value=.3;b.inputs['Metallic'].default_value=.3;b.inputs['Coat Weight'].default_value=1
   elif kind=='glass':b.inputs['Base Color'].default_value=(.02,.03,.03,1);b.inputs['Roughness'].default_value=.03;b.inputs['Alpha'].default_value=.45
@@ -501,4 +609,4 @@ if __name__=='__main__':
  if '--preview' in a:i=a.index('--preview');folder=a[i+1];del a[i:i+2]
  for n in a or BUILD:
   clear();info=BUILD[n]();made=finish(n,info)
-  if folder:preview(n,made,info,folder,{'suv':(.30,.02,.025),'taxi':(.75,.75,.73),'sedan':(.05,.09,.16),'bus':(.75,.70,.58),'bike':(.02,.05,.035),'scooter':(.10,.18,.30)}[n])
+  if folder:preview(n,made,info,folder,{'suv':(.30,.02,.025),'taxi':(.75,.75,.73),'sedan':(.05,.09,.16),'bus':(.75,.70,.58),'bike':(.02,.05,.035),'scooter':(.10,.18,.30),'police':(.8,.8,.8),'erick':(.10,.30,.16),'pickup':(.72,.66,.45)}[n])

@@ -123,7 +123,7 @@ export function createTraffic(w,cars,size){
   // Two that wait for each other: one of them squeezes through.
   const rival=who?.g;if(g.wait>3.2&&rival&&rival.why?.g===g&&rival.past!==g&&!g.userData.push){g.past=rival;g.pastTill=clock+4.5}
   // Patience runs out.
-  g.hornIn-=dt;if(g.hornIn<0){const you=who?.kind==='you',folk=who?.kind==='walker';if((you&&g.wait>.8||folk&&g.wait>.7||g.wait>4&&random()<.3)){w.horn(g);if(who.p)w.aside(who.p,g);g.hornIn=you?1.6+random()*3:4+random()*7;if(you&&g.wait>3&&random()<.6)w.shout(g)}else g.hornIn=.5+random()*.8}
+  g.hornIn-=dt;if(g.hornIn<0){const you=who?.kind==='you',folk=who?.kind==='walker';if((you&&g.wait>.8||folk&&g.wait>.7||g.wait>4&&random()<.3)){w.horn(g);if(who?.p)w.aside(who.p,g);g.hornIn=you?1.6+random()*3:4+random()*7;if(you&&g.wait>3&&random()<.6)w.shout(g)}else g.hornIn=.5+random()*.8}
   if(random()<dt*.012&&abs(g.curve||0)>.05)w.horn(g,.6) // a warning before a blind bend, as everyone does up here
   // Move, turning about the wheels.
   g.s+=g.v*dt;const wb=len*.62,f=on(g,min(g.s+wb,g.P[g.P.length-1].c-.02),{}),r=on(g,max(g.s-wb,g.P[0].c+.02),{}),shift=(p)=>({x:p.x+cos(p.a)*g.o,z:p.z+sin(p.a)*g.o}),F=shift(f),R=shift(r),aim=atan2(F.x-R.x,R.z-F.z)+atan2(rate,max(1.5,g.v))*(g.v>.4?1:0)

@@ -59,7 +59,8 @@ export function createPolice(w,{officers=8,cars=4}={}){
  }
  // ---- officers on foot
  function brain(p,dt,a){
-  p.think-=dt;if(p.think<=0){p.think=.22+random()*.1;p.sees=S.stars>0&&!w.indoors()&&sees(p,a)}
+  if(p.climb){p.climb.t+=dt;const m=p.g.actor?.mood,e=p.climb.m.update(dt);if(m)m.board=e?null:p.climb.m.pose;if(e)p.climb=null;p.v=0;return true}
+ p.think-=dt;if(p.think<=0){p.think=.22+random()*.1;p.sees=S.stars>0&&!w.indoors()&&sees(p,a)}
   if(p.sees){seenAt=clock;S.last.x=a.x;S.last.z=a.z}
   p.gun=false;p.talkIn-=dt;if(p.swing>0)p.swing-=dt
   if(!S.stars){if(p.beat)return beat(p,dt,a);if(p.duty!=='off'){p.duty='off';p.route=null;town.relocate(p)}p.look=null;town.stroll(p,1.35,dt);return true}
@@ -97,7 +98,7 @@ export function createPolice(w,{officers=8,cars=4}={}){
  function climbIn(p){const c=p.car;p.on=false;p.g.visible=false;p.duty='ride';c.aboard=c.crew.filter(q=>q.duty==='ride').length}
  function pose(c){const g=c.g,s=c.s;g.position.set(s.x,s.y,s.z);g.rotation.order='YXZ';g.rotation.set(s.pitch,-s.h,s.roll);g.v=s.u||0;g.face=s.h}
  function deploy(c){
-  c.mode='out';c.out=clock;for(const p of c.crew){if(p.hp<=0)continue;const q=door(c,p),at=w.obstacle(q.x,q.z,.3)?w.safe(q.x,q.z):q;ready(p);town.put(p,at.x,at.z,c.s.h);p.duty='chase'}
+  c.mode='out';c.out=clock;for(const p of c.crew){if(p.hp<=0)continue;const q=door(c,p),at=w.obstacle(q.x,q.z,.3)?w.safe(q.x,q.z):q;ready(p);town.put(p,at.x,at.z,c.s.h);p.duty='chase';w.step?.(p,c,c.crew.indexOf(p)===0?1:-1)}
  }
  const input={},near=(p,r)=>fleet.filter(c=>c.mode!=='off'&&dist(c.s,p)<r)
  function chase(c,dt){
@@ -123,7 +124,7 @@ export function createPolice(w,{officers=8,cars=4}={}){
  function retire(c){c.mode='off';c.g.visible=false;for(const p of c.crew){p.car=null;if(p.duty==='ride')p.duty='off'}c.crew=[];c.away=null;c.leave=false}
  function rest_(c,dt){ // standing with its crew out
   input.gas=0;input.steer=0;input.hand=true;input.grip=w.grip();input.health=1;input.dead=true;if(!c.g.taken){drive(c.s,dt,input,w.env);pose(c)}
-  if(c.g.taken){for(const p of c.crew)p.car=null;c.crew=[];return}
+  if(c.g.taken){for(const p of c.crew)p.car=null;c.crew=[];if(w.ride()!==c.g&&dist(c.g.position,me())>170){c.g.taken=false;c.g.state=c.s;retire(c)}return}
   if(c.mode==='block'){if((clock>c.till||!S.stars)&&w.hidden(c.s.x,c.s.z)&&dist(c.s,me())>40)retire(c);return}
   const crew=c.crew.filter(p=>p.hp>0);if(!S.stars){for(const p of crew)if(p.on&&!p.rag&&p.duty!=='ride'){const q=door(c,p);p.brainOff=true;if(town.walk(p,q.x,q.z,1.5,dt,.6)||dist(p,q)<.9)climbIn(p)}}
   if(crew.length&&crew.every(p=>p.duty==='ride')||c.aboard&&clock-c.out>9&&crew.some(p=>p.duty==='ride')&&!crew.some(p=>p.on&&dist(p,c.s)<14)){c.mode='chase';c.aboard=0;c.plan=0;c.think=0;c.leave=!S.stars;for(const p of c.crew)if(p.duty!=='ride')p.car=null;c.crew=c.crew.filter(p=>p.duty==='ride')}
@@ -148,5 +149,6 @@ export function createPolice(w,{officers=8,cars=4}={}){
  // Hitting an officer or their car makes everything worse.
  const blips=()=>[...force.filter(p=>p.on&&p.hp>0&&(S.stars||p.beat)).map(p=>({x:p.x,z:p.z})),...fleet.filter(c=>c.mode!=='off').map(c=>({x:c.s.x,z:c.s.z,car:true}))]
  function reset(){clear(true);S.busted=0;for(const c of fleet)retire(c);for(const p of force){p.car=null;if(p.on&&!p.beat){town.rest(p);p.duty='off'}}}
- return {state:S,crime,raise,clear,update,force,fleet,blips,reset,near,sees,get stars(){return S.stars},get searching(){return S.stars>0&&!S.seen}}
+ const empty=g=>{const c=fleet.find(c=>c.g===g);return !!c&&(c.g.taken||c.mode==='out'||c.mode==='block')},take=g=>{g.taken=true;g.state=null}
+ return {empty,take,state:S,crime,raise,clear,update,force,fleet,blips,reset,near,sees,get stars(){return S.stars},get searching(){return S.stars>0&&!S.seen}}
 }

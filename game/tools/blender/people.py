@@ -78,10 +78,10 @@ def unwrap(o):
  for u in list(o.data.uv_layers):o.data.uv_layers.remove(u)
  o.data.uv_layers.new(name='UVMap');bpy.ops.object.select_all(action='DESELECT');bpy.context.view_layer.objects.active=o;o.select_set(True)
  bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.uv.smart_project(angle_limit=math.radians(72),island_margin=.012,scale_to_bounds=False);bpy.ops.object.mode_set(mode='OBJECT')
-def slice_(o,co,no,test=None):
+def slice_(o,co,no,test=None,own=False):
  # A straight cut: everything on the side the normal points to goes.
  import bmesh
- bm=bmesh.new();bm.from_mesh(o.data);F=[f for f in bm.faces if test is None or test(f.calc_center_median())];geom=F+list({e for f in F for e in f.edges})+list({v for f in F for v in f.verts})
+ bm=bmesh.new();bm.from_mesh(o.data);F=[f for f in bm.faces if test is None or test(f if own else f.calc_center_median())];geom=F+list({e for f in F for e in f.edges})+list({v for f in F for v in f.verts})
  bmesh.ops.bisect_plane(bm,geom=geom,dist=1e-5,plane_co=co,plane_no=no,clear_outer=True);bm.to_mesh(o.data);bm.free()
 def parts(o):
  n=len(o.data.vertices);p=list(range(n))
@@ -120,7 +120,7 @@ def rays(objs):
  return hit
 def tube(name,top,skirt,z0,z1,J,flare=.03,pleat=.010,count=26,front=0,off=.016):
  # Cloth falling from the waist: the top ring sits on the garment above, the rest follows the skirt shell and folds deeper as it falls.
- A=rays([top]);B=rays([skirt]);n=96;c=J['pelvis'];rows=max(8,int((z0-z1)/.04));P=[]
+ bare=top.copy();bare.data=top.data.copy();bpy.context.collection.objects.link(bare);aw=weight_of(bare,[k+q for k in('upperarm_','lowerarm_','hand_') for q in'lr']);keep_faces(bare,lambda f:all(aw[v.index]<.3 for v in f.verts));A=rays([bare]);bpy.data.objects.remove(bare);B=rays([skirt]);n=96;c=J['pelvis'];rows=max(8,int((z0-z1)/.04));P=[]
  for i in range(rows+1):
   t=i/rows;z=z0+(z1-z0)*t;r=[]
   for j in range(n):
@@ -153,7 +153,7 @@ def garment(name,base,J,worn,sources):
     smooth(o,2)
    if name=='gilet':
     for s,k in(('l',1),('r',-1)):
-     a,d=arm_(s);slice_(o,a+d*.018,d+Vector((0,0,.18)),lambda p,k=k:p.x*k>.05)
+     a,d=arm_(s);w=weight_of(o,['upperarm_'+s,'lowerarm_'+s,'hand_'+s]);slice_(o,a+d*.035,Vector((d.x,0,d.z*.35)),lambda f:max(w[v.index] if v.index<len(w) else 1 for v in f.verts)>.12,True);w=weight_of(o,['upperarm_'+s,'lowerarm_'+s,'hand_'+s]);keep_faces(o,lambda f:all(w[v.index]<.75 for v in f.verts))
    grow={'knit':.006,'gilet':.024,'puffer':.026,'cardigan':.007}[name];offset(o,lambda p:grow*(1-.35*max(0,min(1,(p.z-neck.z+.03)/.05))),.0025,7)
    if name in('puffer','gilet'):
     n=[v.normal.copy() for v in o.data.vertices]
@@ -169,7 +169,7 @@ def garment(name,base,J,worn,sources):
    offset(o,lambda p:.017+.006*max(0,min(1,(abs(p.x)-.2)*5)),.0035,8);skirt=shell(['helper-skirt'],lambda f:True);t=tube('kurta',o,skirt,waist-.026,knee-.07,J,.035,.007,14);bpy.data.objects.remove(skirt)
    bpy.ops.object.select_all(action='DESELECT');t.select_set(True);o.select_set(True);bpy.context.view_layer.objects.active=o;bpy.ops.object.join()
   else:
-   o=shell(['helper-tights'],lambda f:f.calc_center_median().z<hip+.1 and abs(f.calc_center_median().x)<.32);slice_(o,Vector((0,0,ankle+.035)),Vector((0,0,-1)));smooth(o,5);apply(o,'SUBSURF',levels=1,render_levels=1);offset(o,lambda p:.012+.026*math.exp(-((p.z-(ankle+knee)/2)/.17)**2)-.006*max(0,1-(p.z-ankle-.035)/.04),.005,10);kind=LOWER
+   o=shell(['helper-tights'],lambda f:f.calc_center_median().z<hip-.01 and abs(f.calc_center_median().x)<.32);slice_(o,Vector((0,0,ankle+.035)),Vector((0,0,-1)));smooth(o,5);apply(o,'SUBSURF',levels=1,render_levels=1);offset(o,lambda p:.012+.026*math.exp(-((p.z-(ankle+knee)/2)/.17)**2)-.006*max(0,1-(p.z-ankle-.035)/.04),.005,10);kind=LOWER
   apply(o,'SOLIDIFY',thickness=.006,offset=-1,use_rim_only=True,use_rim=True);unwrap(o)
  elif name in('sari','skirt'):
   skirt=shell(['helper-skirt'],lambda f:True);top=worn['knit'];o=tube(name,top,skirt,waist-.01,ankle+.02,J,.05 if name=='skirt' else .03,.012,18 if name=='skirt' else 9,.0 if name=='skirt' else 1,.012);bpy.data.objects.remove(skirt);apply(o,'SOLIDIFY',thickness=.006,offset=-1,use_rim_only=True,use_rim=True);unwrap(o);kind=LOWER
@@ -238,8 +238,8 @@ def garment(name,base,J,worn,sources):
    def f(a,t):
     z0=low(a,.050,.032);up=max(0,math.cos(a))
     if t<.3:k=t/.3;return (math.sin(a)*(ax+.012),cy-math.cos(a)*(ay+.012),z0+.040*k)
-    if t<.62:k=(t-.3)/.32;g=.012+.034*math.sin(k*math.pi/2);return (math.sin(a)*(ax+g),cy-math.cos(a)*(ay+g+.004*up),z0+.040+(.030+.034*up)*k)
-    k=(t-.62)/.38;r=1-k;return (math.sin(a)*(ax+.046)*r,cy-math.cos(a)*(ay+.046+.004*up)*r,z0*0+low(a,.050,.032)*(1-k)+(eye.z+.041)*k+.070+.034*up*(1-k)+.030*math.sin(k*math.pi/2)+.004*math.sin(k*math.pi)*1)
+    if t<.62:k=(t-.3)/.32;g=.012+.026*math.sin(k*math.pi/2);return (math.sin(a)*(ax+g),cy-math.cos(a)*(ay+g+.004*up),z0+.040+(.030+.034*up)*k)
+    k=(t-.62)/.38;r=1-k;return (math.sin(a)*(ax+.038)*r,cy-math.cos(a)*(ay+.038+.004*up)*r,z0*0+low(a,.050,.032)*(1-k)+(eye.z+.041)*k+.070+.034*up*(1-k)+.030*math.sin(k*math.pi/2)+.004*math.sin(k*math.pi)*1)
    o=dome(30,f);P=[]
    for i in range(7):
     t=i/6;P.append([(math.sin(u)*(ax+.013+.004*t),cy-math.cos(u)*(ay+.013+.056*t*math.cos(u*1.25)**.8),eye.z+.053-.030*t*math.cos(u*1.25)-.012*t*t) for u in[(j/22-.5)*2*1.12 for j in range(23)]])
@@ -248,7 +248,7 @@ def garment(name,base,J,worn,sources):
    # Wound cloth: overlapping bands that rise to a crest at the front.
    H=top+.055
    def f(a,t):
-    fr=max(0,math.cos(a));z0=low(a,.048,-.012)+.016*fr*fr;b=t*7+abs(math.sin(a/2))*2.2*(1-t);lay=abs(math.sin(b*math.pi))**.6;k=math.cos(max(0,t-.28)/.72*math.pi/2)**.55;g=.030+.016*math.sin(min(1,t*1.5)*math.pi)+.010*lay;h=H-.022*(1-math.cos(a))*.5
+    fr=max(0,math.cos(a));z0=low(a,.048,-.012)+.016*fr*fr;b=t*6.5+abs(math.sin(a/2))*3.6*(1-t);lay=abs(math.sin(b*math.pi))**.6;k=math.cos(max(0,t-.28)/.72*math.pi/2)**.55;g=.030+.016*math.sin(min(1,t*1.5)*math.pi)+.010*lay;h=H-.022*(1-math.cos(a))*.5
     return (math.sin(a)*(ax+g)*k,cy+.008-math.cos(a)*(ay+g)*k,z0+(h-z0)*math.sin(t*math.pi/2)+.004*lay)
    o=dome(58,f)
   o.vertex_groups.new(name='head').add(range(len(o.data.vertices)),1,'REPLACE')
@@ -322,7 +322,7 @@ def strap(coat,J):
 def hide(inner,outers,reach=.09):
  # Drop what the outer layers cover, so cloth never pokes through when the figure moves.
  if not outers:return
- dg=bpy.context.evaluated_depsgraph_get();trees=[BVHTree.FromObject(o,dg) for o in outers];cov=[any((lambda h:h[0] is not None)(t.ray_cast(v.co-v.normal*.004,v.normal,reach)) for t in trees) for v in inner.data.vertices]
+ dg=bpy.context.evaluated_depsgraph_get();trees=[BVHTree.FromObject(o,dg) for o in outers];cov=[any(t.ray_cast(v.co-v.normal*.004,v.normal,reach)[0] is not None or t.ray_cast(v.co,-v.normal,.04)[0] is not None for t in trees) for v in inner.data.vertices]
  near=list(cov)
  for e in inner.data.edges:
   a,b=e.vertices
@@ -378,6 +378,12 @@ def build(name):
   hide(o,[q for q in order[i+1:] if q.name.split('.')[0] not in loose])
  hat=next((worn[k] for k in('beanie','topi','cap','turban') if k in worn),None)
  if hat:tuck(pieces[3],hat,J)
+ # Long hair lies on the coat, not inside it.
+ back=rays([o for o in made if o.name.split('.')[0] in('jacket','puffer','uniform','knit','kurta','gilet','cardigan','shawl')])
+ for v in pieces[3].data.vertices:
+  if v.co.z<J['neck_01'].z+.02 and v.co.y>J['neck_01'].y-.02:
+   h=back(Vector((v.co.x,v.co.y+1,v.co.z)),Vector((0,-1,0)))
+   if h and v.co.y<h[0].y+.012:v.co.y=h[0].y+.012+max(-.004,(v.co.y-h[0].y)*.12)
  if 'pack' in worn:order.append(strap(worn['jacket'],J))
  # Jeans and jacket share one mesh: split the kinds by height at the export step.
  export(name,[body]+pieces[:5]+order[1:],bones,J)

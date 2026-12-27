@@ -278,10 +278,16 @@ def clips(bones,blob,fps=24):
    e=((L[0]*L[-1]).sum(-1)<0)[:,None];g=np.linspace(0,1,F)**6;tail=np.where(e,-L[0],L[0]);L=L*(1-g[:,None,None])+tail*g[:,None,None];mv=mv+(mv[0]-mv[-1])*g[:,None];L/=np.linalg.norm(L,axis=-1,keepdims=True)
   L=np.where(L[...,3:]<0,-L,L);info['o']=len(blob);q=np.round(L[...,:3]*32767).astype('<i2');m=np.round(np.clip(mv,-3.9,3.9)*8192).astype('<i2');blob+=np.concatenate([m.reshape(F,-1),q.reshape(F,-1)],1).astype('<i2').tobytes();blob+=b'\0'*(-len(blob)%4);out[key]=info
  R=rest[1][0];return out,[[round(float(v),5) for v in r] for r in R]
+def packed(n):b=bytearray();return figure(n,2048,b),bytes(b)
 if __name__=='__main__':
  names=[n for n in LOOK if os.path.exists(os.path.join(IN,n+'.npz'))] if len(sys.argv)<2 else sys.argv[1:]
+ # Figures are packed side by side, then their buffers are joined.
+ from concurrent.futures import ProcessPoolExecutor
+ with ProcessPoolExecutor(min(7,os.cpu_count()//2)) as pool:done=list(pool.map(packed,names))
  blob=bytearray();cast=[]
- for n in names:cast.append(figure(n,2048,blob))
+ for c,b in done:
+  for l in c['lods']:l['v'][0]+=len(blob);l['i'][0]+=len(blob)
+  blob+=b;cast.append(c)
  bones=cast[0]['bones'];PARENT=dict(zip(bones,cast[0]['parents']));assert all(c['bones']==bones for c in cast);parents=cast[0]['parents']
  for c in cast:c.pop('bones');c.pop('parents')
  cl,rest=clips(bones,blob);json.dump(dict(bones=bones,parents=parents,rest=rest,cast=cast,clips=cl),open(os.path.join(OUT,'cast.json'),'w'),separators=(',',':'));open(os.path.join(OUT,'cast.bin'),'wb').write(blob);print(len(blob),{k:v.get('pace') for k,v in cl.items() if 'pace' in v})

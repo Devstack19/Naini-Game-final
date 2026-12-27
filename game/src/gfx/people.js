@@ -5,7 +5,12 @@ import * as T from 'three'
 import {U,recipe} from './core.js'
 const {sin,cos,abs,min,max,hypot,PI,atan2,floor,sqrt,exp,acos}=Math,clamp=(v,a,b)=>max(a,min(b,v)),mix=(a,b,t)=>a+(b-a)*t,smooth=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)}
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),Q=()=>new T.Quaternion(),X=V(1,0,0),Y=V(0,1,0),Z=V(0,0,1),fly=new Set()
-const NAMED={dev:'dev',meera:'meera',kabir:'kabir',leela:'leela',tara:'tara',guest:'visitor',hero:'hero'},STREET=['elder','aunt','youth','visitor','meera','dev','tara','youth','leela','kabir','elder','aunt','visitor'],WOMEN=new Set(['meera','leela','tara','aunt'])
+const NAMED={dev:'dev',meera:'meera',kabir:'kabir',leela:'leela',tara:'tara',guest:'visitor',hero:'hero',police:'police',policewoman:'policewoman',boatman:'boatman',singh:'singh',lhamo:'lhamo'},WOMEN=new Set(['meera','leela','tara','aunt','lhamo','nisha','didi','policewoman'])
+// Who fills the streets, and the winter wool, down and cotton they may be wearing: outer, second and leg colours.
+const STREET=['nisha','elder','rohan','aunt','boatman','didi','visitor','singh','youth','leela','porter','tara','lhamo','rohan','didi','visitor','kabir','nisha','dev','aunt','youth','meera'],HOLD=new Set(['police','policewoman','hero'])
+const COAT=[0x23303f,0x5a2326,0x2f4a40,0x6b5836,0x37394f,0x7a4a30,0x2c2c2e,0x6e2f48,0x2a5564,0x8c8474,0x3f4a2c,0x9a5a2a,0x4c2b4e,0x1f4f6e],SILK=[0x8a2434,0x1f5a66,0x6a3b86,0xb0702a,0x2f6b45,0xa83a62,0x2c3f86,0x93502e,0x5b6a2a,0x7c2050],WOOL=[0x5b2a2c,0x6b5a2e,0x3d3f5e,0x4b4a48,0x74304a,0xa89a80,0x2f4a44,0x8a6a4a,0x2b2f38],LEGS=[0x2c3e5a,0x3b4f6c,0x23262c,0x4a4a4c,0x55493a,0x2a3340,0x6a6252],PALE=[0xd8ccb0,0xe6e0d4,0xc9b48a,0xb9c0b4,0xd9b7a8]
+const DRESS=new Set(['meera','leela','aunt','didi'])
+function outfit(name,n){const p=l=>l[floor(((sin(n*12.9898+l.length*78.233+l[0]%97)*43758.5453)%1+1)%1*l.length)];return DRESS.has(name)?[p(SILK),p(WOOL),name==='aunt'?p(SILK):p(PALE)]:[p(COAT),p(WOOL),p(LEGS)]}
 export async function loadCast(stage,renderer){
  const [info,raw]=await Promise.all([fetch('cast.json').then(r=>r.json()),fetch('cast.bin').then(r=>r.arrayBuffer())]),q=stage.q,small=q.name==='low'||q.name==='medium'
  const names=info.bones,N=names.length,parent=info.parents,ix=Object.fromEntries(names.map((n,i)=>[n,i])),view=new DataView(raw),figures={}
@@ -23,18 +28,15 @@ export async function loadCast(stage,renderer){
   g.setIndex(new T.BufferAttribute(l.i[2]===2?new Uint16Array(raw,l.i[0],l.i[1]):new Uint32Array(raw,l.i[0],l.i[1]),1));g.boundingSphere=new T.Sphere(V(0,.9,0),1.7);return g
  }
  const lin=c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4
- // Winter wool and cotton for people in the street, so two neighbours cast from one figure do not match.
- const WOOL=[null,0x5b2a2c,0x2f4a44,0x6b5a2e,0x3d3f5e,0x7a4a34,0x4b4a48,0x74304a,0x2c5566]
- function material(f,tint,dye=0){
-  const m=new T.MeshStandardMaterial({map:f.map,normalMap:f.nor,roughness:.8,side:T.DoubleSide,alphaTest:.4,envMapIntensity:1}),t=tint!=null?new T.Color(tint):f.c.tint?new T.Color().setRGB(...f.c.tint.map(v=>lin(v/255))):null
+ function material(f,wear){
+  const m=new T.MeshStandardMaterial({map:f.map,normalMap:f.nor,roughness:.8,side:T.DoubleSide,alphaTest:.4,envMapIntensity:1}),slot=k=>{const c=wear?.[k],t=f.c.tones?.[k];if(c==null||!t)return new T.Vector4(1,1,1,0);return new T.Vector4(...new T.Color(c).toArray(),1/max(.012,t))}
   return recipe(m,'person',s=>{
-   s.uniforms.coat={value:new T.Vector4(t?t.r:1,t?t.g:1,t?t.b:1,t?1/max(.02,f.c.tone):0)};s.uniforms.gProbe=U.gProbe;s.uniforms.dye={value:dye?new T.Vector4(...new T.Color(WOOL[dye]).toArray(),1):new T.Vector4(0,0,0,0)}
+   s.uniforms.gProbe=U.gProbe;s.uniforms.wear={value:[slot(0),slot(1),slot(2)]}
    s.vertexShader='attribute float part;varying float vPart;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvPart=part;')
-   s.fragmentShader='varying float vPart;uniform vec4 coat,dye;float isSkin,isCloth;\n'+s.fragmentShader
+   s.fragmentShader='varying float vPart;uniform vec4 wear[3];float isSkin,isCloth;\n'+s.fragmentShader
     .replace('#include <map_fragment>',`#include <map_fragment>
- float kind=floor(vPart+.5);isSkin=step(kind,.5);isCloth=step(.5,kind)*step(kind,2.5)+step(5.5,kind);
- if(kind==1.&&coat.w>0.){float l=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722))*coat.w;diffuseColor.rgb=coat.rgb*min(l,3.);}
- if(dye.w>0.&&isCloth>.5&&!(kind==1.&&coat.w>0.)&&diffuseColor.r>diffuseColor.b){float l=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));diffuseColor.rgb=mix(dye.rgb*min(l/.075,2.6),diffuseColor.rgb,smoothstep(.22,.34,l));}`)
+ float code=floor(vPart+.5),slot=floor(code/8.),kind=code-slot*8.;isSkin=step(kind,.5);isCloth=step(.5,kind)*step(kind,2.5)+step(5.5,kind);
+ if(slot>.5){vec4 w=slot<1.5?wear[0]:slot<2.5?wear[1]:wear[2];if(w.w>0.){float l=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722))*w.w;diffuseColor.rgb=mix(diffuseColor.rgb,w.rgb*min(l,2.6),saturate(diffuseColor.a*2.-1.));}}`)
     .replace('#include <alphatest_fragment>',`if(kind==3.&&diffuseColor.a<${q.taa?'.12+.62*ign(gl_FragCoord.xy,gFrame)':'.42'})discard;diffuseColor.a=1.;`)
     .replace('#include <roughnessmap_fragment>','float roughnessFactor=kind<.5?.46:kind<1.5?.80:kind<2.5?.88:kind<3.5?.58:kind<4.5?.52:kind<5.5?.06:.92;')
     .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
@@ -70,8 +72,8 @@ export async function loadCast(stage,renderer){
  const PHONE=new T.BoxGeometry(.012,.15,.072),GLASS=new T.MeshStandardMaterial({color:0x0b0d10,roughness:.15})
  let count=0
  // floorAt gives ground height, hits tells the ragdoll what is solid.
- function actor(host,name,tint,{floorAt,hits,shove,dye=0}={}){
-  const f=figure(name),key=(tint??'own')+'/'+dye,lady=WOMEN.has(name),seed=(count++*.618)%1;if(!f.mats.has(key))f.mats.set(key,material(f,tint,dye))
+ function actor(host,name,tint,{floorAt,hits,shove,serial=0}={}){
+  const f=figure(name),wear=serial&&!HOLD.has(name)?outfit(name,serial):tint!=null?[tint]:null,key=wear?wear.join('/'):'own',lady=WOMEN.has(name),seed=(count++*.618)%1;if(!f.mats.has(key))f.mats.set(key,material(f,wear))
   const mat=f.mats.get(key),bones=names.map(()=>new T.Bone()),sk=new T.Skeleton(bones,bones.map(()=>new T.Matrix4()));sk.computeBoneTexture();const matrices=sk.boneMatrices;sk.update=()=>{}
   const root=new T.Group(),lods=f.lods.map(g=>{const m=new T.SkinnedMesh(g,mat);m.bindMode='detached';m.bind(sk,new T.Matrix4());m.castShadow=m.receiveShadow=true;m.boundingSphere=g.boundingSphere;m.frustumCulled=true;m.visible=false;root.add(m);return m});host.add(root)
   const cur=pose(),from=pose(),W=names.map(Q),P=names.map(()=>V()),last=V(1e9,0,0),vel=V(),face=Q(),held=[]
@@ -111,13 +113,16 @@ export async function loadCast(stage,renderer){
    const k=smooth(.05,.55,s);let first=true;for(const [n,w] of pick){if(w<=.001)continue;const c=info.clips[n];if(first){sample(c,phase*c.t,f,tmp);first=false}else blend(tmp,sample(c,phase*c.t,f,tmp2),w/sum)}
    return k
   }
+  // Stepping into or out of a vehicle changes the frame the body is drawn in: carry the pose across so nothing jumps.
+  const seen=new T.Matrix4(),shift=new T.Matrix4(),sp=V(),sq=Q(),ss=V();let framed=false
+  function carry(){shift.copy(root.matrixWorld).invert().multiply(seen).decompose(sp,sq,ss);v2.copy(f.O[0]).add(cur.p).applyQuaternion(sq).add(sp);cur.p.copy(v2).sub(f.O[0]);cur.q[0].premultiply(sq)}
   function update(dt,eye=null){
-   time+=dt;const M=A.mood,g=host,d=v1.copy(g.position).sub(last);if(d.lengthSq()>16||dt<=0){d.set(0,0,0);speed=0;vel.set(0,0,0)}last.copy(g.position)
+   time+=dt;const M=A.mood,g=host,inside=!!(M.ride||M.board&&!M.board.off);root.updateWorldMatrix(true,false);if(inside!==framed){framed=inside;carry();last.copy(g.position);vel.set(0,0,0)}seen.copy(root.matrixWorld);const d=v1.copy(g.position).sub(last);if(d.lengthSq()>16||dt<=0){d.set(0,0,0);speed=0;vel.set(0,0,0)}last.copy(g.position)
    if(rag){rag.step(dt);if(rag){rag.write();flush();return}}
    const yaw=g.rotation.y;turnRate=mix(turnRate,clamp(atan2(sin(yaw-lastYaw),cos(yaw-lastYaw))/max(dt,1e-3),-6,6),1-exp(-dt*9));lastYaw=yaw
    if(dt>0){d.divideScalar(dt);vel.x=mix(vel.x,d.x,1-exp(-dt*14));vel.z=mix(vel.z,d.z,1-exp(-dt*14))}const vx=vel.x*cos(yaw)-vel.z*sin(yaw),vz=-(vel.x*sin(yaw)+vel.z*cos(yaw));speed=hypot(vx,vz);A.speed=speed
-   const want=M.ride?(M.ride.bike?'bike':'drive'):M.sit?'sit':M.swim?'swim':M.air>.25||M.vy>.5?'air':'ground'
-   if(want!==mode){snap(mode==='air'||want==='air'?.12:.3);if(mode==='air'&&want==='ground'){if(airT>.35)A.play('land',{rate:speed>2?2.2:1.5,from:.05,fade:.08});if(speed>2.5&&shot)shot.part=false,shot.cut=.22}if(want==='air')airT=0;mode=want}
+   const want=M.board?'board':M.ride?(M.ride.bike?'bike':'drive'):M.sit?'sit':M.swim?'swim':M.air>.25||M.vy>.5?'air':'ground'
+   if(want!==mode){snap(mode==='air'||want==='air'?.12:mode==='board'||want==='board'?.2:.3);if(mode==='air'&&want==='ground'){if(airT>.35)A.play('land',{rate:speed>2?2.2:1.5,from:.05,fade:.08});if(speed>2.5&&shot)shot.part=false,shot.cut=.22}if(want==='air')airT=0;mode=want}
    if(mode==='air')airT+=dt
    // ---- base pose
    if(mode==='ground'){
@@ -126,6 +131,7 @@ export async function loadCast(stage,renderer){
    }else if(mode==='air')sample(info.clips[M.vy>1.5?'leap':'air'],M.vy>1.5?.62+airT*1.1:time,f,cur)
    else if(mode==='swim'){sample(info.clips.tread,time,f,cur);const k=smooth(.3,1.4,speed);if(k>0)blend(cur,sample(info.clips.swim,time*mix(.8,1.25,k),f,tmp),k);cur.p.y=mix(-.42,.06,k)-f.hip+sin(time*2.2)*.025}
    else if(mode==='drive')sample(info.clips.drive,time,f,cur)
+   else if(mode==='board'){const b=M.board;sample(info.clips.stand,time,f,cur);if(b.sit>0)blend(cur,sample(info.clips.drive,time,f,tmp),b.sit);cur.p.set(b.hip[0]-(b.off?.[0]||0),b.hip[1]-(b.off?.[1]||0),b.hip[2]-(b.off?.[2]||0)).sub(f.J[0]);turnE.set(b.pitch,-b.yaw,b.roll);cur.q[0].premultiply(qb.setFromEuler(turnE))}
    else if(mode==='sit')sample(info.clips.sit,time,f,cur)
    else sample(info.clips.sit,time,f,cur)
    // ---- one-shot moves
@@ -134,7 +140,7 @@ export async function loadCast(stage,renderer){
    if(fade<1){fade=min(1,fade+dt/fadeT);const k=fade*fade*(3-2*fade);copy(tmp,cur);copy(cur,from);blend(cur,tmp,k)}
    // ---- body language on top
    if(mode==='ground'){lean=mix(lean,clamp(-turnRate*speed*.022,-.24,.24),1-exp(-dt*7));tilt=mix(tilt,clamp((speed-3.5)*.02,0,.09),1-exp(-dt*6));qb.setFromEuler(eul.set(-tilt,0,-lean));cur.q[0].premultiply(qb);cur.p.x+=sin(lean)*.5}
-   if(M.ride)seat(M.ride,dt);else fk()
+   if(mode==='board'){fk();climb(M.board)}else if(M.ride)seat(M.ride,dt);else fk()
    if(aimW>.02){const a=clamp(M.aimPitch,-.7,.7)*aimW;twist(ix.spine_02,X,a*.45);twist(ix.spine_03,X,a*.55);twist(ix.head,X,-a*.15)}
    if(M.swing!=null)club(M.swing)
    if(M.hands)handKind=M.hands;handW=mix(handW,M.hands?1:0,1-exp(-dt*7));if(handW>.01)hands(handKind,handW)
@@ -144,7 +150,15 @@ export async function loadCast(stage,renderer){
    if(mode==='ground'&&floorAt&&A.level===0&&!M.level)plant(dt)
    flush()
   }
-  const eul=new T.Euler(),sole=V()
+  const eul=new T.Euler(),sole=V(),turnE=new T.Euler(0,0,0,'YXZ')
+  // Feet on their marks and hands on door, wheel or bars while climbing in or out.
+  function climb(b){
+   const o=b.off||[0,0,0],c=cos(b.yaw),q=sin(b.yaw),dir=(x,y,z)=>V(x*c-z*q,y,x*q+z*c),turn=Q().setFromAxisAngle(Y,-b.yaw)
+   for(const [s,k] of [['l',0],['r',1]]){
+    const side=k?1:-1,t=b.feet[k];if(t){const toe=turn.clone().multiply(qb.setFromEuler(eul.set(b.sit*.45,side*-.08,0)));reach(ix['thigh_'+s],ix['calf_'+s],ix['foot_'+s],V(t[0]-o[0],t[1]-o[1],t[2]-o[2]),dir(side*.25,.30,-1),1,toe.multiply(f.A[ix['foot_'+s]]))}
+    const h=b.hands[k];if(h){reach(ix['upperarm_'+s],ix['lowerarm_'+s],ix['hand_'+s],V(h.p[0]-o[0],h.p[1]-o[1],h.p[2]-o[2]),dir(side*.7,-.7,.3),h.w);for(const g of ['index','middle','ring','pinky'])for(let i=1;i<4;i++)curl(`${g}_0${i}_${s}`,s,.7*h.w)}
+   }
+  }
   // Set each foot on the ground beneath it and drop the hips to reach the lower one.
   function plant(dt){
    const g=host.position,L=ix.foot_l,R=ix.foot_r,at=n=>{sole.copy(P[n]);host.localToWorld(sole);return clamp(floorAt(sole.x,sole.z)-g.y,-.42,.42)},a=at(L),b=at(R),k=1-exp(-dt*14);liftL=mix(liftL,a,k);liftR=mix(liftR,b,k);const low=min(liftL,liftR,0);drop=mix(drop,low,k);if(abs(liftL)+abs(liftR)<.012&&abs(drop)<.01)return
