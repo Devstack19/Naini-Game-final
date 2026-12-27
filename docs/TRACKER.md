@@ -16,9 +16,10 @@ Every requirement of the "NAINI-GAME master upgrade" brief, by its own number. A
 ## Where to continue
 
 1. **05.02** Build the district register from `map-audit.json` and the places data. Mend the five road steps and look at the four buildings that stand in the lake outline.
-2. **07.09, 03.03** Real goods on the shelves of the other eighteen shops, and a furnished service garage. `src/interiors.js` already has the furniture and `src/shops.js` picks a `layout` for each store.
-3. **18.04, 11.02** Ride a scheduled bus as a passenger, then hire a rowing boat. Both need one seat that is reserved, held and released. `sit()` in `main.js` is the start of it.
-4. **23.03, 24.11** Frame times and a 30 minute session on a real PC and a real phone.
+2. **07.02, 07.08** Homes for Ayaan, Kabir and Meera: a `layout` in `src/interiors.js` as the hotel has, with a bed that rests and a wardrobe.
+3. **06.01, 07.11, 18.01** Ticket counter, waiting room and a real timetable at the bus stand. `src/outings.js` sends a bus when called, `src/journeys.js` plans its way.
+4. **21, 22** Creator tools, two-player co-op and VR. Not started.
+5. **23.03, 24.11** Frame times and a 30 minute session on a real PC and a real phone.
 
 Resume with: read this file, `git log`, then `node tools/check.cjs day` in `game/`.
 
@@ -33,7 +34,7 @@ Resume with: read this file, `git log`, then `node tools/check.cjs day` in `game
 | 02.01 to 02.05 Checkout, docs, boot path | Verified | Base is `7650d75` |
 | 02.06 to 02.10 Machine, baseline, cameras | Partial | Fixed cameras are in `tools/views.json`. This machine has no graphics card, so no useful frame time baseline |
 | 03.01, 03.02, 03.04 to 03.06 | Verified | This file, small steps with a check each |
-| 03.03 Tallital to Mall Road route | Partial | Cafe, pump, hotel with upstairs room and detailed car are in. The service garage is not furnished |
+| 03.03 Tallital to Mall Road route | Partial | Cafe, pump, service garage, hotel with upstairs room and detailed car are in. Not judged as one continuous walk |
 
 ## 04 State and saving
 
@@ -55,23 +56,25 @@ Resume with: read this file, `git log`, then `node tools/check.cjs day` in `game
 | 05.02 Register | Partial | `CITY_COVERAGE.md` lists districts, not each street and building |
 | 05.05 to 05.09 | Partial | Earlier stairs, signs, poles and planting. Hindi signs not reviewed by a speaker |
 | 05.10 Map audit | Verified | `check.cjs audit` lists 35 faults with ids and coordinates in `map-audit.json`, and fails if any kind grows. Six of the nine blocked roads are the barriers at the map edge. Floating props and drawn-only doors are not checked |
-| 06.01 Bus stand | Partial | No ticket counter or departures to board |
+| 06.01 Bus stand | Partial | A stop with a timetable board and buses to board. No ticket counter or waiting room |
 | 06.02 Mall Road | Partial | One cafe and one hotel are the same place outside and inside |
 | 06.03 to 06.05, 06.09 | Earlier | Markets, temple, Snow View, Thandi Sadak |
 | 06.06, 06.07 | Partial | Zoo, golf and Raj Bhavan grounds from before. Caves not enterable |
-| 06.08, 06.10 | Missing | Flats events, cinema interior, boat hire |
+| 06.08, 06.10 | Partial | Boat hire is in. Flats events and the cinema interior are missing |
 
 ## 07 Interiors
 
 | Id | State | Note |
 |---|---|---|
-| 07.01 Inventory | Partial | 20 enterable places among 6,116 mapped buildings. Two of them, Willow Cafe and Hotel Mall Crescent, are now fully furnished. The other 18 still have plain goods |
+| 07.01 Inventory | Partial | 21 enterable places among 6,116 mapped buildings. All have goods or furniture of their trade |
 | 07.03 Glass and doors match | Partial | True for the cafe and hotel |
-| 07.05 Furniture | Partial | Made in code: tables, chairs, counter, bed, wardrobe, basin. Not a full library |
+| 07.05 Furniture | Partial | Made in code: shop fittings and goods for ten trades, tables, chairs, counter, bed, wardrobe, basin, workshop. Not a full library |
 | 07.06 Hotel | Partial | Reception, register, stair, one room with bathroom. No lift, rates or room service |
 | 07.07 Cafe | Partial | Counter, tables, seats, menu, friends at a table. No cooking or clearing |
-| 07.04, 07.12, 07.14 | Partial | Rooms open near the player, bots enter and leave all 20 |
-| 07.02, 07.08 to 07.11, 07.13 | Missing | Homes, goods on shelves, hospital, school, garage, lifts |
+| 07.04, 07.12, 07.14 | Partial | Rooms open and draw only near the player, bots enter and leave all 21 |
+| 07.09 Shop goods | Partial | Racks, distinct goods, price board, till and scales by trade. No bags or picking goods up |
+| 07.11 Bus station and garage | Partial | Service bay, tool board, tyres, compressor and a paid service. No bus counter or waiting room |
+| 07.02, 07.08, 07.10, 07.13 | Missing | Homes, hospital, school, lifts |
 
 ## 08 to 11 Assets, light, weather, lake
 
@@ -86,18 +89,18 @@ Resume with: read this file, `git log`, then `node tools/check.cjs day` in `game
 | 10.08 Weather and people | Partial | Earlier crowd and grip rules |
 | 10.09 Weather panel | Missing | |
 | 11.01, 11.04, 11.05 | Earlier | Lake, swimming, forest |
-| 11.02, 11.03 Boats | Missing | Boats are scenery |
+| 11.02, 11.03 Boats | Partial | Hire, rowing, wind, storm closure, refund and docking at three stands. No companion to invite and no time limit |
 
 ## 12 and 13 Vehicles
 
 | Id | State | Note |
 |---|---|---|
 | 12.04, 12.05 Bonnet and engine | Verified | Opens at the nose on foot, strut, parts, readings. Seen on the taxi and the SUV |
-| 12.01 to 12.03, 12.08, 12.10 | Partial | Earlier models and door animation. No boot, no bus passengers |
+| 12.01 to 12.03, 12.08, 12.10 | Partial | Earlier models and door animation. Passengers sit in the bus. No boot, and nobody is seen climbing aboard |
 | 12.06, 12.07, 12.09 | Missing | Electric models, cockpit instruments, closer motorcycle |
 | 13.04 Fuel use | Verified | Speed, load and slope burn fuel. Empty means no drive |
 | 13.05 Pump | Verified | Pay for a volume, an amount or a full tank. One payment, one receipt. No flap or side rule |
-| 13.06 Damage and repair | Partial | Oil, coolant, battery, belt, washer and tyres per vehicle, with a price for each. No towing |
+| 13.06 Damage and repair | Partial | Oil, coolant, battery, belt, washer and tyres per vehicle, with a price for each, at the bonnet or at Shah Motor Works. No towing |
 | 13.01 to 13.03 | Earlier | Drive model unchanged |
 | 13.07, 13.08 Ownership, driving tests | Missing | |
 
@@ -134,7 +137,8 @@ Resume with: read this file, `git log`, then `node tools/check.cjs day` in `game
 |---|---|---|
 | 18.02, 18.03 | Partial | Left-hand traffic, lanes and queues from before. Endless jams fixed, player horn added. No signals or parking search |
 | 18.01, 18.06 | Partial | Shop hours and a few set places by hour |
-| 18.04, 18.05 | Missing | Buses to ride, events |
+| 18.04 Bus travel | Partial | Six stops, fares, boarding, window seat, early stop, breakdown refund. The bus comes when called, not to a timetable |
+| 18.05 Events | Missing | |
 | 19.01 m01 to m04 | Verified | Bot plays all four |
 | 19.02 to 19.05 Four arcs | Partial | Twelve missions, all played by the bot. Few choices with later effect, and tests skip straight to each mission's start |
 | 19.11 The Midnight Exhibition | Partial | Three missions, all played. No budget split or repeat visits |
@@ -168,6 +172,7 @@ Resume with: read this file, `git log`, then `node tools/check.cjs day` in `game
 | D and the connected day (calls, meeting) | Partial, `check.cjs day` |
 | F character chain | Partial, two of the three swaps and no moved chair |
 | I old saves and suites | Partial, all suites pass and an old save migrates in a unit test. No Android restart |
+| H lake and hills | Partial, boat, bus, ropeway, telescope, zoo and golf each have a bot check, not joined in one trip |
 | G city coverage | Partial, table in `CITY_COVERAGE.md` |
 | A, B, C, E, H | Not run as written |
 | J endurance, K co-op and VR | Not run |

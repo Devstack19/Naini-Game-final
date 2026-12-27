@@ -6,7 +6,7 @@ The playable game is in `game/`. The Blender study of Tallital is `Tallital.blen
 - `npm ci`, then `node tools/serve.cjs 5178` and open http://localhost:5178
 - `python tools/world.py` rebuilds the map data in `src/` from `data/`
 - `node tools/check.cjs world` checks every road and place, `node tools/check.cjs audit` compares map faults with `docs/map-audit.json` (`--write` after an intended change), `node tools/check.cjs drive zoo raj:sherwood` has a bot drive those legs
-- `node tools/check.cjs` simulation checks, `node tools/check.cjs story` bot plays the opening missions, `node tools/check.cjs arcs [ids]` the later ones, `node tools/check.cjs day` one connected day across all systems, `node tools/check.cjs shops` bot uses every enterable shop (`shops 1/3` runs a third, for running side by side), `node tools/check.cjs lakefront` bot uses the temple, market stalls and Thandi Sadak, `node tools/check.cjs hill` bot uses the ropeway, Snow View and the zoo, `node --test tools/unit.mjs`, `node tools/assets.mjs`
+- `node tools/check.cjs` simulation checks, `node tools/check.cjs story` bot plays the opening missions, `node tools/check.cjs arcs [ids]` the later ones, `node tools/check.cjs day` one connected day across all systems, `node tools/check.cjs shops` bot uses every enterable shop (`shops 1/3` runs a third, for running side by side), `node tools/check.cjs lakefront` bot uses the temple, market stalls and Thandi Sadak, `node tools/check.cjs journey [bus|boat]` bot rides the bus and rows a boat, `node tools/check.cjs hill` bot uses the ropeway, Snow View and the zoo, `node --test tools/unit.mjs`, `node tools/assets.mjs`
 - `.\build.ps1 -Out build\Nainital-story.apk` rebuilds `run.js` and builds a debug APK. `./build.sh` does the same on Linux and macOS
 - `node tools/browser.cjs` tries phone, switching, slots and reload in Chromium, `node tools/shots.cjs` photographs the views in `tools/views.json`
 
@@ -14,7 +14,7 @@ The playable game is in `game/`. The Blender study of Tallital is `Tallital.blen
 - Never overwrite a `.blend` without a backup. No force push, history rewriting, `reset --hard` or `clean -fdx`.
 - Ask before changing engine, adding paid dependencies, using assets with unclear rights, or publishing anything.
 - `app/src/main/assets/run.js` is generated from `src/`. Do not edit it by hand.
-- Missions, characters, shops and job stops are data in `src/missions.json`. Enterable shops are under `stores`; `at` is the midpoint of a mapped four-cornered building edge, and `src/shops.js` cuts the room. Open-air traders are under `stalls`, built by `src/lakefront.js`. The ropeway, Snow View and the zoo are in `src/hill.js`; `deck()` in `src/main.js` registers raised floors you can walk on.
+- Missions, characters, shops and job stops are data in `src/missions.json`. Enterable shops are under `stores`; `at` is the midpoint of a straight edge of a mapped building, and `src/shops.js` cuts the room. `src/goods.js` stocks it by `kind`, or `src/interiors.js` furnishes it by `layout`. Bus stops are under `bus`, boat stands and prices under `lake`, both run by `src/outings.js`. Open-air traders are under `stalls`, built by `src/lakefront.js`. The ropeway, Snow View and the zoo are in `src/hill.js`; `deck()` in `src/main.js` registers raised floors you can walk on.
 - Changing the save format needs a version bump and migration in `src/save.js`.
 - After an intended asset change, run `node tools/assets.mjs --write` and fill in source and licence.
 - Report only builds, tests and frame rates that were actually run.

@@ -12,7 +12,10 @@
 | `wallet.js` | Money in paise. Every payment has an id, so it happens once, and a line in the ledger |
 | `motoring.js` | Fuel, engine parts, wear and one visit to a pump |
 | `calls.js`, `phone.js` | The single phone line, and the phone's screens |
-| `forecourt.js`, `interiors.js` | Petrol pump, and the furnished cafe and hotel |
+| `forecourt.js`, `interiors.js` | Petrol pump, and the furnished cafe, hotel and workshop |
+| `goods.js` | Shelves, goods and fittings of the ordinary shops, by trade |
+| `journeys.js` | Rules of the bus and the boat: planned routes, fares, hours, rowing. No graphics, unit tested |
+| `outings.js` | Bus stops, piers, the boat, and the player as passenger or rower |
 | `shops.js` | Cuts each room into its building. A store with a `layout` is furnished by `interiors.js` |
 | `sky.js` | Clock, sun and moon, weather, rain, lamps, headlights, grip |
 | `terrain.js`, `lake.js` | Ground and water shape. `erosion.json` adds the ravines cut by `tools/erode.py` |

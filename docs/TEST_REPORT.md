@@ -1,5 +1,32 @@
 # Test report, 27 December 2026
 
+## Second milestone: goods, workshop, bus and boats
+
+**35 of 35 automatic checks passed**, and so did the browser run. The game code tested is commit `1c1e839`, in a fresh checkout with a fresh `npm ci`. Same machine as below: **no graphics card, phone, gamepad or loudspeakers**.
+
+| Check | What it does | Result |
+|---|---|---|
+| `journey bus` | Reads every stop, waits, is refused without the fare, pays once, rides to Lake View bend, looks out and from outside, gets off early, sleeps to Sukha Tal, gets the fare back after a crash, walks away from a wait | Pass |
+| `journey boat` | Walks out on three piers with dry feet, is refused at night, in a storm and without money, rows, turns, drifts, runs into the bank in six directions, crosses to another stand, gets half the hire back for a storm, goes out with the boatman | Pass |
+| `shops` in four parts | All twenty-one enterable places, and each kind of paid work in the workshop | 4 of 4 pass |
+| `story` three seeds, `arcs` fifteen missions, `day` | As below | 19 of 19 pass |
+| `sim`, `lakefront`, `hill`, `estate` twice, `world`, `drive`, `audit`, `assets.mjs` | As below | 9 of 9 pass |
+| Unit tests | Two new: bus routes obey the one-way Mall, a boat never leaves the water | 17 of 17 pass |
+| `browser.cjs` | As below | Pass |
+| Android build | Builds and signs. The APK holds the committed `run.js`, which started in Chromium at phone size with touch, without errors | Pass |
+
+| | |
+|---|---|
+| ![Bus at Tallital](report/bus-stop.jpg) | ![From the window seat](report/bus-window.jpg) |
+| ![Rowing](report/boat.jpg) | ![Workshop](report/workshop.jpg) |
+| ![Sweet shop](report/shop-sweets.jpg) | ![Candle shop](report/shop-candles.jpg) |
+
+Found and fixed on the way: a rowing boat could wedge itself against the bank, bus windows mirrored the bright sky on the inside, two shop walkways were blocked by the new fittings.
+
+One change to the test bot: after a failed job is retried it now gets back into the car, as a player would. Before, it stood beside it until the check timed out.
+
+Not tested: the same things as below. The bus and boats were not tried by touch on a phone.
+
 ## The living-world upgrade
 
 **33 of 33 automatic checks passed**, and so did both browser runs. The game code tested is commit `eeef1e4`, in a fresh checkout with a fresh `npm ci`.
