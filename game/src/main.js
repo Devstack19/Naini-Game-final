@@ -978,7 +978,7 @@ const public_={T,rooms,lamps,roomAt,part,cube,cyl,pine,sphere,scene,live,group:(
  human:(...a)=>human(...a),folk:()=>crowd,leave:p=>town.rest(p),rest:p=>town.rest(p),revive:(p,hp)=>{p.hp=hp;p.rest=.3},floorY,safe:(...a)=>safe(...a),verge:(...a)=>verge(...a),hidden:(...a)=>hidden(...a),clock:()=>clock,day:()=>game?.S.day??1,get few(){return stage?.q.name==='low'},glow:c=>new T.MeshBasicMaterial({color:c})}
 const civic=createCivic(public_),pictures=createCinema(public_),events=createEvents(public_)
 // With a graphics context a modelled vehicle fills the group once it has loaded; the simple one below is for the bots.
-const HALVES={suv:[.915,2],taxi:[.85,1.85],sedan:[.89,2.05],bike:[.38,1.03],scooter:[.36,.92],bus:[1.18,4.2],police:[.915,2.05],erick:[.54,1.3],pickup:[.77,1.94]},garage_=[];let rides=null,made_=0
+const HALVES={suv:[.915,2],taxi:[.85,1.85],sedan:[.89,2.05],bike:[.38,1.03],scooter:[.36,.92],bus:[1.18,4.2],police:[.915,2.05],erick:[.54,1.3],pickup:[.77,1.94],ev:[.89,2.05]},garage_=[];let rides=null,made_=0
 function modelled(model,color){let g=grp();Object.assign(g.userData,{bike:model==='bike'||model==='scooter',integrity:100,model,color,half:HALVES[model]});garage_.push(g);return g}
 function motor(bike,color,model){
  model??=bike?made_%2?'scooter':'bike':['suv','sedan','taxi','suv','sedan'][made_%5];made_++
@@ -1481,7 +1481,7 @@ const paint=[0xe3dfce,0x993021]
 function repair(i){
  let g=vehicles[i];if(g.userData.integrity>=100)return g
  let v=motor(g.userData.bike,paint[i]??g.userData.color??0x8b989c,g.userData.model);v.position.copy(g.position);v.rotation.copy(g.rotation);v.userData.idle=g.userData.idle
- v.userData.c=g.userData.c;v.userData.vid=g.userData.vid;v.userData.touched=g.userData.touched;if(g===ride)v.userData.ridden=true;g.userData.body?.dispose();let slot=garage_.indexOf(g);if(slot>=0)garage_.splice(slot,1)
+ v.userData.c=g.userData.c;v.userData.vid=g.userData.vid;v.userData.touched=g.userData.touched;v.userData.kept=g.userData.kept;v.userData.model??=g.userData.model;v.userData.color??=g.userData.color;if(g===ride)v.userData.ridden=true;g.userData.body?.dispose();let slot=garage_.indexOf(g);if(slot>=0)garage_.splice(slot,1)
  scene.remove(g);g.traverse(o=>{if(o.userData.private)o.geometry.dispose()})
  return vehicles[i]=v
 }
@@ -1833,11 +1833,11 @@ function step(dt){
  // Anything that moved the vehicle outside the simulation (a mission, a save, a bot) starts it afresh.
  if(ride!==body.of||body.kind!==kind||hypot(avatar.x-body.x,avatar.z-body.z)>.05||abs(speed-(body.u||0))>.02||abs(delta(heading,body.h))>1e-3){place(body,kind,avatar.x,avatar.z,heading,speed,floorY);body.of=ride;body.u=speed}
  let throttle=game.talking?0:fire.y||dz;input.gas=throttle;input.steer=dx;input.hand=!!(keys.Space||keys.hand)&&!game.talking;input.grip=grip;input.health=ride.userData.integrity/100;input.dead=ride.userData.integrity===0
- const C=cond(ride),E=effect(C);input.gas=throttle>0||speed<0?throttle*E.pull:throttle;input.grip=grip*E.grip;input.dead||=E.dead
+ const C=cond(ride),E=effect(C);input.gas=throttle>0||speed<0?throttle*E.pull:throttle;input.grip=grip*E.grip*(bike?game.comfort.ride:1);if(ride.userData.body?.grime)ride.userData.body.grime(C.dirt||0);input.dead||=E.dead
  let r=bike?.38:.93,away=roadAt(avatar.x,avatar.z).gap>-.3||[-1,0,1].some(s=>obstacle(avatar.x+sin(heading)*s*(bike?.67:1.27),avatar.z-cos(heading)*s*(bike?.67:1.27),r,true)?.parapet)
  strays=away?o=>o.parapet:null // from outside, a parapet lets a stray vehicle climb back onto the road
  let fast=speed;drive(body,dt,input,{floorY,contact})
- {const M=SPECS[kind],force=body.gas>.02&&!input.dead?body.gas*min(M.pull*M.m,M.power/max(abs(body.u),2)):0;if(burn(C,ride.userData.model||(bike?'scooter':'taxi'),{force,speed:body.u,on:true},dt)){toast('Out of '+tank(ride.userData.model).fuel+'. Phone Kabir for a can, or walk to Pahaad Fuels',5);tone(150,.4,60)}else if(C.fuel/tank(ride.userData.model).cap<.12&&!(C.warned>clock)){C.warned=clock+90;toast('Fuel is low',3);tone(880,.12,880)}}
+ {const M=SPECS[kind],force=body.gas>.02&&!input.dead?body.gas*min(M.pull*M.m,M.power/max(abs(body.u),2)):0;if(burn(C,ride.userData.model||(bike?'scooter':'taxi'),{force,speed:body.u,on:true,brake:body.brake>.02?body.brake*M.brake*M.m*.5:throttle===0?M.m*.35:0},dt)){toast('Out of '+tank(ride.userData.model).fuel+'. Phone Kabir for a can, or walk to Pahaad Fuels',5);tone(150,.4,60)}else if(C.fuel/tank(ride.userData.model).cap<.12&&!(C.warned>clock)){C.warned=clock+90;toast('Fuel is low',3);tone(880,.12,880)}}
  // Hung up on a wall or a ledge: after two seconds of trying, back onto the nearest carriageway.
  wedged=abs(throttle)>.3&&hypot(body.vx,body.vz)<.8&&(abs(body.pitch)>.42||roadAt(body.x,body.z).gap>-.3)?wedged+dt:max(0,wedged-dt*2)
  if(wedged>2&&game.net){
@@ -1874,7 +1874,7 @@ function step(dt){
  let length=hypot(dx,dz),run=min(1,length)
  // Walk, jog or sprint. Sprinting spends stamina, and an empty bar needs a breather before the next one.
  sprint=!!(keys.ShiftLeft||keys.ShiftRight||keys.sprint)&&run>.5&&!wet&&aim<=0&&!winded
- stamina=clamp(stamina+(sprint?-9:run>.1?9:17)*dt,0,100);if(!stamina)winded=true;else if(stamina>30)winded=false
+ stamina=clamp(stamina+(sprint?-9*game.comfort.tire:run>.1?9:17)*dt,0,100);if(!stamina)winded=true;else if(stamina>30)winded=false
  let slow=keys.ControlLeft||keys.CapsLock,top=wet?2.95:aim>0?2.4:sprint?7.4:slow?1.6:mix(1.5,5.2,clamp((run-.3)/.6,0,1)),v=run>.05?top/max(1,length)*(length<1&&wet?length:1/(length||1)*max(1,length)):0
  let wx=(cos(yaw)*dx+sin(yaw)*dz)*v,wz=(sin(yaw)*dx-cos(yaw)*dz)*v,ease=1-Math.exp(-dt*(air?2.2:run>.05?9:13))
  pushX+=(wx-pushX)*ease;pushZ+=(wz-pushZ)*ease
@@ -2052,9 +2052,22 @@ const game=createGame({
  // A second try that needs a vehicle finds one that runs close by.
  fetch(kind){const near=this.closest(kind);if(near&&dist(near.position,avatar)<45)return;const b=bay(avatar.x,avatar.z);if(!b)return;const v=repair(kind==='bike'?1:0),c=cond(v);c.fuel=max(c.fuel,tank(v.userData.model).cap*.3);park(v,...b)},
  remount(i,kind,p){if(p.vid)i=vehicles.findIndex(v=>v.userData.vid===p.vid);if(!vehicles[i])i=kind==='bike'?1:0;ride=p.vid?vehicles[i]:repair(i);ride.userData.touched=ride.userData.ridden=true;avatar=point(p.x,p.z);air=vy=speed=0;if(p.yaw!=null)heading=yaw=p.yaw;else{let r=game.net.snap(p.x,p.z).e,n=game.net.nodes;heading=yaw=atan2(n[r.b].x-n[r.a].x,n[r.a].z-n[r.b].z)}park(ride,p.x,p.z,heading)},
+ // Vehicles that belong to somebody or are out on hire. A new one gets the next number, so no two are ever the same.
+ spawn(model,color,at,kept=true){const b=bay(at.x,at.z);if(!b)return null;const v=motor(model==='bike'||model==='scooter',color,model);v.userData.model=model;v.userData.color=color;cond(v);v.userData.touched=true;v.userData.kept=kept;vehicles.push(v);park(v,...b);return v},
+ retire(v){const i=vehicles.indexOf(v);if(i<2||v===ride)return false;if(lifted===v)lifted=null;vehicles.splice(i,1);v.userData.body?.dispose();const k=garage_.indexOf(v);if(k>=0)garage_.splice(k,1);scene.remove(v);v.traverse(o=>{if(o.userData.private)o.geometry.dispose()});return true},
+ respray(v,color){const i=vehicles.indexOf(v);if(i<2||v.userData.integrity<100)return null;v.userData.color=color;v.userData.integrity=99;const n=repair(i);n.userData.kept=v.userData.kept;return n},
+ byId:id=>vehicles.find(v=>v.userData.vid===id)||null,
+ bring(v,at){const b=bay(at.x,at.z);if(!b||v===ride)return false;park(v,...b);return true},
+ tail:v=>{const h=-v.rotation.y,l=(v.userData.half||HALVES.suv)[1]+.45;return {x:v.position.x-sin(h)*l,z:v.position.z+cos(h)*l}},
+ // A place beside the driver, behind the rider or in the stern, for somebody who comes along.
+ vessel:()=>outings.boating?outings.hull:outings.riding?service_:null,
+ seat(g,v){const boat=v===outings.hull,bus=v===service_,two=v.userData.bike,i=v.userData.body?.info,crew=boat&&outings.state.boat?.crew
+  g.board=boat?{hip:[0,.40,crew?-1.2:1.14],yaw:crew?PI:0,pitch:.05,roll:0,sit:1,feet:[[-.13,.0,crew?-.75:.7],[.13,.0,crew?-.75:.7]],hands:[null,null]}:bus?{hip:[.42,1.42,-.42],yaw:0,pitch:.05,roll:0,sit:1,feet:[[.3,1.02,-.92],[.54,1.02,-.92]],hands:[null,null]}:!i?{hip:[-.4,.6,0],yaw:0,pitch:0,roll:0,sit:1,feet:[[-.5,.2,-.4],[-.3,.2,-.4]],hands:[null,null]}:two?{hip:[0,i.hip[1]+.03,i.hip[2]+.36],yaw:0,pitch:.08,roll:0,sit:1,feet:i.feet.map(([x,y,z])=>[x*1.08,y,z+.30]),hands:[null,null]}:{hip:[-abs(i.hip[0]),i.hip[1],i.hip[2]],yaw:0,pitch:0,roll:0,sit:1,feet:i.feet.map(([x,y,z])=>[x-i.hip[0]-abs(i.hip[0]),y,z]),hands:[null,null]}
+  g.userData.keep=true;v.add(g);g.position.set(0,0,0);g.rotation.set(0,0,0);g.driver=v;return true},
+ unseat(g){scene.add(g);g.driver=null;g.board=null;if(g.actor){g.actor.mood.board=null;g.actor.mood.sit=false}},
  wreck(){let best=null;for(let v of vehicles)if(v.userData.integrity<100&&dist(v.position,avatar)<30&&(!best||v.userData.integrity<best.userData.integrity))best=v;return best},
  fix:v=>repair(vehicles.indexOf(v)),
- garage:()=>vehicles.filter((v,i)=>i<2||v.userData.touched).slice(0,14).map(v=>({id:v.userData.vid,x:v.position.x,z:v.position.z,a:-v.rotation.y,ok:v.userData.integrity,c:cond(v),...(v.userData.vid[0]==='s'?{made:[!!v.userData.bike,v.userData.color??0x8b989c,v.userData.model]}:null)})),
+ garage:()=>vehicles.filter((v,i)=>i<2||v.userData.touched).map((v,i)=>[v,i<2||v.userData.kept?0:1,i]).sort((a,b)=>a[1]-b[1]||a[2]-b[2]).slice(0,18).map(([v])=>({...(v.userData.kept?{kept:1}:null),id:v.userData.vid,x:v.position.x,z:v.position.z,a:-v.rotation.y,ok:v.userData.integrity,c:cond(v),...(v.userData.vid[0]==='s'?{made:[!!v.userData.bike,v.userData.color??0x8b989c,v.userData.model]}:null)})),
  homes,civic,pictures,events,rescue,counter:(g,p)=>outings.counter(g,p),outing:g=>outings.reach(g),anchor:()=>outings.anchor(),sit,get seated(){return seated},spot:seatOf,figure,snap,district:nearest,nose:noseOf,mark:q=>{waypoint=q},touch:()=>live&&document.body.className!=='desk',buzz:()=>{controls?.rumble(.25);try{live&&navigator.vibrate?.(180)}catch{}},
  flash(){$('hit').style.opacity=0;flashed=.16},wanted:()=>law.stars>0,unwell:()=>stun>0||tumble||rising>0||aboard()||!!boarding||wet,owned:()=>vehicles.filter((v,i)=>i<2||v.userData.touched),
  phoning(o){if(o)document.exitPointerLock?.()},reload:()=>location.reload(),
@@ -2063,8 +2076,8 @@ const game=createGame({
  arrive(at,p,id,hp){figure(id);travel(at.x,at.z);health=hp||100;if(p?.kind)this.remount(p.slot,p.kind,p);else if(p)heading=yaw=p.yaw||0},
  cond,bonnetAt,openBonnet,shutBonnet,service,get lifted(){return lifted},pumps,PUMP,near:(p,r,ok=()=>true)=>vehicles.filter(v=>v.visible&&ok(v)&&dist(v.position,p)<r).sort((a,b)=>dist(a.position,p)-dist(b.position,p))[0]||null,
  setGarage(list){list.forEach((v,i)=>{
-  let g=vehicles.find(g=>g.userData.vid===(v.id??'v'+i));if(!g&&v.made){g=motor(...v.made);g.userData.vid=v.id;street=max(street,+v.id.slice(1));vehicles.push(g)}if(!g)return
-  g.userData.touched=true;if(v.c)g.userData.c=v.c;g.userData.integrity=v.ok;park(g,v.x,v.z,v.a)})},
+  let g=vehicles.find(g=>g.userData.vid===(v.id??'v'+i));if(!g&&v.made){g=motor(...v.made);g.userData.model??=v.made[2];g.userData.color??=v.made[1];g.userData.vid=v.id;street=max(street,+v.id.slice(1));vehicles.push(g)}if(!g)return
+  g.userData.touched=true;if(v.kept)g.userData.kept=true;if(v.c)g.userData.c=v.c;g.userData.integrity=v.ok;park(g,v.x,v.z,v.a)})},
  folk:()=>town.dump(),setFolk(l){town.load(l)},
  heal(n){health=min(100,health+n)},setHealth(n){health=n},look(a){heading=yaw=a},
  get avatar(){return avatar},get ride(){return ride},get wet(){return wet},get speed(){return speed},get heading(){return heading},get yaw(){return yaw},get health(){return health},get waypoint(){return waypoint}
@@ -2100,7 +2113,7 @@ if(live)stage.ready.then(()=>loadCast(stage,renderer)).then(cast=>{
    if(!g.actor){if(made>1)continue;made++;join(g)}
    const a=g.actor,m=a.mood;a.lod(g===player?d*.4:d,q_)
    if(g===player){m.air=air;m.vy=vy;m.aimPitch=-pitch;m.talk=false;m.pose=game.calls.busy?'phone':game.phone.open?'text':null;m.hands=game.lens?'photo':null;m.look=ride||stun||game.phone.open?null:near_.copy(eye).addScaledVector(aimAt,30);m.still=false}
-   else if(g.driver){m.still=true;m.look=null}else{const p=m.person;m.talk=g===speaker||!!p?.talking;m.look=p?.look?p.look===avatar?head:off.set(p.look.x,g.position.y+1.55,p.look.z).clone():d<9&&dist(g.position,avatar)<3.4&&player.visible?head:null;m.cold=game.S.weather==='snow'}
+   else if(g.driver){m.still=true;m.look=null;if(g.board)m.board=g.board}else{const p=m.person;m.talk=g===speaker||!!p?.talking;m.look=p?.look?p.look===avatar?head:off.set(p.look.x,g.position.y+1.55,p.look.z).clone():d<9&&dist(g.position,avatar)<3.4&&player.visible?head:null;m.cold=game.S.weather==='snow'}
    g.wait=(g.wait||0)+dt;const every=d<30?0:d<70?1/30:1/15;if(g.wait>=every){a.update(min(.1,g.wait));g.wait=0}
   }
  })
@@ -2157,10 +2170,10 @@ if(live)stage.ready.then(()=>loadRides(stage)).then(kit=>{
      else if(soft&&v>4&&wetness<.3)fx.puff(x,y+.1,z,{vx:body.vx*.3,vz:body.vz*.3,tint:snowy?[.9,.93,1]:[.50,.40,.29],from:.2,to:1.6,life:1.4,alpha:min(.2,v*.014),floor:y})
     }
    }
-   if(puffAt>.03&&(abs(speed)<7||body.gas>.7)&&rnd()<.5){p.set(...i.exhaust).applyQuaternion(ride.quaternion).add(ride.position);fx.puff(p.x,p.y,p.z,{vx:body.vx*.6-s*.8,vz:body.vz*.6+c*.8,tint:cold?[.62,.64,.68]:[.34,.34,.36],from:.04,to:cold?.5:.35,life:cold?.9:.6,rise:.35,alpha:(cold?.075:.045)/(1+abs(speed)*.12),floor:p.y-.4,spread:.15})}
+   if(i.exhaust&&puffAt>.03&&(abs(speed)<7||body.gas>.7)&&rnd()<.5){p.set(...i.exhaust).applyQuaternion(ride.quaternion).add(ride.position);fx.puff(p.x,p.y,p.z,{vx:body.vx*.6-s*.8,vz:body.vz*.6+c*.8,tint:cold?[.62,.64,.68]:[.34,.34,.36],from:.04,to:cold?.5:.35,life:cold?.9:.6,rise:.35,alpha:(cold?.075:.045)/(1+abs(speed)*.12),floor:p.y-.4,spread:.15})}
   }else for(let k=0;k<4;k++)fx.skid('p'+k,0,0,0,0,0,0,0)
   if(puffAt>.03){
-   puffAt=0;for(const g of traffic)if(g.visible&&g.userData.body&&eye.distanceTo(g.position)<34&&rnd()<.28){const i=g.userData.body.info;p.set(...i.exhaust).applyQuaternion(g.quaternion).add(g.position);fx.puff(p.x,p.y,p.z,{tint:g.userData.model==='bus'?[.16,.16,.17]:cold?[.8,.82,.88]:[.4,.4,.42],from:.06,to:g.userData.model==='bus'?1.4:.6,life:g.userData.model==='bus'?1.8:1,rise:.4,alpha:g.userData.model==='bus'?.28:.14,floor:p.y-.4,spread:.2})}
+   puffAt=0;for(const g of traffic)if(g.visible&&g.userData.body?.info.exhaust&&eye.distanceTo(g.position)<34&&rnd()<.28){const i=g.userData.body.info;p.set(...i.exhaust).applyQuaternion(g.quaternion).add(g.position);fx.puff(p.x,p.y,p.z,{tint:g.userData.model==='bus'?[.16,.16,.17]:cold?[.8,.82,.88]:[.4,.4,.42],from:.06,to:g.userData.model==='bus'?1.4:.6,life:g.userData.model==='bus'?1.8:1,rise:.4,alpha:g.userData.model==='bus'?.28:.14,floor:p.y-.4,spread:.2})}
   }
   // Water runs off the awnings while it rains and drips from them for a while after.
   if(wetness>.12&&!snowy&&(dripIn-=dt)<0){dripIn=.03+.10*(1-min(1,wetness+game.rain));const near=fronts.filter(f=>hypot(f.x-eye.x,f.z-eye.z)<22);for(let n=0;n<min(3,near.length);n++){const f=near[rnd()*near.length|0],u=(rnd()-.5)*(f.len-.3),x=f.x+cos(f.ang)*u+sin(f.ang)*1.47,z=f.z-sin(f.ang)*u+cos(f.ang)*1.47,y=floorY(x,z);if(roadAt(x,z).gap<.2)continue;const l=.35+stage.U.gHaze.value.y*1.6+stage.U.gSunColor.value.y*.06;fx.streak(x,f.base+2.24,z,0,-.15,0,{tint:[l,l*1.05,l*1.1],life:1.1,width:.008,gravity:9.8,floor:y});if(rnd()<.5)later.push({t:.62,run:()=>fx.spray(x,y+.02,z,2,{speed:.5,up:.5,floor:y})})}}
@@ -2174,7 +2187,7 @@ if(live)stage.ready.then(()=>loadRides(stage)).then(kit=>{
   if(wet&&hypot(pushX,pushZ)>.3&&(wakeAt-=dt)<0){wakeAt=.16;lakeWater.splash(avatar.x+(rnd()-.5)*.9,avatar.z+(rnd()-.5)*.9,-.22-.05*hypot(pushX,pushZ),.012);if(rnd()<.3)sound?.splash(.25)}
   // Hot air: exhausts, the bonnet of a damaged car and the cooks' stoves bend the light behind them.
   hot.length=0;const warm=(x,y,z,k,w,h)=>{const d=hypot(x-eye.x,y-eye.y,z-eye.z);if(d<13&&d>.8)hot.push([d,x,y,z,k*(1-d/13),w,h])}
-  if(ride?.userData.body&&!tumble){p.set(...ride.userData.body.info.exhaust).applyQuaternion(ride.quaternion).add(ride.position);warm(p.x,p.y+.16,p.z,.55,.16,.22)}
+  if(ride?.userData.body?.info.exhaust&&!tumble){p.set(...ride.userData.body.info.exhaust).applyQuaternion(ride.quaternion).add(ride.position);warm(p.x,p.y+.16,p.z,.55,.16,.22)}
   for(const g of garage_)if(g.visible&&g.userData.integrity<45&&!g.userData.bike){const a=-g.rotation.y;warm(g.position.x+sin(a)*1.5,g.position.y+1.35,g.position.z-cos(a)*1.5,1,.6,.5)}
   for(const s of front.stalls)if(s.open&&['momos','tea','corn'].includes(s.store.kind))warm(s.lamp[0],s.lamp[1]-.75,s.lamp[2],.8,.42,.42)
   hot.sort((a,b)=>a[0]-b[0]);const H=stage.pipe.uniforms;for(let i=0;i<4;i++){const h=hot[i],v=H.heat.value[i];v.w=0;if(!h)continue;p.set(h[1],h[2],h[3]).project(cam);if(p.z>1||abs(p.x)>1.3||abs(p.y)>1.3)continue;const f=cam.projectionMatrix.elements;v.set(p.x*.5+.5,p.y*.5+.5,0,h[4]);H.heatSize.value[i].set(h[5]*f[0]/h[0]*.5,h[6]*f[5]/h[0]*.5)}

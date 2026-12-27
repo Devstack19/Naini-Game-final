@@ -44,7 +44,7 @@ export function cafe(r,w,dU,door){
  put(cu,.9,D-.28,cw,.05,.42,0xb9b4a8);put(cu,.45,D-.28,cw,.85,.4,0x57473a);put(cu+far*.6,.93,D-.28,.5,.03,.32,0x8d9496);put(cu+far*.6,1.1,D-.14,.02,.3,.02,0x9fa6a8,cyl)
  for(const y of [1.45,2.2])put(cu+far*1.7,y,D-.2,cw*.42,.04,.26,0x6b472f);for(let i=0;i<9;i++){cup(cu+far*1.7-1.2+i*.3,1.47,D-.2);put(cu+far*1.7-1.2+i*.3,2.32,D-.2,.07,.19,.07,[0xc9a24a,0x5a3520,0xd9d2c0,0x7a3a2c][i%4],cyl)}
  for(const [t,y] of [['FILTER COFFEE  ₹60   ·   HOT CHOCOLATE  ₹110',2.28],['CHAI  ₹30   ·   MASALA NOODLES  ₹80',1.98],['APPLE CAKE  ₹90   ·   GRILLED SANDWICH  ₹120',1.68]]){const [x,z]=r.f.out(r.u+cu-far*1.2,D-.09);w.sign(t,x,z,r.f.ang,'#1d2523',2.1,r.y+y)}
- r.keeper=r.f.out(r.u+cu,D-1.05);r.front=r.f.out(r.u+cu,cv-.8)
+ r.keeper=r.f.out(r.u+cu,D-1.05);r.front=r.f.out(r.u+cu,cv-.8);r.work=Object.fromEntries([['machine',-1.35],['hatch',0],['case',1.5]].map(([k,e])=>{const [x,z]=r.f.out(r.u+cu+far*e,cv-.8);return [k,{x,z}]}))
  // Window table for two, then tables down the hall and a bench along the far wall.
  const spots=[[far*(W/2-1.5),1.65],[far*(W/2-3.9),1.65],[far*(W/2-1.15),4.05],[far*(W/2-1.15),6.2],[-far*(W/2-1.1),4.6]]
  for(const [i,[u,v]] of spots.entries()){

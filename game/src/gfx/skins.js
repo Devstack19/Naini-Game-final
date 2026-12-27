@@ -152,7 +152,7 @@ export const REFLECT=/* glsl */`uniform samplerCube gProbe;vec3 probeAt(vec3 r,f
 export function paintSkin(color,{flake=1,dirt=.35,vertexColors=false}={}){
  const m=new T.MeshPhysicalMaterial({color,roughness:.38,metalness:.28,clearcoat:1,clearcoatRoughness:.035,vertexColors})
  return recipe(m,'paint'+flake,s=>{
-  s.uniforms.dirt={value:dirt}
+  s.uniforms.dirt=typeof dirt==='object'?dirt:{value:dirt}
   s.vertexShader='varying vec3 vBody;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvBody=position;')
   s.fragmentShader='varying vec3 vBody;uniform float dirt;\n'+s.fragmentShader.replace(PARS,PARS+'\n'+REFLECT).replace(ROUGH,`${ROUGH}
  float dust=smoothstep(.62,.18,vBody.y+fbm(vBody.zx*5.+vBody.y*3.)*.22)*dirt+fbm(vBody.zx*2.3+vBody.y)*.10*dirt;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.23,.19,.14),clamp(dust,0.,.8));roughnessFactor=mix(roughnessFactor,.9,dust);`)

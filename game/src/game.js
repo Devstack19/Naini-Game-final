@@ -6,7 +6,9 @@ import {fresh,load,store,swap,keep,peek,SLOTS,LEADS,KEY,slotKey} from './save.js
 import {inr,commit} from './wallet.js'
 import {createCalls} from './calls.js'
 import {createPhone} from './phone.js'
-import {PARTS,PRICE,poor,pumping,tank,litres} from './motoring.js'
+import {partsOf,PRICE,poor,pumping,tank,litres} from './motoring.js'
+import {createDealings} from './dealings.js'
+import {charge,take,shelf,comfort,pace,GEAR,worn} from './commerce.js'
 import {openAt} from './shops.js'
 import {WARDROBE} from './homes.js'
 import {createTownlife} from './townlife.js'
@@ -61,6 +63,7 @@ export function createGame(w){
  function placePeople(){
   routines();const cast=story.cast()
   for(const p of people){
+   if(dealings.company.is(p)){p.here=true;continue}
    const at=whereIs(p,cast);p.g.visible=false
    if(!at){p.here=false;continue}
    const s=where(at);if(p.here&&!S.active&&!s.sit&&data.days[p.id]&&stroll(p,s)){p.here=true;continue}p.walk=null;p.here=true;p.spot_=at
@@ -79,7 +82,9 @@ export function createGame(w){
   p.g.position.set(p.x,w.floorY(p.x,p.z),p.z);p.turn=h;return true
  }
  // ---- dialogue: a list of [speaker, line], then an optional set of choices
+ let social=null // the person being spoken to, while there is time for more than business
  function say(lines,then,choices){
+  if(social){const p=social,more=[...(dealings.canGive(p.id)?[{label:'I have something for you',run:()=>dealings.gift(p.id)}]:[]),...(data.contacts[p.id]?.friend&&!dealings.company.of?[{label:'Come along with me',run:()=>dealings.invite(p)}]:[])];social=null;if(more.length){const l=choices||[{label:'Goodbye',run:()=>then?.()}];choices=[...l.slice(0,-1),...more,l[l.length-1]];if(choices.length>9)choices.splice(8,choices.length-9)}}
   talk={lines,i:0,then,choices};w.clearInput();showLine()
  }
  function showLine(){
@@ -99,7 +104,7 @@ export function createGame(w){
  }
  const nameOf=id=>data.characters[id]?.name||data.leads[id]?.name||id
  // Hours that pass away from the clock's own ticking.
- function pass(h){S.hour+=h;while(S.hour>=24){S.hour-=24;S.day++}}
+ function pass(h){dealings.hours(h);S.hour+=h;while(S.hour>=24){S.hour-=24;S.day++}}
  // ---- story events
  function checkpoint(){
   const a=w.avatar
@@ -107,6 +112,7 @@ export function createGame(w){
  }
  const events={
   begin(m){
+   if(dealings.company.of)dealings.part();if(dealings.shift.on)dealings.shift.stop()
    w.toast(m.title,3.2);w.tone(392,.35,587)
    if(m.scene){if(m.scene.hour<S.hour)S.day++;S.hour=m.scene.hour;S.weather=m.scene.weather;sky.set(S.weather);weatherIn=1e9}
   },
@@ -146,9 +152,9 @@ export function createGame(w){
  }
  function job(kind){start(makeJob(kind,data,w.avatar,net));w.screenMode('hud')}
  // ---- services offered by the people of Tallital
- function pay(cost,why){
-  if(!commit(S,{paise:-Math.round(cost*100),why}).ok){w.toast('You need '+inr(cost));return false}
-  w.toast(why+'  ·  −'+inr(cost));w.tone(700,.1,500);return true
+ function pay(cost,why,party){
+  const r=charge(S,{paise:Math.round(cost*100),why,party});if(!r.ok){w.toast('You need '+inr(cost));return false}
+  w.toast(why+'  ·  −'+inr(cost)+(r.bank?' from the bank':''));w.tone(700,.1,500);return true
  }
  const bye={label:'Leave'}
  const services={
@@ -157,10 +163,10 @@ export function createGame(w){
    if(fuelling)return say([['govind','Let me finish this one first.']])
    if(!v)return say(ask)
    if(v===w.ride)return say([['govind','Step out first. Rules of the pump.']])
-   const model=v.userData.model||'taxi',c=w.cond(v),t=tank(model),rate=PRICE[t.fuel];if(t.fuel==='battery')return say([['govind','That runs on a battery. We only keep the wet kind of power here.']])
+   const model=v.userData.model||'taxi',c=w.cond(v),t=tank(model),rate=PRICE[t.fuel];
    const room=t.cap-c.fuel;if(room<200)return say([['govind','Full to the neck already. Save your money.']])
    const fill=(want,label)=>({label,run(){start_(v,want)}}),R=rs=>rs*100*1000/rate
-   say([['govind',t.fuel[0].toUpperCase()+t.fuel.slice(1)+' at '+inr(rate/100)+' a litre. You have '+litres(c.fuel).toFixed(1)+' of '+litres(t.cap).toFixed(0)+' litres.']],null,[fill(R(200),inr(200)),fill(R(500),inr(500)),fill(5000,'5 litres  '+inr(rate*5/100)),fill(room,'Fill it up  '+inr(Math.ceil(room*rate/1000/100))),bye])
+   const wet=t.fuel!=='battery',each=wet?'litres':'units';say([['govind',(wet?t.fuel[0].toUpperCase()+t.fuel.slice(1):'The charging point is behind the shed. Power is')+(wet?' at ':' ')+inr(rate/100)+' a '+each.slice(0,-1)+'. You have '+litres(c.fuel).toFixed(1)+' of '+litres(t.cap).toFixed(0)+' '+each+'.'+(wet?'':' It slows down once she is four fifths full.')]],null,[fill(R(200),inr(200)),fill(R(500),inr(500)),fill(5000,'5 '+each+'  '+inr(rate*5/100)),fill(room,'Fill it up  '+inr(Math.ceil(room*rate/1000/100))),bye])
   },
   tea(){
    say([['meera','What will you have?']],null,[...data.shops.tea.map(i=>({label:i.name+'  '+inr(i.price),run(){if(pay(i.price,i.name)){w.heal(i.heal);story.used('buy','tea');save()}}})),bye])
@@ -190,15 +196,15 @@ export function createGame(w){
  function settle(){
   if(!fuelling)return
   const {v,p,id}=fuelling;p.cancel();fuelling=null;if(!p.given)return w.toast('Nothing pumped, nothing owed')
-  const t=tank(v.userData.model||'taxi'),L=litres(p.given),name=t.fuel[0].toUpperCase()+t.fuel.slice(1);commit(S,{id,paise:-p.paise,why:name+' '+L.toFixed(2)+' L',party:'Pahaad Fuels'})
-  w.toast(name+'  ·  '+L.toFixed(2)+' L × '+inr(p.rate/100)+' = '+inr(p.paise/100)+(p.why==='full'?'  ·  Tank full':''),5);w.tone(880,.18,1174);story.used('fuel');save()
+  const t=tank(v.userData.model||'taxi'),L=litres(p.given),name=t.fuel==='battery'?'Charge':t.fuel[0].toUpperCase()+t.fuel.slice(1),unit=t.fuel==='battery'?' units':' L';commit(S,{id,paise:-p.paise,why:name+' '+L.toFixed(2)+unit,party:'Pahaad Fuels'})
+  w.toast(name+'  ·  '+L.toFixed(2)+unit+' × '+inr(p.rate/100)+' = '+inr(p.paise/100)+(p.why==='full'?'  ·  Tank full':''),5);w.tone(880,.18,1174);story.used('fuel');save()
  }
  // ---- under the bonnet
  const wrench=()=>S.who==='kabir'||Math.hypot(w.avatar.x-where('garage').x,w.avatar.z-where('garage').z)<34
  function inspect(v){
-  const c=w.cond(v),bad=PARTS.filter(p=>poor(c,p.id)),can=wrench(),k=S.who==='kabir'?.5:1,t=tank(v.userData.model||'taxi')
+  const c=w.cond(v),bad=partsOf(v.userData.model).filter(p=>poor(c,p.id)),can=wrench(),k=S.who==='kabir'?.5:1,t=tank(v.userData.model||'taxi')
   story.used('inspect')
-  say([['you',c.plate+', '+Math.round(c.km).toLocaleString('en-IN')+' km. '+(bad.length?bad.map(p=>p.name+': '+p.low.toLowerCase()).join('. ')+'.':'Oil, coolant, belt and battery all look right.')],['you',(bad.length&&!can?'This needs a mechanic. ':'')+'Fuel '+litres(c.fuel).toFixed(1)+' of '+litres(t.cap).toFixed(0)+' litres. Bodywork '+Math.ceil(v.userData.integrity)+'%.']],null,
+  say([['you',c.plate+', '+Math.round(c.km).toLocaleString('en-IN')+' km. '+(bad.length?bad.map(p=>p.name+': '+p.low.toLowerCase()).join('. ')+'.':v.userData.model==='ev'?'Drive unit, inverter, cables and coolant all look right.':'Oil, coolant, belt and battery all look right.')],['you',(bad.length&&!can?'This needs a mechanic. ':'')+(t.fuel==='battery'?'Charge ':'Fuel ')+litres(c.fuel).toFixed(1)+' of '+litres(t.cap).toFixed(0)+(t.fuel==='battery'?' units':' litres')+'. Bodywork '+Math.ceil(v.userData.integrity)+'%.']],null,
    [...(can?bad.slice(0,4).map(p=>({label:p.act+'  '+inr(p.cost*k),run(){if(pay(p.cost*k,p.act)){w.service(c,p.id);story.used('mend',p.id);save()}inspect(v)}})):[]),{label:'Close the bonnet',run(){w.shutBonnet();save()}}])
  }
  // ---- somebody lying hurt in the street
@@ -207,6 +213,7 @@ export function createGame(w){
  }
  function revive(p,hp){p.aid=false;w.revive(p,hp);S.rep.town++;w.toast('They are on their feet again',4);w.tone(523,.3,784);save()}
  const life=createTownlife({S,data,w,story,say,pay,pass,save:()=>save(),phone:{text:(...a)=>phone.text(...a)},clock:clockText,dist,where})
+ const dealings=createDealings({S,data,w,story,say,pay,pass,commit,curtain:(...a)=>w.curtain(...a),save:()=>save(),phone:{text:(...a)=>phone.text(...a),show:(...a)=>phone.show(...a),draw:()=>phone.draw(),hide:()=>phone.hide(),guide(q){w.mark(q);phone.hide()}},clock:clockText,dist,where,nameOf,job:k=>{phone.hide();job(k)},shops:()=>shops,trade:(...a)=>trade(...a),trunk:(...a)=>trunk(...a),stage:{vessel:w.vessel,seat:w.seat,unseat:w.unseat}})
  // ---- telephone
  const friends=Object.keys(data.contacts),meetings=()=>S.diary.filter(d=>d.state==='set')
  function presence(id){
@@ -254,7 +261,7 @@ export function createGame(w){
  }
  function keepDate(d,p){
   w.sit(where('cafe_across'));const end=()=>{w.sit(null)},n=S.rel[d.who]||0,L=data.contacts[d.who].table
-  const treat=(cost,what,k)=>()=>{if(!pay(cost,what))return;d.state='met';S.rel[d.who]=n+k;w.heal(35);pass(.75);say([[d.who,L[n%L.length]],[d.who,k>1?'That was kind of you. Next one is mine.':'Good to sit down for once.']],end);phone.text(d.who,'Good to see you today.');save()}
+  const treat=(cost,what,k)=>()=>{if(!pay(cost,what))return;d.state='met';dealings.kept(d.who,k);eat(35);pass(.75);say([[d.who,L[n%L.length]],[d.who,k>1?'That was kind of you. Next one is mine.':'Good to sit down for once.']],end);phone.text(d.who,'Good to see you today.');save()}
   void p;say([[d.who,due(d)>.4?'There you are. I nearly finished the sugar.':'Right on time. Sit, sit.']],null,[{label:'Two coffees  '+inr(120),run:treat(120,'Two coffees',1)},{label:'Coffee and apple cake  '+inr(210),run:treat(210,'Coffee and cake',2)},{label:'I cannot stay',run(){d.state='met';end()}}])
  }
  const phone=createPhone({$,S,esc,inr,clock:clockText,names:nameOf,calls,presence,
@@ -266,11 +273,12 @@ export function createGame(w){
   guide(o){const q=o.place?where(o.place):o;w.mark({x:q.x,z:q.z});phone.hide()},cancel(d){d.state='off';phone.text(d.who,'Another day, then.');castIn=0},
   map(){phone.hide();w.screenMode('atlas')},camera(){phone.hide();lens=true;w.toast(w.touch()?'Frame it, then tap the button':'Frame it with the mouse. E takes it, P puts the phone away',4)},
   replies(id){const T=S.phone.threads[id]||[],last=T[T.length-1];return !last||last.me?[]:[{label:'On my way.'},{label:'Thank you.'},{label:'Not today.'}]},reply(id,r){phone.text(id,r.label,true)},
-  leads:()=>LEADS.map(id=>{const L=data.leads[id],o=id===S.who?S:S.people[id];return {id,name:L.name,role:L.role,here:id===S.who,money:o?o.paise/100:L.money,place:id===S.who?w.district(w.avatar):o?.player?w.district(o.player):w.district(where(L.home)),why:id===S.who?'':switchBar()}}),
+  more:{},leads:()=>LEADS.map(id=>{const L=data.leads[id],o=id===S.who?S:S.people[id];return {id,name:L.name,role:L.role,here:id===S.who,money:o?o.paise/100:L.money,place:id===S.who?w.district(w.avatar):o?.player?w.district(o.player):w.district(where(L.home)),why:id===S.who?'':switchBar()}}),
   swap:id=>{const why=switchTo(id);if(why)w.toast(why,3.5)},
-  vehicles:()=>w.owned().map(v=>{const c=w.cond(v),m=v.userData.model||(v.userData.bike?'scooter':'taxi'),bad=PARTS.filter(p=>poor(c,p.id)).length;return {name:{taxi:'Hill taxi',suv:'Hill car',sedan:'Saloon',scooter:'Scooter',bike:'Motorcycle',pickup:'Pickup',erick:'E-rickshaw',police:'Patrol car',bus:'Bus'}[m]||m,plate:c.plate,fuel:Math.round(c.fuel/tank(m).cap*100)+'% '+tank(m).fuel,state:v.userData.integrity<100?'Bodywork '+Math.ceil(v.userData.integrity)+'%':bad?bad+' part'+(bad>1?'s':'')+' worn':'In good order',away:Math.round(dist(v.position,w.avatar))+' m',x:v.position.x,z:v.position.z}}),
+  vehicles:()=>w.owned().map(v=>{const c=w.cond(v),m=v.userData.model||(v.userData.bike?'scooter':'taxi'),bad=partsOf(m).filter(p=>poor(c,p.id)).length,f=S.fleet.find(f=>f.vid===v.userData.vid);return {mine:f?.vid,name:{ev:'Electric saloon',taxi:'Hill taxi',suv:'Hill car',sedan:'Saloon',scooter:'Scooter',bike:'Motorcycle',pickup:'Pickup',erick:'E-rickshaw',police:'Patrol car',bus:'Bus'}[m]||m,plate:c.plate,fuel:Math.round(c.fuel/tank(m).cap*100)+'% '+tank(m).fuel,state:v.userData.integrity<100?'Bodywork '+Math.ceil(v.userData.integrity)+'%':bad?bad+' part'+(bad>1?'s':'')+' worn':'In good order',away:Math.round(dist(v.position,w.avatar))+' m',x:v.position.x,z:v.position.z}}),
   events:()=>life.board(),
   weather:()=>({now:WEATHER[S.weather].label,rows:[['Roads',sky.now.grip<.8?'Slippery, brake early':sky.now.rain>.05?'Wet':'Dry'],['Lake',['storm'].includes(S.weather)?'Boats are staying in':'Boats are out'],['Daylight','About 06:15 to 17:45']]})})
+ phone.extend(dealings.screens)
  // ---- changing hands
  function switchBar(){
   if(w.wanted())return 'Not while the police are after you';if(calls.busy)return 'Finish the call first';if(fuelling)return 'Finish at the pump first';if(w.wet)return 'Get out of the water first'
@@ -279,7 +287,7 @@ export function createGame(w){
  }
  function switchTo(id){
   if(id===S.who||!LEADS.includes(id))return 'Already here';const why=switchBar();if(why)return why
-  phone.hide();lens=false;w.sit(null);save();const L=data.leads[id]
+  phone.hide();lens=false;w.sit(null);dealings.reset();save();const L=data.leads[id]
   if(!swap(S,id,{paise:L.money*100,items:{...L.items},unlocked:[...L.unlocked]}))return 'Not now'
   w.curtain(L.name.split(' ')[0].toUpperCase(),()=>{
    const at=S.player||where(night()?'home_'+id:L.home);w.arrive(at,S.player,id,S.health);if(S.active&&!story.current())S.active=null
@@ -296,7 +304,7 @@ export function createGame(w){
  const bay=p=>w.near({x:p.room.door[0],z:p.room.door[1]},18)
  function workshop(p,line){
   const v=bay(p);if(!v)return trade(p,'Bring it to the door and I will have a look.')
-  const c=w.cond(v),m=v.userData.model||'taxi',k=S.who==='kabir'?.5:1,worn=PARTS.filter(q=>c[q.id]<.6),bad=worn.filter(q=>poor(c,q.id)),hurt=v.userData.integrity<100?Math.max(50,Math.round((100-v.userData.integrity)*12/10)*10):0,all=Math.round(worn.reduce((n,q)=>n+q.cost,0)*.9/10)*10
+  const c=w.cond(v),m=v.userData.model||'taxi',k=S.who==='kabir'?.5:1,worn=partsOf(m).filter(q=>c[q.id]<.6),bad=worn.filter(q=>poor(c,q.id)),hurt=v.userData.integrity<100?Math.max(50,Math.round((100-v.userData.integrity)*12/10)*10):0,all=Math.round(worn.reduce((n,q)=>n+q.cost,0)*.9/10)*10
   const doit=(cost,what,run,hours)=>()=>{if(!pay(cost,what))return workshop(p,'No credit, sorry. My father tried that once.');run();pass(hours);save();workshop(p,'Done. Start her up and listen.')}
   const tell=line||(bad.length?bad.map(q=>q.name).join(', ')+(bad.length>1?' are':' is')+' finished. ':worn.length?'Nothing urgent, but '+worn[0].name.toLowerCase()+' will not last the season. ':'She is in good order. ')+(hurt?'The body has taken some knocks too.':'')
   say([[p.keeper,c.plate+'. '+tell]],null,[
@@ -310,31 +318,37 @@ export function createGame(w){
   if(p.kind==='school')return life.lesson(p)
   if(p.kind==='cinema')return life.box(p)
   const end=()=>say([[p.keeper,p.bye]])
+  dealings.shift.on&&dealings.shift.stop()
   if(S.active&&p.items.every(i=>i.rest!=null))return say([[p.keeper,'Finish what you started, then I will find you a room.']])
   const price=i=>p.deal?Math.round(i.price*.8/5)*5||i.price:i.price
-  say([[p.keeper,line||p.hello]],null,[...(p.kind==='garage'&&bay(p)?[{label:'Look over my vehicle',run:()=>workshop(p)}]:[]),...p.items.map(i=>({label:i.name+'  '+inr(price(i)),run(){
+  say([[p.keeper,line||p.hello]],null,[...(p.kind==='garage'&&bay(p)?[{label:'Look over my vehicle',run:()=>workshop(p)}]:[]),...p.items.map(i=>({label:dealings.tag(p,i,price(i)),run(){
+   if(shelf(S,p,i)<1)return trade(p,'That was the last of it today. There will be more tomorrow.')
    if(i.pass==='golf'&&S.active)return say([[p.keeper,'Finish what you started first. The holes are not going anywhere.']])
-   if(!pay(price(i),i.name))return
-   if(i.heal)w.heal(i.heal)
+   if(!pay(price(i),i.name,p.name))return
+   take(S,p,i);if(i.heal)eat(i.heal)
    if(i.keep)S.items[i.id]=(S.items[i.id]||0)+1
    if(i.lamp)w.light()
    if(i.pass)w.admit(i.pass)
    if(i.rest!=null){sleep(i.rest);if(p.room.bed)w.travel(...p.room.bed);save()}else save()
-  }})),...(p.haggle&&!p.asked?[{label:'Bargain',run(){p.asked=true;p.deal=Math.random()<.7;trade(p,p.deal?'For you, a little less. Do not tell the others.':'At that price I would be paying you.')}}]:[]),{label:'Leave',run:end}])
+  }})),...(p.haggle&&!p.asked?[{label:'Bargain',run(){p.asked=true;p.deal=Math.random()<.7;trade(p,p.deal?'For you, a little less. Do not tell the others.':'At that price I would be paying you.')}}]:[]),...(()=>{const more=p.room.stall?[]:dealings.counter(p),n=p.items.length+(p.haggle&&!p.asked?1:0)+(p.kind==='garage'&&bay(p)?1:0)+1;return n+more.length>9?[{label:'Something else',run:()=>say([[p.keeper,'What is it?']],null,[...more,{label:'Back',run:()=>trade(p,'Anything from the shelf?')}])}]:more})(),{label:'Leave',run:end}])
  }
  // Shutters follow the clock, but never close on a customer.
  function hours(){
   const a=w.avatar,here=w.roomAt(a.x,a.z,.6)
   for(const p of shops){const open=openAt(p,S.hour)&&!(p.kind==='school'&&S.day%7===0)||here===p.room&&p.room.open;if(open!==p.room.open)p.room.gate(open);p.room.shutter.visible=!open&&dist(a,p)<190}
  }
- function sleep(hour){if(hour<=S.hour)S.day++;S.hour=hour;S.weather=follow(S.weather);sky.set(S.weather);w.heal(100);w.toast('Rested until '+clockText(hour));save()}
+ function sleep(hour){if(hour<=S.hour)S.day++;S.hour=hour;S.weather=follow(S.weather);sky.set(S.weather);w.heal(100);if(S.needs)S.needs.rest=100;w.toast('Rested until '+clockText(hour));save()}
+ const eat=n=>{w.heal(n);if(S.needs.on)S.needs.food=Math.min(100,S.needs.food+n*1.3)}
  function speak(p){
+  if(dealings.company.is(p))return dealings.along(p)
   const g=story.goal(),offer=story.available().find(m=>m.giver===p.id),d=S.diary.find(d=>d.state==='set'&&d.who===p.id&&due(d)>-.35)
   if(d&&!S.active&&p.sit)return keepDate(d,p)
   if(g?.type==='talk'&&g.npc===p.id)return say(g.lines,()=>story.used('talk',p.id))
   if(!S.active&&life.meet(p.id))return
+  dealings.hello(p.id)
   if(offer)return say(offer.intro,null,[{label:'Let’s go',run:()=>start(offer)},{label:'Not now'}])
-  if(p.service&&(!S.active||p.service!=='work'&&p.service!=='rest'))return services[p.service]()
+  if(!S.active)social=p
+  if(p.service&&(!S.active||p.service!=='work'&&p.service!=='rest')){services[p.service]();social=null;return}
   say([[p.id,S.active?'Finish what you started, then we will talk.':'Lovely day for the lake.']])
  }
  // ---- at home: the door, the bed, clothes, the trunk, the stove and the furniture
@@ -359,13 +373,13 @@ export function createGame(w){
  function dress(){
   const L=WARDROBE[S.who];say([['you','What will it be today?']],null,[...L.map(([name],i)=>({label:name+(i===S.worn?'  ·  wearing it':''),run(){if(i===S.worn)return;S.worn=i;w.figure(S.who,i);pass(.1);w.toast(name+' on');save()}})),{label:'Close it'}])
  }
- function trunk(page=0,into=null){
-  const bag=S.items,box=S.home.stash,names=o=>Object.keys(o).filter(k=>o[k]>0),move=(from,to,id)=>{from[id]--;if(!from[id])delete from[id];to[id]=(to[id]||0)+1;save()},label=(o,id)=>(data.items[id]||id)+(o[id]>1?'  ×'+o[id]:'')
+ function trunk(box=S.home.stash,name='trunk',page=0,into=null){
+  const bag=S.items,names=o=>Object.keys(o).filter(k=>o[k]>0),move=(from,to,id)=>{from[id]--;if(!from[id])delete from[id];to[id]=(to[id]||0)+1;save()},label=(o,id)=>(data.items[id]||id)+(o[id]>1?'  ×'+o[id]:'')
   if(!into){
-   const n=names(box).reduce((t,k)=>t+box[k],0);return say([['you',n?'There '+(n>1?'are '+n+' things':'is one thing')+' in the trunk.':'The trunk is empty.']],null,[...(names(bag).length?[{label:'Put something away',run(){if(S.active)return w.toast('You may need what you carry until the job is done');trunk(0,'in')}}]:[]),...(n?[{label:'Take something out',run:()=>trunk(0,'out')}]:[]),{label:'Close the lid'}])
+   const n=names(box).reduce((t,k)=>t+box[k],0);return say([['you',n?'There '+(n>1?'are '+n+' things':'is one thing')+' in the '+name+'.':'The '+name+' is empty.']],null,[...(names(bag).length?[{label:'Put something away',run(){if(S.active)return w.toast('You may need what you carry until the job is done');trunk(box,name,0,'in')}}]:[]),...(n?[{label:'Take something out',run:()=>trunk(box,name,0,'out')}]:[]),{label:'Close the lid'}])
   }
-  const from=into==='in'?bag:box,to=into==='in'?box:bag,L=names(from);if(!L.length)return trunk();const p=page*6>=L.length?0:page
-  say([['you',into==='in'?'What stays here?':'What do I need?']],null,[...L.slice(p*6,p*6+6).map(id=>({label:label(from,id),run(){move(from,to,id);trunk(p,into)}})),...(L.length>6?[{label:'More',run:()=>trunk(p+1,into)}]:[]),{label:'Done',run:()=>trunk()}])
+  const from=into==='in'?bag:box,to=into==='in'?box:bag,L=names(from);if(!L.length)return trunk(box,name);const p=page*6>=L.length?0:page
+  say([['you',into==='in'?'What stays here?':'What do I need?']],null,[...L.slice(p*6,p*6+6).map(id=>({label:label(from,id),run(){move(from,to,id);trunk(box,name,p,into)}})),...(L.length>6?[{label:'More',run:()=>trunk(box,name,p+1,into)}]:[]),{label:'Done',run:()=>trunk(box,name)}])
  }
  function cook(){
   say([['you','The gas is on. What shall I make?']],null,[{label:'A glass of tea',run(){pass(.2);w.heal(12);w.toast('Ginger tea, strong and sweet');save()}},{label:'Dal and rice  '+inr(40),run(){if(!pay(40,'Groceries'))return;pass(.7);w.heal(50);w.toast('Better than the dhaba');save()}},{label:'Turn it off'}])
@@ -382,6 +396,7 @@ export function createGame(w){
   const a=w.avatar,g=story.goal()
   if(w.seated)return {label:'Stand up',run:()=>w.sit(null)}
   const own=household(a);if(own)return own
+  const deal=dealings.near(a);if(deal)return deal
   if(fuelling&&dist(a,fuelling.v.position)<7)return {label:'Stop the pump  ·  '+litres(fuelling.p.given).toFixed(2)+' L  ·  '+inr(fuelling.p.paise/100),run:settle}
   if(g?.type==='use'&&dist(a,where(g.at))<2.8)return {label:g.label,run:()=>story.used('use')}
   const by=life.near(a);if(by)return by
@@ -389,7 +404,7 @@ export function createGame(w){
   const first=opening();if(first&&dist(a,where('arrival'))<2.6)return {label:'Start the story: '+first.title,run:()=>start(first)}
   const lid=w.lifted;if(lid&&dist(a,w.nose(lid))<1.7)return {label:'Look over the engine',run:()=>inspect(lid)}
   let best=null,d=2.9
-  for(const p of people)if(p.here&&dist(a,p)<d){d=g?.type==='talk'&&g.npc===p.id?0:dist(a,p);best=p}
+  for(const p of people)if(p.here&&dist(a,p)<d&&!dealings.company.is(p)){d=g?.type==='talk'&&g.npc===p.id?0:dist(a,p);best=p}
   if(best&&!(out&&out.d+.6<d))return {label:'Talk to '+best.name,run:()=>speak(best)}
   if(out)return out
   const used=first=>{for(const u of w.uses.concat(w.events.uses))if(!!u.first===first&&dist(a,u)<u.r){const label=typeof u.label==='function'?u.label(S.hour):u.label;if(label)return {label,run:()=>u.run(hand())}}return null}
@@ -399,7 +414,7 @@ export function createGame(w){
    else if(Math.hypot(a.x-p.room.door[0],a.z-p.room.door[1])<1.8)return {label:p.name+' is closed',run:()=>w.toast('Opens at '+clockText(p.opens))}
   }
   const nose=w.bonnetAt();if(nose)return {label:'Open the bonnet',run:()=>w.openBonnet(nose)}
-  return used(false)
+  const last=used(false);if(last)return last;const with_=dealings.company.of;return with_&&dist(a,with_)<2.6?{label:'Talk to '+with_.name,run:()=>speak(with_)}:null
  }
  function act(){
   if(talk){next();return true}
@@ -489,9 +504,10 @@ export function createGame(w){
   $('journalBody').innerHTML='<div><h2>'+(m?esc(m.title):'No active mission')+'</h2><p>'+esc(m?m.description||story.goal().text:story.available().some(x=>x.caller)?'Somebody has work for you. Answer the phone, or call them.':story.available().length?'Look for the gold ! on the map.':'You have finished every story mission so far. Dev has taxi and parcel work.')+'</p>'
    +(m?'<nav><button data-do="retry">Restart from checkpoint</button><button data-do="quit">Set aside</button></nav>':'<nav>'+story.available().filter(x=>!x.giver&&!x.caller).map(x=>'<button data-do="'+x.id+'">Start '+esc(x.title)+'</button>').join('')+(S.unlocked.includes('taxi')?'<button data-do="taxi">Take a taxi fare</button>':'')+(S.unlocked.includes('parcel')?'<button data-do="parcel">Take a parcel</button>':'')+'</nav>')
    +'<h2>Story</h2><ul>'+data.missions.filter(x=>x.lead===S.who).map(x=>row(x.title,S.done.includes(x.id)?'Complete':m===x?'In progress':x.requires.every(r=>S.done.includes(r))?'Available':'Locked')).join('')+'</ul></div>'
-   +'<div><h2>You</h2><ul>'+row('Money',inr(S.money))+row('Town reputation',S.rep.town)+Object.entries(S.rep.districts).map(([d,n])=>row(d,n)).join('')+row('Driver rating',stars)+row('Places found',S.found.length)+'</ul><h2>Carrying</h2><ul>'+(Object.entries(S.items).map(([i,n])=>row(data.items[i],n)).join('')||row('Nothing',''))+'</ul></div>'
+   +'<div><h2>You</h2><ul>'+row('Money',inr(S.money))+row('Town reputation',S.rep.town)+Object.entries(S.rep.districts).map(([d,n])=>row(d,n)).join('')+row('Driver rating',stars)+row('Places found',S.found.length)+'</ul><h2>Carrying</h2><ul>'+(Object.entries(S.items).map(([i,n])=>GEAR[i]?'<li><span>'+esc(data.items[i])+'<small> '+esc(GEAR[i].says)+'</small></span><button data-wear="'+i+'">'+(worn(S).includes(i)?'Take off':'Wear')+'</button></li>':row(data.items[i],n)).join('')||row('Nothing',''))+'</ul></div>'
  }
  $('journalBody').onclick=e=>{
+  const on_=e.target.closest('button')?.dataset.wear;if(on_){dealings.gear(on_);return journal()}
   const k=e.target.closest('button')?.dataset.do;if(!k)return
   if(k==='retry'){w.screenMode('hud');retry()}else if(k==='quit'){w.screenMode('hud');quit()}else{const m=data.missions.find(m=>m.id===k);if(m){w.screenMode('hud');start(m)}else job(k)}
  }
@@ -508,15 +524,16 @@ export function createGame(w){
    story.tick({x:a.x,z:a.z,kind:w.kind(),speed:w.speed,hit:hits},dt,where);hits=0
    if(w.ride&&!w.ride.userData.integrity&&story.goal()?.vehicle===w.kind())story.fail('The vehicle is wrecked')
   }
-  calls.tick(dt);if(calls.call?.state==='incoming'&&(calls.call.beat=(calls.call.beat??0)-dt)<0){calls.call.beat=2.4;w.tone(784,.18,784);w.tone(988,.4,988);w.buzz()}
+  dealings.tick(dt,a);calls.tick(dt);if(calls.call?.state==='incoming'&&(calls.call.beat=(calls.call.beat??0)-dt)<0){calls.call.beat=2.4;w.tone(784,.18,784);w.tone(988,.4,988);w.buzz()}
   if(fuelling){const f=fuelling;f.p.tick(dt);if(f.p.done||dist(a,f.v.position)>7.5||Math.hypot(f.v.position.x-f.x,f.v.position.z-f.z)>.3)settle()}
   for(let i=oddJobs.length-1;i>=0;i--)if((oddJobs[i].t-=dt)<=0)oddJobs.splice(i,1)[0].run()
   if(!S.active&&!talk&&!phone.open&&!calls.busy&&!w.wanted()&&!w.ride&&(ringIn-=dt)<0){ringIn=200;const m=story.available().find(m=>m.caller&&presence(m.caller).answer);if(m)calls.ring(m.caller,{offer:m,missed:m.missed})}
-  if((castIn-=dt)<0){castIn=2;for(const d of S.diary)if(d.state==='set'&&due(d)>2){d.state='missed';S.rel[d.who]=(S.rel[d.who]||0)-1;phone.text(d.who,'I waited. Call me when you have time.');w.toast('You missed '+d.text.toLowerCase(),4)}if(!talk){placePeople();life.word()}}
+  if((castIn-=dt)<0){castIn=2;for(const d of S.diary)if(d.state==='set'&&due(d)>2){d.state='missed';dealings.missed(d.who);phone.text(d.who,'I waited. Call me when you have time.');w.toast('You missed '+d.text.toLowerCase(),4)}if(!talk){placePeople();life.word()}}
   guideIn-=dt;saveIn-=dt;if(saveIn<=0&&!fuelling){saveIn=20;save()}
   for(const p of people){
    const d=dist(a,p);p.g.visible=!!p.here&&d<130
    if(!p.g.visible)continue
+   if(dealings.company.is(p))continue
    if(p.walk&&walking(p,dt)){p.t+=dt*6;p.g.pose(p.t,.42,false,false,false);if(p.g.actor)p.g.actor.mood.sit=false;p.g.rotation.y=-p.turn;continue}
    p.t+=dt*1.5;p.g.pose(p.t,.018,false,false,false);if(p.g.actor)p.g.actor.mood.sit=p.sit
    const want=d<6&&!p.sit?Math.atan2(a.x-p.x,p.z-a.z):p.turn,now=-p.g.rotation.y
@@ -537,7 +554,7 @@ export function createGame(w){
   if(on&&S.active&&!S.active.failed)story.fail('You were hurt')
  }
  function hud(){
-  const g=story.goal(),t=on&&target(),r=reach(),A=S.active,R=on&&!A&&w.round()
+  const g=story.goal(),t=on&&target(),r=reach(),A=S.active,R=on&&!A&&(dealings.card()||w.round())
   if(phone.open)phone.draw();{const n=phone.news()+(calls.call?.state==='incoming'?1:0);$('phoneBtn').hidden=!on;$('phoneBtn').classList.toggle('news',!!n)}
   $('money').textContent=inr(S.money);$('time').textContent=data.leads[S.who].name.split(' ')[0]+'  ·  '+clockText(S.hour)+'  ·  '+WEATHER[S.weather].label
   $('goal').hidden=!R&&(!on||!g||!!A?.failed)
@@ -559,7 +576,7 @@ export function createGame(w){
  if(storage['naini.resume']&&existing){delete storage['naini.resume'];queueMicrotask(()=>resume())}
  return {
   S,story,net,sky,where,people,shops,reach,data,pay,tick,hud,act,next,lead,markers,journal,menu,newGame,freeRoam,resume,save,down,arrest,job,say,retry,
-  target,phone,calls,life,saved(t){if(t)S.rep.town++;save()},switchTo,whereIs,inspect,settle,openSlot,slots,revive,presence,
+  target,phone,calls,life,dealings,get comfort(){const c=comfort(S,S.weather);return on?{tire:c.tire/pace(S),ride:sky.now.grip<.9?c.ridewet:1}:{tire:1,ride:1}},saved(t){if(t)S.rep.town++;save()},switchTo,whereIs,inspect,settle,openSlot,slots,revive,presence,
   get fuelling(){return fuelling},get lens(){return lens},set lens(v){lens=v},
   hit(n){hits+=n},
   key(code){if(!talk){if(phone.key(code))return true;if(code==='KeyP'&&on){if(lens)lens=false;else ringUp();return true}return false}if(/^Digit[1-9]$/.test(code))next(+code[5]-1);else if(['KeyE','Enter','Space'].includes(code))next();return true},

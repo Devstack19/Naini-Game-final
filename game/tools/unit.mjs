@@ -99,7 +99,7 @@ test('version 2 saves keep their money, story and vehicles',()=>{
 })
 test('version 3 saves gain a home, clothes and a ticket for everybody',()=>{
  const own={paise:500,health:90,items:{torch:1},unlocked:[],rating:{sum:0,count:0},active:null,player:{x:1,z:2,yaw:0},ledger:[],diary:[],phone:{log:[],threads:{},photos:[],muted:false},rel:{dev:1},worn:null},old={...fresh(),...own,save_version:3,people:{kabir:{...own,paise:900}}};delete old.home;delete old.ticket
- const s=parse(JSON.stringify(old));assert.equal(s.save_version,5);assert.deepEqual([s.patients,s.incident,s.met,s.credit],[[],null,{},{}]);assert.deepEqual(s.home,{stash:{},set:{}});assert.deepEqual(s.people.kabir.home,{stash:{},set:{}});assert.equal(s.worn,0);assert.equal(s.ticket,null);assert.equal(s.people.kabir.paise,900);assert.deepEqual(s.items,{torch:1});assert.equal(s.rel.dev,1)
+ const s=parse(JSON.stringify(old));assert.equal(s.save_version,6);assert.deepEqual([s.bank,s.fleet,s.people.kabir.bank,s.people.kabir.bonds,s.biz,s.lease],[0,[],0,{},null,null]);assert.deepEqual([s.patients,s.incident,s.met,s.credit],[[],null,{},{}]);assert.deepEqual(s.home,{stash:{},set:{}});assert.deepEqual(s.people.kabir.home,{stash:{},set:{}});assert.equal(s.worn,0);assert.equal(s.ticket,null);assert.equal(s.people.kabir.paise,900);assert.deepEqual(s.items,{torch:1});assert.equal(s.rel.dev,1)
  s.home.stash.torch=2;assert.ok(swap(s,'kabir'));assert.deepEqual(s.home.stash,{},'trunks are not shared');assert.ok(swap(s,'ayaan'));assert.equal(s.home.stash.torch,2)
 })
 test('an unreadable save falls back to the last good one, a newer one is left alone',()=>{
@@ -213,4 +213,32 @@ test('chance meetings: two a day, not again within a week, and word comes back o
  S.day=3;const o=today(S)[0];settle(S,o.id,'good');S.day=4;S.hour=12;assert.ok(!today(S).some(q=>q.id===o.id));assert.equal(news(S).length,MEET[o.id].later.good?1:0);assert.equal(news(S).length,0);S.day=10;assert.doesNotThrow(()=>waiting(S))
  for(const [id,M] of Object.entries(MEET)){assert.ok(data.characters[M.who],id);for(const p of M.at)assert.ok(data.places[p],id+' '+p);const J=M.job?.([0,0]);if(J)for(const q of J.objectives){assert.ok(types.includes(q.type));for(const i of [...q.gives||[],...q.takes||[]])assert.ok(data.items[i],i)}if(M.later.gift)assert.ok(data.items[M.later.gift])}
  for(const q of data.quiz)assert.ok(q.a[q.right]&&q.say)
+})
+
+import * as C from '../src/commerce.js'
+import {drive,place as put,newState,SPECS} from '../src/drive.js'
+test('stock runs down and comes back, and money is never made by buying and selling back',()=>{
+ const S=fresh(),shop={id:'t',items:[{id:'torch',name:'Torch',price:300,keep:true},{id:'tea',name:'Tea',price:20,heal:5}]},i=shop.items[0];S.day=3
+ const n=C.shelf(S,shop,i);assert.ok(n>0);for(let k=0;k<n;k++)assert.ok(C.take(S,shop,i));assert.ok(!C.take(S,shop,i));assert.equal(C.shelf(S,shop,i),0);S.day=4;assert.ok(C.shelf(S,shop,i)>0)
+ for(const p of [5,20,300,4000])assert.ok(C.fetches(p)<=Math.max(5,p*.4))
+})
+test('one payment comes from one place, once',()=>{
+ const S=fresh();S.paise=1000;S.bank=9000;assert.ok(C.charge(S,{id:'x',paise:5000,why:'a'}).bank);assert.deepEqual([S.paise,S.bank],[1000,4000]);assert.equal(C.charge(S,{id:'x',paise:5000,why:'a'}).ok,false);assert.equal(C.charge(S,{id:'x',paise:100,why:'a'}).ok,false);assert.equal(C.charge(S,{paise:5001,why:'b'}).reason,'funds');assert.equal(C.charge(S,{paise:1000,why:'c'}).bank,undefined);assert.throws(()=>C.charge(S,{paise:-5,why:'d'}))
+})
+test('the cafe books always balance, in every weather, however it is run',()=>{
+ for(const weather of ['clear','rain','storm','snow'])for(const staff of [1,2,3]){const B=C.venture(1,8);B.staff=staff;C.cover(B,1500);let day=1,hour=8;for(let i=0;i<24*20;i++){hour++;if(hour>=24){hour-=24;day++}if(hour===9)for(const g of Object.keys(C.PANTRY))if(B.stock[g]<8)C.order(B,g,day,hour);C.trade(B,{day,hour,weather});assert.ok(C.balanced(B),weather+staff+' '+day+':'+hour);assert.ok(B.cash>=0);for(const n of Object.values(B.stock))assert.ok(n>=0)}assert.ok(B.books.length>=7)}
+})
+// ---- the proving ground: a flat, empty square, and a slope
+const proving=(kind,{gas=1,steer=0,grip=1,slope=0,t=20,from=0,until=()=>false,hand=false})=>{const floorY=(x,z)=>-z*slope,s=put(newState(),kind,0,0,0,from,floorY),env={floorY,contact:()=>null};let n=0;while(n<t*60&&!until(s)){drive(s,1/60,{gas,steer,grip,hand},env);n++}return {s,t:n/60,d:Math.hypot(s.x,s.z)}}
+test('proving ground: pulling away, stopping, turning and hills are plausible',()=>{
+ const R={}
+ for(const kind of ['car','bike']){
+  const up=proving(kind,{until:s=>s.u>=60/3.6}),dry=proving(kind,{gas:-1,from:60/3.6,until:s=>s.u<.3}),wet=proving(kind,{gas:-1,from:60/3.6,grip:.76,until:s=>s.u<.3}),snow=proving(kind,{gas:-1,from:60/3.6,grip:.58,until:s=>s.u<.3})
+  R[kind]={to60:+up.t.toFixed(1),dry:+dry.d.toFixed(1),wet:+wet.d.toFixed(1),snow:+snow.d.toFixed(1)}
+  assert.ok(up.t>2.5&&up.t<12,kind+' 0-60 '+up.t);assert.ok(dry.d>10&&dry.d<26,kind+' dry stop '+dry.d);assert.ok(wet.d>dry.d*1.02&&snow.d>wet.d*1.1,kind+' '+JSON.stringify(R[kind]))
+  const hill=proving(kind,{slope:.18,t:8});assert.ok(hill.s.u>6,kind+' climbs one in five: '+hill.s.u);const held=proving(kind,{slope:.18,gas:0,t:6});assert.ok(Math.abs(held.s.u)<.4,kind+' does not roll away '+held.s.u)
+  const ring=proving(kind,{gas:.12,steer:1,from:3,t:12});assert.ok(Math.abs(ring.s.h)>3,kind+' comes round');assert.ok([ring.s.x,ring.s.z,ring.s.h].every(Number.isFinite))
+  const a=proving(kind,{gas:.7,steer:.4,t:5}).s,b=proving(kind,{gas:.7,steer:.4,t:5}).s;assert.deepEqual([a.x,a.z,a.h],[b.x,b.z,b.h],'the same input gives the same drive')
+ }
+ console.log('proving',JSON.stringify(R))
 })

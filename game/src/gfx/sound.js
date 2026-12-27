@@ -35,7 +35,7 @@ export function createSound(ac,out,air=out){
   update(dt,{ride,rain=0,gale=0,shore=0,wet=0,quiet=false}){
    t+=dt;const on=ride&&!quiet?1:0
    if(on){
-    const v=abs(ride.speed),two=ride.model==='scooter'||ride.model==='bike',quietly=ride.model==='erick'?.28:1;if(kind!==(two?'bike':'car')){kind=two?'bike':'car';eng.setPeriodicWave(waves[kind])}
+    const v=abs(ride.speed),two=ride.model==='scooter'||ride.model==='bike',quietly=ride.model==='erick'?.28:ride.model==='ev'?.2:1;if(kind!==(two?'bike':'car')){kind=two?'bike':'car';eng.setPeriodicWave(waves[kind])}
     // Four or five gears: revs climb with speed and fall back on each change up.
     const tops=two?[5,9,14,20,30]:ride.model==='bus'?[4,7,11,16,24]:[7,13,20,28,42],g=max(0,tops.findIndex(s=>v<s)),low=g?tops[g-1]*.55:0,k=ride.model==='scooter'?clamp(v/16)*.8+.12*ride.gas:clamp((v-low)/(tops[g]-low))
     const want=(ride.model==='bus'?560:two?1150:820)+(two?5400:ride.model==='bus'?1500:3900)*(k*.85+.12*ride.gas);rpm+=(want-rpm)*min(1,dt*7);const f=rpm/60*(ride.model==='bus'?3:two?.5*2:2)
