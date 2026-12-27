@@ -47,7 +47,7 @@ export function give(S,id,item){
 }
 // ---- what clothing and tools do while they are carried on the body
 export const GEAR={
- boots:{name:'Canvas hill boots',spot:'feet',says:'You tire less on the hills'},gloves:{name:'Wool gloves',spot:'hands',says:'Steadier on two wheels in the wet'},
+ jacket:{name:'Fitted hill jacket',spot:'body',says:'Warm in the snow'},boots:{name:'Canvas hill boots',spot:'feet',says:'You tire less on the hills'},gloves:{name:'Wool gloves',spot:'hands',says:'Steadier on two wheels in the wet'},
  sweater:{name:'Hill sweater',spot:'body',says:'Warm in the snow'},shawl:{name:'Handwoven shawl',spot:'body',says:'Warm in the snow'},muffler:{name:'Striped muffler',spot:'neck',says:'Warm in the snow'},stole:{name:'Striped stole',spot:'neck',says:'Warm in the snow'},
  cap:{name:'Wool cap',spot:'head',says:'Warm in the snow'},peakcap:{name:'Pom-pom cap',spot:'head',says:'Warm in the snow'},earmuffs:{name:'Woollen ear warmers',spot:'head',says:'Warm in the snow'},golfcap:{name:'Links cap',spot:'head',says:'Keeps the sun off'},socks:{name:'Thick wool socks',spot:'feet2',says:'You tire less on the hills'}
 }

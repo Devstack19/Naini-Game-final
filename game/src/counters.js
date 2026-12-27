@@ -1,6 +1,7 @@
 // What the public offices do for whoever comes to the counter: police, post, bank, visitor centre, services, fire, gallery.
 // Every rupee goes through the same wallet and bank as the rest of the town, and each errand is written in the save once.
 import * as C from './commerce.js'
+import {arrived} from './desk.js'
 import {inr} from './wallet.js'
 import {EVENTS,happening} from './calendar.js'
 import {SITES} from './landmarks.js'
@@ -18,7 +19,7 @@ export function createOffices(g){
    {label:'Look at the cell',run:()=>talk(p,'Empty since Tuesday. The blanket is clean, before you ask.',back)}]},
   post(p,back){const wait=S.post.filter(q=>!q.got&&q.due<=S.day);return [
    {label:'Send a letter home  '+inr(15),run(){if(did('letter'))return talk(p,'One a day is plenty. Let them miss you.',back);if(!pay(15,'Letter posted',p.name))return talk(p,'Fifteen rupees, and it goes anywhere in the country.',back);once('letter');S.post.push({id:'l'+(++S.serial),who:S.who,due:S.day+3,what:'reply'});if(S.post.length>20)S.post.splice(0,S.post.length-20);save();talk(p,'Franked. Three days there and back, if the road behaves.',back)}},
-   {label:'Anything for me?'+(wait.length?'  ·  '+wait.length:''),run(){const q=wait.find(q=>q.who===S.who);if(!q)return talk(p,wait.length?'There is, but the name on it is not yours.':'Nothing today. The bag comes up at eleven.',back);q.got=true;save();if(q.item){S.items[q.item]=(S.items[q.item]||0)+(q.n||1);save();return talk(p,'Sign here. '+(q.name||data.items[q.item]||'A parcel')+', by the feel of it.',back)}talk(p,'A letter, and it has been opened by nobody. “We are all well. Eat properly. Send a photograph of the lake.”',back)}}]},
+   {label:'Anything for me?'+(wait.length?'  ·  '+wait.length:''),run(){const q=wait.find(q=>q.who===S.who);if(!q)return talk(p,wait.length?'There is, but the name on it is not yours.':'Nothing today. The bag comes up at eleven.',back);q.got=true;save();if(q.order)arrived(S,q.order);if(q.item){S.items[q.item]=(S.items[q.item]||0)+(q.n||1);save();return talk(p,'Sign here. '+(q.name||data.items[q.item]||'A parcel')+', by the feel of it.',back)}talk(p,'A letter, and it has been opened by nobody. “We are all well. Eat properly. Send a photograph of the lake.”',back)}}]},
   bank(p,back){const line=()=>'In the book: '+inr(S.bank/100)+'. In your pocket: '+inr(S.paise/100)+'.',move=n=>({label:(n>0?'Pay in ':'Take out ')+inr(Math.abs(n)),run(){if(!C.transfer(S,n))return talk(p,n>0?'You have less than that on you.':'There is less than that in the account.',desk);save();desk()}}),desk=()=>say([[p.keeper,line()]],null,[move(200),move(1000),move(-200),move(-1000),{label:'Everything into the book',run(){const n=Math.floor(S.paise/100);if(n>0&&C.transfer(S,n))save();desk()}},{label:'That is all',run:back}])
    return [{label:'Pay in or take out',run:desk},{label:'Read me the last entries',run(){const L=S.ledger.slice(-5).reverse();talk(p,L.length?L.map(l=>l.why+' '+(l.paise<0?'−':'+')+inr(Math.abs(l.paise)/100)).join('. ')+'.':'A clean page. A lovely sight, and a worrying one.',back)}}]},
   visitors(p,back){return [

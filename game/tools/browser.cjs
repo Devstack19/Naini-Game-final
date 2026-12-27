@@ -17,6 +17,9 @@ const path=require('path'),{spawn}=require('child_process'),assert=require('asse
   await page.evaluate(()=>{dev.game.save();dev.game.slots();document.querySelector('[data-keep="2"]').click()});assert.ok(await page.evaluate(()=>Object.keys(localStorage).some(k=>/2$/.test(k))),'slot 2 is written')
   await page.evaluate(()=>{dev.game.S.paise=100;dev.game.save()});await Promise.all([page.waitForNavigation(),page.evaluate(()=>document.querySelector('[data-open="2"]').click())]);await ready();await steps(30)
   assert.equal(await S('who'),'kabir','the slot opens as Kabir');assert.equal(await S('paise'),260000,'with the money he had');assert.equal(await page.evaluate(()=>dev.game.on),true);assert.equal(await page.evaluate(()=>dev.player.who),'kabir');console.log('slot, reload and resume ok')
+  // The computer: a real click puts the cursor in the page, real keys write there, and the player stays in the chair.
+  await page.evaluate(()=>{document.getElementById('hud').style.opacity=1;const p=dev.game.cyber.pahad;p.start({who:dev.game.S.who,role:'home'});p.act('app','note')});const seat=await page.evaluate(()=>[dev.at.x,dev.at.z]);await page.click('#desk textarea');await page.keyboard.type('we walk east');await steps(30)
+  assert.equal(await page.inputValue('#desk textarea'),'we walk east','typing reaches the page');assert.deepEqual(await page.evaluate(()=>[dev.at.x,dev.at.z]),seat,'typing does not walk');await page.keyboard.press('Escape');assert.equal(await page.isVisible('#desk'),false,'Escape puts the computer away')
   const own=await page.evaluate(()=>dev.errors);assert.deepEqual([...errors,...own],[],'no page or shader errors');console.log('Browser OK')
  }finally{await browser.close();server.kill()}
 })().catch(e=>{console.error(e.message);process.exit(1)})

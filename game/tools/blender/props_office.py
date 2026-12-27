@@ -324,4 +324,14 @@ def stand_price(p): # a slanted board beside a car
 @prop
 def disc_floor(p): # polished display disc 4.6 m across, a thread of light under its rim
  p.lathe(0,0,0,[(2.30,.05),(2.30,.085),(2.285,.10),(0,.10)],'granite:3a3d40/.45',72);p.lathe(0,0,0,[(2.20,0),(2.20,.05),(2.30,.05)],'steel:26282b',72);p.lathe(0,.03,0,[(2.215,0),(2.215,.015)],'glow:ffe2b0',72)
+@prop
+def laptop(p): # an old grey laptop, open, 0.34 m wide. The screen looks to +z, tilted back a little
+ G='plastic:8d9498/1.3';p.box(0,.012,.0,.34,.020,.235,G,r=.005,seg=3);p.box(0,.0225,-.022,.292,.002,.112,'plastic:1b1e20/1.4',r=0);p.box(0,.0226,.075,.095,.0015,.058,'plastic:747b80',r=.0008)
+ for j in range(5):
+  n=[14,14,13,12,7][j];w=.284/n
+  for i in range(n):p.box(-.142+(i+.5)*w,.0246,-.068+j*.0222,w*.86,.004,.0186,'plastic:2b2f33/1.3',r=.0008,seg=1)
+ for x in(-.11,.11):p.cyl(x,.024,-.117,.0055,.05,'plastic:5d6468',rz=pi/2,n=10)
+ with p.at(0,.026,-.119,rx=-.30):
+  p.box(0,.113,0,.34,.222,.009,G,r=.004,seg=3);p.box(0,.115,.0048,.326,.206,.001,BLK,r=0);p.box(0,.117,.0056,.306,.180,.0006,'plastic:0c1116/.3',r=0);p.cyl(0,.2135,.0056,.002,.001,'plastic:3a4a5a',rx=pi/2,n=8)
+ p.box(-.13,.0226,.094,.028,.0006,.018,'paper:2f5f7a',r=0);p.tube([(.17,.012,-.09),(.21,.006,-.12),(.23,.004,-.22),(.17,.004,-.30)],.0022,BLK,5)
 BY=dict(S)

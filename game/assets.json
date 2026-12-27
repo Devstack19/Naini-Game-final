@@ -818,14 +818,14 @@
  "light-school-b.jpg": {
   "source": "Light of the room school, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
   "licence": "Original project work",
-  "bytes": 273622,
-  "sha256": "b34fc476da61dd5b0a1b703aafc0c1addb3b0179304755437a2065261ad6335e"
+  "bytes": 270384,
+  "sha256": "ec69181fbacc078bd1a55e200a00b58ebbffb50f151bc9bf817a29d7124ee8c3"
  },
  "light-school.bin": {
   "source": "Light of the room school, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
   "licence": "Original project work",
   "bytes": 269568,
-  "sha256": "8367598d1ff6f023c342d615f3256cde6d311a6edad2c196a836c22427eccf1d"
+  "sha256": "d77e59aacf9354c287c338848fa07f9da5ce2246f83d178fc76a7d9e45ffb5f8"
  },
  "light-service-a.jpg": {
   "source": "Light of the room service, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
@@ -1122,13 +1122,13 @@
  "props-office.glb": {
   "source": "Original models. Built by tools/blender/props_office.py, packed by tools/pack.mjs; sources in blender/props-office.blend",
   "licence": "Original project work",
-  "bytes": 1736944,
-  "sha256": "aae8f915b281ca4e0f8d681caa4580a03e9a8a58714e92adb01783b2ed249af6",
-  "nodes": 46,
-  "meshes": 46,
+  "bytes": 1784564,
+  "sha256": "d466239073e1ee44972a56310381aa739d5cdb780bb1e9cb72951edfe06cf604",
+  "nodes": 47,
+  "meshes": 47,
   "materials": 0,
   "textures": 0,
-  "triangles": 107340
+  "triangles": 110772
  },
  "props-shop.glb": {
   "source": "Original models. Built by tools/blender/props_shop.py, packed by tools/pack.mjs; sources in blender/props-shop.blend",
