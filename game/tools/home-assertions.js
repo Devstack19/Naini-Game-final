@@ -33,7 +33,7 @@ for(const id of ['ayaan','kabir','meera']){
 }
 // Back to Ayaan: the other two keep their own trunks, clothes and chairs, and so does the save.
 travel(-71,-43);S().hour=11;verify(!game.switchTo('ayaan'),'back to Ayaan');wait(3);verify(S().worn===2&&S().home.stash.torch===1&&S().items.torch===1,'his own things');for(const h of H.homes){const c=h.pieces.find(p=>p.id==='chair');verify(hypot(c.x-h.was[0],c.z-h.was[1])<.01,h.name+' chair where it was left')}
-{const saved=JSON.parse(localStorage['naini.save']);verify(saved.save_version===6&&saved.people.kabir.home.set.chair.join()===H.of('kabir').set,'written to the save')}
+{const saved=JSON.parse(localStorage['naini.save']);verify(saved.save_version===7&&saved.people.kabir.home.set.chair.join()===H.of('kabir').set,'written to the save')}
 // Somebody else's door: at work by day, at home at night, asleep later.
 const M=H.of('meera'),knock=hour=>{S().hour=hour;travel(-71,-43);wait(12);S().hour=hour;travel(...M.r.door);avatar=point(...M.r.door);wait(2.5);verify(/^Knock at/.test(label()),'a friend\'s door: '+label());press('KeyE')}
 S().people.meera.player=null;line_.textContent='';knock(12);verify(/Nobody/.test(told())&&!M.r.open,'nobody in by day: '+told());knock(22);verify(game.talking,'she answers');hush();wait(.8);verify(M.r.open,'and opens');walk(M.r.threshold,'visiting');walk(M.r.inside,'visiting');const she=game.people.find(p=>p.id==='meera');verify(she.here&&roomAt(she.x,she.z)===M.r,'Meera is in her room');verify(!/Move|Open the|Use/.test(label()),'a guest leaves things alone: '+label());knock(23.5);verify(/asleep/.test(told())&&!M.r.open,'asleep')

@@ -6,7 +6,7 @@ import {LIB,LAYER as L,surface} from './library.js'
 const PARS='#include <lights_pars_begin>',ROUGH='#include <roughnessmap_fragment>',NORMAL='#include <normal_fragment_maps>',END='#include <lights_fragment_end>'
 const f=x=>x.toFixed(1)
 // Reflection from the mirrored camera, valid close to the reflecting plane.
-const MIRROR=/* glsl */`
+export const MIRROR=/* glsl */`
 uniform sampler2D gMirror;uniform mat4 gMirrorMatrix;
 vec4 mirrorAt(vec3 p,vec2 shift,float rough){if(gMirrorOn<.5)return vec4(0.);float off=abs(dot(gMirrorPlane.xyz,p)+gMirrorPlane.w),k=1.-smoothstep(.12,.55,off);if(k<=0.)return vec4(0.);vec4 q=gMirrorMatrix*vec4(p-gMirrorPlane.xyz*(dot(gMirrorPlane.xyz,p)+gMirrorPlane.w),1.);if(q.w<=0.)return vec4(0.);vec2 uv=q.xy/q.w+shift;vec2 e=smoothstep(vec2(0.),vec2(.05),uv)*smoothstep(vec2(0.),vec2(.05),1.-uv);return vec4(min(textureLod(gMirror,uv,rough*9.).rgb,vec3(30.)),k*e.x*e.y);}
 `

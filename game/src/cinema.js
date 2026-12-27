@@ -7,7 +7,7 @@ const FOYER=4.4,ROW=1.05,STEP=.17,FIRST=8.6
 // What is on: seconds into the film, or the next showing. An hour of the town passes in a minute, so a film fills its hour.
 export function showing(hour){const h=SHOWS.find(h=>hour>=h&&hour<h+LENGTH/60);return h!=null?{h,t:(hour-h)*60}:{next:SHOWS.find(h=>h>hour)??null}}
 export function cinema(r,w,dU,door){
- const {W,D,H}=r,{cyl,sphere,pine}=w,k=kit(r,w),{put,solid,plant}=k,s=Math.sign(dU)||1,T=TALL,red=0x7a2328,gold=0xc9a04a,cream=0xe9dcc0,h=W/2,gap=1.5,n=floor((D-.9-FIRST)/ROW)
+ const {W,D,H}=r,{cyl,sphere,pine}=w,k=kit(r,w),{put,solid,plant,prop,slab}=k,s=Math.sign(dU)||1,T=TALL,red=0x7a2328,gold=0xc9a04a,cream=0xe9dcc0,h=W/2,gap=1.5,n=floor((D-.9-FIRST)/ROW)
  r.side=s;r.seats=[];r.lamps=[];r.stalls=[]
  // The hall climbs one step for every row behind the screen, along the whole width.
  r.level=(u,v)=>v<FIRST-ROW/2?0:STEP*min(n,floor((v-FIRST+ROW/2)/ROW)+1);r.ceil=(u,v)=>v<FOYER?0:T-H-.2
@@ -16,18 +16,18 @@ export function cinema(r,w,dU,door){
  // Between foyer and hall: two doorways with curtains, one on each side.
  const g0=h-.35-gap,g1=h-.35;put(0,T/2,FOYER,2*g0,T,.14,cream);solid(-g0,g0,FOYER-.07,FOYER+.07,9);for(const e of [-1,1]){put(e*(g0+gap/2),(2.2+T)/2,FOYER,gap,T-2.2,.14,cream);put(e*(h-.175),T/2,FOYER,.35,T,.14,cream);solid(min(e*g1,e*h),max(e*g1,e*h),FOYER-.07,FOYER+.07,9)}
  w.fine(r,()=>{
- for(let i=0;i<W/.8;i++)for(let j=0;j<FOYER/.8;j++)if((i+j)%2)put(-h+.4+i*.8,.004,.4+j*.8,.79,.006,.79,0x8a3b36)
- put(0,.012,2.4,1.8,.012,3.6,red)
+ slab(-h+.06,h-.06,-.02,.008,.12,FOYER-.07,'marble:d9c9ae/1.1');for(const e of [-1,1]){slab(e*(h-.066),e*(h-.074),1.0,H,.24,FOYER-.07,'plain:e9dcc0/1.4');slab(e*(h-.066),e*(h-.085),0,1.0,.24,FOYER-.07,'teak:6a3328')}slab(-g0,g0,0,1,FOYER-.095,FOYER-.072,'teak:6a3328')
+ slab(-.9,.9,.008,.02,.4,4.2,'rug:7a2328')
  // Ticket desk, price board, popcorn, posters in lit frames.
- const cu=-s*3.2,cv=3.2;put(cu,.52,cv,2.6,1.04,.6,0x5a2a26);put(cu,1.06,cv,2.75,.05,.74,gold);for(let i=0;i<5;i++)put(cu-1+i*.5,.55,cv-.31,.42,.7,.02,0x7a3a32);put(cu-.6,1.13,cv,.34,.1,.26,0x2b2f31);put(cu+.2,1.1,cv-.1,.2,.02,.12,0xf0d8a0)
+ const cu=-s*3.2,cv=3.2;for(let i=0;i<4;i++)prop('counter_unit',cu-.975+i*.65,0,cv-.02,0,{k:[1.083,1.05,1.1],color:0x6a2a26});prop('counter_stone',cu,1.06,cv,0,{k:[2.75,1.3,1.1]});prop('till',cu-.6,1.08,cv+.03,PI);prop('bottle_squash',cu-1.15,1.08,cv);prop('bottle_water',cu-1.05,1.08,cv+.05)
  {const u=cu+.95;put(u,1.38,cv,.55,.6,.42,0xdfe9ea);put(u,1.72,cv,.6,.1,.48,0xb8322a);put(u,1.18,cv,.5,.2,.38,0xf3e2a8);for(let i=0;i<12;i++)put(u-.2+i%4*.13,1.3+(i%3)*.03,cv-.12+(i/4|0)*.12,.05,.045,.05,0xf8efcf,sphere)}
  for(const [t,y] of [['11:00   14:00   17:00   20:00',2.2],['ALL SEATS  ₹120  ·  POPCORN  ₹60',1.88]]){const [x,z]=at(cu,FOYER-.1);w.sign(t,x,z,r.f.ang,'#2a1a1c',2.7,r.y+y)}
  for(let i=0;i<4;i++){const u=s*(1.0+i*1.35);if(abs(u)>g0-.6)continue;put(u,1.55,FOYER-.09,1.0,1.4,.04,gold);put(u,1.55,FOYER-.115,.9,1.3,.01,[0x173a55,0x7a2f2b,0x2f5a4a,0xd0813a][i]);put(u,1.72,FOYER-.125,.34,.34,.006,[0xe8c860,0xf0e6cf,0xd8e8ee,0x5a2a2a][i],cyl,0,PI/2);for(let j=0;j<3;j++)put(u,1.2-j*.08,FOYER-.125,.6-j*.12,.035,.006,cream)}
  for(const e of [-1,1])for(let i=0;i<5;i++)put(e*(g0+.1+i*.05),1.08,FOYER-.12-(i%2)*.04,.06,2.16,.05,i%2?red:0x8f2c32)
- for(let i=0;i<9;i++)put(-h+.8+i*(W-1.6)/8,H-.16,2.2,.14,.14,.14,0xffedc0,sphere);plant(s*(h-.6),1.0,1.3);plant(-s*(h-.5),1.1,1.2)
+ for(let i=0;i<9;i++)put(-h+.8+i*(W-1.6)/8,H-.16,2.2,.14,.14,.14,0xffedc0,sphere);for(let i=0;i<2;i++)prop('bench_wait',s*(1.4+i*1.9),0,FOYER-.45,0,{color:0x7a2f2b});plant(s*(h-.6),1.0,1.3);plant(-s*(h-.5),1.1,1.2)
  // Hall: dark walls with fluted panels, carpeted steps, rows of folding seats, aisle lights.
  for(let i=0;i<n;i++){const v=FIRST+i*ROW,y=STEP*(i+1);put(0,y/2-.01,v+(i===n-1?.4:0),W-.12,y,ROW+(i===n-1?.8:.01),0x4a2026)
-  for(let j=0;j<COLS;j++){const u=seatAt(j);put(u,y+.42,v+.04,.5,.1,.46,red);put(u,y+.74,v+.3,.5,.62,.1,0x8c2c33);for(const e of [-1,1])put(u+e*.28,y+.46,v+.1,.05,.24,.42,0x2b2226);put(u,y+.2,v+.1,.36,.36,.08,0x2b2226)}
+  for(let j=0;j<COLS;j++){const u=seatAt(j);prop('seat_cinema',u,y,v+.08,0)}
   for(const e of [-1,1])put(e*(h-1.12),y+.05,v,.05,.03,.12,0xffc870)}
  for(const e of [-1,1])for(let i=0;i<(D-FOYER)/.42;i++)put(e*(h-.09),T/2,FOYER+.3+i*.42,.05,T,.2,i%2?0x4a2a30:0x3c2228)
  // The screen on the wall towards the foyer, masked in black, with curtains to the sides.

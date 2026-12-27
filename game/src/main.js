@@ -42,6 +42,9 @@ import {createOutings} from './outings.js'
 import {createGround} from './ground.js'
 import {nearest as nearestRoad} from './journeys.js'
 import {createHomes,WARDROBE} from './homes.js'
+import {createProps} from './gfx/props.js'
+import {createSwing} from './residence.js'
+import {createRoomLight} from './gfx/roomlight.js'
 import {createCivic,BEDS} from './civic.js'
 import {createCinema} from './cinema.js'
 import {createEvents} from './events.js'
@@ -793,12 +796,20 @@ const pane=(()=>{const c=document.createElement('canvas');c.width=256;c.height=1
  g.lineWidth=5;for(let i=0;i<16;i++){g.strokeStyle='rgba(226,228,220,'+(.03+chance(i,3,1)*.05)+')';g.beginPath();g.arc(chance(i,1,2)*256,90+chance(i,2,3)*70,24+chance(i,5,4)*50,3.6,5.4);g.stroke()}
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;return new T.MeshStandardMaterial({map,transparent:true,opacity:.75,roughness:.12,metalness:0,depthWrite:false,side:T.DoubleSide})})()
 const glass=(x,y,z,w,h,ang)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),pane);m.position.set(x,y,z);m.rotation.y=ang;m.renderOrder=3;scene.add(m);m.name='shop glass'}
-for(let r of rooms)furnish(r,{glass,stamp,cyl,sphere,pine,oak,bead,chance,fine:(r,run)=>aside_(...r.f.out(r.u,r.D/2),34,run),sign:board,bright:c=>new T.Color(c).multiplyScalar(1.45),lamp:(...p)=>lamps.push(p),
+const props=live?createProps({renderer,scene,q:stage.q}):null,roomLight=live?createRoomLight(stage.q):null
+// Things in rooms that move by themselves: ceiling fans, the hands of clocks, the swing.
+const moving=[],hung=[],moves=(name,x,y,z,a)=>{const g=grp();g.position.set(x,y,z);g.rotation.order='YXZ';g.rotation.y=a;g.visible=false;if(name)props?.piece(g,name);const m={g,x,z,a,name};moving.push(m);return m}
+const fit_=(name,x,y,z,a=0,o)=>{const d={fan:['fan_head','fan_blades',.345],fan_lux:['fan_lux_head','fan_lux_blades',.26]}[name];if(d){props.place(d[0],x,y,z,a,o);moves(d[1],x,y-d[2],z,a).spin=2.6+chance(x,z,5)*1.6;return}
+ props.place(name,x,y,z,a,o);if(name==='clock'){moves('clock_hour',x,y,z,a).hand=12;moves('clock_minute',x,y,z,a).hand=1}}
+function moveAbout(dt,hour){for(const m of moving){const near=(m.x-avatar.x)**2+(m.z-avatar.z)**2<784;m.g.visible=near;if(!near)continue;if(m.spin)m.g.rotation.y+=m.spin*dt*2;else if(m.hand)m.g.rotation.z=-hour%m.hand/m.hand*PI*2}
+ for(const s of hung){const on=seated?.swing&&hypot(seated.x-s.at[0],seated.z-s.at[1])<1.2;if(on&&!s.on)s.shove(-.42);s.on=on;if(hypot(s.at[0]-avatar.x,s.at[1]-avatar.z)<40)s.step(dt,on?clamp((keys.KeyW||0)-(keys.KeyS||0)+(joy.y||0),-1,1):0,on?1:0)}}
+for(let r of rooms){const fit=()=>furnish(r,{prop:props&&fit_,swing:o=>{const m=moves('swing_lux',o.at[0],o.y,o.at[1],o.a),v=createSwing({...o,group:m.g});hung.push(v);return v},slab:props&&((...p)=>props.slab(...p)),glass,stamp(...a){(r.boxes||=[]).push(a);stamp(...a)},cyl,sphere,pine,oak,bead,chance,fine:(r,run)=>aside_(...r.f.out(r.u,r.D/2),34,run),sign:board,bright:c=>new T.Color(c).multiplyScalar(1.45),lamp:(x,y,z,k=1)=>{lamps.push([x,y,z,k,r.store.id]);(r.lights||=[]).push([x,y,z,k])},beam:o=>(r.beams||=[]).push(o),
  solid(p,h,type='wall'){indexPoly(p,type,h);return lastEntry},
  shutter(x,y,z,w,h,a){
  let parts=[[0,0,0,w,h,.05],[0,-h/2+.1,.06,.5,.05,.05]];for(let i=0;i<14;i++)parts.push([0,(i/13-.5)*(h-.12),.035,w-.04,.06,.05])
  let o=new T.Mesh(mergeGeometries(parts.map(([X,Y,Z,W,H,D])=>new T.BoxGeometry(W,H,D).translate(X,Y,Z))),mat(0x7c868a));o.position.set(x,y,z);o.rotation.y=a;o.visible=false;scene.add(o);return o
- }})
+ }});props?props.room(...r.f.out(r.u,r.D/2),40,fit,{id:r.store.id,f:r.f,u:r.u,W:r.W,D:r.D,y:r.y}):fit()}
+if(live)stage.ready.then(()=>props.load()).catch(e=>console.error(e))
 streetLife()
 const solid=(x,z,w,d,a,h)=>(block(x,z,w,d,a,'wall',h),lastEntry)
 const pumps=forecourt({stamp,solid,sign:board,lamp:(...p)=>lamps.push(p),roadAt,floorY,cyl})
@@ -983,7 +994,7 @@ function loft(parent,color,sections,n=20,exponent=1,fold=0){
  return part(parent,g,color,0,0,0,1,1,1)
 }
 const weld=welder(T,weaveShader)
-const homes=createHomes({rooms,roomAt,part,cube,cyl,pine,sphere,group:()=>grp(),weld,obstacle:(...a)=>obstacle(...a),area(p,h){indexPoly(p,'wall',h);return lastEntry},door:()=>sound?.door?.(1)})
+const homes=createHomes({piece:props&&((...p)=>props.piece(...p)),rooms,roomAt,part,cube,cyl,pine,sphere,group:()=>grp(),weld,obstacle:(...a)=>obstacle(...a),area(p,h){indexPoly(p,'wall',h);return lastEntry},door:()=>sound?.door?.(1)})
 // What the public buildings and the events need from the world. The crowd, the roads and the game come later, so they are asked for when used.
 const public_={T,rooms,lamps,roomAt,part,cube,cyl,pine,sphere,scene,live,group:()=>{const g=grp();return g},weld,obstacle:(...a)=>obstacle(...a),area(p,h){indexPoly(p,'wall',h);return lastEntry},door:()=>sound?.door?.(1),tone:(...a)=>tone(...a),toast:(...a)=>toast(...a),
  human:(...a)=>human(...a),folk:()=>crowd,leave:p=>town.rest(p),rest:p=>town.rest(p),revive:(p,hp)=>{p.hp=hp;p.rest=.3},floorY,safe:(...a)=>safe(...a),verge:(...a)=>verge(...a),hidden:(...a)=>hidden(...a),clock:()=>clock,day:()=>game?.S.day??1,get few(){return stage?.q.name==='low'},glow:c=>new T.MeshBasicMaterial({color:c})}
@@ -1622,7 +1633,7 @@ function boardStep(dt){
 function mountUp(v){ride=v;v.userData.touched=true;shutBonnet(v);v.userData.down=v.userData.push=null;v.userData.ridden=true;heading=-v.rotation.y;avatar=point(v.position.x,v.position.z);air=vy=speed=0;clearInput()}
 function stopBoard(){if(!boarding)return;const o=boarding;if(o.drag)letGo(o);boarding=null;if(player.actor)player.actor.mood.board=null;o.g.userData.body?.door(0,0);o.g.userData.body?.door(1,0)}
 // A chair, a bench or a bed: the player stays put until they stand up or walk off.
-let seated=null
+let seated=null,inRoom_=0 // how far the eye has got used to a room
 function sit(q){
  if(seated&&player.actor)player.actor.mood.sit=false
  // Up again: where one came from, when the seat stands in a row or against a table.
@@ -1843,7 +1854,7 @@ function step(dt){
  let trigger=Object.values(touch).some(t=>t.kind==='right')||keys.KeyF||controls?.mouse.fire
  if(controls?.mouse.aim&&!ride&&!wet&&!aboard())aim=max(aim,.16)
  if(game.lens||aboard())trigger=false
- if(seated&&!game.talking&&abs(dx)+abs(dz)>.3)sit(null)
+ if(seated&&!game.talking&&abs(dx)+(seated.swing?0:abs(dz))>.3)sit(null) // on a swing, forward and back push it
  if(stun>0||game.talking||tumble||boarding||seated){dx=dz=0;trigger=false}
  if(boarding&&(stun>0||tumble))stopBoard()
  rising-=dt;shake=max(0,shake-dt*2.6);shunt(dt)
@@ -1935,11 +1946,12 @@ function step(dt){
  }else if(ride&&player.actor){player.position.copy(ride.position);player.quaternion.copy(ride.quaternion)}
  else if(boarding?.phase==='do'){player.position.copy(boarding.g.position);player.quaternion.copy(boarding.g.quaternion)}
  else{player.position.set(avatar.x,y,avatar.z);player.rotation.set(0,-heading,0)}
+ if(seated?.swing){const w=hung.find(w=>w.on)?.carry();if(w){player.position.x+=w.x;player.position.y+=w.y;player.position.z+=w.z;player.rotation.x=w.tilt}}
  player.visible=!ride||ride.userData.bike||!!player.actor&&!!ride.userData.seat
  for(const [g,q] of swings)if(!q.update(dt))swings.delete(g)
  player.pose(phase,ride?0:min(1,hypot(dx,dz)),!!ride,aim>0,wet)
  gun.visible=aim>0&&!ride&&!wet;muzzle.visible=cool>.145
- roads_.update(dt);outings.update(dt);homes.update(dt,avatar,yaw);if(game.on){const S=game.S;civic.update(dt,avatar,S);pictures.update(dt,avatar,S);events.update(dt,avatar,S);rescue().update(dt,avatar,S);const f=clock*3%1;ambulance.lights.forEach((m,i)=>m.material.color.setHex(rescue_.siren&&(f<.5)===!i?0xff3020:0x401010));if(rescue_.siren)wailing=max(wailing,clamp(1-dist(ambulance.position,avatar)/160))}if(outings.place(player))player.visible=true
+ roads_.update(dt);outings.update(dt);homes.update(dt,avatar,yaw);moveAbout(dt,game.S?.hour||12);if(game.on){const S=game.S;civic.update(dt,avatar,S);pictures.update(dt,avatar,S);events.update(dt,avatar,S);rescue().update(dt,avatar,S);const f=clock*3%1;ambulance.lights.forEach((m,i)=>m.material.color.setHex(rescue_.siren&&(f<.5)===!i?0xff3020:0x401010));if(rescue_.siren)wailing=max(wailing,clamp(1-dist(ambulance.position,avatar)/160))}if(outings.place(player))player.visible=true
  // Knocked down by traffic that could not stop in time.
  for(const g of [...traffic,...cruisers]){if(!g.visible||!(g.v>1.4)||g.userData.push||dist(g.position,avatar)>90)continue
   const hx=halfOf(g)[0],hz=halfOf(g)[1],c=cos(g.face),q=sin(g.face),hits=(p,r)=>{const x=p.x-g.position.x,z=p.z-g.position.z;return abs(x*c+z*q)<hx+r&&abs(x*q-z*c)<hz+r}
@@ -1998,7 +2010,7 @@ function render(){
  if(abs(fov-cam.fov)>.002){cam.fov=fov;cam.updateProjectionMatrix()}
  if(scope>0){player.visible=false;cam.position.set(a.x+sin(bearing)*.5,alt+1.72,a.z-cos(bearing)*.5);cam.rotation.set(tilt,-yaw,0)}
  if(game.lens&&!ride){player.visible=false;cam.position.set(a.x+sin(yaw)*.22,alt+1.56,a.z-cos(yaw)*.22);cam.rotation.set(-pitch,-yaw,0)}
- {const s=screen==='start'?opening():carried&&screen==='hud'?chase():orbit_&&screen==='hud'?circle():sessions?.shot(screen==='hud'?frameTime:0,filmInput());shot=s;if(s){cam.position.set(...s.p);cam.rotation.set(s.pitch,-s.yaw,0);if(abs(cam.fov-s.fov)>.01){cam.fov=s.fov;cam.updateProjectionMatrix()}}if(stage){stage.iris=s?.iris||0;stage.focus=s?.focus||10;stage.exposure=s?.ev||1}}
+ {const s=screen==='start'?opening():carried&&screen==='hud'?chase():orbit_&&screen==='hud'?circle():sessions?.shot(screen==='hud'?frameTime:0,filmInput());shot=s;if(s){cam.position.set(...s.p);cam.rotation.set(s.pitch,-s.yaw,0);if(abs(cam.fov-s.fov)>.01){cam.fov=s.fov;cam.updateProjectionMatrix()}}if(stage){stage.iris=s?.iris||0;stage.focus=s?.focus||10;inRoom_+=((roomLight?.on&&!ride&&roomAt(cam.position.x,cam.position.z)?1:0)-inRoom_)*min(1,frameTime*3);stage.exposure=(s?.ev||1)*(1+.5*inRoom_)}}
  if(told_>0&&(told_-=frameTime)<=0)$('captions').hidden=true
  if(flashed>0)flashed-=frameTime
  skyDome.position.copy(cam.position)
@@ -2010,7 +2022,7 @@ function render(){
  for(let v of vehicles)v.visible=dist(a,v.position)<167
  for(let o of details)o.visible=dist(a,o.position)<(o.userData.reach||240)
  for(let [o,reach] of far){let c=o.geometry.boundingSphere;o.visible=hypot(c.center.x-a.x,c.center.z-a.z)<reach*(hd?1:.7)+c.radius}
- for(const q of fine){const on=hypot(q.x-a.x,q.z-a.z)<q.reach;for(const o of q.list)o.visible=on}
+ props?.update(a);for(const q of fine){const on=hypot(q.x-a.x,q.z-a.z)<q.reach;for(const o of q.list)o.visible=on}
  for(let o of batches){let c=o.boundingSphere.center;o.visible=hypot(c.x-a.x,c.z-a.z)<(o.geometry===grove?(hd?1220:770):live?420:305)+o.boundingSphere.radius}
  drawMap()
  let q=near(a),street=roadAt(a.x,a.z)
@@ -2036,12 +2048,18 @@ function render(){
  if(!stage)return renderer.render(scene,cam)
  const shore=near(a),lakeNear=hypot(shore.x-x,shore.z-z)<420||wet,damp=stage.U.gPool.value>.03&&stage.q.mirror
  stage.mirrorPlane=damp&&!wet&&hypot(shore.x-x,shore.z-z)>9?{normal:slopeAt(a.x+sin(yaw)*3,a.z-cos(yaw)*3),point:vec(a.x,floorY(a.x,a.z)+.02,a.z)}:lakeNear?{normal:up,point:vec(0,-.095,0)}:null
- stage.probeAt=ride?vec(a.x,alt+1.1,a.z):shiny;stage.hidden=ride?[ride,player]:[near_ride,player]
+ // Indoors the floor is the mirror, and the room itself is what polished things reflect.
+ roomLight.update(props.rooms,cam.position,{lit:id=>lampsOn(id),dt:frameTime});const indoors=roomLight.on&&!ride?roomAt(cam.position.x,cam.position.z):null;stage.climate.room=roomLight.on?roomLight.room.box.id:null
+ if(indoors&&stage.q.mirror)stage.mirrorPlane={normal:up,point:vec(cam.position.x,floorY(a.x,a.z)+.012,cam.position.z)}
+ {const F=stage.U.gFeet.value;let i=0;if(indoors){for(const g of [player,...crew.filter(g=>g!==player&&!g.driver&&g.visible&&g.parent?.visible&&dist(g.position,a)<9)]){if(i>5)break;F[i++].set(g.position.x,floorY(g.position.x,g.position.z),g.position.z,1)}}for(;i<6;i++)F[i].w=0}
+ stage.probeAt=ride?vec(a.x,alt+1.1,a.z):indoors?vec(...(([x,z])=>[x,indoors.y+(floorY(a.x,a.z)-indoors.y)+1.35,z])(indoors.f.out(indoors.u,indoors.D/2))):shiny;stage.hidden=ride?[ride,player]:[near_ride,player]
  stage.moving=[ride&&{group:ride,half:ride.userData.bike?[.5,.95,1.0]:[1.02,1,2.25],lift:ride.userData.bike?1.32:1.12},!ride&&{group:player,half:[.5,1,.5],lift:1.08},...traffic.filter(g=>g.visible&&dist(g.position,a)<140).map(group=>({group,half:[1.3,1.6,group.userData.model==='bus'?4.4:2.3],lift:1.66})),...crew.filter(g=>g!==player&&!g.driver&&g.visible&&g.parent?.visible&&dist(g.position,a)<80).map(group=>({group,half:[.5,1,.5],lift:1.04}))].filter(Boolean)
  stage.blur=ride?.6:.16;stage.draw(frameTime,player.position)
  voices?.update(frameTime,screen==='hud'&&!game.talking)
 }
 let frameTime=1/60
+// Lamps burn while a shop is open and in a home from dusk, or whenever somebody has switched them on.
+const lampsOn=id=>{const r=rooms.find(r=>r.store.id===id);return !r?1:r.dark?0:r.store.home||r.open!==false?1:.06}
 // ---- cameras that are nobody's eyes
 let shot=null,openT=0,orbit_=null,sandbox=false,filmKeys={},filmLook={x:0,y:0}
 const filming=()=>sessions?.mode==='film'

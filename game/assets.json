@@ -311,6 +311,18 @@
   "bytes": 1326812,
   "sha256": "9c3a0200e02ce40edffbbf9f5f623ef08ea9b1b7812b556182ec978f88887151"
  },
+ "kit-color.jpg": {
+  "source": "Original surfaces drawn by tools/kittextures.py. Lettering: Noto Sans (SIL Open Font License 1.1, tools/fonts)",
+  "licence": "Original project work",
+  "bytes": 713403,
+  "sha256": "9dea3a783ea274cd9adc3139dbb35bcc59d6890ce951beb8cfc259b012eb6926"
+ },
+ "kit-normal.jpg": {
+  "source": "Original surfaces drawn by tools/kittextures.py. Lettering: Noto Sans (SIL Open Font License 1.1, tools/fonts)",
+  "licence": "Original project work",
+  "bytes": 2482189,
+  "sha256": "0297a56db1d6e34ff69c7e4ed7823e37e8871b2b2069a35110e0075472713047"
+ },
  "library-color.jpg": {
   "source": "Poly Haven: asphalt_02, forest_leaves_02, forrest_ground_01, withered_grass, rock_face_03, rocky_trail, castle_wall_slates, painted_plaster_wall, worn_mossy_plasterwall, concrete_wall_006, corrugated_iron_02, rusty_corrugated_iron, pavement_02, weathered_brown_planks, pine_bark, snow_02, red_brick_03, bark_brown_02, aerial_grass_rock, stacked_stone_wall. Packed by tools/textures.py",
   "licence": "CC0",
@@ -328,6 +340,96 @@
   "licence": "CC0",
   "bytes": 10010475,
   "sha256": "c1573f9c6b8154bf8e6cfb3e3e18d4d86d6773391a7b36523cde23b32d9cad5a"
+ },
+ "light-crest-a.jpg": {
+  "source": "Light of the room crest, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 352859,
+  "sha256": "77996ceb8259e9eb7e0c3d14c76b28eb951211331c789eb7755a20a1a556be8a"
+ },
+ "light-crest-b.jpg": {
+  "source": "Light of the room crest, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 381633,
+  "sha256": "21bbfc0adfd1b142bda7febc7e33560ec9b1f014fb25e53e13b2996964453006"
+ },
+ "light-crest.bin": {
+  "source": "Light of the room crest, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 339264,
+  "sha256": "1677dea4bede7623454d51a630ef3575de403f9f3923ab4603720fce8fe6b3d4"
+ },
+ "light-home_meera-a.jpg": {
+  "source": "Light of the room home_meera, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 183994,
+  "sha256": "f1f9989b108f0140cb6f28542963d43bbcba0345f5615c7b01dfb22402d41be8"
+ },
+ "light-home_meera-b.jpg": {
+  "source": "Light of the room home_meera, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 180705,
+  "sha256": "b4637518f047d802d5b083c1a755729e39e979f37f96f492b23e842b9d75535a"
+ },
+ "light-home_meera.bin": {
+  "source": "Light of the room home_meera, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 83232,
+  "sha256": "0e3f4b4dacc3b16385526496742db0eabbf44839daab3067fb43fadae2bb6c36"
+ },
+ "light-m_cafe-a.jpg": {
+  "source": "Light of the room m_cafe, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 248674,
+  "sha256": "0a748b1ab50618ef688d67f916565ba3cc7c296254971ea67c8f5b6d0a942fc1"
+ },
+ "light-m_cafe-b.jpg": {
+  "source": "Light of the room m_cafe, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 204261,
+  "sha256": "612915bd11a880fc4bc3ebec7f01b946724dbf1d54d0842b8ac124044bbc3a07"
+ },
+ "light-m_cafe.bin": {
+  "source": "Light of the room m_cafe, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 185472,
+  "sha256": "6fff1e2251cd9a16e30f61e020384f15feaa29bf39dbca1a516c18a1dcd66092"
+ },
+ "light-m_hotel-a.jpg": {
+  "source": "Light of the room m_hotel, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 193653,
+  "sha256": "3f81c8a6ecb8d7963856a53e36b14b64676078544e6fcf90e49ab518c6824390"
+ },
+ "light-m_hotel-b.jpg": {
+  "source": "Light of the room m_hotel, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 156496,
+  "sha256": "8aec057579aac8aca6db8d3184893f674a0879be8847dc4699ed136f11a2d87f"
+ },
+ "light-m_hotel.bin": {
+  "source": "Light of the room m_hotel, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 181440,
+  "sha256": "f7c71c9fd5f2ed0a2f895d20247c96c13241c053fe7add2a6863c9f6dc4a9427"
+ },
+ "light-sweets-a.jpg": {
+  "source": "Light of the room sweets, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 82816,
+  "sha256": "138df0572231c339f301ec44c079645cb8305cf22633ccbdefbb1fddc463cedb"
+ },
+ "light-sweets-b.jpg": {
+  "source": "Light of the room sweets, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 70694,
+  "sha256": "b78052d499ad9a2f49ba413cc77d8294c97e28ae6532c815cf600f30d0b881ef"
+ },
+ "light-sweets.bin": {
+  "source": "Light of the room sweets, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 60480,
+  "sha256": "961544c4010c9d2d43feed643c2b637222b3fa41ac5d382b46989ef8dcecccf9"
  },
  "oak.png": {
   "source": "Generated by tools/foliage.py",
@@ -407,6 +509,50 @@
   "materials": 1,
   "textures": 3,
   "triangles": 839
+ },
+ "props-civic.glb": {
+  "source": "Original models. Built by tools/blender/props_civic.py, packed by tools/pack.mjs; sources in blender/props-civic.blend",
+  "licence": "Original project work",
+  "bytes": 970880,
+  "sha256": "aea4522dbf8439852eafd6f7e3cc62a01ecb60b8bb2f0954dd2d394efd95fc64",
+  "nodes": 44,
+  "meshes": 44,
+  "materials": 0,
+  "textures": 0,
+  "triangles": 65088
+ },
+ "props-home.glb": {
+  "source": "Original models. Built by tools/blender/props_home.py, packed by tools/pack.mjs; sources in blender/props-home.blend",
+  "licence": "Original project work",
+  "bytes": 2639856,
+  "sha256": "923330f27c89ae3998a1e22029ecd0f380d2bcacc4f21fdba3fcf532137a5dc7",
+  "nodes": 125,
+  "meshes": 125,
+  "materials": 0,
+  "textures": 0,
+  "triangles": 181678
+ },
+ "props-lux.glb": {
+  "source": "Original models. Built by tools/blender/props_lux.py, packed by tools/pack.mjs; sources in blender/props-lux.blend",
+  "licence": "Original project work",
+  "bytes": 3101812,
+  "sha256": "7d33a0c97fe8a762cf0365a6301f3787f0b243f4e0403a8c24b85784df503cc3",
+  "nodes": 74,
+  "meshes": 74,
+  "materials": 0,
+  "textures": 0,
+  "triangles": 243732
+ },
+ "props-shop.glb": {
+  "source": "Original models. Built by tools/blender/props_shop.py, packed by tools/pack.mjs; sources in blender/props-shop.blend",
+  "licence": "Original project work",
+  "bytes": 3152540,
+  "sha256": "9805fb17ba7524b232f0bcdfee513c11bc50dafb26ac397cfec04cae6c2a2951",
+  "nodes": 93,
+  "meshes": 93,
+  "materials": 0,
+  "textures": 0,
+  "triangles": 182136
  },
  "ride-bike.glb": {
   "source": "Made for this project, tools/blender/vehicles.py",
