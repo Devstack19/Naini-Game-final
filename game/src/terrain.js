@@ -1,6 +1,7 @@
 import elevation from './elevation.json'
 import geo from './geo.json'
 import city from './city.json'
+import erosion from './erosion.json'
 import {gradeRoads,earthworks} from './grade.js'
 // World frame in metres. PITCH keeps the original 4800/260 grid, so old ground heights are unchanged.
 export const PITCH=4800/260,COLS=390,ROWS=480,X0=-4050,Z0=-3060-65*PITCH,WIDTH=COLS*PITCH,DEPTH=ROWS*PITCH
@@ -43,6 +44,8 @@ export function ground(x,z){
 export function heightField(T,scene,texture){
  samples=new Float32Array((COLS+1)*(ROWS+1))
  for(let j=0;j<=ROWS;j++)for(let i=0;i<=COLS;i++)samples[j*(COLS+1)+i]=elevationAt(X0+i*PITCH,Z0+j*PITCH)
+ // Ravines and spurs cut by tools/erode.py, in decimetres. Zero near roads, buildings and the lake.
+ const cut=atob(erosion);for(let i=0;i<samples.length;i++){const d=(cut.charCodeAt(i)<<24>>24)*.1;if(d)samples[i]=samples[i]>.6?max(.6,samples[i]+d):samples[i]+d}
  graded=gradeRoads(city.roads,ground);earthworks(graded.edges,samples,{X0,Z0,PITCH,COLS,ROWS})
  let m=new T.MeshLambertMaterial({color:0xd6e2cb,map:texture,vertexColors:true})
  m.onBeforeCompile=s=>{

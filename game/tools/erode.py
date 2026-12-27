@@ -19,6 +19,7 @@ raw=np.array(load('elevation.json'),float)
 zz,xx=np.mgrid[0:nz,0:nx].astype(np.float32)
 H=ndi.map_coordinates(raw,[zz*CELL/30,xx*CELL/30],order=3,mode='nearest').astype(np.float32)
 start=H.copy()
+H=ndi.gaussian_filter(H,7) # the extract repeats a row or column here and there, which would guide the water in straight lines
 # The survey is smooth below 30 m. Fine unevenness, stronger on steep ground, gives the first drops something to follow.
 gz,gx=np.gradient(H,CELL);steep=np.hypot(gx,gz);noise=sum(a*ndi.gaussian_filter(rng.standard_normal(H.shape),s)*s for a,s in((1.0,1.2),(1.2,2.5),(1.4,5)))
 H+=(noise*np.clip(steep*1.6,0,1)).astype(np.float32)
@@ -28,15 +29,16 @@ def look(A,x,z):
 def put(A,k,u,v,m):
  for o,w in((0,(1-u)*(1-v)),(1,u*(1-v)),(nx,(1-u)*v),(nx+1,u*v)):A+=np.bincount(k+o,m*w,len(A)).astype(np.float32)
 flow=np.zeros(nx*nz,np.float32);h=(H/CELL).ravel();N=160000;t0=time.time()
-for batch in range(56):
+BATCHES=12
+for batch in range(BATCHES):
  x=rng.uniform(1,nx-3,N);z=rng.uniform(1,nz-3,N);dx=np.zeros(N);dz=np.zeros(N);speed=np.ones(N);water=np.ones(N);soil=np.zeros(N)
  for step in range(56):
   y,sx,sz,k,u,v=look(h,x,z);dx=dx*.25-sx*.75;dz=dz*.25-sz*.75;l=np.hypot(dx,dz)+1e-9;dx/=l;dz/=l;X=np.clip(x+dx,1,nx-3);Z=np.clip(z+dz,1,nz-3)
-  drop=look(h,X,Z)[0]-y;room=np.maximum(-drop,.004)*speed*water*3.2;rise=drop>0
-  give=np.where(rise,np.minimum(drop,soil),np.where(soil>room,(soil-room)*.28,0));take=np.where(~rise&(soil<=room),np.minimum((room-soil)*.22,np.maximum(-drop,0)*.6),0)*.16
+  drop=look(h,X,Z)[0]-y;room=np.maximum(-drop,.004)*speed*water*1.3;rise=drop>0
+  give=np.where(rise,np.minimum(drop,soil),np.where(soil>room,(soil-room)*.28,0));take=np.where(~rise&(soil<=room),np.minimum((room-soil)*.16,np.maximum(-drop,0)*.4),0)*.10
   put(h,k,u,v,give-take);soil+=take-give;put(flow,k,u,v,water);speed=np.sqrt(np.maximum(speed*speed-drop*2.2,.02)).clip(0,3);water*=.965;x,z=X,Z
  g=h.reshape(nz,nx);h=(g*.9+ndi.gaussian_filter(g,.8)*.1).ravel().astype(np.float32) # loose soil slumps
-print('drops',56*N,'in',round(time.time()-t0),'s')
+print('drops',BATCHES*N,'in',round(time.time()-t0),'s')
 E_=h.reshape(nz,nx)*CELL;flow=flow.reshape(nz,nx);change=E_-start
 # ---- shader map: the detail the ground mesh is too coarse to carry
 fine=E_-ndi.gaussian_filter(E_,7);fz,fx=np.gradient(ndi.gaussian_filter(fine,.6),CELL);run=np.log1p(flow);lo,hi=np.percentile(run,[55,99.6]);run=np.clip((run-lo)/(hi-lo),0,1)
@@ -54,7 +56,7 @@ for q in city['cable'] if isinstance(city['cable'][0],list) else []:pen.ellipse(
 far=ndi.distance_transform_edt(np.array(keep)>0)*S;free=np.clip((far-34)/60,0,1);free=free*free*(3-2*free)
 jj,ii=np.mgrid[0:ROWS+1,0:COLS+1];wx,wz=GX+ii*PITCH,GZ+jj*PITCH
 broad=ndi.map_coordinates(ndi.gaussian_filter(change,1.5),[(wz-Z0)/CELL,(wx-X0)/CELL],order=1,mode='nearest');mask=ndi.map_coordinates(free,[(wz-GZ)/S,(wx-GX)/S],order=1,mode='nearest')
-town=np.clip((np.hypot(wx+500,wz+650)-0)/1,0,1);d=np.clip(broad*mask*town,-7,7);out=np.clip(np.round(d*10),-127,127).astype(np.int8)
+d=np.clip(broad*mask,-9,9);out=np.clip(np.round(d*10),-127,127).astype(np.int8)
 print('grid cells moved',int((abs(out)>2).sum()),'of',out.size,'range m',out.min()/10,out.max()/10)
 (src/'erosion.json').write_text(json.dumps(base64.b64encode(out.tobytes()).decode()))
 for p in(base/'app/src/main/assets/erosion.webp',src/'erosion.json'):print(p.name,round(p.stat().st_size/1e3),'kB')
