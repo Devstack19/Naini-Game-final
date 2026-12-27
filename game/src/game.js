@@ -2,21 +2,25 @@
 import data from './missions.json'
 import {create,makeJob} from './missions.js'
 import {network,progress} from './routes.js'
-import {fresh,load,store,KEY} from './save.js'
+import {fresh,load,store,swap,keep,peek,SLOTS,LEADS,KEY,slotKey} from './save.js'
+import {inr,commit} from './wallet.js'
+import {createCalls} from './calls.js'
+import {createPhone} from './phone.js'
+import {PARTS,PRICE,poor,pumping,tank,litres} from './motoring.js'
 import {openAt} from './shops.js'
 import {WEATHER,follow,daylight} from './sky.js'
-const inr=n=>'₹'+Math.round(n).toLocaleString('en-IN')
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c])
 const clockText=h=>String(Math.floor(h)%24).padStart(2,'0')+':'+String(Math.floor(h%1*6)*10).padStart(2,'0')
 export {data}
 export function createGame(w){
  const {T,scene,$,storage}=w,dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
  const net=network(w.roads,w.blocked),sky=daylight(w),S=fresh()
- let on=false,talk=null,hits=0,saveIn=20,weatherIn=240,guide=null,guideIn=0,uiIn=0,retryAsked=false,hint=0
+ let on=false,talk=null,fuelling=null,aid=null,ringIn=40,castIn=0,oddJobs=[],lens=false,hits=0,saveIn=20,weatherIn=240,guide=null,guideIn=0,uiIn=0,retryAsked=false,hint=0
  // ---- places and people
  const spots=new Map()
  function where(at){
   const key=String(at)
+  const seat=w.spot(key);if(seat)return seat
   if(!spots.has(key)){const [x,z]=typeof at==='string'?data.places[at].at:at;spots.set(key,w.safe(x,z,false))}
   return spots.get(key)
  }
@@ -31,13 +35,23 @@ export function createGame(w){
  // Something to see and pick up at every collection point.
  const props={bag:w.prop([[0x5a3a26,0,.27,0,.62,.42,.26],[0x2b1c14,0,.27,.135,.64,.05,.02],[0xb08d57,0,.52,0,.22,.07,.05]]),milk:w.prop([[0x3c6e9e,0,.2,0,.72,.4,.5],...[-.2,0,.2].flatMap(x=>[-.12,.12].map(z=>[0xf1efe6,x,.46,z,.13,.3,.13]))]),bread:w.prop([[0x8d6a3f,0,.08,0,.9,.12,.6],...[-.28,0,.28].flatMap(x=>[-.14,.14].map(z=>[0xc98d45,x,.2,z,.22,.14,.2]))]),parcel:w.prop([[0xb48a5a,0,.2,0,.55,.4,.45],[0xe2d6b4,0,.402,0,.56,.01,.08]])}
  const story=create(data,S,(type,a,b)=>on&&events[type]?.(a,b))
+ // Where somebody is: the mission decides, then an appointment, then where that person was left when last played.
+ function whereIs(p,cast){
+  if(p.id===S.who)return null
+  if(p.covers)return S.who===p.covers?p.home:null
+  const m=story.current();if(m&&(p.id in (m.cast||{})||m.objectives.some((o,i)=>i<=S.active.step&&o.cast&&p.id in o.cast)))return cast[p.id]
+  const d=!m&&S.diary.find(d=>d.state==='set'&&d.who===p.id&&due(d)>-.35);if(d)return d.place
+  const left=!m&&S.people[p.id]?.player;if(left)return [left.x,left.z]
+  return cast[p.id]??data.leads[p.id]?.home??null
+ }
+ const due=d=>(S.day-d.day)*24+S.hour-d.hour
  function placePeople(){
   const cast=story.cast()
   for(const p of people){
-   const at=cast[p.id];p.g.visible=false
+   const at=whereIs(p,cast);p.g.visible=false
    if(!at){p.here=false;continue}
    const s=where(at);p.here=true
-   if(p.x!==s.x||p.z!==s.z){p.x=s.x;p.z=s.z;const r=net.snap(s.x,s.z,'foot');p.turn=Math.atan2(r.x-s.x,s.z-r.z);w.park(p.g,p.x,p.z,p.turn)}
+   if(p.x!==s.x||p.z!==s.z){p.x=s.x;p.z=s.z;const r=net.snap(s.x,s.z,'foot');p.turn=s.sit?s.a:Math.atan2(r.x-s.x,s.z-r.z);w.park(p.g,p.x,p.z,p.turn)}p.sit=!!s.sit
   }
  }
  // ---- dialogue: a list of [speaker, line], then an optional set of choices
@@ -46,7 +60,7 @@ export function createGame(w){
  }
  function showLine(){
   const [who,text]=talk.lines[talk.i],last=talk.i===talk.lines.length-1,ch=last&&talk.choices
-  $('speaker').textContent=who==='you'?'You':data.characters[who]?.name||who
+  $('speaker').textContent=who==='you'?data.leads[S.who].name:nameOf(who)
   $('speech').textContent=text
   $('choices').innerHTML=ch?ch.map((c,i)=>'<button data-i="'+i+'"><b>'+(i+1)+'</b> '+esc(c.label)+'</button>').join(''):'<button data-i="-1"><b>E</b> '+(last?'Done':'Next')+'</button>'
   $('talk').hidden=false
@@ -59,6 +73,9 @@ export function createGame(w){
   talk=null;$('talk').hidden=true
   if(t.choices)t.choices[i].run?.();else t.then?.()
  }
+ const nameOf=id=>data.characters[id]?.name||data.leads[id]?.name||id
+ // Hours that pass away from the clock's own ticking.
+ function pass(h){S.hour+=h;while(S.hour>=24){S.hour-=24;S.day++}}
  // ---- story events
  function checkpoint(){
   const a=w.avatar
@@ -67,7 +84,7 @@ export function createGame(w){
  const events={
   begin(m){
    w.toast(m.title,3.2);w.tone(392,.35,587)
-   if(m.scene){S.hour=m.scene.hour;S.weather=m.scene.weather;sky.set(S.weather);weatherIn=1e9}
+   if(m.scene){if(m.scene.hour<S.hour)S.day++;S.hour=m.scene.hour;S.weather=m.scene.weather;sky.set(S.weather);weatherIn=1e9}
   },
   step(g,mark){
    if(mark)checkpoint()
@@ -78,9 +95,9 @@ export function createGame(w){
   reached(g){w.tone(520,.16,780);if(g.after)say(g.after)},
   late(){w.toast('Time bonus missed')},
   done(m,pay){
-   weatherIn=200
+   weatherIn=200;ringIn=35;for(const [who,line] of m.texts||[])phone.text(who,line)
    const rest=()=>{
-    if(m.epilogue){S.hour=m.epilogue.hour;S.weather=m.epilogue.weather;sky.set(S.weather);w.heal(100)}
+    if(m.epilogue){if(m.epilogue.hour<S.hour)S.day++;S.hour=m.epilogue.hour;S.weather=m.epilogue.weather;sky.set(S.weather);w.heal(100)}
     w.toast(m.title+' complete  ·  '+inr(pay),4.5);w.tone(523,.5,1046);placePeople();guide=null;save()
    }
    if(talk)talk.then=rest;else rest()
@@ -92,11 +109,11 @@ export function createGame(w){
   retryAsked=false
   const cp=S.active?.cp;if(!cp)return
   w.travel(cp.x,cp.z);w.heal(100)
-  if(cp.kind)w.remount(cp.slot,cp.kind,cp)
+  if(cp.kind)w.remount(cp.slot,cp.kind,{...cp,vid:undefined})
   story.retry()
  }
  // Taken in by the police: a fine, three hours gone and the job lost.
- function arrest(n,fine){S.money-=fine;S.record.arrests++;S.record.fines+=fine;S.hour=(S.hour+3)%24;S.weather=follow(S.weather);sky.set(S.weather);if(S.active&&!S.active.failed)story.fail('You were arrested');save()}
+ function arrest(n,fine){commit(S,{paise:-Math.round(fine*100),why:'Police fine',party:'Mallital Police'});S.record.arrests++;S.record.fines+=fine;pass(3);S.weather=follow(S.weather);sky.set(S.weather);if(S.active&&!S.active.failed)story.fail('You were arrested');save()}
  function quit(){retryAsked=false;if(S.active){story.abandon();weatherIn=60}}
  function start(m){
   if(m.start){const s=where(m.start);w.travel(s.x,s.z)}
@@ -106,11 +123,21 @@ export function createGame(w){
  function job(kind){start(makeJob(kind,data,w.avatar,net));w.screenMode('hud')}
  // ---- services offered by the people of Tallital
  function pay(cost,why){
-  if(S.money<cost){w.toast('You need '+inr(cost));return false}
-  S.money-=cost;w.toast(why+'  ·  −'+inr(cost));w.tone(700,.1,500);return true
+  if(!commit(S,{paise:-Math.round(cost*100),why}).ok){w.toast('You need '+inr(cost));return false}
+  w.toast(why+'  ·  −'+inr(cost));w.tone(700,.1,500);return true
  }
  const bye={label:'Leave'}
  const services={
+  fuel(){
+   const v=w.near(w.PUMP,7),ask=[['govind',v?'Engine off, please. How much?':'Bring it into a bay and switch off, then come and tell me.']]
+   if(fuelling)return say([['govind','Let me finish this one first.']])
+   if(!v)return say(ask)
+   if(v===w.ride)return say([['govind','Step out first. Rules of the pump.']])
+   const model=v.userData.model||'taxi',c=w.cond(v),t=tank(model),rate=PRICE[t.fuel];if(t.fuel==='battery')return say([['govind','That runs on a battery. We only keep the wet kind of power here.']])
+   const room=t.cap-c.fuel;if(room<200)return say([['govind','Full to the neck already. Save your money.']])
+   const fill=(want,label)=>({label,run(){start_(v,want)}}),R=rs=>rs*100*1000/rate
+   say([['govind',t.fuel[0].toUpperCase()+t.fuel.slice(1)+' at '+inr(rate/100)+' a litre. You have '+litres(c.fuel).toFixed(1)+' of '+litres(t.cap).toFixed(0)+' litres.']],null,[fill(R(200),inr(200)),fill(R(500),inr(500)),fill(5000,'5 litres  '+inr(rate*5/100)),fill(room,'Fill it up  '+inr(Math.ceil(room*rate/1000/100))),bye])
+  },
   tea(){
    say([['meera','What will you have?']],null,[...data.shops.tea.map(i=>({label:i.name+'  '+inr(i.price),run(){if(pay(i.price,i.name)){w.heal(i.heal);story.used('buy','tea');save()}}})),bye])
   },
@@ -131,6 +158,113 @@ export function createGame(w){
    say([['dev','Phone has not stopped. What do you want?']],null,[...c,bye])
   }
  }
+ // The pump runs in the world's own time. It is paid for when it stops, once, for what went in.
+ function start_(v,want){
+  const c=w.cond(v),p=pumping(c,v.userData.model||'taxi',{want,paise:S.paise});if(p.done)return w.toast(p.why==='funds'?'Not enough money for fuel':'The tank is full')
+  fuelling={v,p,id:'fuel'+(++S.serial)+'.'+S.day,x:v.position.x,z:v.position.z};w.tone(180,.3,240)
+ }
+ function settle(){
+  if(!fuelling)return
+  const {v,p,id}=fuelling;p.cancel();fuelling=null;if(!p.given)return w.toast('Nothing pumped, nothing owed')
+  const t=tank(v.userData.model||'taxi'),L=litres(p.given),name=t.fuel[0].toUpperCase()+t.fuel.slice(1);commit(S,{id,paise:-p.paise,why:name+' '+L.toFixed(2)+' L',party:'Pahaad Fuels'})
+  w.toast(name+'  ·  '+L.toFixed(2)+' L × '+inr(p.rate/100)+' = '+inr(p.paise/100)+(p.why==='full'?'  ·  Tank full':''),5);w.tone(880,.18,1174);story.used('fuel');save()
+ }
+ // ---- under the bonnet
+ const wrench=()=>S.who==='kabir'||Math.hypot(w.avatar.x-where('garage').x,w.avatar.z-where('garage').z)<34
+ function inspect(v){
+  const c=w.cond(v),bad=PARTS.filter(p=>poor(c,p.id)),can=wrench(),k=S.who==='kabir'?.5:1,t=tank(v.userData.model||'taxi')
+  story.used('inspect')
+  say([['you',c.plate+', '+Math.round(c.km).toLocaleString('en-IN')+' km. '+(bad.length?bad.map(p=>p.name+': '+p.low.toLowerCase()).join('. ')+'.':'Oil, coolant, belt and battery all look right.')],['you',(bad.length&&!can?'This needs a mechanic. ':'')+'Fuel '+litres(c.fuel).toFixed(1)+' of '+litres(t.cap).toFixed(0)+' litres. Bodywork '+Math.ceil(v.userData.integrity)+'%.']],null,
+   [...(can?bad.slice(0,4).map(p=>({label:p.act+'  '+inr(p.cost*k),run(){if(pay(p.cost*k,p.act)){w.service(c,p.id);story.used('mend',p.id);save()}inspect(v)}})):[]),{label:'Close the bonnet',run(){w.shutBonnet();save()}}])
+ }
+ // ---- somebody lying hurt in the street
+ function help(p){
+  say([['you','They are breathing, but they are not getting up.']],null,[...(S.items.firstaid?[{label:'Use the first aid kit',run(){S.items.firstaid--;if(!S.items.firstaid)delete S.items.firstaid;revive(p,45)}}]:[]),{label:'Call 108 and stay with them',run(){if(p.aid)return;p.aid=true;aid={p,t:12};w.toast('Help is on the way. Stay close',4)}},bye])
+ }
+ function revive(p,hp){p.aid=false;w.revive(p,hp);S.rep.town++;w.toast('They are on their feet again',4);w.tone(523,.3,784);save()}
+ // ---- telephone
+ const friends=Object.keys(data.contacts),meetings=()=>S.diary.filter(d=>d.state==='set')
+ function presence(id){
+  const c=data.contacts[id],asleep=c.hours&&!(S.hour>=c.hours[0]&&S.hour<c.hours[1])
+  return asleep?{answer:false,why:'asleep',voicemail:true,label:'Asleep, back at '+clockText(c.hours[0])}:{answer:true,after:1.4+(id.length%4)*.5,label:c.role||data.characters[id]?.role||data.leads[id]?.role||''}
+ }
+ const calls=createCalls({now:()=>S.played,resolve:presence,log:()=>S.phone.log,emit(kind,c,row){
+  if(row){row.day=S.day;row.hour=+S.hour.toFixed(2)}
+  if(kind==='dialling')w.tone(425,.9,425)
+  if(kind==='incoming'){w.toast(nameOf(c.who)+' is calling  ·  '+(w.touch()?'open the phone':'P to answer'),6);phone.draw()}
+  if(kind==='connected'){w.tone(600,.08,700);converse(c)}
+  if(kind==='ended'){
+   if(row.state==='missed'){ringIn=130;phone.text(c.who,c.plan.missed||'Tried calling. Ring me when you can.');w.toast('Missed call from '+nameOf(c.who),4)}
+   if(row.state==='voicemail')w.toast(nameOf(c.who)+' is not picking up. The phone took a message',3.5)
+   if(row.state==='busy')w.toast(nameOf(c.who)+' is on another call')
+   if(row.state==='declined')ringIn=160
+   if(talk?.call){talk=null;$('talk').hidden=true}
+   w.tone(480,.12,320);phone.draw();save()
+  }
+ }})
+ const hangLater=()=>{if(calls.busy)calls.hang()}
+ // What two people have to say to each other. The call ends when they do.
+ function converse(c){
+  const id=c.who,C=data.contacts[id],g=story.goal(),line=(lines,then,choices)=>{say(lines,()=>{then?.();hangLater()},choices?.map(o=>({...o,run(){o.run?.();if(!talk)hangLater()}})));talk.call=true}
+  if(c.plan.offer)return offer(c.plan.offer,line)
+  if(g?.type==='call'&&g.who===id&&!S.active.failed)return line(g.lines,()=>story.used('call',id))
+  const m=story.available().find(m=>m.caller===id);if(m)return offer(m,line)
+  const o=[]
+  if(id==='dev'&&!S.active&&S.who!=='meera'){if(S.unlocked.includes('taxi')||S.who==='kabir')o.push({label:'Any fares?',run:()=>job('taxi')});if(S.unlocked.includes('parcel'))o.push({label:'Any parcels?',run:()=>job('parcel')})}
+  if(id===(S.who==='kabir'?'bunty':'kabir'))o.push({label:'I need fuel brought out  '+inr(450),run:rescue})
+  if(C.friend&&!S.active&&!meetings().some(d=>d.who===id))o.push({label:'Shall we meet?',run:()=>arrange(id)})
+  const talkLines=C.lines,n=(S.day+S.phone.log.length)%talkLines.length
+  line([[id,talkLines[n]]],null,[...o,{label:'Talk later'}])
+ }
+ function offer(m,line){line(m.intro,null,[{label:'I will do it',run(){story.begin(m);const t=target();void t}},{label:'Not now',run(){ringIn=240}}])}
+ function rescue(){
+  const v=w.near(w.avatar,14,v=>!v.userData.bike||true);if(!v)return w.toast('Stand by the vehicle first')
+  if(!pay(450,'Fuel brought out'))return;oddJobs.push({t:14,run(){const c=w.cond(v),t=tank(v.userData.model||'taxi');c.fuel=Math.min(t.cap,c.fuel+3000);w.toast('Three litres poured in. Enough to reach the pump',4.5);save()}});phone.text(S.who==='kabir'?'bunty':'kabir','On the way with a can. Stay with the vehicle.')
+ }
+ function arrange(id){
+  let day=S.day,hour=Math.ceil((S.hour+1)*2)/2;if(hour>20.5){day++;hour=10.5}else if(hour<9)hour=9.5
+  S.diary.push({id:'d'+(++S.serial),who:id,place:'cafe_table',placeName:'Willow Cafe',day,hour,text:'Coffee with '+nameOf(id).split(' ')[0],state:'set'});if(S.diary.length>20)S.diary.shift()
+  talk=null;say([[id,'Willow Cafe, '+(day>S.day?'tomorrow at ':'')+clockText(hour)+'. I will take the table by the window.']],hangLater);talk.call=true;phone.text(id,'Willow Cafe, '+clockText(hour)+'. Do not be late.')
+ }
+ function keepDate(d,p){
+  w.sit(where('cafe_across'));const end=()=>{w.sit(null)},n=S.rel[d.who]||0,L=data.contacts[d.who].table
+  const treat=(cost,what,k)=>()=>{if(!pay(cost,what))return;d.state='met';S.rel[d.who]=n+k;w.heal(35);pass(.75);say([[d.who,L[n%L.length]],[d.who,k>1?'That was kind of you. Next one is mine.':'Good to sit down for once.']],end);phone.text(d.who,'Good to see you today.');save()}
+  void p;say([[d.who,due(d)>.4?'There you are. I nearly finished the sugar.':'Right on time. Sit, sit.']],null,[{label:'Two coffees  '+inr(120),run:treat(120,'Two coffees',1)},{label:'Coffee and apple cake  '+inr(210),run:treat(210,'Coffee and cake',2)},{label:'I cannot stay',run(){d.state='met';end()}}])
+ }
+ const phone=createPhone({$,S,esc,inr,clock:clockText,names:nameOf,calls,presence,
+  contacts:()=>friends.filter(id=>id!==S.who&&(!data.contacts[id].only||data.contacts[id].only===S.who)&&(!data.contacts[id].after||S.done.includes(data.contacts[id].after))),
+  dial:id=>calls.dial(id),answer:()=>calls.answer(),hang:()=>{talk&&(talk=null,$('talk').hidden=true);calls.hang()},
+  opened(o){w.clearInput();w.phoning(o);if(o)lens=false;save()},goal:()=>story.goal()?.text||'',
+  whereabouts(id){const p=people.find(p=>p.id===id);return p?.here?'Near '+w.district(p):''},
+  find(id){const p=people.find(p=>p.id===id);if(p?.here){w.mark({x:p.x,z:p.z});phone.hide();w.toast('Marked '+p.name)}else w.toast('No location')},
+  guide(o){const q=o.place?where(o.place):o;w.mark({x:q.x,z:q.z});phone.hide()},cancel(d){d.state='off';phone.text(d.who,'Another day, then.');castIn=0},
+  map(){phone.hide();w.screenMode('atlas')},camera(){phone.hide();lens=true;w.toast(w.touch()?'Frame it, then tap the button':'Frame it with the mouse. E takes it, P puts the phone away',4)},
+  replies(id){const T=S.phone.threads[id]||[],last=T[T.length-1];return !last||last.me?[]:[{label:'On my way.'},{label:'Thank you.'},{label:'Not today.'}]},reply(id,r){phone.text(id,r.label,true)},
+  leads:()=>LEADS.map(id=>{const L=data.leads[id],o=id===S.who?S:S.people[id];return {id,name:L.name,role:L.role,here:id===S.who,money:o?o.paise/100:L.money,place:id===S.who?w.district(w.avatar):o?.player?w.district(o.player):w.district(where(L.home)),why:id===S.who?'':switchBar()}}),
+  swap:id=>{const why=switchTo(id);if(why)w.toast(why,3.5)},
+  vehicles:()=>w.owned().map(v=>{const c=w.cond(v),m=v.userData.model||(v.userData.bike?'scooter':'taxi'),bad=PARTS.filter(p=>poor(c,p.id)).length;return {name:{taxi:'Hill taxi',suv:'Hill car',sedan:'Saloon',scooter:'Scooter',bike:'Motorcycle',pickup:'Pickup',erick:'E-rickshaw',police:'Patrol car',bus:'Bus'}[m]||m,plate:c.plate,fuel:Math.round(c.fuel/tank(m).cap*100)+'% '+tank(m).fuel,state:v.userData.integrity<100?'Bodywork '+Math.ceil(v.userData.integrity)+'%':bad?bad+' part'+(bad>1?'s':'')+' worn':'In good order',away:Math.round(dist(v.position,w.avatar))+' m',x:v.position.x,z:v.position.z}}),
+  weather:()=>({now:WEATHER[S.weather].label,rows:[['Roads',sky.now.grip<.8?'Slippery, brake early':sky.now.rain>.05?'Wet':'Dry'],['Lake',['storm'].includes(S.weather)?'Boats are staying in':'Boats are out'],['Daylight','About 06:15 to 17:45']]})})
+ // ---- changing hands
+ function switchBar(){
+  if(w.wanted())return 'Not while the police are after you';if(calls.busy)return 'Finish the call first';if(fuelling)return 'Finish at the pump first';if(w.wet)return 'Get out of the water first'
+  if(w.unwell())return 'Get your breath back first';if(w.ride&&Math.abs(w.speed)>1)return 'Stop the vehicle first';if(S.active&&story.goal()?.time&&!story.goal().time.optional)return 'The clock is running on this job'
+  if(S.who==='ayaan'&&!S.done.includes('m01')&&!S.free)return 'Settle in at the lodge first';return ''
+ }
+ function switchTo(id){
+  if(id===S.who||!LEADS.includes(id))return 'Already here';const why=switchBar();if(why)return why
+  phone.hide();lens=false;w.sit(null);save();const L=data.leads[id]
+  if(!swap(S,id,{paise:L.money*100,items:{...L.items},unlocked:[...L.unlocked]}))return 'Not now'
+  w.curtain(L.name.split(' ')[0].toUpperCase(),()=>{
+   const at=S.player||where(L.home);w.arrive(at,S.player,id,S.health);if(S.active&&!story.current())S.active=null
+   guide=null;ringIn=25;placePeople();w.toast(L.name+'  ·  '+L.role,3.5);save();if(S.active?.failed)events.fail(story.current(),S.active.failed)
+  });return ''
+ }
+ // ---- photographs
+ function photograph(){
+  const shot=w.snap(),P=S.phone.photos;P.push({subject:shot.subject,img:shot.img,day:S.day,hour:+S.hour.toFixed(2),weather:S.weather,x:+w.avatar.x.toFixed(1),z:+w.avatar.z.toFixed(1),yaw:+w.yaw.toFixed(2)});if(P.length>12)P.shift();w.tone(1500,.05,900);w.flash()
+  const g=story.goal();if(g?.type==='photo'&&!S.active.failed){const s=where(g.at),f=g.face,a=f?Math.atan2(f[0]-w.avatar.x,w.avatar.z-f[1]):w.yaw,off=Math.abs(Math.atan2(Math.sin(a-w.yaw),Math.cos(a-w.yaw)));if(dist(w.avatar,s)>(g.r||14))w.toast('Too far from the place');else if(off>.6)w.toast('The subject is out of the frame');else{lens=false;story.used('photo')}}else w.toast('Saved: '+shot.subject)
+  save()
+ }
  function trade(p,line){
   const end=()=>say([[p.keeper,p.bye]])
   if(S.active&&p.items.every(i=>i.rest!=null))return say([[p.keeper,'Finish what you started, then I will find you a room.']])
@@ -142,7 +276,7 @@ export function createGame(w){
    if(i.keep)S.items[i.id]=(S.items[i.id]||0)+1
    if(i.lamp)w.light()
    if(i.pass)w.admit(i.pass)
-   if(i.rest!=null)sleep(i.rest);else save()
+   if(i.rest!=null){sleep(i.rest);if(p.room.bed)w.travel(...p.room.bed);save()}else save()
   }})),...(p.haggle&&!p.asked?[{label:'Bargain',run(){p.asked=true;p.deal=Math.random()<.7;trade(p,p.deal?'For you, a little less. Do not tell the others.':'At that price I would be paying you.')}}]:[]),{label:'Leave',run:end}])
  }
  // Shutters follow the clock, but never close on a customer.
@@ -150,29 +284,37 @@ export function createGame(w){
   const a=w.avatar,here=w.roomAt(a.x,a.z,.6)
   for(const p of shops){const open=openAt(p,S.hour)||here===p.room&&p.room.open;if(open!==p.room.open)p.room.gate(open);p.room.shutter.visible=!open&&dist(a,p)<190}
  }
- function sleep(hour){S.hour=hour;S.weather=follow(S.weather);sky.set(S.weather);w.heal(100);w.toast('Rested until '+clockText(hour));save()}
+ function sleep(hour){if(hour<=S.hour)S.day++;S.hour=hour;S.weather=follow(S.weather);sky.set(S.weather);w.heal(100);w.toast('Rested until '+clockText(hour));save()}
  function speak(p){
-  const g=story.goal(),offer=story.available().find(m=>m.giver===p.id)
+  const g=story.goal(),offer=story.available().find(m=>m.giver===p.id),d=S.diary.find(d=>d.state==='set'&&d.who===p.id&&due(d)>-.35)
+  if(d&&!S.active&&p.sit)return keepDate(d,p)
   if(g?.type==='talk'&&g.npc===p.id)return say(g.lines,()=>story.used('talk',p.id))
   if(offer)return say(offer.intro,null,[{label:'Let’s go',run:()=>start(offer)},{label:'Not now'}])
   if(p.service&&(!S.active||p.service!=='work'&&p.service!=='rest'))return services[p.service]()
   say([[p.id,S.active?'Finish what you started, then we will talk.':'Lovely day for the lake.']])
  }
  // ---- interaction with whatever is within reach
- const opening=()=>story.available().find(m=>!m.giver)
+ const opening=()=>story.available().find(m=>!m.giver&&!m.caller)
  function reach(){
-  if(!on||talk||w.ride||w.wet)return null
+  if(!on||talk||phone.open)return null
+  if(lens)return {label:'Take the photo',run:photograph}
+  if(w.ride||w.wet)return null
   const a=w.avatar,g=story.goal()
+  if(w.seated)return {label:'Stand up',run:()=>w.sit(null)}
+  if(fuelling&&dist(a,fuelling.v.position)<7)return {label:'Stop the pump  ·  '+litres(fuelling.p.given).toFixed(2)+' L  ·  '+inr(fuelling.p.paise/100),run:settle}
   if(g?.type==='use'&&dist(a,where(g.at))<2.8)return {label:g.label,run:()=>story.used('use')}
+  const hurt=w.fallen();if(hurt&&!hurt.aid)return {label:'Help them',run:()=>help(hurt)}
   const first=opening();if(first&&dist(a,where('arrival'))<2.6)return {label:'Start the story: '+first.title,run:()=>start(first)}
+  const lid=w.lifted;if(lid&&dist(a,w.nose(lid))<1.7)return {label:'Look over the engine',run:()=>inspect(lid)}
   let best=null,d=2.9
-  for(const p of people)if(p.here&&dist(a,p)<d){d=dist(a,p);best=p}
+  for(const p of people)if(p.here&&dist(a,p)<d){d=g?.type==='talk'&&g.npc===p.id?0:dist(a,p);best=p}
   if(best)return {label:'Talk to '+best.name,run:()=>speak(best)}
   for(const p of shops){
    if(p.room.open){if(dist(a,p)<2.7&&(p.room.stall||w.roomAt(a.x,a.z)===p.room))return {label:p.kind==='offerings'?'Speak to the priest':p.ask?p.ask:p.kind==='tickets'?'Buy a zoo ticket':p.kind==='hotel'?'Ask at reception':'Shop at '+p.name,run:()=>trade(p)}}
    else if(Math.hypot(a.x-p.room.door[0],a.z-p.room.door[1])<1.8)return {label:p.name+' is closed',run:()=>w.toast('Opens at '+clockText(p.opens))}
   }
-  for(const u of w.uses)if(dist(a,u)<u.r){const label=typeof u.label==='function'?u.label(S.hour):u.label;if(label)return {label,run:()=>u.run({toast:w.toast,tone:w.tone,busy:!!S.active,hour:S.hour,weather:S.weather,pay,board:w.board,scope:w.scope,pass(h){S.hour=(S.hour+h)%24;w.heal(8);save()}})}}
+  const nose=w.bonnetAt();if(nose)return {label:'Open the bonnet',run:()=>w.openBonnet(nose)}
+  for(const u of w.uses)if(dist(a,u)<u.r){const label=typeof u.label==='function'?u.label(S.hour):u.label;if(label)return {label,run:()=>u.run({toast:w.toast,tone:w.tone,busy:!!S.active,hour:S.hour,weather:S.weather,pay,board:w.board,scope:w.scope,sit:w.sit,pass(h){pass(h);w.heal(8);save()}})}}
   return null
  }
  function act(){
@@ -216,30 +358,41 @@ export function createGame(w){
  // ---- saving
  function save(){
   if(!on)return
+  if(fuelling)return settle() // settling pays and then saves
   const a=w.avatar
-  S.player={x:a.x,z:a.z,yaw:w.yaw,kind:w.kind(),slot:w.slot()};S.health=w.health;S.folk=w.folk()
+  S.player={x:a.x,z:a.z,yaw:w.yaw,kind:w.kind(),slot:w.slot(),vid:w.vid()};S.health=w.health;S.folk=w.folk()
   S.vehicles=w.garage();store(storage,S)
  }
  const existing=load(storage)
  function menu(){
   $('continue2').hidden=!existing;for(const b of ['continue2','freeRoam','newGame'])$(b).className=(existing?'continue2':'freeRoam')===b?'main':''
-  if(existing){const m=data.missions.find(m=>m.id===existing.active?.id);$('savedAt').textContent=[m?m.title:existing.free?'Free roam':'Between missions',clockText(existing.hour),inr(existing.money)].join('  ·  ')}
+  slots()
+  if(existing){const m=data.missions.find(m=>m.id===existing.active?.id);$('savedAt').textContent=[m?m.title:existing.free?'Free roam':'Between missions',clockText(existing.hour),data.leads[existing.who].name.split(' ')[0]+(existing.recovered?' (recovered copy)':''),inr(existing.money)].join('  ·  ')}
   w.screenMode('start')
  }
+ // Slots kept by hand. Loading one starts the page again, so nothing of the old town is left standing.
+ function slots(){
+  const label=n=>{const s=peek(storage,n);return s?data.leads[s.who].name.split(' ')[0]+', day '+s.day+', '+clockText(s.hour)+', '+inr(s.money):'Empty'}
+  $('keepSlots').innerHTML=SLOTS.map(n=>'<button data-keep="'+n+'"><b>Save '+n+'</b><span>'+esc(label(n))+'</span></button>').join('')
+  const any=SLOTS.filter(n=>storage[slotKey(n)]);for(const id of ['openSlots','openSlots2'])$(id).innerHTML=any.map(n=>'<button data-open="'+n+'"><b>Load '+n+'</b><span>'+esc(peek(storage,n)?label(n):'Cannot be read')+'</span></button>').join('')
+ }
+ $('keepSlots').onclick=e=>{const n=+e.target.closest('button')?.dataset.keep;if(!n||!on)return;save();w.toast(keep(storage,n,S)?'Saved in slot '+n:'There was no room to save');slots()}
+ $('openSlots').onclick=$('openSlots2').onclick=e=>{const n=+e.target.closest('button')?.dataset.open;if(n)openSlot(n)}
+ function openSlot(n){if(!peek(storage,n))return false;if(storage[KEY])storage[KEY+'.previous']=storage[KEY];on=false;storage[KEY]=storage[slotKey(n)];storage['naini.resume']='1';w.reload();return true}
  function newGame(){
   if(storage[KEY])storage[KEY+'.previous']=storage[KEY]
   Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,fresh())
-  on=true;w.restore();sky.set('clear');placePeople();start(data.missions[0]);w.screenMode('hud')
+  on=true;w.figure(S.who);w.restore();sky.set('clear');placePeople();start(data.missions[0]);w.screenMode('hud')
  }
  // Straight into the town. The story can be started later from the bus stand or the journal.
  function freeRoam(){
   if(storage[KEY])storage[KEY+'.previous']=storage[KEY]
   Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,fresh(),{free:true,money:500,hour:10,unlocked:['rest','taxi','parcel']})
-  on=true;w.restore();sky.set('clear');placePeople();w.screenMode('hud');w.toast('Free roam. The story waits at the bus stand',4);save()
+  on=true;w.figure(S.who);w.restore();sky.set('clear');placePeople();w.screenMode('hud');w.toast('Free roam. The story waits at the bus stand',4);save()
  }
  function resume(){
   Object.assign(S,existing);on=true;sky.set(S.weather)
-  w.setGarage(S.vehicles);w.travel(S.player.x,S.player.z);w.look(S.player.yaw);w.setHealth(S.health||100)
+  w.figure(S.who);w.setGarage(S.vehicles);if(S.player)w.travel(S.player.x,S.player.z);else S.player={...where(data.leads[S.who].home),yaw:0};w.look(S.player.yaw);w.setHealth(S.health||100)
   if(S.player.kind)w.remount(S.player.slot,S.player.kind,S.player)
   if(S.active&&!story.current())S.active=null
   placePeople();w.setFolk(S.folk);w.screenMode('hud')
@@ -249,9 +402,9 @@ export function createGame(w){
  function journal(){
   const m=story.current(),stars=S.rating.count?(S.rating.sum/S.rating.count).toFixed(1)+' ★':'No fares yet'
   const row=(a,b)=>'<li><span>'+esc(a)+'</span><b>'+esc(b)+'</b></li>'
-  $('journalBody').innerHTML='<div><h2>'+(m?esc(m.title):'No active mission')+'</h2><p>'+esc(m?m.description||story.goal().text:story.available().length?'Look for the gold ! on the map.':'You have finished every story mission so far. Dev has taxi and parcel work.')+'</p>'
-   +(m?'<nav><button data-do="retry">Restart from checkpoint</button><button data-do="quit">Set aside</button></nav>':'<nav>'+story.available().filter(x=>!x.giver).map(x=>'<button data-do="'+x.id+'">Start '+esc(x.title)+'</button>').join('')+(S.unlocked.includes('taxi')?'<button data-do="taxi">Take a taxi fare</button>':'')+(S.unlocked.includes('parcel')?'<button data-do="parcel">Take a parcel</button>':'')+'</nav>')
-   +'<h2>Story</h2><ul>'+data.missions.map(x=>row(x.title,S.done.includes(x.id)?'Complete':m===x?'In progress':x.requires.every(r=>S.done.includes(r))?'Available':'Locked')).join('')+'</ul></div>'
+  $('journalBody').innerHTML='<div><h2>'+(m?esc(m.title):'No active mission')+'</h2><p>'+esc(m?m.description||story.goal().text:story.available().some(x=>x.caller)?'Somebody has work for you. Answer the phone, or call them.':story.available().length?'Look for the gold ! on the map.':'You have finished every story mission so far. Dev has taxi and parcel work.')+'</p>'
+   +(m?'<nav><button data-do="retry">Restart from checkpoint</button><button data-do="quit">Set aside</button></nav>':'<nav>'+story.available().filter(x=>!x.giver&&!x.caller).map(x=>'<button data-do="'+x.id+'">Start '+esc(x.title)+'</button>').join('')+(S.unlocked.includes('taxi')?'<button data-do="taxi">Take a taxi fare</button>':'')+(S.unlocked.includes('parcel')?'<button data-do="parcel">Take a parcel</button>':'')+'</nav>')
+   +'<h2>Story</h2><ul>'+data.missions.filter(x=>x.lead===S.who).map(x=>row(x.title,S.done.includes(x.id)?'Complete':m===x?'In progress':x.requires.every(r=>S.done.includes(r))?'Available':'Locked')).join('')+'</ul></div>'
    +'<div><h2>You</h2><ul>'+row('Money',inr(S.money))+row('Town reputation',S.rep.town)+Object.entries(S.rep.districts).map(([d,n])=>row(d,n)).join('')+row('Driver rating',stars)+row('Places found',S.found.length)+'</ul><h2>Carrying</h2><ul>'+(Object.entries(S.items).map(([i,n])=>row(data.items[i],n)).join('')||row('Nothing',''))+'</ul></div>'
  }
  $('journalBody').onclick=e=>{
@@ -259,24 +412,30 @@ export function createGame(w){
   if(k==='retry'){w.screenMode('hud');retry()}else if(k==='quit'){w.screenMode('hud');quit()}else{const m=data.missions.find(m=>m.id===k);if(m){w.screenMode('hud');start(m)}else job(k)}
  }
  $('choices').onclick=e=>{const b=e.target.closest('button');if(b)next(+b.dataset.i)}
- $('act').onclick=act
+ $('act').onclick=act;$('phoneBtn').onclick=()=>phone.open?phone.hide():ringUp()
  $('newGame').onclick=newGame;$('freeRoam').onclick=freeRoam;$('continue2').onclick=resume
  // ---- per-step and per-frame work
  function tick(dt){
   if(!on){sky.update(9.6,'clear',dt,w.player.position,null,0);return}
   const a=w.avatar;S.played+=dt
   if(!talk){
-   S.hour=(S.hour+dt/60)%24
+   pass(dt/60)
    weatherIn-=dt;if(weatherIn<=0){weatherIn=150+Math.random()*200;S.weather=follow(S.weather)}
    story.tick({x:a.x,z:a.z,kind:w.kind(),speed:w.speed,hit:hits},dt,where);hits=0
    if(w.ride&&!w.ride.userData.integrity&&story.goal()?.vehicle===w.kind())story.fail('The vehicle is wrecked')
   }
-  guideIn-=dt;saveIn-=dt;if(saveIn<=0){saveIn=20;save()}
+  calls.tick(dt);if(calls.call?.state==='incoming'&&(calls.call.beat=(calls.call.beat??0)-dt)<0){calls.call.beat=2.4;w.tone(784,.18,784);w.tone(988,.4,988);w.buzz()}
+  if(fuelling){const f=fuelling;f.p.tick(dt);if(f.p.done||dist(a,f.v.position)>7.5||Math.hypot(f.v.position.x-f.x,f.v.position.z-f.z)>.3)settle()}
+  if(aid){aid.t-=dt;if(dist(aid.p,a)>40){aid.p.aid=false;aid=null}else if(aid.t<=0){const p=aid.p;aid=null;revive(p,40)}}
+  for(let i=oddJobs.length-1;i>=0;i--)if((oddJobs[i].t-=dt)<=0)oddJobs.splice(i,1)[0].run()
+  if(!S.active&&!talk&&!phone.open&&!calls.busy&&!w.wanted()&&!w.ride&&(ringIn-=dt)<0){ringIn=200;const m=story.available().find(m=>m.caller&&presence(m.caller).answer);if(m)calls.ring(m.caller,{offer:m,missed:m.missed})}
+  if((castIn-=dt)<0){castIn=2;for(const d of S.diary)if(d.state==='set'&&due(d)>1.6){d.state='missed';S.rel[d.who]=(S.rel[d.who]||0)-1;phone.text(d.who,'I waited. Call me when you have time.');w.toast('You missed '+d.text.toLowerCase(),4)}if(!talk)placePeople()}
+  guideIn-=dt;saveIn-=dt;if(saveIn<=0&&!fuelling){saveIn=20;save()}
   for(const p of people){
    const d=dist(a,p);p.g.visible=!!p.here&&d<130
    if(!p.g.visible)continue
-   p.t+=dt*1.5;p.g.pose(p.t,.018,false,false,false)
-   const want=d<6?Math.atan2(a.x-p.x,p.z-a.z):p.turn,now=-p.g.rotation.y
+   p.t+=dt*1.5;p.g.pose(p.t,.018,false,false,false);if(p.g.actor)p.g.actor.mood.sit=p.sit
+   const want=d<6&&!p.sit?Math.atan2(a.x-p.x,p.z-a.z):p.turn,now=-p.g.rotation.y
    p.g.rotation.y=-(now+Math.atan2(Math.sin(want-now),Math.cos(want-now))*Math.min(1,dt*5))
   }
   hours()
@@ -288,12 +447,14 @@ export function createGame(w){
   }
   sky.update(S.hour,S.weather,dt,w.player.position,w.ride,w.heading,w.roomAt(a.x,a.z)?.lamp)
  }
- function down(){ // the player collapsed and was brought back to Tallital
+ function ringUp(){if(calls.call?.state==='incoming'){phone.show('call');calls.answer()}else phone.show()}
+ function down(){calls.interrupt();lens=false;phone.hide() // the player collapsed and was brought back to Tallital
   if(on&&S.active&&!S.active.failed)story.fail('You were hurt')
  }
  function hud(){
   const g=story.goal(),t=on&&target(),r=reach(),A=S.active,R=on&&!A&&w.round()
-  $('money').textContent=inr(S.money);$('time').textContent=clockText(S.hour)+'  ·  '+WEATHER[S.weather].label
+  if(phone.open)phone.draw();{const n=phone.news()+(calls.call?.state==='incoming'?1:0);$('phoneBtn').hidden=!on;$('phoneBtn').classList.toggle('news',!!n)}
+  $('money').textContent=inr(S.money);$('time').textContent=data.leads[S.who].name.split(' ')[0]+'  ·  '+clockText(S.hour)+'  ·  '+WEATHER[S.weather].label
   $('goal').hidden=!R&&(!on||!g||!!A?.failed)
   if(R){$('goalTitle').textContent=R.title;$('goalText').textContent=R.text;$('goalMore').textContent=R.more}
   if(g&&!A?.failed){
@@ -310,11 +471,14 @@ export function createGame(w){
   if(on)for(const [name,x,z] of w.places)if(!S.found.includes(name)&&Math.hypot(a0().x-x,a0().z-z)<38){S.found.push(name);if(!talk&&!S.active)w.toast('Found '+name)}
  }
  const a0=()=>w.avatar
+ if(storage['naini.resume']&&existing){delete storage['naini.resume'];queueMicrotask(()=>resume())}
  return {
   S,story,net,sky,where,people,shops,reach,data,pay,tick,hud,act,next,lead,markers,journal,menu,newGame,freeRoam,resume,save,down,arrest,job,say,retry,
+  target,phone,calls,switchTo,whereIs,inspect,settle,openSlot,slots,revive,presence,
+  get fuelling(){return fuelling},get lens(){return lens},set lens(v){lens=v},
   hit(n){hits+=n},
-  key(code){if(!talk)return false;if(/^Digit[1-9]$/.test(code))next(+code[5]-1);else if(['KeyE','Enter','Space'].includes(code))next();return true},
-  get on(){return on},get talking(){return !!talk},get talk(){return talk},get grip(){return on?sky.now.grip:1},get rain(){return on?sky.now.rain:0},
+  key(code){if(!talk){if(phone.key(code))return true;if(code==='KeyP'&&on){if(lens)lens=false;else ringUp();return true}return false}if(/^Digit[1-9]$/.test(code))next(+code[5]-1);else if(['KeyE','Enter','Space'].includes(code))next();return true},
+  get on(){return on},get talking(){return !!talk||phone.open},get talk(){return talk},get grip(){return on?sky.now.grip:1},get rain(){return on?sky.now.rain:0},
   get quiet(){return on&&(sky.now.rain>.3||S.hour<6.5||S.hour>21.5)},get locked(){return on&&!!S.active}
  }
 }

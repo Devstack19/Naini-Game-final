@@ -6,6 +6,29 @@ import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {paintSkin,glassSkin} from './skins.js'
 import {U,recipe} from './core.js'
 const {sin,cos,min,max,PI,abs}=Math,clamp=(v,a,b)=>max(a,min(b,v)),DENTS=6,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
+// Half width, half length, foot and head of the windscreen, belt and roof heights, for the models whose bonnet is a separate panel.
+const FRONT={suv:[.895,1.9975,1.02,.26,1.045,1.64],taxi:[.8275,1.85,1.13,.52,1.03,1.66],sedan:[.8675,2.05,1.10,.28,.955,1.515]}
+const lids=new WeakMap()
+// One panel of a mesh, picked out by its triangles. Both halves share the vertices of the whole.
+function part(geo,test){
+ const P=geo.attributes.position,I=geo.index,a=[],b=[];for(let i=0;i<I.count;i+=3){const t=[I.getX(i),I.getX(i+1),I.getX(i+2)],c=k=>(P.getComponent(t[0],k)+P.getComponent(t[1],k)+P.getComponent(t[2],k))/3;(test(c(0),c(1),c(2))?a:b).push(...t)}
+ return [a,b].map(ix=>{const g=new T.BufferGeometry();for(const [k,v] of Object.entries(geo.attributes))g.setAttribute(k,v);g.setIndex(ix);g.boundingSphere=geo.boundingSphere;g.boundingBox=geo.boundingBox;return g})
+}
+const METAL=new T.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:.25}),DARK=new T.MeshStandardMaterial({color:0x0c0d0e,roughness:.7}),UNDERSIDE=new T.MeshStandardMaterial({color:0x33383b,roughness:.9,side:T.BackSide})
+// What is under the bonnet, in a unit bay one wide and one long: liner, block, air box, battery, bottles, belt and hoses.
+function bay(w,z0,z1,top){
+ const items=[],col=(g,c)=>{const n=g.attributes.position.count,k=new T.Color(c),a=new Float32Array(n*3);for(let i=0;i<n;i++)a.set([k.r,k.g,k.b],i*3);g.setAttribute('color',new T.BufferAttribute(a,3));delete g.attributes.uv;return g.index?g.toNonIndexed():g}
+ const L=z0-z1,m=(z0+z1)/2,box=(x,y,z,a,b,c,k)=>items.push(col(new T.BoxGeometry(a,b,c).translate(x,y,z),k)),rod=(x,y,z,r,h,k,ax='y')=>{const g=new T.CylinderGeometry(r,r,h,14);if(ax==='x')g.rotateZ(PI/2);if(ax==='z')g.rotateX(PI/2);items.push(col(g.translate(x,y,z),k))},hose=(pts,r,k)=>items.push(col(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p=>V(...p))),14,r,7),k))
+ const f=top-.52;box(0,f,m,w*2,.03,L,0x15171a);for(const e of [-1,1]){box(e*w,f+.2,m,.04,.42,L,0x24282b);box(e*(w-.13),f+.36,z0-.24,.22,.12,.3,0x2c3134);rod(e*(w-.13),f+.45,z0-.24,.07,.05,0x9a9d9e);box(e*(w-.03),f+.42,m,.05,.03,L,0x3a4043)}
+ box(0,f+.22,z0-.02,w*2,.44,.05,0x1f2326);box(0,f+.2,z1+.05,w*1.5,.38,.07,0x101214);for(let i=0;i<9;i++)box(0,f+.05+i*.038,z1+.088,w*1.42,.01,.01,0x4c5357);box(0,f+.42,z1+.06,w*1.6,.05,.10,0x2b3033)
+ box(-.04,f+.17,m+.02,.56,.30,.42,0x4a4f52);box(-.04,f+.35,m+.02,.50,.08,.30,0x1c2022);box(-.04,f+.395,m+.02,.36,.015,.14,0x7a1f1c);for(let i=0;i<4;i++)rod(-.20+i*.11,f+.40,m+.02,.018,.04,0x0c0d0e);rod(.14,f+.41,m-.04,.032,.035,0xe0b020)
+ rod(.27,f+.15,m+.02,.075,.03,0x9a9d9e,'x');rod(.27,f+.28,m-.07,.045,.03,0x9a9d9e,'x');box(.285,f+.215,m-.04,.012,.18,.03,0x0b0b0c);rod(.38,f+.2,m-.1,.07,.13,0x8a8f92,'x')
+ box(-w+.27,f+.27,z0-.50,.24,.19,.17,0x16181a);box(-w+.27,f+.37,z0-.50,.25,.015,.18,0x30363a);rod(-w+.20,f+.395,z0-.50,.016,.035,0xb8bcbd);rod(-w+.34,f+.395,z0-.50,.016,.035,0xb8bcbd);box(-w+.20,f+.41,z0-.50,.05,.02,.05,0xb02a22)
+ box(w-.27,f+.27,z0-.52,.26,.2,.24,0x1a1d1f);box(w-.27,f+.38,z0-.52,.28,.03,.26,0x24282b);hose([[w-.36,f+.32,z0-.40],[w-.5,f+.38,m+.1],[.1,f+.36,m+.12]],.035,0x111314)
+ box(w-.2,f+.27,z1+.27,.15,.2,.18,0xe8dfc9);box(w-.2,f+.215,z1+.27,.152,.09,.182,0xd56a86);rod(w-.2,f+.385,z1+.27,.03,.035,0x15181a);box(-w+.2,f+.27,z1+.26,.14,.19,.17,0xd9e6ee);rod(-w+.2,f+.38,z1+.26,.032,.03,0x2a63b8);rod(.18,f+.36,z0-.13,.045,.09,0xe9e2cc);rod(.18,f+.41,z0-.13,.04,.02,0x15181a)
+ hose([[.1,f+.32,m-.18],[.2,f+.38,m-.3],[.26,f+.36,z1+.12]],.024,0x0d0f10);hose([[-.2,f+.2,m-.18],[-.3,f+.24,m-.3],[-.3,f+.2,z1+.12]],.024,0x0d0f10);hose([[-w+.20,f+.42,z0-.5],[-.3,f+.42,m+.3],[-.2,f+.3,m+.2]],.009,0xb02a22)
+ return mergeGeometries(items)
+}
 const NAMES=['suv','taxi','sedan','bus','bike','scooter','police','erick','pickup']
 export async function loadRides(stage){
  const q=stage.q,small=q.name==='low'||q.name==='medium',loader=new GLTFLoader(),models={}
@@ -54,17 +77,35 @@ export async function loadRides(stage){
  function fit(g){
   const {model,color}=g.userData,{info,parts}=models[model],u={lamp:{value:new T.Vector4(0,0,0,0)},dents:{value:Array.from({length:DENTS},()=>new T.Vector4(0,0,0,0))},push:{value:Array.from({length:DENTS},()=>new T.Vector4(0,0,0,0))},wear:{value:0},siren:{value:new T.Vector2(0,0)}},mats=finish(color,u,model),root=new T.Group(),levels=[[],[],[]]
   for(const o of [...g.children])if(!o.userData.keep)g.remove(o)
-  g.add(root);const put=(host,part,rig,set)=>{for(const [k,list] of Object.entries(parts[part]||{}))list.forEach((geo,l)=>{const m=new T.Mesh(geo,k==='glass'?mats.glass:k==='paint'?rig?mats.rigPaint:mats.paint:rig?mats.rig:mats.trim);m.castShadow=k!=='glass';m.receiveShadow=true;m.set=set;m.visible=l===1&&(!set||set==='shut');m.renderOrder=k==='glass'?2:0;host.add(m);levels[l].push(m)})}
+  g.add(root);const skins=[],put=(host,part,rig,set)=>{for(const [k,list] of Object.entries(parts[part]||{}))list.forEach((geo,l)=>{const m=new T.Mesh(geo,k==='glass'?mats.glass:k==='paint'?rig?mats.rigPaint:mats.paint:rig?mats.rig:mats.trim);m.castShadow=k!=='glass';m.receiveShadow=true;m.set=set;m.visible=l===1&&(!set||set==='shut');m.renderOrder=k==='glass'?2:0;host.add(m);levels[l].push(m);if(FRONT[model]&&(part==='body'||part==='shut')&&k!=='glass')skins.push({m,geo,k})})}
   if(parts.shut)put(root,'shut',false,'shut');else put(root,'body');const hinges=[],angle=[0,0]
   function hinge(){if(hinges.length)return;put(root,'body',false,'split');info.doors.forEach((at,k)=>{const h=new T.Group(),o=new T.Group();h.position.set(...at);o.position.set(...at).multiplyScalar(-1);h.add(o);root.add(h);put(o,'door'+k,false,'split');hinges.push(h)})}
-  const show=()=>levels.forEach((L,l)=>L.forEach(m=>m.visible=l===B.level&&(!m.set||m.set===(B.ajar?'split':'shut'))))
+  const show=()=>{levels.forEach((L,l)=>L.forEach(m=>m.visible=l===B.level&&(!m.set||(m.set==='lid'?B.lid>0:m.set===(B.ajar?'split':'shut')))));for(const s of skins)s.m.geometry=s.k==='paint'?B.lid>0?panel(s.geo)[1]:s.geo:blades?still(s.geo)[1]:s.geo}
+  const F=FRONT[model],inHood=(x,y,z)=>{const [W,L,A]=F;x=abs(x);if(y<.58||z<-L*.99||z>-(A+.035))return false;return x<(z<-(A+.10)?W*(.80+.03*(z+L*.99)/(L*.99-A-.10)):W*(.83-.23*(z+A+.10)/.065))}
+  const panel=geo=>{if(!lids.has(geo))lids.set(geo,part(geo,inHood));return lids.get(geo)}
+  // The modelled wipers are fixed to the car. They are taken out of the trim once the moving pair is fitted.
+  const lean=F&&T.MathUtils.clamp(Math.atan2(F[2]-F[3],F[5]-F[4]),.2,1.3),onGlass=(x,y,z)=>{const t=(y-F[4])/(F[5]-F[4]),q=z+F[2]-(F[2]-F[3])*max(0,t);return abs(x)<.66&&y>F[4]-.03&&y<F[4]+.13&&q>-.075&&q<.035+.06*abs(x)*abs(x)}
+  const still=geo=>{if(!lids.has(geo))lids.set(geo,part(geo,onGlass));return lids.get(geo)}
+  let hood=null,strut=null,blades=null
+  function bonnet(){
+   const [W,L,A,,belt]=F,y=belt-.045,at=V(0,y,-(A+.055));hood=new T.Group();const o=new T.Group();hood.position.copy(at);o.position.copy(at).multiplyScalar(-1);hood.add(o);root.add(hood)
+   for(const [k,list] of Object.entries(parts.body))if(k==='paint')list.forEach((geo,l)=>{const g=panel(geo)[0];for(const inner of [false,true]){const m=new T.Mesh(g,inner?UNDERSIDE:mats.paint);m.castShadow=!inner;m.set='lid';m.visible=false;o.add(m);levels[l].push(m)}})
+   const well=new T.Mesh(bay(W*.76,-(A+.10),-L*.90,belt-.06),METAL);well.receiveShadow=true;well.set='lid';root.add(well);for(const l of levels)l.push(well)
+   strut=new T.Mesh(new T.CylinderGeometry(.008,.008,1,7),METAL);strut.geometry.setAttribute('color',new T.BufferAttribute(new Float32Array(strut.geometry.attributes.position.count*3).fill(.55),3));strut.foot=V(W*.60,belt-.16,-L*.80);strut.head=V(W*.52,-.03,-(L*.62-A*.3));strut.visible=false;root.add(strut)
+  }
+  function wipers(){
+   blades=new T.Group();blades.position.set(0,F[4]+.012,-F[2]+.01);blades.rotation.x=lean;blades.arms=[-.50,.04].map(x=>{const arm=new T.Group();arm.position.set(x,.03,-.035-.05*(1-abs(x)*1.4)*0);const a=new T.Mesh(new T.BoxGeometry(.30,.014,.012).translate(.15,0,-.012),DARK),b=new T.Mesh(new T.BoxGeometry(.46,.010,.022).translate(.29,.02,.004),DARK);arm.add(a,b);blades.add(arm);return arm});root.add(blades);show()
+  }
   const patch=new T.Mesh(flat,shade);patch.scale.set(info.half[0]*(info.kind==='bike'?1.5:2.5),1,info.half[1]*(info.kind==='bike'?2.1:2.35));patch.position.y=.022;patch.renderOrder=1;g.add(patch)
   const wheels=info.wheels.map((w,i)=>{const hub=new T.Group(),turn=new T.Group();hub.position.set(...w.at);hub.add(turn);put(turn,'wheel'+(w.mesh??i),true);root.add(hub);return {hub,turn,r:w.r,at:w.at}})
   let fork=null,axis=null,wheelRim=null
   if(info.fork){fork=new T.Group();fork.position.set(...info.fork.at);root.add(fork);put(fork,'fork',true);axis=V(0,cos(info.fork.rake),sin(info.fork.rake));fork.add(wheels[0].hub);wheels[0].hub.position.sub(fork.position)}
   if(info.steer){const tilt=new T.Group();tilt.position.set(...info.steer.at);tilt.rotation.x=-info.steer.tilt;wheelRim=new T.Group();tilt.add(wheelRim);put(wheelRim,'steer',true);root.add(tilt)}
   const hands=[[0,0,0],[0,0,0]],tmp=V(),Q=new T.Quaternion();let count=0,roll=0,blink=0,smooth=0
-  const B={info,root,model,wheels,mats,lamp:u.lamp.value,level:1,head:0,
+  const B={lid:0,bonnet(k){if(!F||k===B.lid)return;if(!hood)bonnet();const was=B.lid>0;B.lid=k;const e=k*k*(3-2*k);hood.rotation.x=1.02*e;if(was!==k>0)show();strut.visible=k>.92;if(strut.visible){const h=strut.head.clone().applyAxisAngle(V(1,0,0),hood.rotation.x).add(hood.position),d=h.clone().sub(strut.foot);strut.scale.y=d.length();strut.position.copy(strut.foot).addScaledVector(d,.5);strut.quaternion.setFromUnitVectors(V(0,1,0),d.normalize())}},
+   // Blades sweep while `t` runs and finish their stroke before they park.
+   wipe(t,dt=0){if(!F)return;if(t==null&&!blades)return;if(!blades)wipers();if(t==null){if(!B.sweep)return;B.phase+=dt*4;if(B.sweep<.03)B.sweep=0;else B.sweep=(1-cos(B.phase))/2}else{B.phase=t;B.sweep=max(.001,(1-cos(t))/2)}for(const a of blades.arms)a.rotation.z=B.sweep*1.62},
+   phase:0,sweep:0,info,root,model,wheels,mats,lamp:u.lamp.value,level:1,head:0,
    get seat(){return info},
    lod(d,scale=1){const k=(small?1:0)+0,l=max(k,d<15*scale?0:d<50*scale?1:2);if(l===B.level)return;B.level=l;show()},
    ajar:false,door(k,a){if(!info.doors)return;angle[k]=a;const open=angle[0]>.002||angle[1]>.002;if(open){hinge();hinges.forEach((h,i)=>h.rotation.y=(i?-1:1)*angle[i])}if(open!==B.ajar){B.ajar=open;show()}},siren(r,b){u.siren.value.set(r,b)},

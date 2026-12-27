@@ -1,7 +1,4 @@
-const objective=()=>S().active?.step
-function walkAct(label){travelTo(()=>!!$act(),label);press('KeyE')}
-const $act=()=>{let t=game.lead();return t&&t.left<2.4}
-function stage(label){console.log('  '+label.padEnd(34)+(ticks/60|0)+' s played  ₹'+S().money+'  hp '+(health|0))}
+const run=n=>{for(let i=0;i<n;i++)one()}
 
 for(const [id,p] of Object.entries(game.data.places)){
  const s=game.where(id);verify(dist(s,{x:p.at[0],z:p.at[1]})<8,id+' had to move '+dist(s,{x:p.at[0],z:p.at[1]}).toFixed(1)+' m');verify(!inside(s.x,s.z)&&!obstacle(s.x,s.z,.4),id+' is blocked')
@@ -12,14 +9,14 @@ game.newGame();verify(S().active.id==='m01'&&S().weather==='rain')
 walkAct('bag');verify(S().items.bag===1);stage('bag collected')
 walkAct('Dev');verify(game.talking);talkThrough();verify(objective()===2)
 walkAct('lodge');talkThrough();verify(S().done.includes('m01')&&S().money===1000);stage('The Last Bus Up')
-const meet=(id,choice=0)=>{let p=game.people.find(p=>p.id===id);waypoint={x:p.x,z:p.z};travelTo(()=>dist(avatar,p)<2.6,id);waypoint=null;press('KeyE');verify(game.talking,id+' answers');talkThrough(choice)}
 meet('dev');verify(S().active.id==='m02')
 travelTo(()=>nearby()===vehicles[1]&&dist(avatar,vehicles[1].position)<2.2,'scooter');changeRide();verify(ride===vehicles[1])
 for(let i=0;i<60*8;i++)if(objective()===0)one()
 travelTo(()=>objective()>=2,'practice route');stage('practice route')
-travelTo(()=>objective()>=3,'garage');for(let i=0;i<120;i++)one();changeRide();one();verify(!ride&&objective()===4)
+for(let i=0;i<4&&objective()<4;i++){travelTo(()=>objective()>=3,'garage');run(60);if(objective()===3)dismount()}
+verify(objective()===4,'at step '+objective()+' '+JSON.stringify(S().active))
 walkAct('Kabir');talkThrough();verify(S().done.includes('m02'));stage('Borrowed Wheels')
-meet('meera');verify(S().active.id==='m03');walkAct('milk');walkAct('bread');verify(S().items.milk&&S().items.bread);walkAct('Meera');talkThrough()
+meet('meera');verify(S().active.id==='m03');for(let i=0;i<4&&objective()<2;i++)walkAct(['milk','bread'][objective()]);verify(S().items.milk&&S().items.bread,'at '+JSON.stringify([S().active,S().items,avatar,game.act_?.()]));walkAct('Meera');talkThrough()
 verify(objective()===3);let before=S().money;press('KeyE');verify(game.talking);talkThrough(0);verify(S().done.includes('m03')&&S().money===before-20+250);stage('Chai Before Work')
 meet('dev');verify(S().active.id==='m04')
 travelTo(()=>nearby()===vehicles[0]&&dist(avatar,vehicles[0].position)<3.2,'taxi');changeRide();verify(ride===vehicles[0])

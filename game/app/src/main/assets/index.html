@@ -113,18 +113,53 @@ svg{width:55%;height:55%;fill:none;stroke:currentColor;stroke-width:1.75;stroke-
 #prefs select{font:inherit;color:#fff;background:#141f26;border:1px solid #fff4;border-radius:1vh;padding:.8vh 1.4vh}
 #prefs select{touch-action:auto;height:5.4vh}
 #prefs input{touch-action:auto;accent-color:#f2d497;height:3vh}
+#phoneBtn{top:4vh;right:17vh;width:10vh;height:10vh}
+#info{right:29vh}#wanted{right:29.5vh}
+#phoneBtn.news::after{content:'';position:absolute;right:.4vh;top:.4vh;width:2.6vh;height:2.6vh;border-radius:50%;background:#e0554a;border:.3vh solid #fff}
+#phone{position:absolute;right:4vh;bottom:4vh;width:46vh;max-width:92vw;height:84vh;display:flex;flex-direction:column;padding:2vh 2.2vh 1.6vh;border-radius:4.4vh;border:.9vh solid #1b2023;background:linear-gradient(#f4efe5,#e6dfd1);color:#22302f;text-shadow:none;box-shadow:0 1.4vh 5vh #000a;z-index:4;font-size:2.5vh}
+#phone header{display:flex;justify-content:space-between;font-size:2vh;font-weight:700;color:#53615e;padding:0 1vh 1vh}
+#phone h2{margin:.4vh .6vh .6vh;font-size:3.7vh;color:#8c2f39}
+#phone h3{margin:.2vh .6vh 1.4vh;font-size:2.7vh;font-weight:500;color:#40514f}
+#phone .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2.4vh 1vh;margin:auto 0;padding:1vh 0}
+#phone .list{flex:1;overflow:auto;touch-action:pan-y;display:flex;flex-direction:column;gap:.8vh;min-height:0}
+#phone button{position:relative;color:inherit;background:#fffdf7;border-radius:1.6vh;display:flex;align-items:center;gap:1.4vh;text-align:left;padding:1.5vh 1.8vh}
+#phone button:hover:not([disabled]){background:#fbe9cf}
+#phone button[disabled]{cursor:default}
+#phone button.quiet{background:none;border-bottom:1px solid #22302f1f;border-radius:0;padding:1.1vh 1vh}
+#phone button.main{background:#23705c;color:#fff}#phone button.end{background:#a5342f;color:#fff}
+#phone button span{flex:1;min-width:0}#phone button b{display:block;font-weight:700}
+#phone button i,#phone i{font-style:normal;font-size:2.05vh;color:#5d6b68;display:block;overflow:hidden;text-overflow:ellipsis}
+#phone button.main i,#phone button.end i{color:#fffc}
+#phone button s{text-decoration:none;font-size:2.1vh;font-weight:700;color:#8c2f39;text-align:right;max-width:16vh}
+#phone button u{text-decoration:none;background:#c13b36;color:#fff;border-radius:2vh;padding:.2vh 1vh;font-size:2vh;font-weight:700}
+#phone button em{width:1.3vh;height:1.3vh;border-radius:50%;background:#a7afab;flex:none}#phone button em.on{background:#2f9467}
+#phone .grid button{flex-direction:column;text-align:center;background:none;padding:.4vh;gap:.8vh;font-size:2.1vh}
+#phone .grid svg{width:9.4vh;height:9.4vh;padding:2vh;border-radius:2.6vh;background:#2b5f63;color:#fdf6e4;stroke-width:1.6}
+#phone .grid button:nth-child(3n+2) svg{background:#8c2f39}#phone .grid button:nth-child(4n) svg{background:#b07a2c}#phone .grid button:nth-child(5n+3) svg{background:#4c6b3c}
+#phone .grid u{position:absolute;top:-.6vh;right:1vh}
+#phone footer{padding-top:1.2vh}#phone footer button{width:100%;justify-content:center;background:#d9d1c0;font-weight:700;padding:1.1vh}
+#phone .chat{overflow:auto;max-height:42vh;touch-action:pan-y}#phone .chat p{margin:.8vh 6vh .8vh 0;padding:1.2vh 1.6vh;background:#fffdf7;border-radius:1.6vh;line-height:1.35}#phone .chat p.me{margin:.8vh 0 .8vh 6vh;background:#cfe3d4}
+#phone .shots{overflow:auto;flex:1;touch-action:pan-y;min-height:0}#phone figure{margin:0 0 1.6vh;background:#fffdf7;padding:1vh;border-radius:1vh}#phone figure img{width:100%;display:block;border-radius:.6vh}#phone figcaption{padding:.8vh .4vh 0}
+body[data-lens='1'] #hud>:not(#act):not(#talk):not(#toast){visibility:hidden}
+body[data-lens='1'] #hud::after{content:'';position:absolute;inset:9vh 16vh;border:.3vh solid #fff9;border-radius:1vh;pointer-events:none}
+body[data-hud='minimal'] #goalMore,body[data-hud='minimal'] #time,body[data-hud='minimal'] #breath,body[data-hud='minimal'] #keys,body[data-hud='minimal'] #info{visibility:hidden}
+body[data-hud='hidden'] #hud>:not(#act):not(#talk):not(#toast):not(#phone):not(#wanted){opacity:0!important}
+body[data-big='1'] #goalText,body[data-big='1'] #speech{font-size:4vh}body[data-big='1'] #act,body[data-big='1'] #choices button{font-size:3.6vh}body[data-big='1'] #time,body[data-big='1'] #goalMore,body[data-big='1'] #goalTitle{font-size:3.1vh}body[data-big='1'] #phone{font-size:3vh}
+.slots{display:flex;flex-wrap:wrap;gap:1.4vh}.slots:empty{display:none}.slots button,#pause .slots button:not(.round),#start .slots button{display:block;text-align:left;padding:1.2vh 2vh;font-size:2.2vh;border-radius:1.2vh;background:#1c2b33e6;color:#fff}.slots button b{display:block;font-size:2.6vh}.slots button span{display:block;color:#cfdad6}
 button:focus-visible{outline:.4vh solid #ffd58c;outline-offset:.4vh}
 </style>
 <div id="hud">
 <canvas id="mini" width="300" height="300" aria-label="Open map"></canvas>
 <div id="loc"><span id="place">Tallital</span><div id="life"><svg viewBox="0 0 20 20"><path d="M3 10h14M10 3v14"/></svg><div class="track"><i id="hp"></i></div></div><div id="breath"><div class="track"><i id="wind"></i></div></div><div id="money"></div><div id="time"></div></div>
 <div id="goal" hidden><div id="goalTitle"></div><div id="goalText"></div><div id="goalMore"></div></div>
-<div id="keys">Click to capture the mouse · Shift sprint · E use · Space jump or handbrake<br>M map · J journal · V camera distance · Esc pause and all controls</div><div id="fps" hidden></div><div id="wanted" hidden><svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.6l-5.9 3.2 1.2-6.6L2.5 9.6l6.6-.9z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.6l-5.9 3.2 1.2-6.6L2.5 9.6l6.6-.9z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.6l-5.9 3.2 1.2-6.6L2.5 9.6l6.6-.9z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.6l-5.9 3.2 1.2-6.6L2.5 9.6l6.6-.9z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.6l-5.9 3.2 1.2-6.6L2.5 9.6l6.6-.9z"/></svg></div>
+<div id="keys">Click to capture the mouse · Shift sprint · E use · Space jump or handbrake<br>P phone · M map · J journal · V camera distance · Esc pause and all controls</div><div id="fps" hidden></div><div id="wanted" hidden><svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.6l-5.9 3.2 1.2-6.6L2.5 9.6l6.6-.9z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.6l-5.9 3.2 1.2-6.6L2.5 9.6l6.6-.9z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.6l-5.9 3.2 1.2-6.6L2.5 9.6l6.6-.9z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.6l-5.9 3.2 1.2-6.6L2.5 9.6l6.6-.9z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.6l-5.9 3.2 1.2-6.6L2.5 9.6l6.6-.9z"/></svg></div>
 <div id="swing" aria-hidden="true" hidden></div>
 <button id="act" hidden></button>
 <div id="talk" hidden><div id="speaker"></div><div id="speech"></div><div id="choices"></div></div>
 <button id="info" aria-label="Reload"></button>
 <button class="round" id="menu" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+<button class="round" id="phoneBtn" aria-label="Phone"><svg viewBox="0 0 24 24"><path d="M7 2h10v20H7zM10.5 19h3"/></svg></button>
+<div id="phone" role="dialog" aria-label="Phone" hidden></div>
 <div id="left" class="pad" aria-label="Move"><svg viewBox="0 0 24 24"><path d="M11 2l1-1 1 1M11 22l1 1 1-1M2 11l-1 1 1 1M22 11l1 1-1 1"/></svg><div id="knob"></div></div>
 <div id="right" class="pad" aria-label="Aim and fire"><div id="trigger"></div></div>
 <div id="aim"><svg viewBox="0 0 24 24"><path d="M12 3v5m0 8v5M3 12h5m8 0h5M12 12h.1"/></svg></div>
@@ -139,11 +174,12 @@ button:focus-visible{outline:.4vh solid #ffd58c;outline-offset:.4vh}
 <div id="pause" hidden><button class="round" id="resume">✕</button><section><h1>Nainital</h1>
 <p class="touch">Move with the left stick. Drag the view to look around. Hold and drag the right stick to fire and aim. Tap the pistol to reload.</p>
 <p class="touch">The arrow button sprints on foot and is the handbrake while driving. Walk up to a vehicle to enter. Steer on the left, push up or down on the right to drive or reverse. Release to brake. Walk into the lake to swim.</p>
-<dl class="pc"><div><dt>W A S D</dt><dd>Walk, drive and steer</dd></div><div><dt>Mouse</dt><dd>Look around, wheel for camera distance</dd></div><div><dt>Shift</dt><dd>Sprint</dd></div><div><dt>Ctrl</dt><dd>Stroll</dd></div><div><dt>Space</dt><dd>Jump, or handbrake when driving</dd></div><div><dt>E</dt><dd>Enter, leave, talk and use</dd></div><div><dt>Right / left click</dt><dd>Aim and fire</dd></div><div><dt>R</dt><dd>Reload</dd></div><div><dt>M / J</dt><dd>Map and journal</dd></div><div><dt>V</dt><dd>Camera distance</dd></div><div><dt>Gamepad</dt><dd>Sticks, triggers for gas and brake, Y to enter</dd></div></dl>
+<dl class="pc"><div><dt>W A S D</dt><dd>Walk, drive and steer</dd></div><div><dt>Mouse</dt><dd>Look around, wheel for camera distance</dd></div><div><dt>Shift</dt><dd>Sprint</dd></div><div><dt>Ctrl</dt><dd>Stroll</dd></div><div><dt>Space</dt><dd>Jump, or handbrake when driving</dd></div><div><dt>E</dt><dd>Enter, leave, talk and use</dd></div><div><dt>Right / left click</dt><dd>Aim and fire</dd></div><div><dt>R</dt><dd>Reload</dd></div><div><dt>P</dt><dd>Phone: number keys pick, Esc goes back</dd></div><div><dt>M / J</dt><dd>Map and journal</dd></div><div><dt>V</dt><dd>Camera distance</dd></div><div><dt>Gamepad</dt><dd>Sticks, triggers for gas and brake, Y to enter, D-pad up for the phone</dd></div></dl>
 <nav><button id="continue">Resume</button><button id="openMap">Map</button><button id="openJournal">Journal</button><button id="full">Full screen</button><button id="reset">Back to Tallital</button></nav>
-<div id="prefs"><label>Graphics <select id="quality"><option value="auto">Auto</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label><label>Volume <input id="volume" type="range" min="0" max="1" step=".05"></label><label>Look speed <input id="look" type="range" min=".3" max="2.5" step=".1"></label><label><input id="invert" type="checkbox"> Invert vertical look</label><label><input id="showfps" type="checkbox"> Show frame rate</label></div></section></div>
+<div class="slots" id="keepSlots"></div><div class="slots" id="openSlots" style="margin-top:1.4vh"></div>
+<div id="prefs"><label>Graphics <select id="quality"><option value="auto">Auto</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label><label>On-screen help <select id="hudmode"><option value="full">Full</option><option value="minimal">Minimal</option><option value="hidden">Hidden</option></select></label><label><input id="bigtext" type="checkbox"> Larger text</label><label>Volume <input id="volume" type="range" min="0" max="1" step=".05"></label><label>Look speed <input id="look" type="range" min=".3" max="2.5" step=".1"></label><label><input id="invert" type="checkbox"> Invert vertical look</label><label><input id="showfps" type="checkbox"> Show frame rate</label></div></section></div>
 <div id="journal" hidden><button class="round" id="shut" aria-label="Close journal">✕</button><h1>Journal</h1><div id="journalBody"></div></div>
-<div id="start" hidden><h1>Nainital</h1><p>A lake, seven hills and a town going about its day. How do you want to spend yours?</p><nav><button id="continue2"><b>Continue</b><span id="savedAt"></span></button><button id="freeRoam"><b>Free roam</b><span>Walk, drive, shop, take jobs or find trouble. The story waits until you want it.</span></button><button id="newGame"><b>Story</b><span>You arrive on the last bus with an old camera and one name to ask for.</span></button></nav><small>Map data © OpenStreetMap contributors (ODbL) · Buildings: Microsoft footprints (CDLA 2.0) · A fictional story in an interpreted town</small></div>
+<div id="start" hidden><h1>Nainital</h1><p>A lake, seven hills and a town going about its day. How do you want to spend yours?</p><nav><button id="continue2"><b>Continue</b><span id="savedAt"></span></button><button id="freeRoam"><b>Free roam</b><span>Walk, drive, shop, take jobs or find trouble. The story waits until you want it.</span></button><button id="newGame"><b>Story</b><span>You arrive on the last bus with an old camera and one name to ask for.</span></button></nav><div class="slots" id="openSlots2"></div><small>Map data © OpenStreetMap contributors (ODbL) · Buildings: Microsoft footprints (CDLA 2.0) · A fictional story in an interpreted town</small></div>
 <div id="loading">NAINITAL</div><script>window.onerror=(m,u,l,c)=>{let el=document.getElementById('loading');if(el.hidden)return;el.style.fontSize='3vh';el.textContent=m+' '+l+':'+c}</script><script src="run.js"></script></html>
 
 

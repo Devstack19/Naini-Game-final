@@ -1,5 +1,8 @@
 // Shops that can be entered. Rooms are cut into mapped footprints. What they sell is data in missions.json.
-const {sin,cos,min,max,abs,hypot}=Math
+import {cafe,hotel,RISE} from './interiors.js'
+const {sin,cos,min,max,abs,hypot}=Math,LAYOUT={cafe,hotel}
+// The hotel's back room stands above the lobby, so its walls and ceiling reach higher.
+export const heightOf=s=>HEIGHT+(s.layout==='hotel'?RISE:0)
 export const openAt=(s,h)=>s.closes>=s.opens?h>=s.opens&&h<s.closes:h>=s.opens||h<s.closes
 export const HEIGHT=2.72
 // Keep the part of a polygon where u*nu+v*nv<=c.
@@ -46,17 +49,19 @@ export function furnish(r,w){
  const roll=(k)=>chance(f.x+U+k*1.37,f.z-k*.71,k),pickOf=(a,k)=>a[Math.floor(roll(k)*a.length)]
  let k=0
  // Shell: floor, ceiling, lining and lamp.
- put(0,-.09,D/2,W,.18,D,s.kind==='hotel'?0x8c6f56:0x9a9184);put(0,H,D/2,W,.08,D,0xd9d3c4)
- put(0,H/2,D-.03,W,H,.06,tint);for(const e of [-1,1])put(e*(W/2-.03),H/2,D/2,.06,H,D,tint)
- for(let i=1;i<D/.6;i++)put(0,.004,i*.6,W,.006,.018,0x756d61)
+ put(0,-.09,D/2,W,.18,D,s.kind==='hotel'?0x8c6f56:0x9a9184);const T=heightOf(s);if(T>H){put(0,H,2.6,W,.08,5.2,0xd9d3c4);put(0,T,(D+5.2)/2,W,.08,D-5.2,0xd9d3c4)}else put(0,H,D/2,W,.08,D,0xd9d3c4)
+ put(0,T/2,D-.03,W,T,.06,tint);for(const e of [-1,1])put(e*(W/2-.03),T/2,D/2,.06,T,D,tint)
+ if(!s.layout)for(let i=1;i<D/.6;i++)put(0,.004,i*.6,W,.006,.018,0x756d61)
  put(0,H-.09,D*.5,1.25,.05,.09,0xfff6df);{const [x,z]=f.out(U,D*.5);r.lamp=[x,Y+H-.35,z];w.lamp(...r.lamp,.34)}
  // Open front: two piers, a lintel, a doorway and a display bench.
  const door=1.5,side=roll(1)>.5?1:-1,dU=side*(W/2-.2-door/2),bU=-side*door/2,bW=W-.4-door
+ if(!s.layout){
  for(const e of [-1,1]){put(e*(W/2-.1),H/2,.1,.2,H,.24,0x8d7f6b);solid(e*(W/2-.1)-.1,e*(W/2-.1)+.1,0,.22,9)}
  put(0,2.55,.1,W,.34,.24,0x6d5c4a)
  const glass=s.kind==='hotel'
  put(bU,.42,.32,bW,.84,.5,glass?0x6d4c35:0x7b5b3e);solid(bU-bW/2,bU+bW/2,.05,.57,glass?9:.85);put(bU,.86,.32,bW+.06,.05,.56,0xa98a62)
  if(glass)for(let i=0;i<=3;i++)put(bU+(i/3-.5)*bW,1.62,.2,.06,1.5,.06,0x4c3627)
+ }
  solid(-W/2,W/2,.02,.1,.6,'curb') // vehicles stay out
  // Stone steps where the floor stands above the street.
  const flight=max(0,Math.ceil(r.rise/.18)-1),tread=r.stoop/(flight+1)
@@ -69,10 +74,13 @@ export function furnish(r,w){
   // A long house keeps closed shopfronts beside the open one.
   if(g>2.4){const q=g-plain;put(e*(W/2+plain+q/2),1.25,-.04,q,2.58,.14,0x223333);for(let i=.1;i<q;i+=1.7)put(e*(W/2+plain+i),1.24,-.2,.087,2.5,.078,0x99735b)}
  }
+ r.door=f.out(U+dU,-r.stoop);r.threshold=f.out(U+dU,.6);r.inside=f.out(U+dU,1.3);r.face=f.ang
+ if(s.layout)LAYOUT[s.layout](r,w,dU,door);else shelves()
+ function shelves(){
  // Counter with the keeper behind it.
  const cw=W-.14,cv=D-1.55,cu=0 // wall to wall, with a flap
  put(cu,.5,cv,cw,1,.55,0x72513a);put(cu,1.02,cv,cw+.1,.05,.65,0xb39468);solid(cu-cw/2,cu+cw/2,cv-.29,cv+.29,1.04)
- r.keeper=f.out(U+cu,D-.85);r.front=f.out(U+cu,cv-.75);r.door=f.out(U+dU,-r.stoop);r.threshold=f.out(U+dU,.6);r.inside=f.out(U+dU,1.3);r.face=f.ang
+ r.keeper=f.out(U+cu,D-.85);r.front=f.out(U+cu,cv-.75)
  // Shelves on the back wall and along one side.
  const wool=[0x8e2f3c,0x2f5070,0xc08a3a,0x4d6b45,0x7b4a78,0xc9b79a,0xb35b33],goods={
   candles:[0xd9534a,0xe8b84c,0x5a9a8a,0xf0e6cf,0x8a5aa0,0xe58fa0],sweets:[0x5b3420,0xe9dcc2,0xc98a35,0xd9743c,0x89a24b],
@@ -118,8 +126,9 @@ export function furnish(r,w){
   for(const q of [-1,1])put(a,.23,v+q*.64,.34,.46,.3,0x6b4d35)
   put(a+.1,.79,v,.05,.09,.05,0xf2eee3,cyl)
  }
+ }
  // Fascia sign, and the rolling shutter used outside opening hours.
- const at=f.out(U,-.48);w.sign(s.sign,at[0],at[1],f.ang,s.color,min(W-.2,4.6),Y+3)
+ const at=f.out(U,-.48);w.sign(s.sign,at[0],at[1],f.ang,s.color,min(W-.2,s.layout?6.4:4.6),Y+3)
  const mid=f.out(U,-.02),g=w.shutter(mid[0],Y+1.2,mid[1],W-.02,2.42,f.ang),bar=w.solid([[-W/2,-.05],[W/2,-.05],[W/2,.06],[-W/2,.06]].map(([u,v])=>f.out(U+u,v)),9)
  r.gate=open=>{r.open=open;bar.h=open?-9:9;r.shutter=g};r.gate(false)
  // Nothing else may be placed on the doorstep while the town is being built.

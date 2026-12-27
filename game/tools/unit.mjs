@@ -5,10 +5,13 @@ import fs from 'node:fs'
 import {network,progress} from '../src/routes.js'
 import {create,makeJob} from '../src/missions.js'
 import {openAt,clip} from '../src/shops.js'
-import {fresh,parse,load,store,KEY} from '../src/save.js'
+import {fresh,parse,load,store,swap,keep,peek,KEY} from '../src/save.js'
+import {commit,inr} from '../src/wallet.js'
+import {condition,burn,effect,pumping,tank,PARTS,service,estimate} from '../src/motoring.js'
+import {createCalls} from '../src/calls.js'
 const read=f=>JSON.parse(fs.readFileSync(new URL('../src/'+f,import.meta.url)))
 const data=read('missions.json'),city=read('city.json'),net=network(city.roads)
-const types=['goto','course','talk','use','buy','enter','exit'],vehicles=['car','bike','foot']
+const types=['goto','course','talk','use','buy','enter','exit','call','photo','fuel','inspect','mend'],vehicles=['car','bike','foot']
 
 test('mission data is valid',()=>{
  const ids=data.missions.map(m=>m.id);assert.equal(new Set(ids).size,ids.length,'duplicate mission id')
@@ -19,6 +22,7 @@ test('mission data is valid',()=>{
   const seen=new Set(),walk=id=>{assert.ok(!seen.has(id),'dependency cycle at '+id);seen.add(id);data.missions.find(x=>x.id===id).requires.forEach(walk);seen.delete(id)}
   walk(m.id)
   if(m.giver){assert.ok(data.characters[m.giver].home);assert.ok(m.intro.length)}
+  if(m.caller){assert.ok(data.contacts[m.caller]);assert.ok(m.intro.length&&m.missed)}assert.ok(data.leads[m.lead],m.id+' needs a lead');for(const [who] of m.texts||[])assert.ok(data.contacts[who],who)
   if(m.start)place(m.start)
   assert.ok(m.reward.money>=0&&m.reward.rep>=0);for(const i of m.reward.items||[])assert.ok(data.items[i],'item '+i)
   assert.ok(m.objectives.length&&m.objectives[0].checkpoint,m.id+' must open with a checkpoint')
@@ -26,6 +30,7 @@ test('mission data is valid',()=>{
   for(const o of m.objectives){
    assert.ok(types.includes(o.type),o.type);assert.ok(o.text)
    if(o.vehicle)assert.ok(vehicles.includes(o.vehicle));if(o.at)place(o.at);(o.points||[]).forEach(place)
+   if(o.type==='call'){assert.ok(data.contacts[o.who]&&o.who!==m.lead);assert.ok(o.lines.length)}if(o.type==='photo'){place(o.at);place(o.face)}
    if(o.type==='talk'){assert.ok(data.characters[o.npc]);assert.ok(o.lines.length)}
    for(const [who] of [...o.lines||[],...o.after||[]])assert.ok(who==='you'||data.characters[who],who)
    for(const i of o.gives||[]){assert.ok(data.items[i],i);held.push(i)}
@@ -80,6 +85,49 @@ test('saves round-trip and damaged saves are kept, not overwritten',()=>{
  assert.equal(parse(JSON.stringify({save_version:1,money:5,hour:3,done:[]})).rep.town,0,'missing fields are filled')
  box[KEY]='{"save_version":1,"money":-4}';assert.equal(load(box),null);assert.ok(box[KEY+'.damaged'])
  assert.throws(()=>parse('{"save_version":99}'))
+})
+test('version 2 saves keep their money, story and vehicles',()=>{
+ const old={save_version:2,player:{x:-70,z:-44,yaw:0,kind:'car',slot:0},health:64,money:2130,items:{map:1},rep:{town:30,districts:{Tallital:20}},rating:{sum:4,count:1},done:['m01','m02','m03','m04'],unlocked:['rest','taxi'],active:null,hour:14.5,weather:'rain',found:['x'],vehicles:[{x:1,z:2,a:0,ok:80},{x:3,z:4,a:0,ok:100}],played:900,free:false,folk:[],record:{arrests:1,fines:200}}
+ const s=parse(JSON.stringify(old));assert.equal(s.money,2130);assert.equal(s.paise,213000);assert.equal(s.who,'ayaan');assert.deepEqual(s.done,old.done);assert.equal(s.vehicles[0].id,'v0');assert.equal(s.vehicles[0].ok,80);assert.equal(s.record.fines,200)
+ assert.ok(!JSON.stringify(s).includes('"money"'),'one amount is stored, not two');assert.equal(parse(JSON.stringify(s)).money,2130)
+})
+test('an unreadable save falls back to the last good one, a newer one is left alone',()=>{
+ const box={},s=fresh();s.money=10;store(box,s);s.money=20;store(box,s);box[KEY]=box[KEY].slice(0,50)
+ const b=load(box,()=>{});assert.equal(b.money,10);assert.ok(b.recovered&&box[KEY+'.damaged'])
+ box[KEY]='{"save_version":99}';assert.equal(load(box,()=>{}),null);assert.equal(box[KEY+'.damaged'],'{"save_version":99}')
+ assert.equal(store({set [KEY](v){throw new Error('full')},get [KEY](){return undefined}},s),false)
+ assert.ok(keep(box,2,s));assert.equal(peek(box,2).money,20);assert.equal(peek(box,3),null)
+})
+test('money moves once, in whole paise, and never below nothing',()=>{
+ const s=fresh();s.money=100;assert.ok(commit(s,{id:'a',paise:-4050,why:'tea'}).ok);assert.equal(s.paise,5950);assert.equal(commit(s,{id:'a',paise:-4050,why:'tea'}).reason,'repeat');assert.equal(s.paise,5950)
+ assert.equal(commit(s,{paise:-6000,why:'x'}).reason,'funds');assert.equal(s.ledger.length,1);assert.throws(()=>commit(s,{paise:.5,why:'x'}));assert.equal(parse(JSON.stringify(s)).seen[0],'a','ids survive a reload')
+ assert.equal(inr(123456),'₹1,23,456');assert.equal(inr(59.5),'₹59.50')
+})
+test('changing hands keeps purses, pockets and pages apart',()=>{
+ const s=fresh();s.money=500;s.items.map=1;s.hour=13;s.weather='storm';assert.ok(swap(s,'kabir',{paise:90000,items:{torch:1}}))
+ assert.equal(s.money,900);assert.deepEqual(s.items,{torch:1});assert.equal(s.hour,13);assert.equal(s.weather,'storm');s.money=850
+ const t=parse(JSON.stringify(s));assert.ok(swap(t,'ayaan'));assert.equal(t.money,500);assert.deepEqual(t.items,{map:1});assert.equal(t.people.kabir.paise,85000);assert.ok(!swap(t,'ayaan')&&!swap(t,'nobody'))
+})
+test('fuel: the brief\'s own example, overfilling, an empty tank and a stopped pump',()=>{
+ const s=fresh();s.money=1000;const c={...condition('v0','taxi'),fuel:12000},buy=(want,id,stop)=>{const p=pumping(c,'taxi',{want,paise:s.paise,rate:10000});for(let i=0;!p.done&&i<9999;i++){p.tick(1/60);if(stop&&p.given>=stop)p.cancel()}const r=commit(s,{id,paise:-p.paise,why:'Petrol'});return {p,r}}
+ assert.ok(buy(5000,'pump1').r.ok);assert.equal(c.fuel,17000);assert.equal(s.money,500);assert.equal(commit(s,{id:'pump1',paise:-50000,why:'Petrol'}).reason,'repeat');assert.equal(s.money,500)
+ buy(40000,'pump2');assert.equal(c.fuel,22000,'limited by money');assert.equal(s.money,0);assert.equal(pumping(c,'taxi',{want:1000,paise:0}).why,'funds')
+ s.money=9000;buy(99000,'pump3');assert.equal(c.fuel,tank('taxi').cap,'limited by the tank');assert.equal(s.money,7200)
+ c.fuel=1000;const {p}=buy(9000,'pump4',3000);assert.equal(p.why,'stopped');assert.equal(c.fuel,1000+p.given);assert.ok(p.given>=3000&&p.given<3100);assert.equal(s.paise,720000-p.given*10)
+ c.fuel=3;let dry=false;for(let i=0;i<600&&!dry;i++)dry=burn(c,'taxi',{force:3000,speed:12},1/60);assert.ok(dry);assert.equal(c.fuel,0);assert.ok(effect(c).dead);assert.ok(!burn(c,'taxi',{force:3000,speed:12},1/60)&&c.fuel===0)
+})
+test('fuel use follows the work, not the frame rate',()=>{
+ const run=hz=>{const c={...condition('a','taxi'),fuel:40000};for(let i=0;i<60*hz;i++)burn(c,'taxi',{force:900,speed:10},1/hz);return 40000-c.fuel},a=run(30),b=run(120);assert.ok(Math.abs(a-b)<4,a+' and '+b)
+ const at=(force,speed)=>{const c={...condition('a','taxi'),fuel:40000};for(let i=0;i<3600;i++)burn(c,'taxi',{force,speed},1/60);return 40000-c.fuel};assert.ok(at(0,0)>50&&at(0,0)<at(600,10)&&at(600,10)<at(2400,10),'idle, flat, uphill')
+ const c=condition('a','taxi');assert.deepEqual(c,condition('a','taxi'));c.tyres=.1;c.coolant=.1;const bad=effect(c);assert.ok(bad.grip<1&&bad.pull<1&&estimate(c)>=2150);for(const p of PARTS)service(c,p.id);assert.equal(effect(c).grip,1);assert.equal(estimate(c),0)
+})
+test('calls: one line, every ending logged once',()=>{
+ let t=100;const log=[],said=[],plans={dev:{answer:true,after:1},tara:{answer:false,why:'asleep',voicemail:true},kabir:{answer:false,why:'busy'}},P=createCalls({now:()=>t,resolve:id=>plans[id],log:()=>log,emit:(k,c)=>said.push(k+':'+c.who)})
+ const run=s=>{for(let i=0;i<s*60;i++){t+=1/60;P.tick(1/60)}}
+ assert.ok(P.dial('dev')&&!P.dial('tara'));run(2);assert.equal(P.call.state,'connected');assert.ok(!P.ring('tara'),'second caller is turned away');assert.equal(log[0].state,'missed');run(3);assert.ok(P.hang());assert.equal(log[0].state,'answered');assert.ok(log[0].talk>=3);assert.equal(P.hang(),null)
+ P.dial('tara');run(9);assert.equal(log[0].state,'voicemail');P.dial('kabir');run(3);assert.equal(log[0].state,'busy');P.dial('dev');P.hang();assert.equal(log[0].state,'cancelled')
+ P.ring('dev');run(20);assert.equal(log[0].state,'missed');P.ring('dev');P.decline();assert.equal(log[0].state,'declined');P.ring('dev');P.answer();P.interrupt();assert.equal(log[0].state,'interrupted');P.ring('dev');P.interrupt();assert.equal(log[0].state,'missed');assert.ok(!P.busy)
+ assert.equal(log.length,9)
 })
 
 test('shops: data, hours and cut-outs',()=>{

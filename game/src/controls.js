@@ -22,7 +22,10 @@ export function createControls(h){
   const g=[...(navigator.getGamepads?.()||[])].find(g=>g?.connected&&g.mapping==='standard');if(!g){if(held)letGo();pad=null;return}
   pad=g;const b=g.buttons.map(b=>b.value),hit=i=>b[i]>.5&&!(was[i]>.5),x=live(g.axes[0]),y=live(g.axes[1]),u=live(g.axes[2]),v=live(g.axes[3]),busy=x||y||u||v||b.some(k=>k>.1)
   if(busy)h.desk(true)
-  if(h.playing()){
+  const phone=h.phone();if(h.playing()&&hit(12)&&!phone.open){$('phoneBtn').onclick()}
+  else if(h.playing()&&phone.open){
+   const all=[...$('phone').querySelectorAll('button:not([disabled])')],i=all.indexOf(document.activeElement);if(hit(13)||hit(15))all[(i+1)%all.length]?.focus();if(hit(12)||hit(14))all[(i-1+all.length)%all.length]?.focus();if(hit(0))(all[i]||all[0])?.click();if(hit(1))phone.back()
+  }else if(h.playing()){
    if(busy||held){
     held=!!busy;const r=h.riding();joy.x=x;joy.y=r?0:-y;fire.x=0;fire.y=r?b[7]-b[6]:0
     keys.hand=r&&b[0]>.5?1:0;keys.sprint=!r&&(b[4]>.5||b[10]>.5||b[5]>.5)?1:0;mouse.fire=!r&&b[7]>.4?1:0;mouse.aim=!r&&b[6]>.4?1:0
@@ -43,6 +46,8 @@ export function createControls(h){
  const pickQ=$('quality'),{want,auto,q}=stage
  for(const o of pickQ.options)if(o.value==='auto')o.textContent='Auto ('+auto[0].toUpperCase()+auto.slice(1)+')'
  pickQ.value=want;pickQ.onchange=()=>{h.save();localStorage.gfx=pickQ.value;location.reload()}
+ const hudMode=$('hudmode');hudMode.value=localStorage.hudmode||'full';document.body.dataset.hud=hudMode.value;hudMode.onchange=()=>{document.body.dataset.hud=localStorage.hudmode=hudMode.value}
+ const big=$('bigtext');big.checked=localStorage.bigtext==='1';document.body.dataset.big=big.checked?'1':'';big.onchange=()=>{localStorage.bigtext=big.checked?'1':'0';document.body.dataset.big=big.checked?'1':''}
  $('full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.({navigationUI:'hide'}).catch(()=>{})}
  let count=0,since=performance.now();const meter=$('fps'),box=$('showfps');box.checked=localStorage.fps==='1';meter.hidden=!box.checked;box.onchange=()=>{localStorage.fps=box.checked?'1':'0';meter.hidden=!box.checked}
  function tick(){count++;const t=performance.now();if(t-since>500){if(!meter.hidden){const c=stage.renderer.domElement;meter.textContent=Math.round(count*1000/(t-since))+' fps · '+q.label+' · '+c.width+'×'+c.height}count=0;since=t}}

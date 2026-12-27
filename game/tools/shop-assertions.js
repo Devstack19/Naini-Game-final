@@ -1,7 +1,7 @@
 // Every enterable shop: walk in from the street, buy everything, get out, and find it shut at night.
 verify(rooms.length===data.stores.length,'rooms built: '+rooms.map(r=>r.store.id)+' of '+data.stores.length)
 screen='hud';game.newGame();game.story.abandon();S().weather='clear'
-const walk=(to,label,limit=12)=>{let n=0;while(hypot(to[0]-avatar.x,to[1]-avatar.z)>.35){verify(n++<limit*60,label+' stuck at '+[avatar.x,avatar.z].map(v=>v.toFixed(1))+' going to '+to.map(v=>v.toFixed(1)));yaw=atan2(to[0]-avatar.x,avatar.z-to[1]);joy.y=.6;one()}joy.y=0;one()}
+const walk=(to,label,limit=12)=>{let n=0,way=[],was=null;while(hypot(to[0]-avatar.x,to[1]-avatar.z)>.35){verify(n++<limit*60,label+' stuck at '+[avatar.x,avatar.z].map(v=>v.toFixed(1))+' going to '+to.map(v=>v.toFixed(1)));if(n%30===0){if(was&&dist(was,avatar)<.2)way=detour({x:to[0],z:to[1]},.25,97,.4);was={...avatar}}while(way.length&&dist(way[0],avatar)<.3)way.shift();const q=way[0]||{x:to[0],z:to[1]};yaw=atan2(q.x-avatar.x,avatar.z-q.z);joy.y=.6;one()}joy.y=0;one()}
 // `shops 1/3` runs one third of them, so the parts can run side by side.
 const share=(process.argv.find(a=>/^\d+\/\d+$/.test(a))||'1/1').split('/').map(Number)
 for(const shop of game.shops.filter(s=>!s.room.stall).filter((_,i)=>i%share[1]===share[0]-1)){
@@ -17,12 +17,12 @@ for(const shop of game.shops.filter(s=>!s.room.stall).filter((_,i)=>i%share[1]==
  for(let k=0;k<shop.items.length;k++){
   const item=shop.items[k],before=S().money,held=S().items[item.id]||0;S().hour=mid
   press('KeyE');verify(game.talking,shop.id+' answers');talkThrough(k)
-  verify(S().money===before-item.price,item.id+' charged');if(item.keep)verify(S().items[item.id]===held+1,item.id+' carried');if(item.heal)verify(health>40,item.id+' heals');if(item.rest!=null)verify(abs(S().hour-item.rest)<.2,'slept')
+  verify(S().money===before-item.price,item.id+' charged');if(item.keep)verify(S().items[item.id]===held+1,item.id+' carried');if(item.heal)verify(health>40,item.id+' heals');if(item.rest!=null){verify(abs(S().hour-item.rest)<.2,'slept');if(r.bed){verify(floorY(avatar.x,avatar.z)-r.y>.8,'wakes in the guest room');one();walk(r.upstairs,'out of the guest room');walk(r.f.out(r.f.in(...r.upstairs)[0],4.6),'down the stairs');walk(r.front,'back to the desk')}}
  }
  S().hour=mid;S().money=0;press('KeyE');talkThrough(0);verify(S().money===0,'no credit')
  press('KeyE');talkThrough(shop.items.length);one();verify(!game.talking,'farewell ends')
  // Walls and counter hold: push in 16 directions and never leave except by the front.
- for(let k=0;k<16;k++){avatar=point(...r.inside);yaw=k*TAU/16;joy.y=1;for(let i=0;i<150;i++){one();const v=r.f.in(avatar.x,avatar.z);if(v[1]<0)break;verify(roomAt(avatar.x,avatar.z)===r,shop.id+' leaked through a wall');verify(v[1]<r.D-1.5,shop.id+' climbed the counter')}joy.y=0}
+ for(let k=0;k<16;k++){avatar=point(...r.inside);yaw=k*TAU/16;joy.y=1;for(let i=0;i<150;i++){one();const v=r.f.in(avatar.x,avatar.z);if(v[1]<0)break;verify(roomAt(avatar.x,avatar.z)===r,shop.id+' leaked through a wall');verify(r.bed||v[1]<r.D-1.5,shop.id+' climbed the counter')}joy.y=0}
  avatar=point(...r.inside)
  if(shop.closes-shop.opens<24){
   const night=(shop.closes+.5)%24;S().hour=night;one();verify(r.open,shop.id+' must not lock a customer in')
@@ -35,6 +35,9 @@ for(const shop of game.shops.filter(s=>!s.room.stall).filter((_,i)=>i%share[1]==
 }
 // A game saved inside a shop resumes on the street, not behind a shutter.
 {const r=rooms[0];travel(...r.inside);verify(!roomAt(avatar.x,avatar.z)&&dist(avatar,point(...r.door))<6,'resume lands outside')}
+// A guest who saved upstairs in the hotel wakes upstairs.
+{const r=rooms.find(r=>r.store.layout==='hotel');travel(...r.bed);verify(roomAt(avatar.x,avatar.z)===r&&floorY(avatar.x,avatar.z)-r.y>.8,'the guest room is kept');walk(r.upstairs,'out of the guest room');walk(r.f.out(r.f.in(...r.upstairs)[0],4.6),'down the stairs');verify(abs(floorY(avatar.x,avatar.z)-r.y)<.01,'back in the lobby')
+ for(const q of rooms.find(r=>r.store.layout==='cafe').seats)verify(roomAt(q.x,q.z),'a chair stands in the cafe')}
 // Nothing placed in the market may close a stair, and the climb must be smooth underfoot.
 {let n=0,shut=[],jolt=0;for(const [a,b,,len] of lanes){let last=null;for(let d=0;d<=len;d+=.5){const x=mix(a[0],b[0],d/len),z=mix(a[1],b[1],d/len),y=floorY(x,z);n++;if([0,.5,-.5].every(o=>obstacle(x+o*(b[1]-a[1])/len,z-o*(b[0]-a[0])/len,.3)))shut.push([x|0,z|0]);if(last!=null)jolt=max(jolt,abs(y-last));last=y}}
 console.log('Lane samples '+n+', blocked '+shut.length+' '+JSON.stringify(shut.slice(0,6))+', largest rise per half metre '+jolt.toFixed(2)+' m');verify(shut.length===0,'a lane is blocked')}
