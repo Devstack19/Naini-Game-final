@@ -12,20 +12,32 @@ DATA=os.path.join(RAW,'blender','extensions','.user','user_default','mpfb','data
 SKIN,UPPER,LOWER,HAIR,SHOE,EYE,OVER=range(7)
 lin=lambda c:np.where(c<=.04045,c/12.92,((c+.055)/1.055)**2.4)
 srgb=lambda c:np.where(c<=.0031308,c*12.92,1.055*np.clip(c,0,None)**(1/2.4)-.055)
-# skin target (sRGB), hair tone, moustache, stubble, fabric colours for the garments made in Blender, tints for suit
+# skin target (sRGB), hair tone, moustache, stubble, then a colour for each garment.
+def look(skin,age,other,m,hair=.028,**k):
+ sex=k.pop('sex','male');return dict(skin=skin,src=(f'{age}_caucasian_{sex}' if '_' not in age else age,f'{other}_{sex}' if '_' in other else f'{age}_{other}_{sex}',m),hair=hair if isinstance(hair,tuple) else (hair*1.08,hair*.92,hair*.82),**k)
 LOOK={
- 'hero':dict(skin=(172,121,90),src=('young_caucasian_male','young_african_male',.32),hair=(.030,.024,.021),stubble=.62,stache=.35,tint=(42,58,78),muffler=(150,52,38),pack=(66,74,58)),
- 'dev':dict(skin=(150,102,74),src=('middleage_caucasian_male','middleage_african_male',.4),hair=(.045,.040,.037),stubble=.5,stache=.95,vest=(104,78,48)),
- 'meera':dict(skin=(166,115,85),src=('middleage_caucasian_female','middleage_african_female',.35),hair=(.026,.021,.018),bindi=1,kurta=(128,36,50),salwar=(214,200,176),shawl=(92,96,88)),
- 'kabir':dict(skin=(143,97,70),src=('young_caucasian_male2','young_african_male',.42),hair=(.028,.023,.020),stubble=.8,stache=.55,tint=(58,78,104),beanie=(46,50,56)),
- 'leela':dict(skin=(174,126,97),src=('old_caucasian_female','old_african_female',.28),hair=(.085,.080,.076),bindi=1,kurta=(78,62,118),salwar=(196,190,204),cardigan=(120,92,120)),
- 'tara':dict(skin=(184,134,102),src=('young_caucasian_female','young_african_female',.25),hair=(.030,.022,.018),tint=(52,108,98),muffler=(206,170,92)),
- 'elder':dict(skin=(152,106,80),src=('old_caucasian_male','old_african_male',.36),hair=(.42,.41,.40),stubble=.75,stache=.95,white=1,vest=(74,70,66),topi=(92,40,44)),
- 'youth':dict(skin=(160,111,82),src=('young_caucasian_male','young_african_male',.38),hair=(.030,.025,.022),stubble=.2,stache=.25,sweater=(70,92,84),beanie=(128,60,44)),
- 'visitor':dict(skin=(182,132,102),src=('middleage_caucasian_male','middleage_african_male',.24),hair=(.040,.033,.028),stubble=.6,stache=.3,tint=(140,74,44),beanie=(60,64,74)),
- 'aunt':dict(skin=(160,112,84),src=('middleage_caucasian_female','middleage_african_female',.36),hair=(.10,.095,.09),bindi=1,skirt=(66,60,84),sweater=(150,58,58),shawl=(150,128,100)),
+ 'hero':look((172,121,90),'young','african',.32,stubble=.62,stache=.35,jacket=(42,58,78),muffler=(150,52,38),pack=(66,74,58)),
+ 'dev':look((150,102,74),'middleage','african',.4,.042,stubble=.5,stache=.95,shirt=(196,188,170),trouser=(58,54,50),gilet=(104,70,42)),
+ 'meera':look((166,115,85),'middleage','african',.35,.024,sex='female',bindi=1,kurta=(128,36,50),salwar=(214,200,176),shawl=(92,96,88)),
+ 'kabir':look((143,97,70),'young','african',.42,.025,stubble=.8,stache=.55,jeans=(62,66,74),knit=(92,38,34),gilet=(38,46,58),beanie=(46,50,56)),
+ 'leela':look((174,126,97),'old','african',.28,.082,sex='female',bindi=1,kurta=(78,62,118),salwar=(196,190,204),cardigan=(120,92,120)),
+ 'tara':look((184,134,102),'young','african',.25,.024,sex='female',jacket=(52,108,98),muffler=(206,170,92)),
+ 'elder':look((152,106,80),'old','african',.36,(.42,.41,.40),stubble=.75,stache=.95,white=1,knit=(116,96,64),blazer=(70,62,54),trouser=(74,68,60),topi=(40,40,44)),
+ 'youth':look((160,111,82),'young','african',.38,.027,stubble=.2,stache=.25,knit=(70,92,84),beanie=(128,60,44)),
+ 'visitor':look((182,132,102),'middleage','african',.24,.035,stubble=.6,stache=.3,puffer=(150,58,30),beanie=(60,64,74)),
+ 'aunt':look((160,112,84),'middleage','african',.36,.09,sex='female',bindi=1,knit=(116,40,60),sari=(150,44,64),pallu=(150,44,64),cardigan=(92,84,96)),
+ 'police':look((154,106,78),'young','african',.38,.024,stubble=.25,stache=.95,uniform=(161,136,94),khaki=(152,128,87),cap=(150,126,86),flash=1),
+ 'policewoman':look((168,118,88),'young','african',.33,.022,sex='female',uniform=(161,136,94),khaki=(152,128,87),cap=(150,126,86),flash=1),
+ 'singh':look((170,120,90),'middleage','african',.3,.030,stubble=.96,stache=.98,shirt=(186,196,206),trouser=(66,68,74),gilet=(34,48,44),turban=(176,74,28),beard=(34,28,24)),
+ 'lhamo':look((190,140,108),'middleage_asian_female','middleage_african',.22,.022,sex='female',knit=(168,72,92),skirt=(44,42,54),apron=(150,70,60)),
+ 'boatman':look((136,92,66),'young','african',.48,.026,stubble=.55,stache=.7,uniform=(118,128,118),khaki=(88,82,72),muffler=(140,96,52)),
+ 'porter':look((148,104,78),'middleage_asian_male','middleage_african',.36,.032,stubble=.4,stache=.6,shirt=(150,146,136),khaki=(96,92,84),cardigan=(84,58,44),topi=(120,40,46)),
+ 'nisha':look((190,140,108),'young','african',.2,.026,sex='female',jeans=(44,48,58),puffer=(196,150,150),muffler=(226,220,206)),
+ 'rohan':look((174,124,94),'young','african',.3,.026,stubble=.75,stache=.5,jacket=(92,64,40)),
+ 'didi':look((164,114,84),'young','african',.36,.022,sex='female',bindi=1,kurta=(34,96,104),salwar=(230,214,190),gilet=(74,48,66)),
 }
-DENSITY={'body':1.0,'low-poly':3.2,'strap':.5,'pack':.55,'muffler':.8,'topi':.9,'beanie':.9}
+PAINT={'jacket','jeans','trouser','khaki','shirt','uniform','blazer'} # pieces with a texture of their own that take a new colour
+DENSITY={'body':1.0,'low-poly':3.2,'strap':.5,'pack':.55,'muffler':.8,'topi':.9,'beanie':.9,'cap':1.3,'turban':.9,'beard':1.1,'sari':.62,'skirt':.55,'kurta':.8,'salwar':.6,'pallu':.75,'shawl':.7,'apron':.8,'cardigan':.8,'puffer':.8,'gilet':.8,'knit':.85}
 def img(path,mode='RGBA'):return Image.open(path).convert(mode)
 def tex_files(src):
  d=os.path.join(DATA,os.path.dirname(src));f=os.listdir(d);pick=lambda k:next((os.path.join(d,x) for x in f if x.endswith(k)),None)
@@ -40,16 +52,18 @@ def tile_noise(p,seed=0):
     q=(i[...,0]+a)*374761393+(i[...,1]+b)*668265263+(i[...,2]+c)*2147483647+seed*974711;q=(q^(q>>13))*1274126177;h=((q^(q>>16))&0xffff)/65535.
     out=out+h*(f[...,0] if a else 1-f[...,0])*(f[...,1] if b else 1-f[...,1])*(f[...,2] if c else 1-f[...,2])
  return out
-def fabric(kind,u,v):
- # Height in metres and a shade factor for woven and knitted cloth; u, v in metres.
- if kind in('sweater','cardigan','beanie','muffler'):
-  s=.0062 if kind!='muffler' else .009;x=u/s;y=v/(s*.8);c=np.abs((x%1)-.5)*2;w=(y+np.abs((x%1)-.5)*1.1)%1;h=np.sin(np.clip(w,0,1)*np.pi)**.8*(1-c**3);rib=0
-  if kind=='sweater':cab=np.abs(((u/.052)%1)-.5)*2;h=h*(.7+.3*np.cos(cab*np.pi*2))
-  return h*.0016,.62+.5*h
- if kind in('vest',):q=np.abs(((v/.046)%1)-.5)*2;h=np.sqrt(np.clip(1-q**4,0,1));w=.5+.5*np.sin(u*5200)*np.sin(v*5200);return h*.0075+w*.0001,.72+.3*h
- if kind=='shawl':w=.5+.25*np.sin(u*2600+np.sin(v*300))+.25*np.sin(v*2600);return w*.0005,.78+.3*w
+def fabric(kind,u,v,p=None):
+ # Height in metres and a shade factor for woven, knitted and quilted cloth; u, v in metres, p in the figure's own space.
+ if kind in('knit','cardigan','beanie','muffler'):
+  s=.0056 if kind not in('muffler','beanie') else .0085;x=u/s;y=v/(s*.8);c=np.abs((x%1)-.5)*2;w=(y+np.abs((x%1)-.5)*1.1)%1;h=np.sin(np.clip(w,0,1)*np.pi)**.8*(1-c**3)
+  return h*.0011,.66+.44*h
+ if kind in('puffer','gilet'):
+  q=(p[...,2]+np.abs(p[...,0])*.35)/.074;d=np.abs(q-np.round(q))*2;seam=np.exp(-(d/.07)**2);pk=1-np.abs(tile_noise(p*np.array((60,60,18.)),5)*2-1);return -seam*.0026+pk**3*.0012*(1-d*.6),(.94+.08*d)*(1-.32*seam)
+ if kind in('shawl','pallu'):w=.5+.25*np.sin(u*2600+np.sin(v*300))+.25*np.sin(v*2600);return w*.0004,.80+.26*w
  if kind=='pack':w=.5+.5*np.sin(u*3400)*np.sin(v*3400);return w*.0003,.86+.18*w
- if kind=='topi':w=.5+.5*np.sin((u+v)*2200);return w*.0004,.82+.24*w
+ if kind in('topi','cap'):w=.5+.5*np.sin((u+v)*2200);return w*.0003,.84+.2*w
+ if kind=='turban':w=.5+.25*np.sin(u*3200)+.25*np.sin(v*3200);return w*.0002,.86+.18*w
+ if kind=='beard':g=tile_noise(np.stack([u*900,v*160,u*0],-1),4);g2=tile_noise(np.stack([u*2400,v*300,u*0],-1),6);h=g*.6+g2*.4;return h*.0026,.35+1.1*h
  w=.5+.25*np.sin(u*4600)+.25*np.sin(v*4600);return w*.00012,.9+.14*w
 def islands(uv,tri,co):
  key=np.round(uv*8192).astype(np.int64);_,idx=np.unique(key[:,0]*100000+key[:,1],return_inverse=True);t=idx[tri];n=idx.max()+1
@@ -132,13 +146,13 @@ def figure(name,size,blob,preview=None):
      else:c=cut.copy();c[...,1]=1-c[...,1];nor[y0:y1,x0:x1]=c
   PX.append(place(k,d[f'{k}_0_uv']))
  # Object-space painting.
- height=np.zeros((size,size),np.float32);dens=np.ones((size,size),np.float32);cover=np.zeros((size,size),bool);kindmap=np.full((size,size),-1);lum=[0,0]
+ height=np.zeros((size,size),np.float32);dens=np.ones((size,size),np.float32);cover=np.zeros((size,size),bool);kindmap=np.full((size,size),-1);slotmap=np.zeros((size,size),int);lum=[0,0]
  for k,p in enumerate(P):
   tri=d[f'{k}_0_tri'];vi=d[f'{k}_0_vi'];co=d[f'{k}_0_v'][vi];no=d[f'{k}_0_n'][vi];ref=np.zeros((len(vi),2))
   uv=d[f'{k}_0_uv']
   for i,o in enumerate(owner):
    if o==k:q,s,w=boxes[i];m=((uv>=q[:2]-1e-4)&(uv<=q[2:]+1e-4)).all(1);ref[m]=uv[m]*s
-  a,hit=raster(PX[k],np.c_[co,no,ref],tri,size);cover|=hit;kindmap[hit]=p['kind'];x,y,z=a[...,0],a[...,1],a[...,2];ids=[i for i,o in enumerate(owner) if o==k]
+  a,hit=raster(PX[k],np.c_[co,no,ref],tri,size);cover|=hit;kindmap[hit]=p['kind'];slotmap[hit]=p.get('slot',0);x,y,z=a[...,0],a[...,1],a[...,2];ids=[i for i,o in enumerate(owner) if o==k]
   for i in ids:
    q,s,w=boxes[i];X,Y=pos[i];W,H=(q[2:]-q[:2])*s*w*D;dens[max(0,int(Y-4)):int(Y+H+4),max(0,int(X-4)):int(X+W+4)]=w*D
   if p['tex']=='skin':
@@ -153,20 +167,49 @@ def figure(name,size,blob,preview=None):
    if 'lash' in p['name']:t=np.array((.012,.01,.009))
    s_=np.clip(g/max(b,.05),0,2.2)**1.35;X=srgb(t*s_[...,None]);big=ndi.binary_dilation(hit,iterations=4);col[...,:3]=np.where(big[...,None],X,col[...,:3])
   elif '/' not in p['tex']:
-   t=p['tex'];u,v=a[...,6],a[...,7];h,sh=fabric(t,u,v);q=a[...,:3]*np.array((9,9,4.5 if t not in('kurta','skirt') else 1.6));w1=1-np.abs(tile_noise(q*1.6,7)*2-1);w2=1-np.abs(tile_noise(q*3.7+4,9)*2-1);amp={'pack':.002,'beanie':.001,'topi':.001,'vest':.004,'muffler':.004}.get(t,.0075);crease=(w1**3*.7+w2**3*.3);h=h+crease*amp;base=lin(np.array(look.get(t,(120,120,120)))/255.);shade=sh*(.80+.28*crease)*(.90+.2*tile_noise(a[...,:3]*26,11));c=base*shade[...,None]
-   if t in('shawl',):
-    band=np.exp(-((z-(J['spine_02'][2]+.05))/.012)**2)+np.exp(-((z-(J['spine_02'][2]+.085))/.004)**2);c=c*(1-.75*band[...,None])+np.array((.30,.09,.03))*.75*band[...,None]
+   t=p['tex'];u,v=a[...,6],a[...,7];h,sh=fabric(t,u,v,a[...,:3]);flow=t in('kurta','skirt','sari','apron');q=a[...,:3]*np.array((9,9,1.6 if flow else 4.5));w1=1-np.abs(tile_noise(q*1.6,7)*2-1);w2=1-np.abs(tile_noise(q*3.7+4,9)*2-1);amp={'pack':.002,'beanie':.001,'topi':.0008,'cap':.0006,'gilet':.0012,'puffer':.0012,'muffler':.003,'turban':.003,'beard':0,'knit':.0035,'cardigan':.0035}.get(t,.0045);crease=(w1**3*.7+w2**3*.3);h=h+crease*amp
+   base=lin(np.array(look.get(t,(120,120,120)))/255.);shade=sh*(.84+.24*crease)*(.92+.16*tile_noise(a[...,:3]*26,11));c=base*shade[...,None];dye=np.ones((size,size),np.float32);gold=np.array((.52,.34,.11));ang=np.arctan2(x,-(y-J['pelvis'][1]))
+   def over(m,k):
+    nonlocal c,dye
+    m=np.clip(m,0,1);c=c*(1-m[...,None])+np.array(k)*(shade[...,None]*.9+.1)*m[...,None];dye=dye*(1-m)
+   zz=z[hit];lo,top=zz.min(),zz.max()
+   if t=='shawl':over(np.exp(-((z-lo-.06)/.012)**2)+np.exp(-((z-lo-.09)/.004)**2)+np.exp(-((z-lo-.03)/.004)**2),(.30,.09,.03))
    if t=='kurta':
-    r=np.hypot(((x*62)%1)-.5,((z*62+np.floor(x*62)%2*.5)%1)-.5);m=(1-ss(.12,.2,r))[...,None];hem=(np.abs(z-(J['calf_l'][2]-.055))<.02)[...,None];c=c*(1-m*.55)+np.array((.62,.42,.16))*m*.42;c=np.where(hem,np.array((.52,.33,.10))*(.7+.5*m),c)
-   if t=='sweater':
-    z0=J['spine_03'][2]-.03;m=(np.abs(z-z0)<.045)&(np.abs(((x+y)*28+np.floor((z-z0)*70)*.5)%1-.5)<.2);c=np.where(m[...,None],c*.3+np.array((.5,.46,.38))*.55,c)
-   if t=='topi':m=(z<z[hit].min()+.03)[...,None];g=np.abs(((np.arctan2(x,y)*9)%1)-.5)*2;c=np.where(m,np.stack([.55*g,.34*g+.03,.05+.2*(1-g)],-1)*(.7+.3*sh[...,None]),c)
-   col[...,:3]=np.where(hit[...,None],srgb(c.clip(0,1)),col[...,:3]);col[...,3]=np.where(hit,1,col[...,3]);height=np.where(hit,h,height)
-  elif p['kind']==UPPER:
-   if look.get('tint') and 'suit05' in p['tex']:
-    # Recolour the jacket, keep its lining and the jeans.
-    hsv=np.asarray(Image.fromarray((col[...,:3]*255).astype(np.uint8)).convert('HSV'),np.float32)/255
-   col[...,3]=np.where(hit,1,col[...,3])
+    r=np.hypot(((ang*9)%1)-.5,(((z*22+np.floor(ang*9)%2*.5)%1)-.5)*1.4);far=(z<J['spine_02'][2]-.02);over(((1-ss(.13,.19,r))-(1-ss(.05,.08,r)))*.8*far+(1-ss(.05,.08,r))*far,gold);r2=np.hypot(((x*30)%1)-.5,((z*30+np.floor(x*30)%2*.5)%1)-.5);over((1-ss(.10,.16,r2))*.7*(~far),gold);over((np.abs(z-lo-.022)<.017)*(.55+.45*(np.abs((ang*40)%1-.5)<.3)),gold);over((np.abs(x)<.028)&(z>J['spine_03'][2]-.06)&(y<J['spine_03'][1]),gold*.8)
+   if t in('sari','pallu'):
+    e=z-lo
+    if t=='sari':over((e<.055)*(.6+.4*(np.abs((ang*30)%1-.5)<.26)),gold);over((np.abs(e-.066)<.004)+0.,gold);r=np.hypot(((ang*12)%1)-.5,((z*13+np.floor(ang*12)%2*.5)%1)-.5);over((1-ss(.07,.12,r))*.85*(e>.09),gold)
+    else:r=np.hypot(((u*16)%1)-.5,((v*16+np.floor(u*16)%2*.5)%1)-.5);over((1-ss(.07,.12,r))*.8,gold)
+   if t=='skirt':over(((z-lo)<.03)+0.,(.16,.05,.05))
+   if t=='apron':
+    q=z*46;i=np.floor(q).astype(int)%9;pal=np.array([(.42,.05,.06),(.72,.52,.10),(.05,.22,.20),(.60,.18,.34),(.08,.12,.36),(.70,.66,.58),(.34,.10,.30),(.10,.30,.10),(.62,.26,.05)]);over(np.ones_like(z),(0,0,0));c=pal[i]*shade[...,None]*(1-.5*(np.abs((q%1)-.5)>.44)[...,None])
+   if t=='knit' and name in('youth','elder','lhamo'):
+    z0=J['spine_03'][2]-.03;arm=np.abs(x)>.24;over(((np.abs(z-z0)<.040)&~arm&(np.abs(((ang*7)+np.floor((z-z0)*75)*.5)%1-.5)<.22))*.85+((np.abs(np.abs(z-z0)-.052)<.004)&~arm)*.8,(.50,.45,.36))
+   if t in('puffer','gilet'):
+    f=(y<J['spine_03'][1]-.02);over((np.abs(x)<.0042)&f,(.02,.02,.022));h=np.where((np.abs(x)<.012)&f,h*.2+.0012*(np.abs(x)<.0042),h)
+   if t=='topi' and name=='porter':over(((np.abs((ang*5)%1-.5)<.16)&(np.abs(((z-lo)*22)%1-.5)<.3))*.8,(.55,.42,.10))
+   if t=='cap':
+    # Khaki crown, a red and blue ribbon, a black peak and the badge.
+    e=eye[2];front=y<J['head'][1]-.02;peak=(y<(y[hit].min()+.062))&(z<e+.066);rib=(np.abs(z-(e+.074-(y-y[hit].min())*.09))<.011)&~peak;over(rib&((np.abs(z-(e+.074-(y-y[hit].min())*.09)))<.0055),(.30,.02,.03));over(rib&(np.abs(z-(e+.074-(y-y[hit].min())*.09))>=.0055),(.02,.03,.16));over(peak+0.,(.012,.012,.014));r=np.hypot(x/.013,(z-(e+.094))/.017);over((r<1)&front,gold*1.5);over((r<.45)&front,(.35,.03,.03))
+   col[...,:3]=np.where(hit[...,None],srgb(c.clip(0,1)),col[...,:3]);col[...,3]=np.where(hit,.5+.5*dye,col[...,3]);height=np.where(hit,h,height)
+  elif p['name'] in PAINT:
+   c=lin(col[...,:3]);L=c@np.array((.2126,.7152,.0722));m=np.ones((size,size),np.float32)
+   if p['name']=='blazer':m=1-ss(.10,.22,L)
+   if p['name']=='khaki':belt=(z>z[hit].max()-.052)&(L<np.median(L[hit])*.72);m=np.where(ndi.binary_closing(belt&hit,iterations=2),0,1.)
+   k_=look.get(p['name']);tone=np.median(L[hit&(m>.5)])
+   if k_:
+    base=lin(np.array(k_)/255.);r_=np.minimum(L/max(tone,1e-3),2.6);r_=1+(r_-1)*(.62 if p['name'] in('jeans','khaki') else .8);n_=base*r_[...,None];c=c*(1-m[...,None])+n_*m[...,None]
+   if p['name']=='khaki' and look.get('flash'):c=np.where((m<.5)[...,None],np.array((.11,.045,.02))*(.7+L[...,None]*6),c)
+   if p['name']=='uniform' and look.get('flash'):
+    # Shoulder flash, name plate, pocket flaps and ribbon bar.
+    f=y<J['spine_03'][1]-.03;cz=J['spine_03'][2]+.035;box=lambda cx,cz_,w,h_:(np.abs(x-cx)<w)&(np.abs(z-cz_)<h_)&f&hit
+    for sx in(-1,1):
+     e_=box(sx*.085,cz-.012,.040,.052)&~box(sx*.085,cz-.012,.0385,.0505);c=np.where(e_[...,None],c*.55,c);e_=box(sx*.085,cz+.022,.040,.0012);c=np.where(e_[...,None],c*.5,c)
+    c=np.where(box(-.085,cz+.052,.032,.0065)[...,None],np.array((.012,.012,.014)),c);c=np.where((box(-.085,cz+.052,.026,.0018))[...,None],np.array((.7,.7,.7)),c)
+    bar=box(.085,cz+.052,.026,.0075);i=np.floor(x*180).astype(int)%4;c=np.where(bar[...,None],np.array([(.35,.03,.03),(.03,.05,.28),(.5,.42,.2),(.05,.2,.08)])[i],c)
+    for s_ in'lr':
+     A_=J['upperarm_'+s_];B_=J['lowerarm_'+s_];d_=B_-A_;t_=((a[...,:3]-A_)@d_)/(d_@d_);out=(a[...,:3]-A_-t_[...,None]*d_)@np.array((0.,0,1));pt=(np.abs(t_-.34)<.13)&(out>.012)&(np.abs(y-(A_[1]+t_*d_[1]))<.034)&hit&(np.abs(x)>.17);c=np.where(pt[...,None],np.where((t_<.34)[...,None],np.array((.33,.02,.03)),np.array((.02,.04,.2))),c)
+   col[...,:3]=np.where(hit[...,None],srgb(c.clip(0,1)),col[...,:3]);col[...,3]=np.where(hit,.5+.5*m,col[...,3])
   elif p['kind']==EYE:
    c=col[...,:3];iris=ss(.18,.4,c.max(-1)-c.min(-1));col[...,:3]=np.where(hit[...,None],c*(1-iris[...,None]*np.array((.62,.42,.30)))*.94,c);col[...,3]=np.where(hit,1,col[...,3])
   else:col[...,3]=np.where(hit,1,col[...,3])
@@ -177,20 +220,17 @@ def figure(name,size,blob,preview=None):
  if m.any():
   good=(kindmap==HAIR)&(col[...,3]>=.5);i2=ndi.distance_transform_edt(~good,return_distances=False,return_indices=True);col[m,:3]=col[i2[0][m],i2[1][m],:3]
  # Vertex kinds: split one-piece suits into jacket and trousers by connected part.
- entry=dict(name=name,lods=[],joints=[[round(float(v),5) for v in(-j[0],j[2],j[1])] for j in d['joints']],eye=[round(float(v),5) for v in(-eye[0],eye[2],eye[1])],tone=None);tl=[]
+ entry=dict(name=name,lods=[],joints=[[round(float(v),5) for v in(-j[0],j[2],j[1])] for j in d['joints']],eye=[round(float(v),5) for v in(-eye[0],eye[2],eye[1])]);tl=[]
  for l in range(3):
   V=[];I=[];base=0
   for k,p in enumerate(P):
-   tri=d[f'{k}_{l}_tri'];vi=d[f'{k}_{l}_vi'];co=d[f'{k}_{l}_v'];no=d[f'{k}_{l}_n'];px=place(k,d[f'{k}_{l}_uv'])/size;kd=np.full(len(co),p['kind']%10 if p['kind']<10 else OVER)
-   if p['kind']==UPPER and '/' in p['tex']:
-    t=vi[tri];g=coo_matrix((np.ones(len(t)*2),(np.r_[t[:,0],t[:,1]],np.r_[t[:,1],t[:,2]])),shape=(len(co),)*2);nc,lab=connected_components(g,directed=False)
-    for c in range(nc):
-     m=lab==c
-     if co[m,2].max()<J['spine_02'][2]:kd[m]=LOWER
+   tri=d[f'{k}_{l}_tri'];vi=d[f'{k}_{l}_vi'];co=d[f'{k}_{l}_v'];no=d[f'{k}_{l}_n'];px=place(k,d[f'{k}_{l}_uv'])/size;kd=np.full(len(co),(p['kind']%10 if p['kind']<10 else OVER)+8*p.get('slot',0))
    uq=np.unique(np.c_[vi,np.round(px*65535).astype(int)],axis=0,return_inverse=True);q,inv=uq[0],uq[1].reshape(-1);a=np.zeros(len(q),dtype=[('p','<i2',3),('k','<i2'),('n','i1',4),('uv','<u2',2),('j','u1',4),('w','u1',4)])
    c=co[q[:,0]];a['p']=np.round(np.c_[-c[:,0],c[:,2],c[:,1]]*16000);nn=no[q[:,0]];a['n'][:,:3]=np.round(np.c_[-nn[:,0],nn[:,2],nn[:,1]]*127);a['k']=kd[q[:,0]];a['uv']=np.clip(q[:,1:],0,65535);a['j']=d[f'{k}_{l}_j'][q[:,0]];w=np.round(d[f'{k}_{l}_w'][q[:,0]]*255);w[:,0]+=255-w.sum(1);a['w']=w;V.append(a);I.append(inv[tri]+base);base+=len(q)
   V=np.concatenate(V);I=np.concatenate(I);use16=len(V)<65536;vb=V.tobytes();ib=I.astype('<u2' if use16 else '<u4').tobytes();ib+=b'\0'*(-len(ib)%4);entry['lods'].append(dict(v=[len(blob),len(V)],i=[len(blob)+len(vb),I.size,2 if use16 else 4]));blob+=vb+ib
- up=(kindmap==UPPER)&cover;entry['tone']=round(float((lin(col[...,:3])[up]@np.array((.2126,.7152,.0722))).mean()),4) if up.any() else .2;entry['tint']=list(look['tint']) if look.get('tint') else None
+ tone=[]
+ for q in(1,2,3):m=(slotmap==q)&cover&(col[...,3]>.9);tone.append(round(float(np.median((lin(col[...,:3])[m]@np.array((.2126,.7152,.0722))))),4) if m.any() else 0)
+ entry['tones']=tone
  Image.fromarray((col*255).clip(0,255).astype(np.uint8),'RGBA').save(os.path.join(OUT,f'cast-{name}.webp'),quality=88,alpha_quality=90,method=6,exact=True)
  Image.fromarray(((n*.5+.5)*255).clip(0,255).astype(np.uint8)).resize((size//2,)*2,Image.LANCZOS).save(os.path.join(OUT,f'cast-{name}-normal.webp'),quality=88,method=6)
  print(name,'px/m',round(D),'tris',[e['i'][1]//3 for e in entry['lods']],'verts',[e['v'][1] for e in entry['lods']],flush=True);entry['bones']=meta['bones'];entry['parents']=meta['parents'];return entry
