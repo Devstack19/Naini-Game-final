@@ -14,6 +14,7 @@ export const LINES={
  buy:['Kitne ka hai?','Thoda kam karo bhaiya.','Ek plate dena.','Do chai, kam cheeni.','This one looks good.'],
  cold:['Bahut thand hai!','Baarish aa gayi, jaldi!','Umbrella hotel mein reh gaya.'],
  stolen:['Meri gaadi! Chor! Chor!','Oye! Gaadi wapas karo!','Police! Meri gaadi le gaya!'],
+ road:['Oye! Beech sadak mein kya kar raha hai?','Hatna bhai!','Side please!','Time waste mat karo yaar!','Chalna hai ya nahi?'],
  snow:['Barf! Look, snow!','Photo lo, photo!','Dilli mein yeh kahan milta hai!']
 }
 export function createLife(w,size){
@@ -113,6 +114,7 @@ export function createLife(w,size){
  const face=(p,h,dt,k=5)=>{p.h+=clamp(delta(p.h,h),-dt*k,dt*k);p.v=mix(p.v,0,1-exp(-dt*9))},to=(p,q)=>atan2(q.x-p.x,p.z-q.z)
  function errand(p,now=false){
   p.errand=16+random()*34;const l=[],c=near(p),lake=dist(c,p)<13,wet=['rain','storm'].includes(w.weather())
+  if(!kerb(p.x,p.z)){p.errand=2+random()*4;return}
   if(p.mates||p.lead)return p.lead?null:group(p,now)
   const shop=w.shops().filter(s=>s.open&&dist(s,p)<(now?26:15)&&(s.by||0)<2),seat=w.seats.filter(s=>!s.by&&dist(s,p)<(now?30:16)),front=w.fronts.filter(f=>dist(f,p)<(now?14:9))
   if(shop.length)l.push('shop','shop','shop');if(seat.length&&!wet)l.push('sit','sit');if(front.length)l.push('window','window');if(lake&&!wet)l.push('view','view');l.push('phone','text');if(!wet)l.push('chat','chat')
@@ -122,7 +124,7 @@ export function createLife(w,size){
   else if(what==='window'){const f=pick(front),u=(random()-.5)*max(0,f.len-1.4),x=f.x+cos(f.ang)*u+sin(f.ang)*1.25,z=f.z-sin(f.ang)*u+cos(f.ang)*1.25;if(!obstacle(x,z,.34)&&!roomAt(x,z,1)){p.plan=[{x,z},{face:atan2(-sin(f.ang),cos(f.ang)),do:random()<.4?'fold':'stand',t:5+random()*9}];if(now)jump(p,1)}}
   else if(what==='view'){const o=rail(c);if(o&&!crowded(o,p,.7)){p.plan=[{x:o.x,z:o.z},{face:o.a,do:random()<.35?'photo':random()<.5?'fold':'stand',t:9+random()*22}];if(now)jump(p,1)}}
   else if(what==='phone'||what==='text')p.plan=[{do:what==='phone'?'phone':'text',t:7+random()*12}]
-  else if(what==='chat'){const q=walkers.find(q=>q!==p&&q.on&&!q.lead&&!q.mates&&!q.post&&!q.plan.length&&q.mode==='walk'&&q.panic<=0&&dist(q,p)<9);if(q)meet([p,q],14+random()*26)}
+  else if(what==='chat'){const q=walkers.find(q=>q!==p&&q.on&&!q.lead&&!q.mates&&!q.post&&!q.plan.length&&q.mode==='walk'&&q.panic<=0&&dist(q,p)<9&&kerb(q.x,q.z)&&kerb((q.x+p.x)/2,(q.z+p.z)/2));if(q)meet([p,q],14+random()*26)}
   void end
  }
  function jump(p,i){const s=p.plan[i-1];if(s&&s.x!=null&&!crowded(s,p,.5)&&(s.in||!obstacle(s.x,s.z,.27))){p.indoor=!!s.in;put(p,s.x,s.z,p.plan[i]?.face??p.h);p.plan.splice(0,i)}}
@@ -160,6 +162,9 @@ export function createLife(w,size){
   if(p.e){const n=net().nodes,b=n[other(p.e,p.from)],a=n[p.from];if(dist(b,from)<dist(a,from)&&dist(b,from)<dist(p,from)+20){p.from=other(p.e,p.from);p.s=p.e.d-p.s;p.next=null}}}
  // Knocked down by a car, a bullet or a fist.
  function strike(p,vx,vz,harm,spin=2,lift=1.2){finish(p);p.hp-=harm;p.rag=w.fall(p.g,vx,vz,lift,spin);p.rest=p.hp>0?3.4+random()*2:0;p.down=0;p.lead=null;p.fear={...me()};if(!p.told){p.told=true;alarm(p.x,p.z,'body')}}
+ // Somebody sounds the horn at them: off the road, please.
+ function aside(p,g){if(p.dodge>0||p.sit)return;const h=g.face,c=cos(h),s=sin(h),k=(p.x-g.position.x)*c+(p.z-g.position.z)*s-(g.o||0)*0>-.25?1:-1;p.dodge=.75;p.dx=c*k;p.dz=s*k;p.slow=.55;p.cool=1;if(p.plan.length&&!kerb(p.x,p.z))finish(p);p.look={x:g.position.x,z:g.position.z};p.watch=1.5}
+ const kerb=(x,z)=>{const r=w.roadAt(x,z);return !r.segment||r.segment.w<2||r.gap>-.1}
  // Hands up when a gun points at them.
  function threatened(p,t=1.2){if(p.role==='police'||p.rag)return;if(p.hold==null||p.hold<=0){if(random()<.6)w.say(p,pick(LINES.plead));p.nerve=1.2+random()*2.5}p.hold=t;p.fear={...me()}}
  // ---- a step in the life of everyone
@@ -181,7 +186,7 @@ export function createLife(w,size){
   if(p.brain&&p.brain(p,dt,a))return
   const d=dist(p,a),ride=w.ride()
   // A vehicle bearing down: jump aside.
-  if(p.dodge>0){p.dodge-=dt;const x=p.x+p.dx*3.6*dt,z=p.z+p.dz*3.6*dt;if(free(p,x,z)){p.x=x;p.z=z}return}
+  if(p.dodge>0){p.dodge-=dt;const f=3.6*(p.slow||1),x=p.x+p.dx*f*dt,z=p.z+p.dz*f*dt;if(free(p,x,z)){p.x=x;p.z=z}if(p.dodge<=0){p.slow=0;if(!p.plan.length&&!p.lead)relocate(p)}return}
   if(p.cool<=0)for(const v of w.moving()){const dx=p.x-v.x,dz=p.z-v.z,D=hypot(dx,dz);if(D>15||v.speed<3)continue;const f=dx*v.ux+dz*v.uz,s=dx*-v.uz+dz*v.ux;if(f<.5||f/v.speed>1.15||abs(s)>1.45)continue;const k=s>=0?1:-1;p.dodge=.42;p.dx=-v.uz*k;p.dz=v.ux*k;p.cool=1.6;p.clip=null;if(p.plan.length&&!p.sit)finish(p);if(random()<.7)w.say(p,pick(LINES.dodge));return}
   if(p.hold>0){p.hold-=dt;p.nerve-=dt;face(p,to(p,a),dt,7);p.look=a;if(p.nerve<0){p.hold=0;scare(p,a,10)}return}
   if(p.panic>0){p.panic-=dt;if(p.cower>0){p.cower-=dt;p.v=mix(p.v,0,1-exp(-dt*8));if(p.cower<=0&&p.fear&&dist(p,p.fear)<20)p.panic=8;return}p.look=null;if(p.panic<=0){p.fear=null;p.errand=8}else return stroll(p,p.panic>1.5?4.6+(p.i%5)*.22:2.4,dt)}
@@ -207,5 +212,5 @@ export function createLife(w,size){
  // The nearest person someone could speak to, or hit.
  function closest(x,z,r,ok=()=>true){let best=null;for(const p of walkers)if(p.on&&!p.rag&&p.hp>0&&ok(p)){const d=hypot(p.x-x,p.z-z);if(d<r){r=d;best=p}}return best}
  function reserve(role){const p=walkers.find(p=>!p.on)||walkers.filter(p=>!p.role&&!p.rag&&w.hidden(p.x,p.z)).sort((a,b)=>dist(b,me())-dist(a,me()))[0];if(!p)return null;if(p.on)rest(p);p.role=role;return p}
- return {folk:walkers,update,alarm,scare,strike,threatened,walk,face,free,put,rest,relocate,stroll,dump,load,closest,finish,reserve,count,wanted,reset(){was=null},get clock(){return clock}}
+ return {folk:walkers,update,alarm,scare,strike,threatened,walk,face,free,put,rest,relocate,stroll,dump,load,closest,finish,aside,reserve,count,wanted,reset(){was=null},get clock(){return clock}}
 }

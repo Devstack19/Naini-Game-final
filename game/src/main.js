@@ -26,6 +26,7 @@ import {createControls} from './controls.js'
 import {pistol,SEAT} from './gfx/pistol.js'
 import {createVoices} from './gfx/voices.js'
 import {createLife,LINES} from './life.js'
+import {createTraffic} from './traffic.js'
 import {drive,place,newState,stance,slide} from './drive.js'
 const $=id=>document.getElementById(id),{sin,cos,hypot,PI,abs,min,max,sqrt,atan2}=Math,TAU=PI*2,clamp=(x,a=0,b=1)=>max(a,min(b,x))
 import city from './city.json'
@@ -1272,11 +1273,11 @@ for(let [i,s] of SITES.filter(s=>s.star&&s.id!=='ropeA').entries()){
 }
 // ---- the people of the town
 const SIZE=stage?stage.q.people:16,seats=[...grounds.seats,...front.seats],swift=[]
-const town=createLife({floorY,obstacle,inside,roomAt,valid,near,at,wide,human:()=>human(),park,fall,vehicleAt,density,hidden,seats,fronts,
+const town=createLife({floorY,roadAt,obstacle,inside,roomAt,valid,near,at,wide,human:()=>human(),park,fall,vehicleAt,density,hidden,seats,fronts,
  net:()=>game.net,avatar:()=>avatar,ride:()=>ride,hour:()=>game.on?game.S.hour:10,weather:()=>game.on?game.S.weather:'clear',
  market:(x,z)=>BAZAARS.some(([u,v,R])=>hypot(x-u,z-v)<R),sight:p=>SITES.some(s=>s.star&&dist(s,p)<90),moving:()=>swift,shops:()=>counters??=openShops(),act,
  say:(p,...a)=>voices?.say(p,...a)},SIZE),crowd=town.folk
-let counters=null
+let counters=null;const drivers_=new Map()
 // Shops and stalls people can walk up to, with the way in for the ones behind a door.
 function openShops(){return game.shops.map(p=>{const r=p.room;return {get open(){return r.open},x:r.front[0],z:r.front[1],face:atan2(r.keeper[0]-r.front[0],r.front[1]-r.keeper[1]),keeper:{x:p.x,z:p.z},path:r.stall?null:[r.door,r.threshold,r.inside],by:0,shop:p}})}
 // Whether a place is out of the player's sight: outside the picture, behind a wall or over the brow of a hill.
@@ -1292,49 +1293,19 @@ function act(p){
  m.sit=!!p.sit;m.person=p;m.still=!!p.plan.length;m.pose=p.hold>0?'stand':cower?'cower':p.clip==='photo'||p.clip==='buy'?'listen':p.clip;m.hands=p.hands||(p.hold>0?'up':cower?'cover':p.clip==='photo'?'photo':null)
  if(p.nudge){p.nudge=false;a.play('hit',{part:true,rate:1.3})}if(p.wave){p.wave=false;a.play('greet',{part:true})}if(p.clip==='use'){p.clip=null;a.play('use',{part:true})}
 }
-let traffic=[motor(false,0xa9b4b2),motor(false,0x7b3028),motor(false,0x656c7d)]
-traffic.forEach((g,i)=>{g.s=85+i*75;g.dir=i===1?-1:1;g.v=6.5})
-// Beyond the lake circuit, vehicles roam the road network around the player.
 function busBody(){
  let g=grp(),c=0xd9d4c4;for(let [k,...a] of [[c,0,1.65,0,2.3,2.2,7.6],[0x2f6b52,0,.95,0,2.34,.62,7.64],[0x22323a,0,2.05,0,2.36,.78,6.7],[0x22323a,0,2,-3.79,2.05,1.05,.1],[0xf3e6be,0,2.72,-3.8,1.6,.26,.12],[charcoal,0,.5,0,2.2,.3,7.3],[0xfff5d6,-.8,.95,-3.83,.4,.24,.08],[0xfff5d6,.8,.95,-3.83,.4,.24,.08],[0xc32118,-.85,1,3.83,.35,.3,.08],[0xc32118,.85,1,3.83,.35,.3,.08],[0x9aa09b,0,2.85,.8,1.9,.2,4.6]])box(g,k,...a)
  for(let s of [-1,1])for(let z of [-2.4,2.3])wheels(g,s*.98,z,.48,.3)
  blob(g,1.5,4.1);g.userData.integrity=100;g.userData.half=[1.2,3.85];return weld(g)
 }
-const rovers=[motor(false,0xeae4d2),motor(false,0x8c2f2a),motor(false,0x33566f),motor(false,0xd8b13c),live?modelled('bus',0xe2ddcc):busBody()]
-// Motorcycles and scooters weave through town as well.
-if(live)rovers.push(motor(true,0x1d3a2c,'bike'),motor(true,0x8a2f28,'scooter'),motor(true,0x20242c,'bike'))
-rovers.forEach((g,i)=>{g.roams=true;g.need=i===4?3:i>4?1.6:2.2;g.v=5;g.visible=false;g.wait=0;traffic.push(g)})
-let openRoads=null,lastSpawn=-9
-function rove(g,dt){
- let net=game.net
- openRoads??=net.edges.filter(e=>{let a=net.nodes[e.a],b=net.nodes[e.b],m={x:(a.x+b.x)/2,z:(a.z+b.z)/2};return e.w>=2.2&&net.main.car.has(e.a)&&dist(m,near(m))>45&&valid(a.x,a.z)&&valid(b.x,b.z)})
- g.open??=new Set(openRoads.filter(e=>e.w>=g.need))
- if(!g.edge||dist(g.position,avatar)>250||g.wait>7&&dist(g.position,avatar)>45){
- g.edge=null;g.visible=false;if(clock-lastSpawn<.7)return false
- lastSpawn=clock;let c=[...g.open].filter(e=>{let a=net.nodes[e.a],d=dist(a,avatar);return d>95&&d<220})
- if(!c.length)return false
- g.edge=c[Math.random()*c.length|0];g.from=Math.random()<.5?g.edge.a:g.edge.b;g.along=0;g.wait=0;g.v=4;g.fresh=true
- }
- let other=(e,n)=>e.a===n?e.b:e.a
- // Face to face with the player on a narrow lane, the other driver turns back.
- if(g.wait>2.5&&dist(g.position,avatar)<15&&clock-(g.turned||-9)>8){g.from=other(g.edge,g.from);g.along=g.edge.d-g.along;g.turned=clock;g.wait=0;g.v=2.5}
- g.along+=g.v*dt
- for(let k=0;k<8&&g.along>=g.edge.d;k++){
- g.along-=g.edge.d;let n=other(g.edge,g.from),next=net.nodes[n].out.filter(e=>e!==g.edge&&g.open.has(e))
- g.from=n;if(next.length)g.edge=next[Math.random()*next.length|0]
- }
- g.along=min(g.along,g.edge.d)
- let a=net.nodes[g.from],b=net.nodes[other(g.edge,g.from)],t=g.along/g.edge.d,ang=atan2(b.x-a.x,a.z-b.z),lane=min(1.34,g.edge.w-.98)
- let p={x:mix(a.x,b.x,t)-cos(ang)*lane,z:mix(a.z,b.z,t)-sin(ang)*lane}
- if(g.fresh){if(vehicleAt(p.x,p.z,3,g)){g.edge=null;return false}g.face=ang;g.position.set(p.x,0,p.z);g.fresh=false}
- let turn=delta(g.face,ang),k=min(1,dt*7);g.face+=turn*min(1,dt*4)
- let x=mix(g.position.x,p.x,k),z=mix(g.position.z,p.z,k),blocked=clock-(g.turned||-9)>2&&laneBlocked(g,{x,z},g.face,0,5+g.v*1.1+(g.need>3?2:0))
- g.v=clamp(g.v+(blocked?-11:2.4)*dt,0,(g.edge.w>4?9:6.8)*(1-min(.6,abs(turn)))*(.6+.4*game.grip));g.wait=g.v<.2?g.wait+dt:0
- park(g,x,z,g.face);let l=g.need>=3?2.4:1.2,dy=floorY(x+sin(g.face)*l,z-cos(g.face)*l)-floorY(x-sin(g.face)*l,z+cos(g.face)*l)
- if(!live){g.rotation.order='YXZ';g.rotation.x=clamp(atan2(dy,2*l),-.5,.5)}g.visible=true;g.turning=turn
- if(g.userData.bike){g.leaning=mix(g.leaning||0,clamp(-turn*g.v*.12,-.5,.5),min(1,dt*6));g.rotation.z=g.leaning}
- return true
+// ---- traffic: hill taxis, family cars, two-wheelers and the state bus
+const FLEET=[['taxi',0xe3dfce],['suv',0xeae4d2],['scooter',0x8a2f28],['sedan',0x8c2f2a],['taxi',0xe3dfce],['bike',0x20242c],['bus',0xe2ddcc],['suv',0x33566f],['sedan',0xd9dad6],['scooter',0x2f5f86],['taxi',0xe3dfce],['suv',0x5b5f63],['bike',0x1d3a2c],['sedan',0x656c7d],['suv',0xf0efe9],['scooter',0xe8e4da],['bus',0xe2ddcc],['sedan',0x7b3028],['taxi',0xe3dfce],['bike',0x7a1f1c],['suv',0x2b2e33],['sedan',0xa9b4b2],['scooter',0x3a3d44],['suv',0x8f9b8c]]
+function recruit([model,color]){
+ const two=model==='bike'||model==='scooter',g=model==='bus'?live?modelled('bus',color):busBody():motor(two,color,model);g.roams=true;g.need=model==='bus'?3:two?2.1:2.2;g.v=0;g.face=0;g.wait=0;g.visible=false;g.stops=model==='taxi'||model==='bus';return g
 }
+const traffic=(live?FLEET:FLEET.filter(f=>f[0]!=='bike')).slice(0,stage?stage.q.cars:9).map(recruit),halfOf=g=>g.userData.half||(g.userData.bike?[.35,1]:[.96,2.14])
+const roads_=createTraffic({park,floorY,inside,valid,hidden,vehicleAt,halfOf,live,net:()=>game.net,avatar:()=>avatar,ride:()=>ride,speed:()=>speed,wet:()=>wet||!!cable,parked:()=>vehicles,folk:()=>crowd,grip:()=>game.grip,aside:(p,g)=>town.aside(p,g),hour:()=>game.on?game.S.hour:10,weather:()=>game.on?game.S.weather:'clear',
+ horn(g,k=1){const d=dist(g.position,avatar);if(d<80)sound?.horn(g.userData.model,k*clamp(1.1-d/75),d)},shout(g){const w=drivers_.get(g);if(w)voices?.say({g:w},LINES.road[rnd()*LINES.road.length|0])}},traffic,stage?stage.q.cars:9)
 const pool=Array.from({length:52},()=>{let m=new T.MeshBasicMaterial(),obj=part(scene,oak,m,0,0,0,1,1,1);obj.visible=false;obj.castShadow=false;return {obj,life:0}})
 let cursor=0
 // Effects by the colour the rules ask for: sparks, smoke, water, blood or grit.
@@ -1413,7 +1384,7 @@ function safe(x,z,allowWater=true){
 function travel(x,z){
  getUp(true);rising=0;if(ride)ride.userData.ridden=false;ride=null;cable=cableway.ride=null;scope=0;gondola.visible=false;speed=vy=air=0;avatar=safe(x,z);waypoint=null;wet=inside(avatar.x,avatar.z);pitch=.125
  if(dist(avatar,hub)>160)yaw=atan2(-460-avatar.x,avatar.z+620)
- heading=yaw;town.reset()
+ heading=yaw;town.reset();roads_.reset()
 }
 const paint=[0xe3dfce,0x993021]
 function repair(i){
@@ -1484,7 +1455,7 @@ function shunt(dt){
  let on=slide(p,dt,(v.userData.bike&&d?.5:.62)*(.4+.6*game.grip),(x,z)=>!valid(x,z)||inside(x,z)||[-1.1,0,1.1].some(t=>obstacle(x+sin(p.h)*t*(v.userData.bike?.5:1),z-cos(p.h)*t*(v.userData.bike?.5:1),v.userData.bike?.3:.85,true)))
  if(d&&fx&&hypot(p.vx,p.vz)>1.5&&rnd()<.6)fx.sparks(p.x,v.position.y+.1,p.z,2,{speed:1.6,vx:p.vx*.6,vz:p.vz*.6,floor:v.position.y})
  park(v,p.x,p.z,p.h);p.t=(p.t||0)+dt
- if(vehicles.includes(v)?!on:p.t>1.6&&hypot(p.vx,p.vz)<.4&&abs(p.w)<.4){v.userData.push=null;if(traffic.includes(v)){v.v=0;v.shunted=2.2;v.face=p.h;v.freed=clock;if(v.roams&&dist(v.position,avatar)<9){v.wait=3;v.turned=-9}}} // the driver recovers and backs away, even with someone still leaning on the bumper
+ if(vehicles.includes(v)?!on:p.t>1.6&&hypot(p.vx,p.vz)<.4&&abs(p.w)<.4){v.userData.push=null;if(traffic.includes(v)){v.v=0;v.face=p.h;v.freed=clock}} // the driver recovers and backs away, even with someone still leaning on the bumper
  }
 }
 function changeRide(){
@@ -1510,13 +1481,6 @@ function vehicleAt(x,z,r,ignore=null){
 // Touching another vehicle only blocks movement towards it, so nobody stays wedged.
 function rams(u,v,r,x,z){
  let o=vehicleAt(u,v,r,ride);return o&&hypot(x-o.position.x,z-o.position.z)<=dist(avatar,o.position)
-}
-// Anything in the lane ahead: the player, their vehicle, a parked car or other traffic.
-function laneBlocked(g,p,a,back=0,reach=5.2+g.v*1.1,only=null){
- for(let o of only||[avatar,...vehicles.map(v=>v.position),...traffic.filter(t=>t!==g&&t.visible).map(t=>t.position)]){
- let dx=o.x-p.x,dz=o.z-p.z,f=dx*sin(a)-dz*cos(a);if(f>back&&f<reach&&abs(dx*cos(a)+dz*sin(a))<1.95)return true
- }
- return false
 }
 function hurt(h){
  if(immunity>0)return
@@ -1558,7 +1522,6 @@ function shoot(){
  town.alarm(avatar.x,avatar.z,'shot')
  if(!ammo)loadAmmo()
 }
-function deltaDistance(a,b){return wrap(b-a+L/2)-L/2}
 function clearInput(){
  if(controls)controls.mouse.fire=controls.mouse.aim=0;edge=0;touch={};keys={};joy.x=joy.y=fire.x=fire.y=0
  $('knob').style.transform=$('trigger').style.transform='';$('right').classList.remove('active')
@@ -1744,31 +1707,12 @@ function step(dt){
  player.visible=!ride||ride.userData.bike||!!player.actor&&!!ride.userData.seat
  player.pose(phase,ride?0:min(1,hypot(dx,dz)),!!ride,aim>0,wet)
  gun.visible=aim>0&&!ride&&!wet;muzzle.visible=cool>.145
- let q=near(avatar),homes=0;for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)homes+=density(avatar.x+i*96,avatar.z+j*96)
- let people=dist(q,avatar)<60?13:min(13,2+Math.floor(homes*.55))+(SITES.some(s=>s.star&&dist(s,avatar)<90)?5:0)+(!game.quiet&&BAZAARS.some(([x,z,R])=>hypot(avatar.x-x,avatar.z-z)<R)?4:0)
- for(let g of traffic){
- if(g.roams){
- if(!g.userData.push&&rove(g,dt)&&!ride&&!cable&&!tumble&&dist(avatar,g.position)<(g.need>=3?2.3:g.userData.bike?1.1:1.63)&&g.v>1&&immunity<=0)bowled(sin(g.face)*g.v,-cos(g.face)*g.v,19,()=>safe(avatar.x+cos(g.face)*2.4,avatar.z+sin(g.face)*2.4))
- continue
- }
- if(abs(deltaDistance(q.s,g.s))>355&&q.s>85&&q.s<1410)g.s=q.s+g.dir*-(130+rnd()*150)
- if(g.userData.push)continue
- let turn=g.s<45?1:g.s>1450?-1:g.dir
- if(turn!==g.dir){if(dist(at(g.s),avatar)<14)continue;g.dir=turn} // never swing round on top of the player
- // Pull out towards the centre line to pass a parked vehicle, then return to the left lane.
- let own=at(g.s,-g.dir*1.34),face=own.a+(g.dir<0?PI:0),passing=laneBlocked(g,own,face,-5,17,vehicles.filter(v=>v!==ride).map(v=>v.position))
- g.lane=(g.lane??1.34)+clamp((passing?.05:1.34)-(g.lane??1.34),-dt*1.1,dt*.8)
- let p=at(g.s,-g.dir*g.lane),blocked=laneBlocked(g,p,face)
- g.wait=g.v<.2?(g.wait||0)+dt:0
- if(g.wait>9&&dist(p,avatar)>30){g.s+=g.dir*26;g.wait=0;continue}
- g.v=clamp((g.v??6.5)+(blocked?-11:2.6)*dt,0,6.5*(.6+.4*game.grip));g.s+=dt*g.dir*g.v
- g.visible=dist(p,avatar)<185
- if(!g.visible)continue
- g.shunted=max(0,(g.shunted||0)-dt);if(g.shunted>0){let k=min(1,dt*1.8);p={x:mix(g.position.x,p.x,k),z:mix(g.position.z,p.z,k),a:p.a};g.v=min(g.v,2)}
- park(g,p.x,p.z,p.a+(g.dir<0?PI:0))
- if(!ride&&!tumble&&dist(avatar,p)<1.63&&immunity<=0){
- burst(avatar.x,y+.91,avatar.z,0x992a27,7);let a=p.a+(g.dir<0?PI:0);bowled(sin(a)*g.v,-cos(a)*g.v,19,()=>safe(avatar.x+cos(p.a)*g.dir*2.16,avatar.z+sin(p.a)*g.dir*2.16))
- }
+ roads_.update(dt)
+ // Knocked down by traffic that could not stop in time.
+ for(const g of traffic){if(!g.visible||!(g.v>1.4)||g.userData.push||dist(g.position,avatar)>90)continue
+  const hx=halfOf(g)[0],hz=halfOf(g)[1],c=cos(g.face),q=sin(g.face),hits=(p,r)=>{const x=p.x-g.position.x,z=p.z-g.position.z;return abs(x*c+z*q)<hx+r&&abs(x*q-z*c)<hz+r}
+  if(!ride&&!cable&&!tumble&&immunity<=0&&hits(avatar,.12)){bowled(q*g.v,-c*g.v,min(40,6+g.v*3.2),()=>safe(avatar.x+c*2.4,avatar.z+q*2.4));g.v*=.4}
+  if(g.v>3)for(const n of crowd)if(n.on&&!n.rag&&!n.indoor&&n.hp>0&&hits(n,.05)){town.strike(n,q*g.v*.7,-c*g.v*.7,g.v*6,2,1+g.v*.1);g.v*=.5}
  }
  swift.length=0
  if(ride&&abs(speed)>2)swift.push({x:avatar.x,z:avatar.z,ux:sin(heading)*Math.sign(speed),uz:-cos(heading)*Math.sign(speed),speed:abs(speed)})
@@ -1868,7 +1812,7 @@ function frame(t){
  requestAnimationFrame(frame)
  let dt=min(.12,(t-last)/1000);last=t;frameTime=dt;if(stage&&screen==='hud')stage.pace(dt*1000)
  controls?.poll(dt)
- if(screen!=='hud'){if(screen==='start'){yaw+=dt*.035;acc=min(acc+dt,.05);while(acc>=1/60){clock+=1/60;town.update(1/60);acc-=1/60}render()}return}
+ if(screen!=='hud'){if(screen==='start'){yaw+=dt*.035;acc=min(acc+dt,.05);while(acc>=1/60){clock+=1/60;roads_.update(1/60);town.update(1/60);acc-=1/60}render()}return}
  acc+=dt
  while(acc>=1/60){if(live&&acc<2/60)remember();step(1/60);acc-=1/60;if(live)turned=yaw-before.yaw}
  if(live)between(acc*60);else render()
@@ -1939,7 +1883,7 @@ if(live){fx=createParticles(scene,stage.q,stage.pipe);}
 if(live)stage.ready.then(()=>loadRides(stage)).then(kit=>{
  rides=kit;const eye=vec(),fwd=vec(),p=vec(),lit=[];const hot=[];let puffAt=0,stepAt=0,wasAir=0,wakeAt=0
  // Traffic has people at the wheel and on the saddle.
- const drivers=new Map();traffic.forEach((g,i)=>{const d=human(false,null,null);d.userData.keep=true;g.add(d);d.position.set(0,0,0);d.driver=g;drivers.set(g,d)})
+ const drivers=drivers_,crewUp=g=>{const d=human(false,null,null);d.userData.keep=true;g.add(d);d.position.set(0,0,0);d.driver=g;drivers.set(g,d)};for(const g of traffic)crewUp(g)
  const lampOn=()=>clamp((stage.U.gNight.value-.05)*5,0,1)||(['fog','mist','storm','rain','snow'].includes(game.on?game.S.weather:'')?.55:0)
  stage.hooks.push(dt=>{
   cam.getWorldPosition(eye);const on=lampOn(),time=clock;lit.length=0;shiny=null;near_ride=null;let best=9
@@ -1948,7 +1892,7 @@ if(live)stage.ready.then(()=>loadRides(stage)).then(kit=>{
    if(!g.visible)continue;const b=ud.body,own=g===ride,driven=own||traffic.includes(g);b.lod(d,q_)
    if(d<best&&!ud.bike&&!ride){best=d;near_ride=g;shiny=p.copy(g.position).setY(g.position.y+1.1).clone()}
    if(own){b.pose(body,dt);b.lights(on,body.brake>.08||speed<-.3?1:0)}
-   else if(driven){ud.roll=(ud.roll||0)+(g.v||0)*dt;const t=clamp((g.turning||0)*.9,-.5,.5);b.pose({steer:t,spin:[ud.roll,ud.roll]},dt);const slow=(g.v||0)<(ud.wasV??0)-.03||g.v<.3;ud.wasV=g.v||0;b.lights(on,slow&&!ud.push?1:0,t<-.12,t>.12,time+ud.integrity)}
+   else if(driven){ud.roll=(ud.roll||0)+(g.v||0)*dt;const t=clamp((g.turning||0)*.9,-.5,.5);b.pose({steer:t,spin:[ud.roll,ud.roll]},dt);b.lights(on,(g.brake||g.v<.3)&&!ud.push?1:0,g.signal<0||g.halt>0,g.signal>0||g.daze>0,time+ud.integrity)}
    else{b.pose({steer:ud.bike?-.35:.08},0);b.lights(0,0)}
    if(driven&&on>.1&&d<85)lit.push([own?-1:d,g,b])
    const w=drivers.get(g);if(w){w.visible=d<75&&!ud.push;if(ud.push&&ud.bike&&!ud.spilt&&w.actor){ud.spilt=true;spill(g,w)}else if(!ud.push&&!ud.down)ud.spilt=false;if(w.actor)w.actor.mood.ride=b.seatFor(w.pose_??={stoop:ud.model==='bike'?.20:.06,brake:0,gas:0,lean:0,stand:0})}

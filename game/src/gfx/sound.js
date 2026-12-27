@@ -30,6 +30,9 @@ export function createSound(ac,out){
   },
   step(run,ground){const r=.85+random()*.3;if(ground==='water')shot(slosh,.10+.08*run,[filter('lowpass',1500)],r);else{shot(heel,.09+.12*run,[filter('lowpass',ground==='soil'?700:1700)],r);shot(scuff,ground==='soil'||ground==='snow'?.09:.03,[filter('bandpass',ground==='snow'?2600:1800,.8)],r*(ground==='snow'?.7:1),.02)}},
   gun(){shot(noise(.32,s=>exp(-s*20)),.75,[filter('lowpass',4200)],1);shot(noise(1.5,s=>exp(-s*3.2)*min(1,s*8)),.10,[filter('lowpass',700)],1,.05);const o=ac.createOscillator(),g=gain(.55);o.frequency.value=170;o.frequency.exponentialRampToValueAtTime(42,ac.currentTime+.10);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+.16);o.connect(g);g.connect(out);o.start();o.stop(ac.currentTime+.18)},
+  // Two reeds a third apart for cars, one thin one for scooters, a deep pair for the bus.
+  horn(kind,k=1){if(k<=.02)return;const two=kind==='scooter'||kind==='bike',f=kind==='bus'?[233,311]:two?[620]:[415,523],len=random()<.35?.55:.18+random()*.15,g=gain(0),lp=filter('lowpass',two?2600:1900),t=ac.currentTime;g.connect(out);lp.connect(g);for(const h of f){const o=ac.createOscillator();o.type='sawtooth';o.frequency.value=h*(.99+random()*.02);o.connect(lp);o.start(t);o.stop(t+len*2+.3)}
+   const v=k*.10;for(const s of random()<.4?[0,len+.09]:[0]){g.gain.setTargetAtTime(v,t+s,.008);g.gain.setTargetAtTime(0,t+s+len,.02)}},
   splash(k=1){shot(slosh,.3*k,[filter('lowpass',1900)],.8)},
   crash(k=1){shot(noise(.5,s=>exp(-s*9)),.5*k,[filter('lowpass',900)],.8);shot(noise(.9,s=>exp(-s*6)*(random()<.04?3:.25)),.26*k,[filter('highpass',2400)],1.1,.02);const o=ac.createOscillator(),g=gain(.35*k);o.frequency.value=85;o.frequency.exponentialRampToValueAtTime(30,ac.currentTime+.35);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+.4);o.connect(g);g.connect(out);o.start();o.stop(ac.currentTime+.42)},
   // Near strikes crack first; far ones only roll round the valley.
