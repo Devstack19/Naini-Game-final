@@ -20,7 +20,7 @@ export function kit(r,w,base=()=>0){
  return {put,solid,chair,table,cup,plate,plant,pendant,frame,boards,turned}
 }
 // Front wall with real openings: a door gap on one side, tall panes on the other. The panes are clear, with the dust a road leaves on them.
-function face(r,k,w,door,dU,timber){
+export function face(r,k,w,door,dU,timber){
  const {W,H}=r,{put,solid}=k,far=-Math.sign(dU),lo=far<0?-W/2+.2:dU+door/2,hi=far<0?dU-door/2:W/2-.2,n=max(2,Math.round((hi-lo)/1.9))
  for(const e of [-1,1]){put(e*(W/2-.1),H/2,.1,.2,H,.24,timber);solid(e*(W/2-.1)-.1,e*(W/2-.1)+.1,0,.22,9)}
  put(0,2.55,.1,W,.34,.24,timber);put((lo+hi)/2,.3,.1,hi-lo,.6,.2,timber);put((lo+hi)/2,.62,.16,hi-lo,.05,.4,0xb08a5c);solid(lo,hi,0,.24,9)

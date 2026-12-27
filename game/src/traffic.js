@@ -114,7 +114,8 @@ export function createTraffic(w,cars,size){
    if(want===null)want=g.o
   }
   g.oTo=g.halt>0?left*.8:want
-  const lateral=clamp(g.oTo-g.o,-1,1)*min(.34*g.v,1.3),rate=mix(g.oRate||0,lateral,1-exp(-dt*5));g.oRate=rate;g.o+=rate*dt
+  // Stopped nose to nose with something parked, a driver shuffles over rather than wait for ever.
+  const lateral=clamp(g.oTo-g.o,-1,1)*min(.34*max(g.v,g.wait>6&&g.why?.kind==='still'?.7:0),1.3),rate=mix(g.oRate||0,lateral,1-exp(-dt*5));g.oRate=rate;g.o+=rate*dt
   // Distance to whatever is in the way.
   let gap=1e9,vLead=0,who=null;for(const n of near){if(n.t.g&&n.t.g===g.past&&clock<g.pastTill||n.t.p&&n.d<len&&abs(n.lat-g.o)<g.half*.7)continue;const front=n.d-n.t.r-len;if(n.d<0||front>reach)continue;const m=n.d<len+n.t.r*.5?-.1:g.wait>2.5?.1:n.t.kind==='walker'||n.t.kind==='you'?.32:.12;if(min(room(n,g.o),room(n,g.oTo)+.05)>=m)continue;if(n.along<-1.6&&room(n,g.o)>-.25&&n.t.kind==='car')continue;if(front<gap){gap=front;vLead=max(0,n.along);who=n.t}}
   g.queue=who?.kind==='car'

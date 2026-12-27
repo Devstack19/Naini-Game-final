@@ -32,6 +32,11 @@ import {createTraffic} from './traffic.js'
 import {createPolice,FINES} from './police.js'
 import {createOutings} from './outings.js'
 import {createHomes,WARDROBE} from './homes.js'
+import {createCivic,BEDS} from './civic.js'
+import {createCinema} from './cinema.js'
+import {createEvents} from './events.js'
+import {createRescue} from './rescue.js'
+import {bustle} from './calendar.js'
 import {boarding as climbing,doors as swingers} from './boarding.js'
 import {drive,place,newState,stance,slide,SPECS} from './drive.js'
 const $=id=>document.getElementById(id),{sin,cos,hypot,PI,abs,min,max,sqrt,atan2}=Math,TAU=PI*2,clamp=(x,a=0,b=1)=>max(a,min(b,x))
@@ -641,12 +646,20 @@ function mallital(){
  function piece(u,y,v,W,H,D,c,tilt=0){
  let [X,Z]=at(u,v);stamp(X,y,Z,W,H,D,c,a,cube,tilt)
  }
- block(x,z,w,d,a,'wall',h+3)
- piece(0,h/2,0,w,h,d,club?0xe6d6b9:0xebe5dc)
+ // A house with a room of its own keeps its walls and roof and is hollow behind the open front.
+ const store=PREMISES.find(s=>s.venue===(club?'club':'capitol')),ring_=store&&[[w/2,-d/2],[-w/2,-d/2],[-w/2,d/2],[w/2,d/2]].map(q=>at(...q)),skin=club?0xe6d6b9:0xebe5dc
+ const along=r=>{const [X,Z]=r.f.out(r.u,0);return (X-x)*cos(a)-(Z-z)*sin(a)},hall=store&&(()=>{let e=store.back?[ring_[2],ring_[3]]:[ring_[0],ring_[1]],f=frontage(...e),r=fit(ring_,f,store,within);if(!r)throw new Error('no room at '+store.id);r.y=max(...ring_.map(q=>streetY(...q)),...[0,1,2,3,4].flatMap(i=>[0,1,2,3,4].map(j=>streetY(...f.out(r.u+(i/4-.5)*r.W,j/4*r.D)))))+.06;r.stoop=1.3;r.rise=r.y-streetY(...f.out(r.u,-r.stoop));r.from=r.u-r.W/2;r.to=r.u+r.W/2;rooms.push(r);for(let i=0;i<=20;i++)for(let j=0;j<=20;j++)markRoom(...f.out(r.u+(i/20-.5)*r.W,-r.stoop+j/20*(r.D+r.stoop)));return r})()
+ if(!hall){block(x,z,w,d,a,'wall',h+3);piece(0,h/2,0,w,h,d,skin)}else{
+  for(const q of solids(ring_,hall.f,[hall]))indexPoly(q,'wall',h+3)
+  const o=store.back?1:-1,lo=-w/2,hi=w/2,L=along(hall)
+  piece((lo+L-hall.W/2)/2,h/2,0,L-hall.W/2-lo,h,d,skin);piece((hi+L+hall.W/2)/2,h/2,0,hi-L-hall.W/2,h,d,skin);piece(L,(h+hall.y+heightOf(store)+.1)/2,0,hall.W,h-hall.y-heightOf(store)-.1,d,skin)
+  piece(L,h/2,-o*(d/2-(d-hall.D)/2),hall.W,h,d-hall.D-.02,skin);piece(L,(hall.y+HEIGHT+h)/2-.05,o*(d/2-.1),hall.W,h-hall.y-HEIGHT+.1,.2,skin)
+ }
  for(let side of [-1,1]){
  piece(0,h+1.19,side*(d/4+.43),w+1.9,.26,d/2+1.31,club?0xac3930:0x504943,side*.26)
  piece(0,h,side*d/2,w+1.2,.32,1.5,0xece4d6)
  for(let i=-w/2+1.5;i<w/2;i+=2.8){
+ if(hall&&side===(hall.store.back?1:-1)&&abs(i-along(hall))<hall.W/2+.9)continue
  piece(i,2.48,side*(d/2+.05),1.95,3.24,.19,0x293837)
  for(let j=-1;j<2;j++)piece(i+j*.68,2.48,side*(d/2+.19),.079,3.28,.076,0xeee3cb)
  piece(i,3.42,side*(d/2+.18),2,.077,.1,0xf1ede2)
@@ -960,6 +973,10 @@ function loft(parent,color,sections,n=20,exponent=1,fold=0){
 }
 const weld=welder(T,weaveShader)
 const homes=createHomes({rooms,roomAt,part,cube,cyl,pine,sphere,group:()=>grp(),weld,obstacle:(...a)=>obstacle(...a),area(p,h){indexPoly(p,'wall',h);return lastEntry},door:()=>sound?.door?.(1)})
+// What the public buildings and the events need from the world. The crowd, the roads and the game come later, so they are asked for when used.
+const public_={T,rooms,lamps,roomAt,part,cube,cyl,pine,sphere,scene,live,group:()=>{const g=grp();return g},weld,obstacle:(...a)=>obstacle(...a),area(p,h){indexPoly(p,'wall',h);return lastEntry},door:()=>sound?.door?.(1),tone:(...a)=>tone(...a),toast:(...a)=>toast(...a),
+ human:(...a)=>human(...a),folk:()=>crowd,leave:p=>town.rest(p),rest:p=>town.rest(p),revive:(p,hp)=>{p.hp=hp;p.rest=.3},floorY,safe:(...a)=>safe(...a),verge:(...a)=>verge(...a),hidden:(...a)=>hidden(...a),clock:()=>clock,day:()=>game?.S.day??1,get few(){return stage?.q.name==='low'},glow:c=>new T.MeshBasicMaterial({color:c})}
+const civic=createCivic(public_),pictures=createCinema(public_),events=createEvents(public_)
 // With a graphics context a modelled vehicle fills the group once it has loaded; the simple one below is for the bots.
 const HALVES={suv:[.915,2],taxi:[.85,1.85],sedan:[.89,2.05],bike:[.38,1.03],scooter:[.36,.92],bus:[1.18,4.2],police:[.915,2.05],erick:[.54,1.3],pickup:[.77,1.94]},garage_=[];let rides=null,made_=0
 function modelled(model,color){let g=grp();Object.assign(g.userData,{bike:model==='bike'||model==='scooter',integrity:100,model,color,half:HALVES[model]});garage_.push(g);return g}
@@ -1313,8 +1330,11 @@ vehicles.forEach((v,i)=>v.userData.vid='v'+i)
 const SIZE=stage?stage.q.people:16,seats=[...grounds.seats,...front.seats],swift=[]
 const town=createLife({floorY,roadAt,obstacle,inside,roomAt,valid,near,at,wide,human:()=>human(),park,fall,vehicleAt,density,hidden,seats,fronts,
  net:()=>game.net,avatar:()=>avatar,ride:()=>ride,hour:()=>game.on?game.S.hour:10,weather:()=>game.on?game.S.weather:'clear',
- market:(x,z)=>BAZAARS.some(([u,v,R])=>hypot(x-u,z-v)<R),sight:p=>SITES.some(s=>s.star&&dist(s,p)<90),moving:()=>swift,shops:()=>counters??=openShops(),act,
+ market:(x,z)=>events.crowd(x,z)||BAZAARS.some(([u,v,R])=>hypot(x-u,z-v)<R),sight:p=>SITES.some(s=>s.star&&dist(s,p)<90),moving:()=>swift,shops:()=>counters??=openShops(),act,
+ bustle:(p,lake)=>bustle(lake?'lake':BAZAARS.some(([u,v,R])=>hypot(p.x-u,p.z-v)<R)?'market':'street',game.on?game.S.hour:10,game.on?game.S.day:1),draw:p=>events.draw(p),
  say:(p,...a)=>voices?.say(p,...a)},SIZE),crowd=town.folk
+let rescue_=null
+const rescue=()=>rescue_??=createRescue({...public_,G:ambulance,roads:roads_,net:()=>game.net,base:()=>({x:civic.hospital.door[0],z:civic.hospital.door[1]}),saved:t=>game.saved(t)})
 let counters=null;const drivers_=new Map()
 // Shops and stalls people can walk up to, with the way in for the ones behind a door.
 function openShops(){return game.shops.map(p=>{const r=p.room;return {get open(){return r.open},x:r.front[0],z:r.front[1],face:atan2(r.keeper[0]-r.front[0],r.front[1]-r.keeper[1]),keeper:{x:p.x,z:p.z},path:r.stall?null:[r.door,r.threshold,r.inside],by:0,shop:p}})}
@@ -1347,6 +1367,8 @@ function recruit(spec){
 }
 const traffic=(live?FLEET:FLEET.filter(f=>!['bike','erick','pickup'].includes(f[0]))).slice(0,stage?stage.q.cars:9).map(recruit),halfOf=g=>g.userData.half||(g.userData.bike?[.35,1]:[.96,2.14])
 const service_=recruit(['bus',0x2f6f9a]);service_.service=true;traffic.push(service_)
+const ambulance=recruit([live?'suv':'suv',0xf6f6f2]);ambulance.service=true;traffic.push(ambulance)
+{const b=(...a)=>{const m=box(ambulance,...a);m.userData.keep=true;return m};b(0xf6f6f2,0,1.98,.35,1.36,.30,1.9);b(0xc9302a,0,2.0,.35,1.38,.09,1.92);b(0xc9302a,0,1.02,.2,1.86,.07,2.9);ambulance.lights=[-1,1].map(e=>{const m=new T.Mesh(cube,new T.MeshBasicMaterial({color:0x401010}));m.position.set(e*.34,1.9,-.62);m.scale.set(.34,.12,.2);m.userData.keep=true;ambulance.add(m);return m})}
 const roads_=createTraffic({park,floorY,inside,valid,hidden,vehicleAt,halfOf,live,net:()=>game.net,avatar:()=>avatar,ride:()=>ride,speed:()=>speed,wet:()=>wet||aboard(),parked:()=>vehicles,folk:()=>crowd,grip:()=>game.grip,aside:(p,g)=>town.aside(p,g),hour:()=>game.on?game.S.hour:10,weather:()=>game.on?game.S.weather:'clear',
  horn(g,k=1){const d=dist(g.position,avatar);if(d<80)sound?.horn(g.userData.model,k*clamp(1.1-d/75),d)},shout(g){const w=drivers_.get(g);if(w)voices?.say({g:w},LINES.road[rnd()*LINES.road.length|0])}},traffic,stage?stage.q.cars:9)
 // ---- the police
@@ -1586,7 +1608,9 @@ function stopBoard(){if(!boarding)return;const o=boarding;if(o.drag)letGo(o);boa
 let seated=null
 function sit(q){
  if(seated&&player.actor)player.actor.mood.sit=false
- seated=q;if(!q)return;avatar={x:q.x,z:q.z};heading=q.a;yaw=q.a;pitch=.05;air=vy=pushX=pushZ=0;if(player.actor)player.actor.mood.sit=true
+ // Up again: where one came from, when the seat stands in a row or against a table.
+ if(!q){const f=seated?.from;seated=null;if(f&&obstacle(avatar.x,avatar.z,.24))avatar=f;return}
+ seated={...q,from:seated?.from||{...avatar}};avatar={x:q.x,z:q.z};heading=q.a;yaw=q.a;pitch=.05;air=vy=pushX=pushZ=0;if(player.actor)player.actor.mood.sit=true
 }
 // Swap the figure the player moves. The pistol is attached again when the new body is ready.
 function figure(id,suit=game?.S.worn||0){const look=id==='ayaan'?'hero':id,wear=WARDROBE[id]?.[suit]?.[1]??null;if(player.who===look&&player.suit===wear)return;player.suit=wear;const a=player.actor;if(a){a.stop();a.hide();a.root.removeFromParent();player.actor=null;gun.removeFromParent();gun.matrixAutoUpdate=true;player.add(gun)}player.who=look}
@@ -1788,7 +1812,7 @@ function step(dt){
  clock+=dt;aim-=dt;immunity-=dt;flash-=dt;notice-=dt;lookTimer-=dt;cool-=dt
  if(cool<.079)$('aim').style.color=''
  if(reload>0){reload-=dt;if(reload<=0)ammo=12}
- if(stun>0){stun-=dt;if(stun<=0){law.reset();restore();game.down()}}
+ if(stun>0){stun-=dt;if(stun<=0){law.reset();restore();game.down(true)}}
  let dx=clamp(joy.x+(keys.KeyD||0)-(keys.KeyA||0),-1,1),dz=clamp(joy.y+(keys.KeyW||0)-(keys.KeyS||0),-1,1)
  let trigger=Object.values(touch).some(t=>t.kind==='right')||keys.KeyF||controls?.mouse.fire
  if(controls?.mouse.aim&&!ride&&!wet&&!aboard())aim=max(aim,.16)
@@ -1888,7 +1912,7 @@ function step(dt){
  for(const [g,q] of swings)if(!q.update(dt))swings.delete(g)
  player.pose(phase,ride?0:min(1,hypot(dx,dz)),!!ride,aim>0,wet)
  gun.visible=aim>0&&!ride&&!wet;muzzle.visible=cool>.145
- roads_.update(dt);outings.update(dt);homes.update(dt,avatar,yaw);if(outings.place(player))player.visible=true
+ roads_.update(dt);outings.update(dt);homes.update(dt,avatar,yaw);if(game.on){const S=game.S;civic.update(dt,avatar,S);pictures.update(dt,avatar,S);events.update(dt,avatar,S);rescue().update(dt,avatar,S);const f=clock*3%1;ambulance.lights.forEach((m,i)=>m.material.color.setHex(rescue_.siren&&(f<.5)===!i?0xff3020:0x401010));if(rescue_.siren)wailing=max(wailing,clamp(1-dist(ambulance.position,avatar)/160))}if(outings.place(player))player.visible=true
  // Knocked down by traffic that could not stop in time.
  for(const g of [...traffic,...cruisers]){if(!g.visible||!(g.v>1.4)||g.userData.push||dist(g.position,avatar)>90)continue
   const hx=halfOf(g)[0],hz=halfOf(g)[1],c=cos(g.face),q=sin(g.face),hits=(p,r)=>{const x=p.x-g.position.x,z=p.z-g.position.z;return abs(x*c+z*q)<hx+r&&abs(x*q-z*c)<hz+r}
@@ -1971,7 +1995,7 @@ function render(){
  $('marker').innerHTML='<span style="display:inline-block;transform:rotate('+angle+'rad)">↑</span>  '+Math.round(lead.left)+' m'
  if(waypoint&&dist(a,waypoint)<5){waypoint=null;toast('Arrived')}
  }
- if(stun)$('marker').textContent='Returning to Tallital'
+ if(stun)$('marker').textContent='Help is coming'
  let close=nearby(),lift=!close&&station_()>=0,icon=ride?'exit':lift?'cable':close?.userData.bike?'bike':'car'
  if(oldIcon!==icon){$('enter').innerHTML=icons[icon];$('trigger').innerHTML=icons[ride?'drive':'bullet'];oldIcon=icon}
  $('enter').hidden=wet||aboard()||(!ride&&!close&&!lift)
@@ -2021,7 +2045,7 @@ const game=createGame({
  T,scene,cam,sun,hemi,stage,dome:skyDome,water,canopy,asphalt,night,lamps,hd,$,storage:localStorage,roads:city.roads,places:[...city.places.filter(p=>!SITES.some(s=>hypot(s.x-p[1],s.z-p[2])<45)),...SITES.map(s=>[s.name,s.x,s.z])],
  blocked:(x,z)=>!!obstacle(x,z,.95,true)||inside(x,z),
  prop(parts){let g=grp();for(let [c,...p] of parts)box(g,c,...p);weld(g);g.visible=false;return g},
- rooms,roomAt,stalls:[...front.stalls,...outings.stalls],uses:[...rooms.flatMap(r=>(r.seats||[]).map(q=>({...q,r:.8,label:'Sit down',run:g=>g.sit(q)}))),...grounds.uses,...front.uses,...upland.uses,...outings.uses],light:front.light,admit:what=>what==='golf'?grounds.links.start():upland.admit(),round:grounds.links.card,board:board_,scope(a,t){scope=8;bearing=a;tilt=t},human,park,safe,verge,floorY,toast,tone,travel,screenMode,clearInput,restore,player,
+ rooms,roomAt,stalls:[...front.stalls,...outings.stalls],BEDS,uses:[...rooms.flatMap(r=>(r.store.layout==='cinema'?[]:r.seats||[]).map(q=>({...q,r:.8,label:'Sit down',run:g=>g.sit(q)}))),...grounds.uses,...front.uses,...upland.uses,...outings.uses,...civic.uses],light:front.light,admit:what=>what==='golf'?grounds.links.start():upland.admit(),round:grounds.links.card,board:board_,scope(a,t){scope=8;bearing=a;tilt=t},human,park,safe,verge,floorY,toast,tone,travel,screenMode,clearInput,restore,player,
  kind:()=>ride?ride.userData.bike?'bike':'car':null,slot:()=>vehicles.indexOf(ride),vid:()=>ride?.userData.vid,
  closest(kind){let best=null,d=1e9;for(let v of vehicles)if(!!v.userData.bike===(kind==='bike')&&v.userData.integrity>0&&dist(v.position,avatar)<d){best=v;d=dist(v.position,avatar)}return best},
  supply(i){repair(i);{const v=vehicles[i],c=cond(v),t=tank(v.userData.model);c.fuel=max(c.fuel,t.cap*.3)}if(i)park(vehicles[1],-68.1,-42.26,1.62);else park(vehicles[0],-74.7,-42.15,-1.5)},
@@ -2031,7 +2055,7 @@ const game=createGame({
  wreck(){let best=null;for(let v of vehicles)if(v.userData.integrity<100&&dist(v.position,avatar)<30&&(!best||v.userData.integrity<best.userData.integrity))best=v;return best},
  fix:v=>repair(vehicles.indexOf(v)),
  garage:()=>vehicles.filter((v,i)=>i<2||v.userData.touched).slice(0,14).map(v=>({id:v.userData.vid,x:v.position.x,z:v.position.z,a:-v.rotation.y,ok:v.userData.integrity,c:cond(v),...(v.userData.vid[0]==='s'?{made:[!!v.userData.bike,v.userData.color??0x8b989c,v.userData.model]}:null)})),
- homes,counter:(g,p)=>outings.counter(g,p),outing:g=>outings.reach(g),anchor:()=>outings.anchor(),sit,get seated(){return seated},spot:seatOf,figure,snap,district:nearest,nose:noseOf,mark:q=>{waypoint=q},touch:()=>live&&document.body.className!=='desk',buzz:()=>{controls?.rumble(.25);try{live&&navigator.vibrate?.(180)}catch{}},
+ homes,civic,pictures,events,rescue,counter:(g,p)=>outings.counter(g,p),outing:g=>outings.reach(g),anchor:()=>outings.anchor(),sit,get seated(){return seated},spot:seatOf,figure,snap,district:nearest,nose:noseOf,mark:q=>{waypoint=q},touch:()=>live&&document.body.className!=='desk',buzz:()=>{controls?.rumble(.25);try{live&&navigator.vibrate?.(180)}catch{}},
  flash(){$('hit').style.opacity=0;flashed=.16},wanted:()=>law.stars>0,unwell:()=>stun>0||tumble||rising>0||aboard()||!!boarding||wet,owned:()=>vehicles.filter((v,i)=>i<2||v.userData.touched),
  phoning(o){if(o)document.exitPointerLock?.()},reload:()=>location.reload(),
  fallen:()=>crowd.find(n=>n.on&&n.hp<=0&&n.rag&&!n.role&&dist(n,avatar)<2.4),revive(p,hp){p.hp=hp;p.rest=.3},
@@ -2061,7 +2085,7 @@ if(live)stage.ready.then(()=>loadCast(stage,renderer)).then(cast=>{
  }
  function join(g){
   const who=cast.NAMED[g.who]||cast.STREET[g.serial%cast.STREET.length],a=cast.actor(g,who,g===player?player.suit??null:null,{floorAt:level,hits:solid,shove,serial:g.who?0:g.serial+1})
-  if(!g.who&&g!==player)a.root.scale.setScalar(.95+.10*chance(g.serial,7,3))
+  if(!g.who&&g!==player)a.root.scale.setScalar((g.child?.80:.95)+.10*chance(g.serial,7,3))
   for(const o of [...g.children])if(o!==a.root&&o!==gun)o.visible=false
   g.actor=a;g.pose=(phase,run,bike,aiming,swim)=>{a.mood.aim=aiming;a.mood.swim=swim}
   if(g===player){a.mood.own=true;sidearm=pistol();gun.clear();gun.add(sidearm.g);muzzle=sidearm.flash;a.attach(gun,'hand_r',SEAT.off,SEAT.rot)}

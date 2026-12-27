@@ -2,9 +2,13 @@
 import {cafe,hotel,garage,RISE} from './interiors.js'
 import {stock} from './goods.js'
 import {flat} from './homes.js'
-const {sin,cos,min,max,abs,hypot}=Math,LAYOUT={cafe,hotel,garage,flat}
-// The hotel's back room stands above the lobby, so its walls and ceiling reach higher.
-export const heightOf=s=>HEIGHT+(s.layout==='hotel'?RISE:0)
+import {hospital,school,STOREY} from './civic.js'
+import {cinema,TALL} from './cinema.js'
+const {sin,cos,min,max,abs,hypot}=Math,LAYOUT={cafe,hotel,garage,flat,hospital,school,cinema}
+// The back room of the hotel, and the ward of the hospital, stand above the front, so their walls reach higher.
+export const heightOf=s=>s.layout==='cinema'?TALL:HEIGHT+(s.layout==='hotel'?RISE:s.layout==='hospital'?STOREY:0)
+// Layouts that bring their own ceiling and lamps.
+const OWN=new Set(['hospital','cinema']),LIT=new Set(['hospital','cinema','school'])
 export const openAt=(s,h)=>s.closes>=s.opens?h>=s.opens&&h<s.closes:h>=s.opens||h<s.closes
 export const HEIGHT=2.72
 // Keep the part of a polygon where u*nu+v*nv<=c.
@@ -50,9 +54,9 @@ export function furnish(r,w){
  const solid=(u0,u1,v0,v1,h,type)=>w.solid([[u0,v0],[u1,v0],[u1,v1],[u0,v1]].map(([u,v])=>f.out(U+u,v)),h,type)
  const roll=(k)=>chance(f.x+U+k*1.37,f.z-k*.71,k)
  // Shell: floor, ceiling, lining and lamp.
- put(0,-.09,D/2,W,.18,D,s.kind==='hotel'?0x8c6f56:0x9a9184);const T=heightOf(s);if(T>H){put(0,H,2.6,W,.08,5.2,0xd9d3c4);put(0,T,(D+5.2)/2,W,.08,D-5.2,0xd9d3c4)}else put(0,H,D/2,W,.08,D,0xd9d3c4)
+ put(0,-.09,D/2,W,.18,D,s.kind==='hotel'?0x8c6f56:0x9a9184);const T=heightOf(s);if(OWN.has(s.layout));else if(T>H){put(0,H,2.6,W,.08,5.2,0xd9d3c4);put(0,T,(D+5.2)/2,W,.08,D-5.2,0xd9d3c4)}else put(0,H,D/2,W,.08,D,0xd9d3c4)
  put(0,T/2,D-.03,W,T,.06,tint);for(const e of [-1,1])put(e*(W/2-.03),T/2,D/2,.06,T,D,tint)
- put(0,H-.09,D*.5,1.25,.05,.09,0xfff6df);{const [x,z]=f.out(U,D*.5);r.lamp=[x,Y+H-.35,z];w.lamp(...r.lamp,.34)}
+ if(!OWN.has(s.layout))put(0,H-.09,D*.5,1.25,.05,.09,0xfff6df);if(!LIT.has(s.layout)){const [x,z]=f.out(U,D*.5);r.lamp=[x,Y+H-.35,z];w.lamp(...r.lamp,.34)}
  // Open front: two piers, a lintel, a doorway and a display bench.
  const door=1.5,side=roll(1)>.5?1:-1,dU=side*(W/2-.2-door/2),bU=-side*door/2,bW=W-.4-door
  if(!s.layout){

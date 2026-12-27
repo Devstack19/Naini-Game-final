@@ -9,6 +9,7 @@ import {createPhone} from './phone.js'
 import {PARTS,PRICE,poor,pumping,tank,litres} from './motoring.js'
 import {openAt} from './shops.js'
 import {WARDROBE} from './homes.js'
+import {createTownlife} from './townlife.js'
 import {WEATHER,follow,daylight} from './sky.js'
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c])
 const clockText=h=>String(Math.floor(h)%24).padStart(2,'0')+':'+String(Math.floor(h%1*6)*10).padStart(2,'0')
@@ -16,7 +17,7 @@ export {data}
 export function createGame(w){
  const {T,scene,$,storage}=w,dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
  const net=network(w.roads,w.blocked),sky=daylight(w),S=fresh()
- let on=false,talk=null,fuelling=null,aid=null,ringIn=40,castIn=0,oddJobs=[],lens=false,hits=0,saveIn=20,weatherIn=240,guide=null,guideIn=0,uiIn=0,retryAsked=false,hint=0
+ let on=false,talk=null,fuelling=null,ringIn=40,castIn=0,oddJobs=[],lens=false,hits=0,saveIn=20,weatherIn=240,guide=null,guideIn=0,uiIn=0,retryAsked=false,hint=0
  // ---- places and people
  const spots=new Map()
  function where(at){
@@ -27,7 +28,7 @@ export function createGame(w){
  }
  const people=Object.entries(data.characters).map(([id,c])=>{const g=w.human(false,+c.coat,id);g.visible=false;return {id,...c,g,x:0,z:0,turn:0,t:Math.random()*6,at:undefined}})
  // Shopkeepers of the enterable shops and open stalls.
- const shops=[...w.rooms.filter(r=>!r.store.home),...w.stalls].map(r=>{const g=w.human(false,+r.store.coat);g.visible=false;return {...r.store,room:r,g,x:r.keeper[0],z:r.keeper[1],turn:Math.PI-r.face,t:Math.random()*6}})
+ const shops=[...w.rooms.filter(r=>!r.store.home),...w.stalls].map(r=>{const g=w.human(false,+r.store.coat);g.visible=false;return {...r.store,room:r,g,x:r.keeper[0],z:r.keeper[1],turn:r.turn??Math.PI-r.face,t:Math.random()*6}})
  for(const p of shops)w.park(p.g,p.x,p.z,p.turn)
  const beacon=new T.Mesh(new T.CylinderGeometry(1,1,1,20,1,true),w.stage?new T.ShaderMaterial({transparent:true,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending,uniforms:{gNight:w.stage.U.gNight,gTime:w.stage.U.gTime},
   vertexShader:'varying float h;varying vec3 n,v;void main(){h=position.y+.5;vec4 p=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=p.xyz;gl_Position=projectionMatrix*p;}',
@@ -44,6 +45,7 @@ export function createGame(w){
   const d=!m&&S.diary.find(d=>d.state==='set'&&d.who===p.id&&due(d)>-.35);if(d)return d.place
   const left=!m&&S.people[p.id]?.player;if(left)return left.home?'home_'+p.id:[left.x,left.z]
   if(!m&&!S.people[p.id]&&w.homes.of(p.id)&&night()&&!story.available().some(m=>m.giver===p.id))return 'home_'+p.id
+  if(!m&&!story.available().some(m=>m.giver===p.id)){const at=life.placeOf(p);if(at!==undefined)return at}
   return cast[p.id]??data.leads[p.id]?.home??null
  }
  const due=d=>(S.day-d.day)*24+S.hour-d.hour
@@ -61,9 +63,20 @@ export function createGame(w){
   for(const p of people){
    const at=whereIs(p,cast);p.g.visible=false
    if(!at){p.here=false;continue}
-   const s=where(at);p.here=true
+   const s=where(at);if(p.here&&!S.active&&!s.sit&&data.days[p.id]&&stroll(p,s)){p.here=true;continue}p.walk=null;p.here=true;p.spot_=at
    if(p.x!==s.x||p.z!==s.z){p.x=s.x;p.z=s.z;const r=net.snap(s.x,s.z,'foot');p.turn=s.a!=null?s.a:Math.atan2(r.x-s.x,s.z-r.z);w.park(p.g,p.x,p.z,p.turn)}p.sit=!!s.sit
   }
+ }
+ // Somebody whose place has changed walks there when the player could see it, by the paths everyone else uses.
+ function stroll(p,s){
+  if(p.walk?.to===s)return true;if(p.x===s.x&&p.z===s.z)return false
+  const a=w.avatar;if(dist(p,a)>110&&dist(s,a)>110)return false
+  const way=dist(p,s)>12?net.route(p,s,'foot'):null;p.walk={to:s,i:0,path:[...(way?way.points:[]).map(q=>Array.isArray(q)?{x:q[0],z:q[1]}:q),{x:s.x,z:s.z}]};p.sit=false;return true
+ }
+ function walking(p,dt){
+  const W=p.walk,q=W.path[W.i],d=dist(p,q),v=1.25*dt;if(dist(p,w.avatar)<1&&W.i<W.path.length-1)return false
+  const h=Math.atan2(q.x-p.x,p.z-q.z);if(d<=v){p.x=q.x;p.z=q.z;if(++W.i>=W.path.length){p.walk=null;w.park(p.g,p.x,p.z,p.turn);return false}}else{p.x+=Math.sin(h)*v;p.z-=Math.cos(h)*v}
+  p.g.position.set(p.x,w.floorY(p.x,p.z),p.z);p.turn=h;return true
  }
  // ---- dialogue: a list of [speaker, line], then an optional set of choices
  function say(lines,then,choices){
@@ -106,15 +119,15 @@ export function createGame(w){
   reached(g){w.tone(520,.16,780);if(g.after)say(g.after)},
   late(){w.toast('Time bonus missed')},
   done(m,pay){
-   weatherIn=200;ringIn=35;for(const [who,line] of m.texts||[])phone.text(who,line)
+   weatherIn=200;ringIn=35;life.finished(m);for(const [who,line] of m.texts||[])phone.text(who,line)
    const rest=()=>{
     if(m.epilogue){if(m.epilogue.hour<S.hour)S.day++;S.hour=m.epilogue.hour;S.weather=m.epilogue.weather;sky.set(S.weather);w.heal(100)}
-    w.toast(m.title+' complete  ·  '+inr(pay),4.5);w.tone(523,.5,1046);placePeople();guide=null;save()
+    w.toast(m.title+' complete'+(pay?'  ·  '+inr(pay):''),4.5);w.tone(523,.5,1046);placePeople();guide=null;save()
    }
    if(talk)talk.then=rest;else rest()
   },
   fail(m,why){retryAsked=true;say([[m.title,why+'.']],null,[{label:'Try again from the checkpoint',run:retry},{label:'Give up for now',run:quit}])},
-  abandon(){placePeople();guide=null;w.toast('Mission set aside');save()}
+  abandon(m){life.dropped(m);placePeople();guide=null;w.toast('Mission set aside');save()}
  }
  function retry(){
   retryAsked=false
@@ -190,9 +203,10 @@ export function createGame(w){
  }
  // ---- somebody lying hurt in the street
  function help(p){
-  say([['you','They are breathing, but they are not getting up.']],null,[...(S.items.firstaid?[{label:'Use the first aid kit',run(){S.items.firstaid--;if(!S.items.firstaid)delete S.items.firstaid;revive(p,45)}}]:[]),{label:'Call 108 and stay with them',run(){if(p.aid)return;p.aid=true;aid={p,t:12};w.toast('Help is on the way. Stay close',4)}},bye])
+  say([['you','They are breathing, but they are not getting up.']],null,[...(S.items.firstaid?[{label:'Use the first aid kit',run(){S.items.firstaid--;if(!S.items.firstaid)delete S.items.firstaid;revive(p,45)}}]:[]),{label:'Call 108 and stay with them',run(){w.toast(w.rescue().call(S,p)?'108: "Help is on the way. Stay close."':'108: "We are already out on a call near you."',4);save()}},bye])
  }
  function revive(p,hp){p.aid=false;w.revive(p,hp);S.rep.town++;w.toast('They are on their feet again',4);w.tone(523,.3,784);save()}
+ const life=createTownlife({S,data,w,story,say,pay,pass,save:()=>save(),phone:{text:(...a)=>phone.text(...a)},clock:clockText,dist,where})
  // ---- telephone
  const friends=Object.keys(data.contacts),meetings=()=>S.diary.filter(d=>d.state==='set')
  function presence(id){
@@ -255,6 +269,7 @@ export function createGame(w){
   leads:()=>LEADS.map(id=>{const L=data.leads[id],o=id===S.who?S:S.people[id];return {id,name:L.name,role:L.role,here:id===S.who,money:o?o.paise/100:L.money,place:id===S.who?w.district(w.avatar):o?.player?w.district(o.player):w.district(where(L.home)),why:id===S.who?'':switchBar()}}),
   swap:id=>{const why=switchTo(id);if(why)w.toast(why,3.5)},
   vehicles:()=>w.owned().map(v=>{const c=w.cond(v),m=v.userData.model||(v.userData.bike?'scooter':'taxi'),bad=PARTS.filter(p=>poor(c,p.id)).length;return {name:{taxi:'Hill taxi',suv:'Hill car',sedan:'Saloon',scooter:'Scooter',bike:'Motorcycle',pickup:'Pickup',erick:'E-rickshaw',police:'Patrol car',bus:'Bus'}[m]||m,plate:c.plate,fuel:Math.round(c.fuel/tank(m).cap*100)+'% '+tank(m).fuel,state:v.userData.integrity<100?'Bodywork '+Math.ceil(v.userData.integrity)+'%':bad?bad+' part'+(bad>1?'s':'')+' worn':'In good order',away:Math.round(dist(v.position,w.avatar))+' m',x:v.position.x,z:v.position.z}}),
+  events:()=>life.board(),
   weather:()=>({now:WEATHER[S.weather].label,rows:[['Roads',sky.now.grip<.8?'Slippery, brake early':sky.now.rain>.05?'Wet':'Dry'],['Lake',['storm'].includes(S.weather)?'Boats are staying in':'Boats are out'],['Daylight','About 06:15 to 17:45']]})})
  // ---- changing hands
  function switchBar(){
@@ -291,6 +306,9 @@ export function createGame(w){
  }
  function trade(p,line){
   if(p.kind==='booking')return w.counter(hand(),p)
+  if(p.kind==='hospital')return life.clinic(p)
+  if(p.kind==='school')return life.lesson(p)
+  if(p.kind==='cinema')return life.box(p)
   const end=()=>say([[p.keeper,p.bye]])
   if(S.active&&p.items.every(i=>i.rest!=null))return say([[p.keeper,'Finish what you started, then I will find you a room.']])
   const price=i=>p.deal?Math.round(i.price*.8/5)*5||i.price:i.price
@@ -307,13 +325,14 @@ export function createGame(w){
  // Shutters follow the clock, but never close on a customer.
  function hours(){
   const a=w.avatar,here=w.roomAt(a.x,a.z,.6)
-  for(const p of shops){const open=openAt(p,S.hour)||here===p.room&&p.room.open;if(open!==p.room.open)p.room.gate(open);p.room.shutter.visible=!open&&dist(a,p)<190}
+  for(const p of shops){const open=openAt(p,S.hour)&&!(p.kind==='school'&&S.day%7===0)||here===p.room&&p.room.open;if(open!==p.room.open)p.room.gate(open);p.room.shutter.visible=!open&&dist(a,p)<190}
  }
  function sleep(hour){if(hour<=S.hour)S.day++;S.hour=hour;S.weather=follow(S.weather);sky.set(S.weather);w.heal(100);w.toast('Rested until '+clockText(hour));save()}
  function speak(p){
   const g=story.goal(),offer=story.available().find(m=>m.giver===p.id),d=S.diary.find(d=>d.state==='set'&&d.who===p.id&&due(d)>-.35)
   if(d&&!S.active&&p.sit)return keepDate(d,p)
   if(g?.type==='talk'&&g.npc===p.id)return say(g.lines,()=>story.used('talk',p.id))
+  if(!S.active&&life.meet(p.id))return
   if(offer)return say(offer.intro,null,[{label:'Let’s go',run:()=>start(offer)},{label:'Not now'}])
   if(p.service&&(!S.active||p.service!=='work'&&p.service!=='rest'))return services[p.service]()
   say([[p.id,S.active?'Finish what you started, then we will talk.':'Lovely day for the lake.']])
@@ -354,7 +373,7 @@ export function createGame(w){
  // ---- interaction with whatever is within reach
  const opening=()=>story.available().find(m=>!m.giver&&!m.caller)
  // What a place in the world may ask of the game.
- const hand=()=>({toast:w.toast,tone:w.tone,busy:!!S.active,wanted:w.wanted(),hour:S.hour,weather:S.weather,pay,say,board:w.board,scope:w.scope,sit:w.sit,day:S.day,get ticket(){return S.ticket},set ticket(t){S.ticket=t;save()},refund(n,why){commit(S,{paise:Math.round(n*100),why});save()},pass(h){pass(h);w.heal(8);save()}})
+ const hand=()=>({toast:w.toast,tone:w.tone,busy:!!S.active,wanted:w.wanted(),hour:S.hour,weather:S.weather,pay,say,board:w.board,scope:w.scope,sit:w.sit,day:S.day,get ticket(){return S.ticket},set ticket(t){S.ticket=t;save()},refund(n,why){commit(S,{paise:Math.round(n*100),why});save()},pass(h){pass(h);w.heal(8);save()},x:w.avatar.x,z:w.avatar.z,photos:S.phone.photos,give(id){S.items[id]=(S.items[id]||0)+1;save()},credit(id,n=1){S.rep.town+=n;S.credit[id]=S.day;save()},get shown(){return S.credit.shown},set shown(d){S.credit.shown=d;save()}})
  function reach(){
   if(!on||talk||phone.open)return null
   if(lens)return {label:'Take the photo',run:photograph}
@@ -365,6 +384,7 @@ export function createGame(w){
   const own=household(a);if(own)return own
   if(fuelling&&dist(a,fuelling.v.position)<7)return {label:'Stop the pump  ·  '+litres(fuelling.p.given).toFixed(2)+' L  ·  '+inr(fuelling.p.paise/100),run:settle}
   if(g?.type==='use'&&dist(a,where(g.at))<2.8)return {label:g.label,run:()=>story.used('use')}
+  const by=life.near(a);if(by)return by
   const hurt=w.fallen();if(hurt&&!hurt.aid)return {label:'Help them',run:()=>help(hurt)}
   const first=opening();if(first&&dist(a,where('arrival'))<2.6)return {label:'Start the story: '+first.title,run:()=>start(first)}
   const lid=w.lifted;if(lid&&dist(a,w.nose(lid))<1.7)return {label:'Look over the engine',run:()=>inspect(lid)}
@@ -372,13 +392,14 @@ export function createGame(w){
   for(const p of people)if(p.here&&dist(a,p)<d){d=g?.type==='talk'&&g.npc===p.id?0:dist(a,p);best=p}
   if(best&&!(out&&out.d+.6<d))return {label:'Talk to '+best.name,run:()=>speak(best)}
   if(out)return out
+  const used=first=>{for(const u of w.uses.concat(w.events.uses))if(!!u.first===first&&dist(a,u)<u.r){const label=typeof u.label==='function'?u.label(S.hour):u.label;if(label)return {label,run:()=>u.run(hand())}}return null}
+  const at_=used(true);if(at_)return at_
   for(const p of shops){
    if(p.room.open){if(dist(a,p)<2.7&&(p.room.stall||w.roomAt(a.x,a.z)===p.room))return {label:p.kind==='offerings'?'Speak to the priest':p.ask?p.ask:p.kind==='tickets'?'Buy a zoo ticket':p.kind==='hotel'?'Ask at reception':p.kind==='garage'?'Speak to the mechanic':'Shop at '+p.name,run:()=>trade(p)}}
    else if(Math.hypot(a.x-p.room.door[0],a.z-p.room.door[1])<1.8)return {label:p.name+' is closed',run:()=>w.toast('Opens at '+clockText(p.opens))}
   }
   const nose=w.bonnetAt();if(nose)return {label:'Open the bonnet',run:()=>w.openBonnet(nose)}
-  for(const u of w.uses)if(dist(a,u)<u.r){const label=typeof u.label==='function'?u.label(S.hour):u.label;if(label)return {label,run:()=>u.run(hand())}}
-  return null
+  return used(false)
  }
  function act(){
   if(talk){next();return true}
@@ -489,14 +510,14 @@ export function createGame(w){
   }
   calls.tick(dt);if(calls.call?.state==='incoming'&&(calls.call.beat=(calls.call.beat??0)-dt)<0){calls.call.beat=2.4;w.tone(784,.18,784);w.tone(988,.4,988);w.buzz()}
   if(fuelling){const f=fuelling;f.p.tick(dt);if(f.p.done||dist(a,f.v.position)>7.5||Math.hypot(f.v.position.x-f.x,f.v.position.z-f.z)>.3)settle()}
-  if(aid){aid.t-=dt;if(dist(aid.p,a)>40){aid.p.aid=false;aid=null}else if(aid.t<=0){const p=aid.p;aid=null;revive(p,40)}}
   for(let i=oddJobs.length-1;i>=0;i--)if((oddJobs[i].t-=dt)<=0)oddJobs.splice(i,1)[0].run()
   if(!S.active&&!talk&&!phone.open&&!calls.busy&&!w.wanted()&&!w.ride&&(ringIn-=dt)<0){ringIn=200;const m=story.available().find(m=>m.caller&&presence(m.caller).answer);if(m)calls.ring(m.caller,{offer:m,missed:m.missed})}
-  if((castIn-=dt)<0){castIn=2;for(const d of S.diary)if(d.state==='set'&&due(d)>2){d.state='missed';S.rel[d.who]=(S.rel[d.who]||0)-1;phone.text(d.who,'I waited. Call me when you have time.');w.toast('You missed '+d.text.toLowerCase(),4)}if(!talk)placePeople()}
+  if((castIn-=dt)<0){castIn=2;for(const d of S.diary)if(d.state==='set'&&due(d)>2){d.state='missed';S.rel[d.who]=(S.rel[d.who]||0)-1;phone.text(d.who,'I waited. Call me when you have time.');w.toast('You missed '+d.text.toLowerCase(),4)}if(!talk){placePeople();life.word()}}
   guideIn-=dt;saveIn-=dt;if(saveIn<=0&&!fuelling){saveIn=20;save()}
   for(const p of people){
    const d=dist(a,p);p.g.visible=!!p.here&&d<130
    if(!p.g.visible)continue
+   if(p.walk&&walking(p,dt)){p.t+=dt*6;p.g.pose(p.t,.42,false,false,false);if(p.g.actor)p.g.actor.mood.sit=false;p.g.rotation.y=-p.turn;continue}
    p.t+=dt*1.5;p.g.pose(p.t,.018,false,false,false);if(p.g.actor)p.g.actor.mood.sit=p.sit
    const want=d<6&&!p.sit?Math.atan2(a.x-p.x,p.z-a.z):p.turn,now=-p.g.rotation.y
    p.g.rotation.y=-(now+Math.atan2(Math.sin(want-now),Math.cos(want-now))*Math.min(1,dt*5))
@@ -511,7 +532,8 @@ export function createGame(w){
   sky.update(S.hour,S.weather,dt,w.player.position,w.ride,w.heading,w.roomAt(a.x,a.z)?.lamp)
  }
  function ringUp(){if(calls.call?.state==='incoming'){phone.show('call');calls.answer()}else phone.show()}
- function down(){calls.interrupt();lens=false;phone.hide() // the player collapsed and was brought back to Tallital
+ // The player collapsed (`hurt`) or asked to be put back at Tallital.
+ function down(hurt=false){calls.interrupt();lens=false;phone.hide();if(on&&hurt)life.admitted()
   if(on&&S.active&&!S.active.failed)story.fail('You were hurt')
  }
  function hud(){
@@ -537,7 +559,7 @@ export function createGame(w){
  if(storage['naini.resume']&&existing){delete storage['naini.resume'];queueMicrotask(()=>resume())}
  return {
   S,story,net,sky,where,people,shops,reach,data,pay,tick,hud,act,next,lead,markers,journal,menu,newGame,freeRoam,resume,save,down,arrest,job,say,retry,
-  target,phone,calls,switchTo,whereIs,inspect,settle,openSlot,slots,revive,presence,
+  target,phone,calls,life,saved(t){if(t)S.rep.town++;save()},switchTo,whereIs,inspect,settle,openSlot,slots,revive,presence,
   get fuelling(){return fuelling},get lens(){return lens},set lens(v){lens=v},
   hit(n){hits+=n},
   key(code){if(!talk){if(phone.key(code))return true;if(code==='KeyP'&&on){if(lens)lens=false;else ringUp();return true}return false}if(/^Digit[1-9]$/.test(code))next(+code[5]-1);else if(['KeyE','Enter','Space'].includes(code))next();return true},

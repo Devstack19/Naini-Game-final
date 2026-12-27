@@ -10,6 +10,11 @@ import {commit,inr} from '../src/wallet.js'
 import {condition,burn,effect,pumping,tank,PARTS,service,estimate} from '../src/motoring.js'
 import {createCalls} from '../src/calls.js'
 import {line,departures,running,slotAt,fareFor,busOpen,boatOpen,boat,row,fits} from '../src/journeys.js'
+import {createLift} from '../src/lift.js'
+import {admit,discharge} from '../src/rescue.js'
+import {EVENTS,happening,ahead,whereabouts,bustle} from '../src/calendar.js'
+import {MEET,today,waiting,settle,news} from '../src/encounters.js'
+import {showing,SHOWS} from '../src/cinema.js'
 const read=f=>JSON.parse(fs.readFileSync(new URL('../src/'+f,import.meta.url)))
 const data=read('missions.json'),city=read('city.json'),net=network(city.roads)
 const types=['goto','course','talk','use','buy','enter','exit','call','photo','fuel','inspect','mend'],vehicles=['car','bike','foot']
@@ -94,7 +99,7 @@ test('version 2 saves keep their money, story and vehicles',()=>{
 })
 test('version 3 saves gain a home, clothes and a ticket for everybody',()=>{
  const own={paise:500,health:90,items:{torch:1},unlocked:[],rating:{sum:0,count:0},active:null,player:{x:1,z:2,yaw:0},ledger:[],diary:[],phone:{log:[],threads:{},photos:[],muted:false},rel:{dev:1},worn:null},old={...fresh(),...own,save_version:3,people:{kabir:{...own,paise:900}}};delete old.home;delete old.ticket
- const s=parse(JSON.stringify(old));assert.equal(s.save_version,4);assert.deepEqual(s.home,{stash:{},set:{}});assert.deepEqual(s.people.kabir.home,{stash:{},set:{}});assert.equal(s.worn,0);assert.equal(s.ticket,null);assert.equal(s.people.kabir.paise,900);assert.deepEqual(s.items,{torch:1});assert.equal(s.rel.dev,1)
+ const s=parse(JSON.stringify(old));assert.equal(s.save_version,5);assert.deepEqual([s.patients,s.incident,s.met,s.credit],[[],null,{},{}]);assert.deepEqual(s.home,{stash:{},set:{}});assert.deepEqual(s.people.kabir.home,{stash:{},set:{}});assert.equal(s.worn,0);assert.equal(s.ticket,null);assert.equal(s.people.kabir.paise,900);assert.deepEqual(s.items,{torch:1});assert.equal(s.rel.dev,1)
  s.home.stash.torch=2;assert.ok(swap(s,'kabir'));assert.deepEqual(s.home.stash,{},'trunks are not shared');assert.ok(swap(s,'ayaan'));assert.equal(s.home.stash.torch,2)
 })
 test('an unreadable save falls back to the last good one, a newer one is left alone',()=>{
@@ -141,7 +146,7 @@ test('shops: data, hours and cut-outs',()=>{
  for(const s of data.stalls)assert.ok(['market','temple','walk','ropeA','ropeB','snow','zoo','golf'].includes(s.place))
  for(const s of [...data.stores,...data.stalls]){
   assert.ok(s.name&&s.sign&&s.keeper&&s.hello&&s.bye&&(s.place||s.at.every(Number.isFinite)),s.id);assert.ok(s.opens>=0&&s.closes<=24&&s.opens<s.closes,s.id)
-  assert.ok(s.items.length&&s.items.length<9)
+  assert.ok((s.items.length||s.kind==='school')&&s.items.length<9)
   for(const i of s.items){assert.ok(i.price>0);assert.equal([i.heal!=null,!!i.keep,i.rest!=null,!!i.lamp,!!i.pass].filter(Boolean).length,1,i.id+' needs one effect');if(i.keep)assert.ok(data.items[i.id],i.id+' has no name')}
  }
  const day={opens:9,closes:21},late={opens:18,closes:2},always={opens:0,closes:24}
@@ -182,4 +187,30 @@ test('a boat glides, turns and never leaves the water',()=>{
  const pool=(x,z)=>Math.hypot(x,z)<14,go=(b,s,i)=>{for(let k=0;k<s*60;k++){row(b,1/60,i,pool);assert.ok(Math.hypot(b.x,b.z)<14&&Number.isFinite(b.u+b.v+b.w+b.h))}return b}
  const b=go(boat(0,0,0),4,{gas:1});assert.ok(b.z<-3&&Math.abs(b.x)<.1,'forward is where the bow points');assert.ok(go(boat(0,0,0),4,{steer:1}).h>.4)
  for(let k=0;k<12;k++){const c=go(boat(0,0,k*Math.PI/6),20,{gas:1});assert.ok(fits(c,pool),'hull in the water');const h=c.h;go(c,8,{steer:k%2?1:-1});assert.ok(Math.abs(c.h-h)>1,'can turn at the bank')}
+})
+
+test('a lift never leaves with a door open, minds people and stops kindly in a power cut',()=>{
+ const L=createLift([0,3.1]),run=(s,blocked)=>{const out=[];for(let i=0;i<s*60;i++){const w=L.tick(1/60,blocked);if(w)out.push(w);assert.ok(L.state!=='moving'||L.doors.every(d=>d===0),'moving with a door open');assert.ok(L.y>=-1e-9&&L.y<=3.1+1e-9,'past the last floor')}return out}
+ assert.ok(L.call(1));assert.deepEqual(run(10),['depart','arrive']);assert.equal(L.at,1);assert.equal(L.doors[1],1)
+ L.call(0);assert.deepEqual(run(20,i=>i===1),[],'waits while somebody stands in the doorway');assert.equal(L.doors[1],1)
+ run(2.2);assert.equal(L.state,'closing');assert.ok(run(.2,i=>i===1).includes('reopen'));assert.equal(L.bumped,1)
+ run(12);assert.equal(L.at,0);run(8);assert.equal(L.state,'idle')
+ L.call(1);run(1.4);assert.equal(L.state,'moving');L.cut();assert.equal(L.call(1),false);run(20);assert.equal(L.y,0,'down to the floor below');assert.equal(L.doors[0],1,'and lets everybody out');L.restore();run(9);assert.equal(L.state,'idle');assert.equal(createLift([0,3]).call(5),false)
+})
+test('one bed to a person, two for the street, home the next day',()=>{
+ const S=fresh();assert.ok(admit(S,4,'street'));assert.ok(!admit(S,4,'street'));admit(S,9,'street');assert.deepEqual(S.patients.map(p=>p.bed).sort(),[0,1]);admit(S,11,'street');assert.equal(S.patients.length,2);assert.equal(new Set(S.patients.map(p=>p.bed)).size,2)
+ assert.equal(discharge(S).length,0);S.day++;S.hour=6;assert.equal(discharge(S).length,2);assert.equal(S.patients.length,0)
+})
+test('the week: events in dry weather, places by the hour, busier evenings by the lake',()=>{
+ assert.deepEqual(happening(6,13).map(e=>e.id),['fair']);assert.deepEqual(happening(7,13).map(e=>e.id),['fair']);assert.equal(happening(6,13,'rain').length,0);assert.equal(happening(1,13).length,0);assert.equal(ahead(2,12).length,4);for(const e of ahead(2,12))assert.ok(e.days.includes(e.day%7))
+ for(const e of EVENTS)assert.ok(e.from<e.to&&e.at.every(Number.isFinite))
+ const D=data.days.dev;assert.equal(whereabouts(D,2),null);assert.equal(whereabouts(D,9),'dev_stand');for(const [id,L] of Object.entries(data.days)){assert.ok(data.characters[id]);assert.ok(L.every(([h,p],i)=>(!i||h>L[i-1][0])&&(p===null||Array.isArray(p)||data.places[p])),id)}
+ assert.ok(bustle('lake',18,2)>bustle('lake',11,2))
+ assert.equal(showing(SHOWS[0]+.5).t,30);assert.equal(showing(12.5).next,14);assert.equal(showing(22).next,null)
+})
+test('chance meetings: two a day, not again within a week, and word comes back once',()=>{
+ const S=fresh(),all=new Set();for(S.day=1;S.day<40;S.day++){const T=today(S);assert.equal(T.length,2);assert.notEqual(T[0].id,T[1].id);T.forEach(o=>all.add(o.id))}assert.equal(all.size,Object.keys(MEET).length,'everybody turns up')
+ S.day=3;const o=today(S)[0];settle(S,o.id,'good');S.day=4;S.hour=12;assert.ok(!today(S).some(q=>q.id===o.id));assert.equal(news(S).length,MEET[o.id].later.good?1:0);assert.equal(news(S).length,0);S.day=10;assert.doesNotThrow(()=>waiting(S))
+ for(const [id,M] of Object.entries(MEET)){assert.ok(data.characters[M.who],id);for(const p of M.at)assert.ok(data.places[p],id+' '+p);const J=M.job?.([0,0]);if(J)for(const q of J.objectives){assert.ok(types.includes(q.type));for(const i of [...q.gives||[],...q.takes||[]])assert.ok(data.items[i],i)}if(M.later.gift)assert.ok(data.items[M.later.gift])}
+ for(const q of data.quiz)assert.ok(q.a[q.right]&&q.say)
 })
