@@ -132,7 +132,7 @@ Resume with: read this file, `git log`, then `node tools/check.cjs day` in `game
 
 | Id | State | Note |
 |---|---|---|
-| 18.02, 18.03 | Earlier | Left-hand traffic, lanes, queues |
+| 18.02, 18.03 | Partial | Left-hand traffic, lanes and queues from before. Endless jams fixed, player horn added. No signals or parking search |
 | 18.01, 18.06 | Partial | Shop hours and a few set places by hour |
 | 18.04, 18.05 | Missing | Buses to ride, events |
 | 19.01 m01 to m04 | Verified | Bot plays all four |

@@ -1,5 +1,50 @@
 # Test report, 27 December 2026
 
+## The living-world upgrade
+
+**33 of 33 automatic checks passed**, and so did both browser runs. The game code tested is commit `eeef1e4`, in a fresh checkout with a fresh `npm ci`.
+
+This was a Linux server with four processor cores and **no graphics card, phone, gamepad or loudspeakers**. Pictures come from Chromium drawing in software. So the frame rates further down are from before the upgrade, and nothing here says how fast the upgraded game runs on your PC or phone.
+
+| Check | What it does | Result |
+|---|---|---|
+| `day` | One connected afternoon: phone Kabir and agree to meet, look under the bonnet, buy 5 litres for ₹500, drive through rain, have coffee together, play as Meera, come back, save | Pass |
+| `story`, three seeds | The four opening missions, shops, saves, every weather at every hour | 3 of 3 pass |
+| `arcs` | A bot plays each of the fifteen new missions, starting each one directly | 15 of 15 pass |
+| `shops` in four parts | All twenty enterable places | 4 of 4 pass |
+| `sim`, `lakefront`, `hill`, `estate` twice, `world`, `drive` | The earlier checks | 7 of 7 pass |
+| `audit` | 35 known map faults, none new | Pass |
+| Unit tests | Money, fuel, calls, saves, migration, missions, routes | 15 of 15 pass |
+| `assets.mjs` | Source, licence and fingerprint of all 77 files | Pass |
+| `browser.cjs` | Phone, change of character, save slot, reload and resume in Chromium | Pass |
+| Android build | `build.sh` builds and signs. The APK holds the committed `run.js`. Its bundle was started in Chromium at phone size with touch, without errors | Pass |
+
+| | |
+|---|---|
+| ![Cafe](report/cafe.jpg) | ![Cafe from the street](report/cafe-front.jpg) |
+| ![Hotel room](report/hotel-room.jpg) | ![Under the bonnet](report/bonnet.jpg) |
+| ![Petrol pump at night](report/pump-night.jpg) | ![Phone](report/phone.jpg) |
+
+### Found by these tests and fixed
+
+- A constable stood in the middle of a lane and never moved, so traffic queued behind him for minutes. This was in the game before the upgrade.
+- Rings of three or more cars waiting for each other never came apart.
+- The player had no horn, so people in the road could not be moved. H, a touch button and a left stick click now sound it.
+- Friends agreed to meet too soon to be reached by road.
+- The hotel reception could not be reached behind the furniture.
+- The asset list no longer matched the shipped files.
+
+### Not tested
+
+- The APK on any phone or emulator.
+- Frame rate, memory, heat and a long session.
+- How the new sounds sound.
+- The new missions played one after another in a single save.
+
+## The earlier renderer work
+
+The rest of this report was written before the upgrade, on another PC.
+
 **Result: every automatic check passes, and the game runs on this PC and in the Android emulator.** It looks much closer to the real Nainital than before. It is not equal to a big studio's AAA game. The gaps are listed under [What is not perfect](#what-is-not-perfect).
 
 ![The valley from above the Mall](report/valley.jpg)
