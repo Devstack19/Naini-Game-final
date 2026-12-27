@@ -46,6 +46,7 @@ import {createProps,hasProp} from './gfx/props.js'
 import {createFacades} from './gfx/facades.js'
 import {createSwing} from './residence.js'
 import {createTelly} from './gfx/telly.js'
+import {createDeskview,typing} from './gfx/deskview.js'
 import {createRoomLight} from './gfx/roomlight.js'
 import {createCivic,BEDS} from './civic.js'
 import {createCinema} from './cinema.js'
@@ -820,7 +821,7 @@ const pane=(()=>{const c=document.createElement('canvas');c.width=256;c.height=1
  g.lineWidth=5;for(let i=0;i<16;i++){g.strokeStyle='rgba(226,228,220,'+(.03+chance(i,3,1)*.05)+')';g.beginPath();g.arc(chance(i,1,2)*256,90+chance(i,2,3)*70,24+chance(i,5,4)*50,3.6,5.4);g.stroke()}
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;return new T.MeshStandardMaterial({map,transparent:true,opacity:.75,roughness:.12,metalness:0,depthWrite:false,side:T.DoubleSide})})()
 const glass=(x,y,z,w,h,ang)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),pane);m.position.set(x,y,z);m.rotation.y=ang;m.renderOrder=3;scene.add(m);m.name='shop glass'}
-const props=live?createProps({renderer,scene,q:stage.q}):null,roomLight=live?createRoomLight(stage.q):null,telly=live?createTelly(scene):null,town_=live?createFacades({scene,props,q:stage.q,...joinery}):null,piece_=town_&&((n,x,y,z,a,o)=>town_.add(n,x,y,z,a,o))
+const props=live?createProps({renderer,scene,q:stage.q}):null,roomLight=live?createRoomLight(stage.q):null,telly=live?createTelly(scene):null,screens=live?createDeskview({scene,human:(...a)=>human(...a),style:()=>[...document.styleSheets].flatMap(s=>[...s.cssRules]).filter(r=>/#desk/.test(r.cssText)||r.type===5).map(r=>r.cssText.replace(/&/g,'&amp;').replace(/</g,'&lt;')).join('')}):null,town_=live?createFacades({scene,props,q:stage.q,...joinery}):null,piece_=town_&&((n,x,y,z,a,o)=>town_.add(n,x,y,z,a,o))
 // Things in rooms that move by themselves: ceiling fans, the hands of clocks, the swing.
 const HOT={cup:.09,glass_tea:.11,pan_tea:.12,kettle:.22},steamers=[];let wisp=0
 const moving=[],hung=[],moves=(name,x,y,z,a)=>{const g=grp();g.position.set(x,y,z);g.rotation.order='YXZ';g.rotation.y=a;g.visible=false;if(name)props?.piece(g,name);const m={g,x,z,a,name};moving.push(m);return m}
@@ -1663,6 +1664,9 @@ function boardStep(dt){
 function mountUp(v){ride=v;v.userData.touched=true;shutBonnet(v);v.userData.down=v.userData.push=null;v.userData.ridden=true;heading=-v.rotation.y;avatar=point(v.position.x,v.position.z);air=vy=speed=0;clearInput()}
 function stopBoard(){if(!boarding)return;const o=boarding;if(o.drag)letGo(o);boarding=null;if(player.actor)player.actor.mood.board=null;o.g.userData.body?.door(0,0);o.g.userData.body?.door(1,0)}
 // A chair, a bench or a bed: the player stays put until they stand up or walk off.
+let atDesk=null,custom=null // sitting at a computer, and the cafe whose customers are about
+function glassAt(a){if(a.sit){const r=rooms.find(r=>r.store.id==='cyber'),t=r?.terminals.find(t=>t.n===a.sit.seat);if(!t)return null;const [x,z]=r.f.out(r.u+t.screen.u,t.screen.v),q=r.f.ang+t.screen.t;return {p:[x-cos(q)*.02,r.y+t.screen.y,z+sin(q)*.02],turn:q,w:t.screen.w,h:t.screen.h}}
+ const L=a.role==='home'&&rooms.find(r=>r.store.home===game.S.who)?.laptop;if(!L)return null;const q=L.turn;return {p:[L.at[0]-sin(q)*.1475,L.at[1]+.1395,L.at[2]-cos(q)*.1475],turn:q,tilt:-.30,w:.306,h:.18}}
 let seated=null,inRoom_=0 // how far the eye has got used to a room
 function sit(q){
  if(seated&&player.actor)player.actor.mood.sit=false
@@ -1809,8 +1813,8 @@ function stick(e,t){
 }
 $('hud').onpointerdown=e=>{
  audio();if(e.pointerType==='touch')desk(false)
- if(e.target.closest('button,#mini,#talk'))return
- if(game.talking)return game.act()
+ if(e.target.closest('button,#mini,#talk,#desk'))return
+ if(game.talking){game.act();return} // a handler that hands back false would cancel the click
  if(controls&&e.pointerType==='mouse'){desk(true);if(!document.pointerLockElement)controls.lock();return}
  let el=e.target.closest('.pad'),kind=el?.id||'view'
  if(Object.values(touch).some(t=>t.kind===kind))return
@@ -2079,7 +2083,7 @@ function render(){
  const shore=near(a),lakeNear=hypot(shore.x-x,shore.z-z)<420||wet,damp=stage.U.gPool.value>.03&&stage.q.mirror
  stage.mirrorPlane=damp&&!wet&&hypot(shore.x-x,shore.z-z)>9?{normal:slopeAt(a.x+sin(yaw)*3,a.z-cos(yaw)*3),point:vec(a.x,floorY(a.x,a.z)+.02,a.z)}:lakeNear?{normal:up,point:vec(0,-.095,0)}:null
  // Indoors the floor is the mirror, and the room itself is what polished things reflect.
- town_.update(player.position,game?.S.hour??9,clock);if(game?.S)telly.update(rooms,player.position,game.S,clock);roomLight.update(props.rooms,cam.position,{lit:id=>lampsOn(id),dt:frameTime});const indoors=roomLight.on&&!ride?roomAt(cam.position.x,cam.position.z):null;stage.climate.room=roomLight.on?roomLight.room.box.id:null
+ town_.update(player.position,game?.S.hour??9,clock);if(game?.S)telly.update(rooms,player.position,game.S,clock);screens.update(frameTime);if(custom)screens.people(custom);roomLight.update(props.rooms,cam.position,{lit:id=>lampsOn(id),dt:frameTime});const indoors=roomLight.on&&!ride?roomAt(cam.position.x,cam.position.z):null;stage.climate.room=roomLight.on?roomLight.room.box.id:null
  if(indoors&&stage.q.mirror)stage.mirrorPlane={normal:up,point:vec(cam.position.x,floorY(a.x,a.z)+.012,cam.position.z)}
  {const F=stage.U.gFeet.value;let i=0;if(indoors){for(const g of [player,...crew.filter(g=>g!==player&&!g.driver&&g.visible&&g.parent?.visible&&dist(g.position,a)<9)]){if(i>5)break;F[i++].set(g.position.x,floorY(g.position.x,g.position.z),g.position.z,1)}}for(;i<6;i++)F[i].w=0}
  stage.probeAt=ride?vec(a.x,alt+1.1,a.z):indoors?vec(...(([x,z])=>[x,indoors.y+(floorY(a.x,a.z)-indoors.y)+1.35,z])(indoors.f.out(indoors.u,indoors.D/2))):shiny;stage.hidden=ride?[ride,player]:[near_ride,player]
@@ -2161,6 +2165,11 @@ const game=createGame({
  garage:()=>vehicles.filter((v,i)=>i<2||v.userData.touched).map((v,i)=>[v,i<2||v.userData.kept?0:1,i]).sort((a,b)=>a[1]-b[1]||a[2]-b[2]).slice(0,18).map(([v])=>({...(v.userData.kept?{kept:1}:null),id:v.userData.vid,x:v.position.x,z:v.position.z,a:-v.rotation.y,ok:v.userData.integrity,c:cond(v),...(v.userData.vid[0]==='s'?{made:[!!v.userData.bike,v.userData.color??0x8b989c,v.userData.model]}:null)})),
  homes,civic,pictures,events,rescue,counter:(g,p)=>outings.counter(g,p),outing:g=>outings.reach(g),anchor:()=>outings.anchor(),sit,get seated(){return seated},spot:seatOf,figure,snap,district:nearest,nose:noseOf,mark:q=>{waypoint=q},touch:()=>live&&document.body.className!=='desk',buzz:()=>{controls?.rumble(.25);try{live&&navigator.vibrate?.(180)}catch{}},
  flash(){$('hit').style.opacity=0;flashed=.16},wanted:()=>law.stars>0,unwell:()=>stun>0||tumble||rising>0||aboard()||!!boarding||wet,owned:()=>vehicles.filter((v,i)=>i<2||v.userData.touched),
+ // The computers: what the glass in the room shows, who sits at the others, and where printed sheets hang.
+ desk:(p,back)=>game.cyber.counter(p,back),desktone(k){const q={click:[1250,.03,1100],key:[1700+400*Math.random(),.018,1500],print:[180,.5,210],scan:[320,.7,520],won:[660,.3,990]}[k];if(q)tone(...q)},
+ monitor:a=>screens?.mirror(a,a&&glassAt(a)),typing(on,low){if(player.actor)player.actor.mood.board=on?typing(true,low):null;atDesk=on?{low}:null},
+ posters:l=>screens?.posters(l,id=>{const r=rooms.find(r=>r.store.id===id);if(!r)return null;const q=r.bill||{u:r.u+r.W/2-.42,v:-.06},[x,z]=r.f.out(q.u,q.v);return {p:[x,r.y+1.62,z],turn:r.f.ang}}),
+ customers(l,r){if(screens&&r&&(l||custom)){screens.customers(l,r);custom=l?r:null}},
  phoning(o){if(o)document.exitPointerLock?.()},reload:()=>location.reload(),
  fallen:()=>crowd.find(n=>n.on&&n.hp<=0&&n.rag&&!n.role&&dist(n,avatar)<2.4),revive(p,hp){p.hp=hp;p.rest=.3},
  curtain(name,run){$('curtain').textContent=name;$('curtain').className='on';later.push({t:.85,run},{t:1.6,run(){$('curtain').className=''}})},
@@ -2243,7 +2252,7 @@ if(live)stage.ready.then(()=>loadCast(stage,renderer)).then(cast=>{
    if(g.driver&&!g.driver.userData.body)continue
    if(!g.actor){if(made>1)continue;made++;join(g)}
    const a=g.actor,m=a.mood;a.lod(g===player?d*.4:d,q_)
-   if(g===player){m.air=air;m.vy=vy;m.aimPitch=-pitch;m.talk=false;m.pose=game.calls.busy?'phone':game.phone.open?'text':null;m.hands=game.lens?'photo':null;m.look=ride||stun||game.phone.open?null:near_.copy(eye).addScaledVector(aimAt,30);m.still=false}
+   if(g===player){m.air=air;m.vy=vy;if(atDesk&&!m.board)m.board=typing(true,atDesk.low);m.aimPitch=-pitch;m.talk=false;m.pose=game.calls.busy?'phone':game.phone.open?'text':null;m.hands=game.lens?'photo':null;m.look=ride||stun||game.phone.open?null:near_.copy(eye).addScaledVector(aimAt,30);m.still=false}
    else if(g.driver){m.still=true;m.look=null;if(g.board)m.board=g.board}else{const p=m.person;m.talk=g===speaker||!!p?.talking;m.look=p?.look?p.look===avatar?head:off.set(p.look.x,g.position.y+1.55,p.look.z).clone():d<9&&dist(g.position,avatar)<3.4&&player.visible?head:null;m.cold=game.S.weather==='snow'}
    g.wait=(g.wait||0)+dt;const every=d<30?0:d<70?1/30:1/15;if(g.wait>=every){a.update(min(.1,g.wait));g.wait=0}
   }

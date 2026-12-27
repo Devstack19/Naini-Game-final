@@ -77,6 +77,7 @@ export function furnish(r,w){
  for(const e of [-1,1]){
   const g=(e<0?U-r.from:r.to-U)-W/2,plain=g>2.4?.5:g;if(g<=.15)continue
   put(e*(W/2+g/2),-1.3,-.02,g,3.2,.16,0x7f7667);put(e*(W/2+plain/2),.55,0,plain,3.9,.14,tint)
+  if(plain>.46&&!(r.bill?.w>plain))r.bill={w:plain,u:U+e*(W/2+min(plain/2,.42)),v:-.094}
   // A long house keeps closed shopfronts beside the open one.
   if(g>2.4){const q=g-plain;put(e*(W/2+plain+q/2),1.25,-.04,q,2.58,.14,0x223333);if(w.fronted)w.fronted(...f.out(U+e*(W/2+plain+q/2),-.13),Y,f.ang,q-.1);else for(let i=.1;i<q;i+=1.7)put(e*(W/2+plain+i),1.24,-.2,.087,2.5,.078,0x99735b)}
  }

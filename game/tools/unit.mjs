@@ -15,6 +15,10 @@ import {admit,discharge} from '../src/rescue.js'
 import {EVENTS,happening,ahead,whereabouts,bustle} from '../src/calendar.js'
 import {MEET,today,waiting,settle,news} from '../src/encounters.js'
 import {showing,SHOWS} from '../src/cinema.js'
+import * as D from '../src/desk.js'
+import {run as runCode,EXAMPLES,LIMITS} from '../src/script.js'
+import * as P from '../src/puzzles.js'
+import {svg,TEMPLATES} from '../src/studio.js'
 const read=f=>JSON.parse(fs.readFileSync(new URL('../src/'+f,import.meta.url)))
 const data=read('missions.json'),city=read('city.json'),net=network(city.roads)
 const types=['goto','course','talk','use','buy','enter','exit','call','photo','fuel','inspect','mend'],vehicles=['car','bike','foot']
@@ -160,7 +164,7 @@ test('no undeclared names in the game code',async()=>{
  const {buildSync}=await import('esbuild'),root=new URL('../src/',import.meta.url),names=new Set()
  for(const f of fs.readdirSync(root,{recursive:true}))if(String(f).endsWith('.js'))for(const [n] of fs.readFileSync(new URL(String(f).replaceAll('\\','/'),root),'utf8').matchAll(/(?<![\w$])[A-Za-z_$][\w$]*/g))names.add(n)
  const words='await break case catch class const continue debugger default delete do else enum export extends false finally for function if implements import in instanceof interface let new null package private protected public return static super switch this throw true try typeof var void while with yield async of get set arguments eval'.split(' ')
- const known='Blob MediaRecorder SpeechSynthesisUtterance URL WebSocket DataView Proxy createImageBitmap dev Array ArrayBuffer Audio AudioContext Boolean Date Error Float64Array Int32Array Float32Array GainNode Image Infinity Int16Array Int8Array JSON Map Math NaN Number Object Promise RegExp Set String Symbol Uint16Array Uint32Array Uint8Array Uint8ClampedArray WeakMap WeakSet addEventListener atob cancelAnimationFrame clearInterval clearTimeout console devicePixelRatio document fetch globalThis innerHeight innerWidth isFinite isNaN localStorage location navigator onblur onkeydown onkeyup onmousemove onresize onpointermove parseFloat parseInt performance queueMicrotask requestAnimationFrame screen setInterval setTimeout structuredClone undefined webkitAudioContext window matchMedia'.split(' ')
+ const known='XMLSerializer decodeURIComponent encodeURIComponent Blob MediaRecorder SpeechSynthesisUtterance URL WebSocket DataView Proxy createImageBitmap dev Array ArrayBuffer Audio AudioContext Boolean Date Error Float64Array Int32Array Float32Array GainNode Image Infinity Int16Array Int8Array JSON Map Math NaN Number Object Promise RegExp Set String Symbol Uint16Array Uint32Array Uint8Array Uint8ClampedArray WeakMap WeakSet addEventListener atob cancelAnimationFrame clearInterval clearTimeout console devicePixelRatio document fetch globalThis innerHeight innerWidth isFinite isNaN localStorage location navigator onblur onkeydown onkeyup onmousemove onresize onpointermove parseFloat parseInt performance queueMicrotask requestAnimationFrame screen setInterval setTimeout structuredClone undefined webkitAudioContext window matchMedia'.split(' ')
  const define={};for(const n of names)if(!words.includes(n)&&!known.includes(n))define[n]='missing__'+n
  const out=buildSync({entryPoints:['src/main.js'],absWorkingDir:new URL('..',import.meta.url).pathname.replace(/^\/(\w:)/,'$1'),bundle:true,write:false,format:'iife',external:['three','three/*'],define,logLevel:'error'}).outputFiles[0].text
  assert.deepEqual([...new Set([...out.matchAll(/missing__([\w$]+)/g)].map(m=>m[1]))].sort(),[])
@@ -259,3 +263,41 @@ test('the hired boat floats on the waves and answers to weight',()=>{
  assert.ok(up>.05&&up<.35&&lean>.02&&lean<.34,'a storm tosses her about without turning her over: '+up+' '+lean)
  const slow={};afloat(slow,.5,{x:0,z:0,h:0,t:0});assert.ok(Math.abs(slow.y)<.2,'a long frame does no harm');assert.ok(Math.abs(swell(1,2,3,0))<.02)
 })
+
+// ---- Pahad Desk
+const town=(o={})=>{const S=fresh();S.hour=10.02;S.day=3;S.paise=200000;return Object.assign(S,o)},freeSeat=(S,h=1)=>{for(let n=1;n<=8;n++){const r=D.book(S,{seat:n,from:D.now(S),hours:h});if(r.ok)return r.ok}for(S.hour=8;S.hour<21;S.hour+=1)for(let n=1;n<=8;n++){const r=D.book(S,{seat:n,from:D.now(S),hours:h});if(r.ok)return r.ok}}
+test('files keep their id, their place and their limits',()=>{
+ const S=town(),a=D.make(S,'ayaan',{name:'List',data:{text:'one'}}).ok,b=D.make(S,'ayaan',{name:'list',data:{text:'two'}}).ok;assert.equal(b.name,'list (2)')
+ const f=D.make(S,'ayaan',{name:'Trip',kind:'folder',in:'papers'}).ok;assert.ok(D.move(S,'ayaan',a.id,f.id).ok);assert.ok(D.move(S,'ayaan',f.id,f.id).no,'a folder does not go into itself');assert.equal(a.id,D.person(S,'ayaan').files[a.id].id)
+ const c=D.duplicate(S,'ayaan',f.id).ok;assert.equal(D.inside(D.person(S,'ayaan'),c.id).length,1,'a copied folder brings what is in it');D.write(S,'ayaan',a.id,{text:'changed'});assert.equal(D.inside(D.person(S,'ayaan'),c.id)[0].data.text,'one','a copy is its own')
+ D.trash(S,'ayaan',f.id);assert.equal(D.find(D.person(S,'ayaan'),'list').some(q=>q.id===a.id),false);D.restore(S,'ayaan',f.id);assert.ok(D.find(D.person(S,'ayaan'),'list').some(q=>q.id===a.id));D.trash(S,'ayaan',f.id);D.empty(S,'ayaan');assert.equal(D.person(S,'ayaan').files[a.id],undefined)
+ assert.ok(D.make(S,'ayaan',{name:'big',data:'x'.repeat(D.CAP.bytes)}).no);let r;for(let i=0;i<200;i++)r=D.make(S,'ayaan',{name:'n'+i,data:1});assert.ok(r.no);assert.ok(D.trash(S,'ayaan','pictures').no)
+})
+test('a terminal is paid for once and never shared',()=>{
+ const S=town(),was=S.paise,s=freeSeat(S);assert.ok(s);assert.equal(was-S.paise,3000);assert.ok(D.book(S,{seat:s.seat,from:s.from,hours:1}).no);assert.ok(D.book(S,{seat:4,from:D.now(S),hours:1}).no,'four is broken')
+ assert.ok(D.sitDown(S,s.id).ok);S.who='meera';assert.ok(D.sitDown(S,s.id).no,'only who booked it');S.who='ayaan';S.hour=(s.until%24)+.01;let over=0;D.tick(S,.1,{worth:()=>0,over:()=>over++});D.tick(S,.1,{worth:()=>0,over:()=>over++});assert.equal(over,1);assert.equal(s.state,'over')
+ const T=town(),g=(()=>{for(let n=1;n<=8;n++){const r=D.book(T,{seat:n,from:D.now(T),hours:.5,asGuest:true});if(r.ok)return r.ok}})();if(g){D.sitDown(T,g.id);D.make(T,g.as,{name:'secret',data:1});D.leave(T,g.id);assert.equal(D.net(T).people[g.as],undefined,'a guest leaves nothing')}
+})
+test('a page is charged once, waits for paper, and is only ever in one place',()=>{
+ const S=town(),doc=TEMPLATES.poster(),was=S.paise;D.net(S).shop.paper=1;const j=D.print(S,'ayaan',{name:'Poster',doc,copies:2,colour:true}).ok;let seen=[];const go=n=>{for(let i=0;i<n;i++){const r=D.printer(S,1);if(r)seen.push(r.what)}};go(20);assert.deepEqual(seen,['page','empty']);assert.equal(S.paise,was,'nothing is owed before it is done')
+ assert.ok(D.refill(S,'paper').ok);const paid=S.paise;go(20);assert.equal(j.state,'tray');assert.equal(paid-S.paise,3000);assert.ok(D.cancel(S,j.id).no);D.collect(S);D.collect(S);assert.equal(D.mine(S).length,2);assert.equal(S.items.sheet,2)
+ const h=D.mine(S)[0];D.hang(S,h.id,'wool');assert.ok(D.hang(S,h.id,'cafe').no);assert.equal(S.items.sheet,1);assert.equal(D.onWall(S,'wool').id,h.id);S.who='meera';assert.equal(D.mine(S).length,0,'sheets are not shared');S.who='ayaan';D.unhang(S,'wool');assert.equal(D.mine(S).length,2)
+ const k=D.print(S,'ayaan',{name:'x',doc}).ok,m=S.paise;D.cancel(S,k.id);go(9);assert.equal(S.paise,m);assert.equal(k.state,'off')
+})
+test('an order takes real stock, is paid once and comes back whole when called off',()=>{
+ const S=town(),c=D.catalogue(S,data.stores).find(q=>q.stock===1||q.stock>1),was=S.paise,o=D.order(S,data.stores,c.key,{ship:'post'}).ok;assert.ok(o);assert.equal(D.catalogue(S,data.stores).find(q=>q.key===c.key).stock,c.stock-1);assert.equal(was-S.paise,(c.price+D.POSTAGE)*100);assert.equal(S.post.filter(q=>q.order===o.id).length,1)
+ assert.ok(D.callOff(S,o.id).ok);assert.ok(D.callOff(S,o.id).no);assert.equal(S.paise,was);assert.equal(S.post.length,0);assert.equal(D.catalogue(S,data.stores).find(q=>q.key===c.key).stock,c.stock)
+ const p=D.order(S,data.stores,c.key).ok;assert.equal(D.pickup(S,p.store).length,1);assert.equal(D.pickup(S,p.store).length,0);assert.equal(S.items[p.item],1)
+ S.paise=100;assert.ok(D.order(S,data.stores,c.key).no)
+})
+test('the attendant sees seats and pages, never what is on them',()=>{const S=town();D.make(S,'ayaan',{name:'private words',data:{text:'secret'}});D.print(S,'ayaan',{name:'private words',doc:TEMPLATES.poster()});const t=JSON.stringify(D.board(S));assert.ok(!/private|secret|ayaan/.test(t),t);assert.equal(D.board(S).seats.length,8)})
+test('the little language runs, stops and explains itself',()=>{
+ for(const e of EXAMPLES){const r=runCode(e.src);assert.equal(r.error,null,e.name+' '+JSON.stringify(r.error))}
+ assert.match(runCode('repeat 99999 { repeat 99999 { say(1) } }').error.text,/./);assert.ok(runCode('let a = 1\nrepeat 99999 { a = a + 1 }').steps<=LIMITS.steps+1)
+ for(const bad of ['say(process)','constructor("x")','say(__proto__)','window','fetch("a")','say("a"','let','repeat','1/0 {','toString()'])assert.ok(runCode(bad).error,bad);assert.equal(runCode('say(2 + 3 * 4)').lines[0],'14');assert.equal(runCode('say(1)\nsay(nope)').error.line,2)
+})
+test('every morning and every order in the two games can be won',()=>{
+ for(let l=1;l<=12;l++){const L=P.ridge(l);let s=P.ridgeBegin(L);for(const to of P.ridgeAnswer(L)){s=P.ridgeGo(L,s,to);assert.ok(s)}assert.equal(P.ridgeState(L,s),'won','ridge '+l);assert.equal(s.t,L.par);const M=P.loom(l);assert.ok(P.loomWon(M,M.answer),'loom '+l);assert.ok(M.answer.length<=M.passes);assert.ok(!P.loomWon(M,[]))}
+})
+test('a design cannot carry anything but a drawing',()=>{const t=svg({size:'poster',bg:'"><script>x</script>',els:[{t:'text',x:0,y:0,w:100,h:20,s:12,c:'red" onload="x',text:'<img src=x onerror=1>'},{t:'photo',img:'https://example.com/a.png',x:0,y:0,w:9,h:9},{t:'icon',i:'"><b>',x:0,y:0,w:9,h:9,c:'#000000'}]});assert.ok(!/<script|<img|onload="|example\.com|<b>/.test(t),t)})
+test('people, orders and sheets come back from a save',()=>{const S=town();D.make(S,'ayaan',{name:'keep me',data:{text:'x'}});D.print(S,'ayaan',{name:'p',doc:TEMPLATES.menu()});for(let i=0;i<9;i++)D.printer(S,1);D.collect(S);D.hang(S,D.mine(S)[0].id,'wool');const box={};store(box,S);const T=load(box);assert.ok(Object.values(T.net.people.ayaan.files).some(f=>f.name==='keep me'));assert.equal(D.onWall(T,'wool').name,'p')})
