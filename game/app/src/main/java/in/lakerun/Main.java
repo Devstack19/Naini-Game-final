@@ -6,12 +6,13 @@ import android.webkit.*;
 import java.io.*;
 public final class Main extends Activity {
  private WebView web;
+ private long began;
  private void immersive(){
   getWindow().getDecorView().setSystemUiVisibility(5894);
  }
  public void onWindowFocusChanged(boolean f){super.onWindowFocusChanged(f);if(f)immersive();}
  public void onCreate(Bundle b){
-  super.onCreate(b);immersive();
+  super.onCreate(b);immersive();began=android.os.SystemClock.elapsedRealtime();
   getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
   web=new WebView(this);web.setBackgroundColor(0xff102725);
   web.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -19,6 +20,14 @@ public final class Main extends Activity {
   s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);
   s.setAllowFileAccess(false);s.setAllowContentAccess(false);
   web.setWebViewClient(new WebViewClient(){
+   // Android may stop the page to free memory. Start again from the autosave, unless it fails right away.
+   public boolean onRenderProcessGone(WebView v,RenderProcessGoneDetail d){
+    android.util.Log.e("NainiRun","page stopped, crashed "+d.didCrash());
+    if(v.getParent()!=null)((ViewGroup)v.getParent()).removeView(v);
+    v.destroy();web=null;
+    if(android.os.SystemClock.elapsedRealtime()-began>45000)recreate();else finish();
+    return true;
+   }
    public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return true;}
    public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){
     String p=r.getUrl().getPath();
@@ -34,9 +43,9 @@ public final class Main extends Activity {
   });
   setContentView(web);web.loadUrl("https://game.local/index.html");
  }
- public void onBackPressed(){web.evaluateJavascript("window.pauseGame?.()",null);}
- protected void onPause(){web.evaluateJavascript("window.pauseGame?.(true)",null);web.onPause();super.onPause();}
- protected void onResume(){super.onResume();web.onResume();immersive();}
- protected void onDestroy(){web.destroy();super.onDestroy();}
+ public void onBackPressed(){if(web!=null)web.evaluateJavascript("window.pauseGame?.()",null);}
+ protected void onPause(){if(web!=null){web.evaluateJavascript("window.pauseGame?.(true)",null);web.onPause();}super.onPause();}
+ protected void onResume(){super.onResume();if(web!=null)web.onResume();immersive();}
+ protected void onDestroy(){if(web!=null)web.destroy();super.onDestroy();}
 }
 

@@ -24,6 +24,8 @@ import {createParticles} from './gfx/particles.js'
 import {createSound} from './gfx/sound.js'
 import {createControls} from './controls.js'
 import {pistol,SEAT} from './gfx/pistol.js'
+import {createVoices} from './gfx/voices.js'
+import {createLife,LINES} from './life.js'
 import {drive,place,newState,stance,slide} from './drive.js'
 const $=id=>document.getElementById(id),{sin,cos,hypot,PI,abs,min,max,sqrt,atan2}=Math,TAU=PI*2,clamp=(x,a=0,b=1)=>max(a,min(b,x))
 import city from './city.json'
@@ -1035,6 +1037,7 @@ function weaveShader(s){
 // Everyone in town. With a graphics context a skinned figure takes over from the simple jointed one below.
 const crew=[];let extras=0
 function human(hero=false,wear=null,who=null){
+ if(live&&!hero){const g=grp(),body=grp(g),torso=grp(body);g.rig={body,torso,head:grp(torso),arms:[0,1].map(()=>{const a=grp(torso);a.elbow=grp(a);return a}),legs:[0,1].map(()=>{const a=grp(body);a.knee=grp(a);return a})};g.pose=()=>{};g.who=who;g.hero=false;g.tint=wear;g.serial=extras++;crew.push(g);return g}
  let g=grp(),body=grp(g),torso=grp(body),head=grp(torso),arms=[],legs=[],skin=pick([0xae7351,0x986042,0xb8805e,0x8c5339])
  let coat=cloth(hero?0x233644:wear!=null?wear:pick([0x96624e,0x544945,0x4b6258,0xa78858,0x783838,0xbfb39b,0x43596b])),pants=cloth(hero?0x4b4b44:pick([0x263443,0x332f32,0x233e53])),hair=0x211917
  torso.position.y=.919;head.position.y=.574
@@ -1267,7 +1270,28 @@ for(let [i,s] of SITES.filter(s=>s.star&&s.id!=='ropeA').entries()){
  let v=motor(bike,[0xeae9dc,0x395268,0x8a3e31,0xadaba4,0x3f5b47][i%5]);park(v,x,z,a);vehicles.push(v);done=true
  }
 }
-const crowd=Array.from({length:13},(_,i)=>({g:human(),s:wrap(L-30-i*5),d:i%2?1:-1,dir:i%3===0?1:-1,panic:0,t:rnd()*TAU,hp:100,rag:null,x:0,z:0,s2:i%2}))
+// ---- the people of the town
+const SIZE=stage?stage.q.people:16,seats=[...grounds.seats,...front.seats],swift=[]
+const town=createLife({floorY,obstacle,inside,roomAt,valid,near,at,wide,human:()=>human(),park,fall,vehicleAt,density,hidden,seats,fronts,
+ net:()=>game.net,avatar:()=>avatar,ride:()=>ride,hour:()=>game.on?game.S.hour:10,weather:()=>game.on?game.S.weather:'clear',
+ market:(x,z)=>BAZAARS.some(([u,v,R])=>hypot(x-u,z-v)<R),sight:p=>SITES.some(s=>s.star&&dist(s,p)<90),moving:()=>swift,shops:()=>counters??=openShops(),act,
+ say:(p,...a)=>voices?.say(p,...a)},SIZE),crowd=town.folk
+let counters=null
+// Shops and stalls people can walk up to, with the way in for the ones behind a door.
+function openShops(){return game.shops.map(p=>{const r=p.room;return {get open(){return r.open},x:r.front[0],z:r.front[1],face:atan2(r.keeper[0]-r.front[0],r.front[1]-r.keeper[1]),keeper:{x:p.x,z:p.z},path:r.stall?null:[r.door,r.threshold,r.inside],by:0,shop:p}})}
+// Whether a place is out of the player's sight: outside the picture, behind a wall or over the brow of a hill.
+function hidden(x,z){
+ const c=cam.position,dx=x-c.x,dz=z-c.z,d=hypot(dx,dz);if(abs(delta(yaw,atan2(dx,-dz)))>Math.atan(Math.tan(cam.fov*PI/360)*cam.aspect)+.2)return true
+ if(d<10)return false;const top=floorY(x,z)+1.7
+ for(const e of [-.45,.45]){let shut=false;for(let t=3;t<d-.7&&!shut;t+=1.1){const u=c.x+dx*t/d-dz/d*e,v=c.z+dz*t/d+dx/d*e,y=mix(c.y,top,t/d)-floorY(u,v);shut=y<0||y<14&&!!obstacle(u,v,.02,false,y)}if(!shut)return false}
+ return true
+}
+// What the body does for what the person is doing.
+function act(p){
+ const a=p.g.actor;if(!a)return;const m=a.mood,cower=p.panic>0&&p.cower>0
+ m.sit=!!p.sit;m.person=p;m.still=!!p.plan.length;m.pose=p.hold>0?'stand':cower?'cower':p.clip==='photo'||p.clip==='buy'?'listen':p.clip;m.hands=p.hands||(p.hold>0?'up':cower?'cover':p.clip==='photo'?'photo':null)
+ if(p.nudge){p.nudge=false;a.play('hit',{part:true,rate:1.3})}if(p.wave){p.wave=false;a.play('greet',{part:true})}if(p.clip==='use'){p.clip=null;a.play('use',{part:true})}
+}
 let traffic=[motor(false,0xa9b4b2),motor(false,0x7b3028),motor(false,0x656c7d)]
 traffic.forEach((g,i)=>{g.s=85+i*75;g.dir=i===1?-1:1;g.v=6.5})
 // Beyond the lake circuit, vehicles roam the road network around the player.
@@ -1389,7 +1413,7 @@ function safe(x,z,allowWater=true){
 function travel(x,z){
  getUp(true);rising=0;if(ride)ride.userData.ridden=false;ride=null;cable=cableway.ride=null;scope=0;gondola.visible=false;speed=vy=air=0;avatar=safe(x,z);waypoint=null;wet=inside(avatar.x,avatar.z);pitch=.125
  if(dist(avatar,hub)>160)yaw=atan2(-460-avatar.x,avatar.z+620)
- heading=yaw;for(let npc of crowd)npc.s=near(avatar).s+(rnd()-.5)*115
+ heading=yaw;town.reset()
 }
 const paint=[0xe3dfce,0x993021]
 function repair(i){
@@ -1508,9 +1532,11 @@ function shoot(){
  ammo--;cool=.196;aim=1.7;if(sound)sound.gun();else{tone(110,.19,34,true);tone(110,.23,26)}
  if(sidearm&&fx){const p=vec().copy(sidearm.tip).applyMatrix4(gun.matrixWorld),f=[sin(yaw),-cos(yaw)];fx.puff(p.x,p.y,p.z,{vx:f[0]*1.4,vz:f[1]*1.4,tint:[.75,.75,.78],from:.02,to:.28,life:.5,alpha:.16,spread:.2,floor:p.y-1.4});fx.sparks(p.x,p.y,p.z,3,{speed:2.4,vx:f[0]*5,vz:f[1]*5,floor:p.y-1.4,life:.12});fx.streak(p.x-f[0]*.12,p.y,p.z-f[1]*.12,cos(yaw)*1.7,1.6,sin(yaw)*1.7,{tint:[1.6,1.1,.4],width:.006,life:1.1,floor:p.y-1.4,bounce:.4})}
  pitch-=.006
- let dir=cam.getWorldDirection(vec()),origin=cam.position,best=95,target=null,hitVehicle=null
+ // The shot starts level with the player, so nothing between the camera and their back can stop it.
+ let dir=cam.getWorldDirection(vec()),origin=cam.position.clone(),best=95,target=null,hitVehicle=null
+ origin.addScaledVector(dir,max(0,(avatar.x-origin.x)*sin(yaw)-(avatar.z-origin.z)*cos(yaw))/max(.2,hypot(dir.x,dir.z)))
  for(let n of crowd){
- if(n.rag||!n.g.visible)continue
+ if(n.rag||!n.g.visible||n.hp<=0)continue
  let v=n.g.position.clone().add(vec(0,1.12,0)).sub(origin),d=v.dot(dir)
  if(d<.7||d>best)continue
  v.addScaledVector(dir,-d)
@@ -1522,19 +1548,19 @@ function shoot(){
  if(v&&y<(v.userData.bike?1.18:1.69)||y<0||obstacle(x,z,.03,false,y)){target=null;best=t;hitVehicle=v;break}
  }
  if(target){
- target.hp-=54;burst(target.x,target.g.position.y+1.16,target.z,0x912526,10,.031)
+ burst(target.x,target.g.position.y+1.16,target.z,0x912526,10,.031)
  $('aim').style.color='#ff9c79'
- if(target.hp<=0){target.rag=fall(target.g,dir.x*3,dir.z*3);target.rest=5}
+ if(target.hp>54){target.hp-=54;target.nudge=true;town.scare(target,avatar,14)}else town.strike(target,dir.x*3,dir.z*3,54,1.4)
  }else if(best<95){
  let p=origin.clone().addScaledVector(dir,best);burst(p.x,p.y,p.z,hitVehicle?0xffb849:0xb8aa99,6,.023)
  if(hitVehicle&&vehicles.includes(hitVehicle))dent(hitVehicle,5,cos(heading-yaw)<0?-1:1)
  }
- for(let n of crowd)if(dist(n,avatar)<50){n.panic=5;n.dir=deltaDistance(near(avatar).s,n.s)<0?-1:1}
+ town.alarm(avatar.x,avatar.z,'shot')
  if(!ammo)loadAmmo()
 }
 function deltaDistance(a,b){return wrap(b-a+L/2)-L/2}
 function clearInput(){
- touch={};keys={};joy.x=joy.y=fire.x=fire.y=0
+ if(controls)controls.mouse.fire=controls.mouse.aim=0;edge=0;touch={};keys={};joy.x=joy.y=fire.x=fire.y=0
  $('knob').style.transform=$('trigger').style.transform='';$('right').classList.remove('active')
 }
 function screenMode(id){
@@ -1569,7 +1595,7 @@ $('hud').onpointerdown=e=>{
  audio();if(e.pointerType==='touch')desk(false)
  if(e.target.closest('button,#mini,#talk'))return
  if(game.talking)return game.act()
- if(controls&&e.pointerType==='mouse'){desk(true);if(document.pointerLockElement){controls.mouse[e.button===2?'aim':'fire']=1;return}controls.lock()}
+ if(controls&&e.pointerType==='mouse'){desk(true);if(!document.pointerLockElement)controls.lock();return}
  let el=e.target.closest('.pad'),kind=el?.id||'view'
  if(Object.values(touch).some(t=>t.kind===kind))return
  let b=el?.getBoundingClientRect(),t=touch[e.pointerId]={kind,x:b?b.left+b.width/2:e.clientX,y:b?b.top+b.height/2:e.clientY}
@@ -1592,8 +1618,11 @@ $('hud').onpointerup=$('hud').onpointercancel=e=>{
 }
 // Keyboard play hides the touch pads and lets the mouse steer the camera.
 function desk(on){document.body.className=on?'desk':''}
+let edge=0 // the uncaptured cursor rests against a side of the window
 document.onmousemove=e=>{
- if(!document.pointerLockElement||game.talking||screen!=='hud')return
+ const free=controls?.mouse.free&&document.body.className==='desk'&&e.target.closest?.('#hud')
+ if(!document.pointerLockElement&&!free||game.talking||screen!=='hud')return
+ edge=free?(e.clientX>innerWidth*.97?1:e.clientX<innerWidth*.03?-1:0):0
  yaw+=e.movementX*.0023*prefs.look;pitch=clamp(pitch+e.movementY*.0015*prefs.look*(prefs.invert?-1:1),-.54,.68);lookTimer=1.6
 }
 document.onpointerlockchange=()=>{touch={};if(controls)controls.mouse.fire=controls.mouse.aim=0;if(!document.pointerLockElement&&screen==='hud'&&!game.talking)screenMode('pause')}
@@ -1671,7 +1700,7 @@ function step(dt){
  if(ride.userData.integrity<38&&rnd()<.15)burst(avatar.x+sin(heading)*1.56,ride.position.y+1.04,avatar.z-cos(heading)*1.56,0x646463,1,.13,-1)
  }
  }else{
- yaw+=((keys.ArrowRight||0)-(keys.ArrowLeft||0))*dt*2.1
+ yaw+=((keys.ArrowRight||0)-(keys.ArrowLeft||0)+edge)*dt*2.1
  if(trigger){
  yaw+=dt*fire.x*1.89;pitch=clamp(pitch-dt*fire.y*1.08,-.56,.6);shoot()
  }
@@ -1741,44 +1770,13 @@ function step(dt){
  burst(avatar.x,y+.91,avatar.z,0x992a27,7);let a=p.a+(g.dir<0?PI:0);bowled(sin(a)*g.v,-cos(a)*g.v,19,()=>safe(avatar.x+cos(p.a)*g.dir*2.16,avatar.z+sin(p.a)*g.dir*2.16))
  }
  }
- for(let n of crowd){
- if(n.rag){
- n.rest-=dt;if(n.rest>2)n.rag.step()
- if(n.g.actor&&n.hp>0&&n.rest>.1&&n.g.actor.rag?.calm>.7)n.rest=.05
- if(n.rest<=0){
- n.rag.release();n.rag=null
- if(n.g.actor&&n.hp>0){n.rising=1.6;n.panic=7;n.sx=n.g.position.x;n.sz=n.g.position.z}
- else{n.hp=100;n.s=wrap(q.s+48)}
- }
- continue
- }
- if(abs(deltaDistance(q.s,n.s))>96)n.s=wrap(q.s+(rnd()<.5?-1:1)*(48+39*rnd()))
- if(n.rising>0){n.rising-=dt;continue}
- let p=at(n.s,n.d*(wide(n.s)-.51))
- if(dist(q,avatar)>70){
- let lane=roadAt(avatar.x,avatar.z).segment
- if(lane){
- let ang=atan2(lane.b[0]-lane.a[0],lane.a[1]-lane.b[1]),mid=(lane.a[0]+lane.b[0])/2,center=(lane.a[1]+lane.b[1])/2
- let travel=deltaDistance(q.s,n.s),shift=n.d*lane.w*.8
- p={x:mid+sin(ang)*travel+cos(ang)*shift,z:center-cos(ang)*travel+sin(ang)*shift,a:ang}
- }
- }
- if(ride&&dist(p,avatar)<10&&abs(speed)>1.4){n.panic=max(n.panic,2);n.dir=deltaDistance(q.s,n.s)<0?-1:1}
- if(!ride&&dist(p,avatar)<1.2&&n.panic<=0){n.d*=-1;n.panic=1}
- n.panic-=dt
- let pace=n.panic>0?4.9:1.26
- n.s=wrap(n.s+dt*pace*n.dir);n.t+=dt*(pace>3?10.4:5.7)
- n.g.visible=crowd.indexOf(n)<people&&dist(avatar,p)<76&&!(game.quiet&&n.s2)&&!inside(p.x,p.z)&&!obstacle(p.x,p.z,.18)&&!roomAt(p.x,p.z)
- if(!n.g.visible)continue
- if(n.sx!=null){ // walk back to the footpath from wherever the fall ended
- let ex=p.x-n.sx,ez=p.z-n.sz,e=hypot(ex,ez);if(e>.3&&e<25){n.sx+=ex/e*dt*3.4;n.sz+=ez/e*dt*3.4;n.s=wrap(n.s-dt*pace*n.dir);p={x:n.sx,z:n.sz,a:atan2(ex,-ez)+(n.dir<0?PI:0)}}else n.sx=null
- }
- n.x=p.x;n.z=p.z
- park(n.g,p.x,p.z,p.a+(n.dir<0?PI:0));n.g.pose(n.t,pace>3?1:.51,false,false,false)
- if(ride&&abs(speed)>3&&vehicleAt(p.x,p.z,.22)===ride){
- n.rag=fall(n.g,sin(heading)*speed*.72,-cos(heading)*speed*.72,1+abs(speed)*.16,min(6,abs(speed)*.35));n.rest=5.5;n.hp-=abs(speed)*7;speed*=.82
- }
- }
+ swift.length=0
+ if(ride&&abs(speed)>2)swift.push({x:avatar.x,z:avatar.z,ux:sin(heading)*Math.sign(speed),uz:-cos(heading)*Math.sign(speed),speed:abs(speed)})
+ for(const g of traffic)if(g.visible&&g.v>2.6&&dist(g.position,avatar)<70)swift.push({x:g.position.x,z:g.position.z,ux:sin(-g.rotation.y),uz:-cos(-g.rotation.y),speed:g.v})
+ town.update(dt)
+ // Hit by a vehicle: thrown clear with its speed.
+ if(ride&&abs(speed)>2.4)for(const n of crowd){if(!n.on||n.rag||n.indoor||n.hp<=0||vehicleAt(n.x,n.z,.22)!==ride)continue
+  town.strike(n,sin(heading)*speed*.72,-cos(heading)*speed*.72,abs(speed)*7,min(6,abs(speed)*.35),1+abs(speed)*.16);if(abs(speed)>5)speed*=.9}
  cableway.update(dt,avatar,sun.intensity)
  front.update(dt,avatar,game.on?game.S.hour:12,tone)
  upland.update(dt,avatar,game.on?game.S.hour:12,game.on?game.S.weather:'clear',sun.intensity,toast,game.on)
@@ -1848,15 +1846,16 @@ function render(){
  const shore=near(a),lakeNear=hypot(shore.x-x,shore.z-z)<420||wet,damp=stage.U.gPool.value>.03&&stage.q.mirror
  stage.mirrorPlane=damp&&!wet&&hypot(shore.x-x,shore.z-z)>9?{normal:slopeAt(a.x+sin(yaw)*3,a.z-cos(yaw)*3),point:vec(a.x,floorY(a.x,a.z)+.02,a.z)}:lakeNear?{normal:up,point:vec(0,-.095,0)}:null
  stage.probeAt=ride?vec(a.x,alt+1.1,a.z):shiny;stage.hidden=ride?[ride,player]:[near_ride,player]
- stage.moving=[ride&&{group:ride,half:ride.userData.bike?[.5,.95,1.0]:[1.02,1,2.25],lift:ride.userData.bike?1.32:1.12},!ride&&{group:player,half:[.5,1,.5],lift:1.08},...traffic.filter(g=>g.visible&&dist(g.position,a)<70).map(group=>({group,half:[1.3,1.6,group.userData.model==='bus'?4.4:2.3],lift:1.7})),...crowd.filter(n=>n.g.visible&&dist(n.g.position,a)<30).map(n=>({group:n.g,half:[.5,1,.5],lift:1.08}))].filter(Boolean).slice(0,8)
+ stage.moving=[ride&&{group:ride,half:ride.userData.bike?[.5,.95,1.0]:[1.02,1,2.25],lift:ride.userData.bike?1.32:1.12},!ride&&{group:player,half:[.5,1,.5],lift:1.08},...traffic.filter(g=>g.visible&&dist(g.position,a)<140).map(group=>({group,half:[1.3,1.6,group.userData.model==='bus'?4.4:2.3],lift:1.66})),...crew.filter(g=>g!==player&&!g.driver&&g.visible&&g.parent.visible&&dist(g.position,a)<80).map(group=>({group,half:[.5,1,.5],lift:1.04}))].filter(Boolean)
  stage.blur=ride?.6:.16;stage.draw(frameTime,player.position)
+ voices?.update(frameTime,screen==='hud'&&!game.talking)
 }
 let frameTime=1/60
 const slopeAt=(x,z)=>vec((floorY(x-1,z)-floorY(x+1,z))/2,1,(floorY(x,z-1)-floorY(x,z+1))/2).normalize()
 let last=0,elapsed=0,count=0,acc=0
 // The world moves in steps of a sixtieth of a second. Faster screens see the moments in between.
 const before={at:{x:0,z:0},yaw:0,eye:0},held=[];let turned=0
-function movers(f){f(player);for(const g of vehicles)if(g.visible)f(g);for(const g of traffic)if(g.visible)f(g);for(const n of crowd)if(n.g.visible&&!n.rag)f(n.g)}
+function movers(f){f(player);for(const g of vehicles)if(g.visible)f(g);for(const g of traffic)if(g.visible)f(g);for(const n of crowd)if(n.on&&!n.rag)f(n.g)}
 function remember(){before.at.x=avatar.x;before.at.z=avatar.z;before.yaw=yaw;before.set=true;movers(o=>{const w=o.userData.last_??={p:new T.Vector3(),q:new T.Quaternion()};w.p.copy(o.position);w.q.copy(o.quaternion);w.at=clock})}
 function between(k){
  const jump_=dist(before.at,avatar);if(!before.set||tumble||jump_>1.6||k>=1)return render()
@@ -1869,7 +1868,7 @@ function frame(t){
  requestAnimationFrame(frame)
  let dt=min(.12,(t-last)/1000);last=t;frameTime=dt;if(stage&&screen==='hud')stage.pace(dt*1000)
  controls?.poll(dt)
- if(screen!=='hud'){if(screen==='start'){yaw+=dt*.035;render()}return}
+ if(screen!=='hud'){if(screen==='start'){yaw+=dt*.035;acc=min(acc+dt,.05);while(acc>=1/60){clock+=1/60;town.update(1/60);acc-=1/60}render()}return}
  acc+=dt
  while(acc>=1/60){if(live&&acc<2/60)remember();step(1/60);acc-=1/60;if(live)turned=yaw-before.yaw}
  if(live)between(acc*60);else render()
@@ -1893,6 +1892,7 @@ const game=createGame({
  fix:v=>repair(vehicles.indexOf(v)),
  garage:()=>[0,1].map(i=>({x:vehicles[i].position.x,z:vehicles[i].position.z,a:-vehicles[i].rotation.y,ok:vehicles[i].userData.integrity})),
  setGarage(list){list.forEach((v,i)=>{park(vehicles[i],v.x,v.z,v.a);vehicles[i].userData.integrity=v.ok})},
+ folk:()=>town.dump(),setFolk(l){town.load(l)},
  heal(n){health=min(100,health+n)},setHealth(n){health=n},look(a){heading=yaw=a},
  get avatar(){return avatar},get ride(){return ride},get wet(){return wet},get speed(){return speed},get heading(){return heading},get yaw(){return yaw},get health(){return health},get waypoint(){return waypoint}
 })
@@ -1927,11 +1927,12 @@ if(live)stage.ready.then(()=>loadCast(stage,renderer)).then(cast=>{
    if(!g.actor){if(made>1)continue;made++;join(g)}
    const a=g.actor,m=a.mood;a.lod(g===player?d*.4:d,q_)
    if(g===player){m.air=air;m.vy=vy;m.aimPitch=-pitch;m.talk=false;m.look=ride||stun?null:near_.copy(eye).addScaledVector(aimAt,30);m.still=false}
-   else if(g.driver){m.still=true;m.look=null}else{m.talk=g===speaker;m.look=d<9&&dist(g.position,avatar)<4.6&&player.visible?head:null;m.cold=game.S.weather==='snow'}
+   else if(g.driver){m.still=true;m.look=null}else{const p=m.person;m.talk=g===speaker||!!p?.talking;m.look=p?.look?p.look===avatar?head:off.set(p.look.x,g.position.y+1.55,p.look.z).clone():d<9&&dist(g.position,avatar)<3.4&&player.visible?head:null;m.cold=game.S.weather==='snow'}
    g.wait=(g.wait||0)+dt;const every=d<30?0:d<70?1/30:1/15;if(g.wait>=every){a.update(min(.1,g.wait));g.wait=0}
   }
  })
 }).catch(e=>console.log('Cast '+e.message))
+const voices=live?createVoices(cam,$('hud')):null
 // Vehicles: fit each model when it is first near, then drive its wheels, lamps and passengers from the simulation.
 let shiny=null,near_ride=null
 if(live){fx=createParticles(scene,stage.q,stage.pipe);}
@@ -1960,7 +1961,7 @@ if(live)stage.ready.then(()=>loadRides(stage)).then(kit=>{
   effects(dt)
  })
  // A rider knocked off in traffic tumbles away and rejoins the crowd.
- function spill(g,w){const u=g.userData.push,n=crowd.find(n=>!n.rag&&!(n.rising>0)&&dist(n.g.position,avatar)>18)||crowd[12];n.g.visible=true;n.g.position.copy(g.position);n.g.rotation.set(0,g.rotation.y,0);n.x=g.position.x;n.z=g.position.z;n.hp=60;if(n.g.actor){n.g.actor.stop();n.rag=fall(n.g,u.vx*.8,u.vz*.8,2,2);n.rest=5}}
+ function spill(g,w){const u=g.userData.push,n=town.folk.find(n=>!n.on)||town.folk.filter(n=>!n.rag&&!n.role&&hidden(n.x,n.z))[0];if(!n)return;Object.assign(n,{hp:100,plan:[],lead:null,mates:0,panic:0,role:null,sit:null});town.put(n,g.position.x,g.position.z,-g.rotation.y);if(n.g.actor)n.g.actor.stop();town.strike(n,u.vx*.8,u.vz*.8,40,2,2)}
  // Tyre marks and smoke, exhaust, dust, spray and breath.
  function effects(dt){
   puffAt+=dt;stepAt+=dt;const cold=game.on?(game.S.hour<10||game.S.hour>17):true,wetness=stage.U.gWet.value,snowy=stage.U.gSnow.value>.4

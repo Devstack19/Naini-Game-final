@@ -2,14 +2,20 @@
 const {hypot,min,max,abs}=Math
 export const ZOOMS=[.72,1,1.45]
 export function createControls(h){
- const {$,keys,joy,fire,prefs,stage}=h,mouse={fire:0,aim:0},hud=$('hud');let pad=null,was=[],held=false
+ const {$,keys,joy,fire,prefs,stage}=h,mouse={fire:0,aim:0,free:false},hud=$('hud');let pad=null,was=[],held=false
  prefs.zoom=+(localStorage.zoom||1)
  const zoom=z=>{prefs.zoom=localStorage.zoom=min(1.7,max(.6,z))}
  // ---- mouse: click once to capture it, then left fires, right aims, the wheel moves the camera
- function lock(){try{hud.requestPointerLock?.()?.catch?.(()=>{})}catch{}}
+ // Where the browser refuses to capture it, the plain cursor steers instead and turns further at the screen's edge.
+ const refused=()=>{mouse.free=true}
+ function lock(){if(mouse.free)return;try{if(!hud.requestPointerLock)return refused();hud.requestPointerLock()?.catch?.(refused)}catch{refused()}}
+ document.addEventListener('pointerlockerror',refused)
+ // Browsers send one pointerdown for the first button only. mousedown comes for every button, so aiming and firing work together.
+ const engaged=()=>h.playing()&&!h.talking()&&(document.pointerLockElement||mouse.free)
+ hud.addEventListener('mousedown',e=>{if(engaged()&&!e.target.closest('button,#mini,#talk'))mouse[e.button===2?'aim':'fire']=1})
+ addEventListener('mouseup',e=>{mouse[e.button===2?'aim':'fire']=0})
  hud.addEventListener('wheel',e=>{if(!h.playing())return;zoom(prefs.zoom*(e.deltaY>0?1.1:1/1.1))},{passive:true})
  hud.addEventListener('contextmenu',e=>e.preventDefault())
- addEventListener('pointerup',e=>{if(e.pointerType==='mouse')mouse[e.button===2?'aim':'fire']=0})
  // ---- gamepad, standard layout
  const live=(v,d=.16)=>abs(v)<d?0:(v-Math.sign(v)*d)/(1-d)
  function poll(dt){

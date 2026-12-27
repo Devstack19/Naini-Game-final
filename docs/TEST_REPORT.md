@@ -13,23 +13,34 @@
 | Shops | The bot enters all twenty, buys every item, leaves, and finds them shut at night | Pass |
 | Lakefront | Temple, bargaining at the stalls, Thandi Sadak, golf booking, bollards | Pass, and 6 of 6 repeats |
 | Hill | Ropeway both ways, Snow View telescope, zoo | Pass |
-| Raj Bhavan | Gate, gardens and a full round of golf | Pass, 7 of 7 runs |
+| Raj Bhavan | Gate, gardens and a full round of golf | Pass, 8 of 8 runs |
 | World | Every road and place can be reached | Pass |
-| Driving | The bot drives to the zoo and to Sherwood | Pass, 4 of 4 runs, with 0 to 1 bumps per drive |
+| Driving | The bot drives to the zoo and to Sherwood | Pass, 8 of 8 runs, with 0 to 3 bumps per drive |
 | Unit tests | Routes, missions, saves, code rules | 8 of 8 pass |
 | Files | Source, licence and fingerprint of all 56 asset files | Pass |
-| Long session on this PC | @@SOAK@@ | @@SOAKR@@ |
-| Android app | Installed and started in the Android 17 emulator, started the story, walked and sprinted by touch | @@EMU@@ |
+| Long session on this PC | 54 automatic scenes in nine places, six weathers and all hours: walk, sprint, jump, ride, crash, brake, swim. Once on Ultra, once on the phone setting | Pass, no errors |
+| Android app | Installed and started in the Android 17 emulator, started the story, walked and sprinted by touch | Pass |
 
 ## Frame rate on this PC
 
 RTX 5070 Laptop, private Chrome window, final code. Average, then the slowest 1%.
 
-@@FPS@@
+| Quality | Window | Drawn at | Lake, sunny | Market, day | Bus stand, storm at night | Driving in rain |
+|---|---|---|---|---|---|---|
+| Ultra | 1920 × 1080 | 1920 × 1080 | 83 / 49 | 97 / 60 | 117 / 79 | 101 / 60 |
+| Ultra | 2560 × 1600 | 2560 × 1600 | 73 / 48 | 71 / 48 | 69 / 48 | 80 / 59 |
+| High | 1920 × 1080 | 1920 × 1080 | 135 / 80 | 152 / 80 | 159 / 118 | 126 / 79 |
+| High | 2560 × 1600 | 2117 × 1323 | 133 / 80 | 143 / 80 | 127 / 80 | 124 / 79 |
+| Medium | 1920 × 1080 | 1738 × 978 | 192 / 119 | 178 / 118 | 190 / 119 | 170 / 118 |
+| Medium | 2560 × 1600 | 1649 × 1031 | 202 / 119 | 186 / 119 | 203 / 119 | 181 / 119 |
+| Low | 1920 × 1080 | 1333 × 750 | 240 / 222 | 240 / 222 | 240 / 227 | 238 / 217 |
+| Low | 2560 × 1600 | 1265 × 791 | 240 / 227 | 240 / 222 | 240 / 227 | 240 / 222 |
 
 The game picks Ultra on this PC. If it feels slow at full screen on the 2560 × 1600 display, choose High or Medium in the pause menu.
 
-In the Android emulator it showed 55 to 60 frames per second. **The emulator uses this PC's graphics chip, so that says nothing about a real phone.**
+In the Android emulator it showed 50 to 60 frames per second on Low. **The emulator uses this PC's graphics chip, so that says nothing about a real phone.**
+
+During one emulator run the app closed. The log shows why: Google Play updated Android's WebView at that moment, which stops every app that uses it. The game had not crashed.
 
 ## Problems found by testing, now fixed
 
@@ -41,6 +52,7 @@ In the Android emulator it showed 55 to 60 frames per second. **The emulator use
 - The golf arrow could point at the wrong spot. This also happened at random before this work.
 - A warning was printed on every frame, which would slow phones.
 - Sunny skies had white specks where clouds should be.
+- If Android stops the game page, for example to free memory, the app now restarts by itself and offers Continue. Before, it would have closed.
 
 The lakefront check already failed before this work because the test looked for the wrong label. The test was corrected.
 
@@ -79,8 +91,8 @@ The lakefront check already failed before this work because the test looked for 
 
 - **Not a copy of each real building.** Positions and outlines are real. Heights, colours, windows, roofs and shop names are estimated, because no free source has them.
 - **Not studio AAA.** Faces are simple with no lip movement, goods in shops are plain boxes, and houses close up repeat the same kinds of windows.
-- **Memory.** The Android app used about 1 GB in the emulator. Phones with little memory may close it.
-- **Loading** took about 40 seconds in the emulator.
+- **Memory.** The Android app used about 1.3 GB in the emulator. Phones with little memory may close it.
+- **Loading** took 25 to 40 seconds in the emulator.
 - Bots still bump a kerb or wall now and then on the narrow hill roads.
 
 ## Not tested

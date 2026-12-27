@@ -20,9 +20,9 @@ export const lesson=h=>h>=7.5&&h<8?'assembly':h>=8&&h<15.5?'games':null
 const timetable=h=>h<7.5||h>=15.5?'The school day runs from 07:30 to 15:30':h<8?'Morning assembly until 08:00':'Games on the yard until 15:30'
 export function estate(w){
  const {T,stamp,solid,ground,floorY,obstacle,roadAt,sign,scene,mat,cube,cyl,sphere,cone,rock,chance,lamp,traders,stall,deck,deckAt,within}=w
- const build=works(w),{frame,way,rim,finish,fence}=build,sheet=build.sheets(),uses=[],crowd=strollers(),stone=0xb0a894,trim=0xd9cfb6
+ const build=works(w),{frame,way,rim,finish,fence}=build,sheet=build.sheets(),uses=[],seats=[],crowd=strollers(),stone=0xb0a894,trim=0xd9cfb6
  const inside=(x,z)=>within(x,z,BOUNDS)
- const bench=(x,z,a,label='Sit in the garden')=>{const y=floorY(x,z),at=frame(x,z,a),put=(u,h,v,W,H,D,c)=>{const [X,Z]=at(u,v);stamp(X,y+h,Z,W,H,D,c,a)};put(0,.46,0,1.8,.07,.46,0x7b5233);put(0,.8,-.24,1.8,.4,.06,0x7b5233);for(const e of [-.7,.7])put(e,.4,0,.08,.8,.5,0x2f4a42);solid(x,z,1.8,.5,a,.9)
+ const bench=(x,z,a,label='Sit in the garden')=>{const y=floorY(x,z);for(const e of [-.45,.45])seats.push({x:x+Math.cos(a)*e,z:z-Math.sin(a)*e,a:PI-a,y});const at=frame(x,z,a),put=(u,h,v,W,H,D,c)=>{const [X,Z]=at(u,v);stamp(X,y+h,Z,W,H,D,c,a)};put(0,.46,0,1.8,.07,.46,0x7b5233);put(0,.8,-.24,1.8,.4,.06,0x7b5233);for(const e of [-.7,.7])put(e,.4,0,.08,.8,.5,0x2f4a42);solid(x,z,1.8,.5,a,.9)
   uses.push({x,z,r:1.6,seat:true,label,run:g=>{if(g.busy)return g.toast('No time to sit just now');g.pass(.5);g.toast('Half an hour goes by')}})}
  const post=(x,z)=>{const y=floorY(x,z);stamp(x,y+1.75,z,.055,3.5,.055,0x1b332f,0,cyl);stamp(x,y+3.6,z,.2,.4,.2,0xffebbc);stamp(x,y+3.9,z,.3,.22,.3,0x183533,0,cone);solid(x,z,.2,.2,0,3);lamp(x,y+3.6,z)}
  // ---- main gate: stone piers, an arch over the drive and two iron leaves
@@ -134,7 +134,7 @@ export function estate(w){
   }
  }
  const near=(x,z,points,r)=>points.some((q,i)=>{if(!i)return false;const p=points[i-1],u=q[0]-p[0],v=q[1]-p[1],t=min(1,max(0,((x-p[0])*u+(z-p[1])*v)/(u*u+v*v)));return hypot(p[0]+u*t-x,p[1]+v*t-z)<r})
- return {uses,links,yards,tour:TOUR.map(([x,z])=>({x,z})),guards,arches,bounds:BOUNDS,gateAt:GATE,gate,inside,populate,folk:crowd.folk,flag,flagBase:fy,get open(){return !shut},
+ return {uses,seats,links,yards,tour:TOUR.map(([x,z])=>({x,z})),guards,arches,bounds:BOUNDS,gateAt:GATE,gate,inside,populate,folk:crowd.folk,flag,flagBase:fy,get open(){return !shut},
   // Trees stay off the lawns, paths, fairways, yards and the views down to them.
   keep:(x,z)=>links.keep(x,z)||x>-775&&x<-725&&z>596&&z<692||x>-726&&x<-655&&z>690&&z<716||near(x,z,TOUR,3.4)||hypot(x+712,z-587)<14||hypot(x-GATE.x,z-GATE.z)<14||yards.some(y=>hypot(x-y.x,z-y.z)<y.W/2+3||near(x,z,[y.gate,y.end],4)||hypot(x-y.gate[0],z-y.gate[1])<8),
   update(dt,p,{hour,yaw,busy,ride,moving,playing,toast,tone,player}){

@@ -5,7 +5,7 @@ export const TEMPLE={x:-936.4,z:-1025.2},GATE={x:-955,z:-1036}
 export const aartiAt=h=>h>=18&&h<19
 export function lakefront(w){
  const {T,stamp,block,solid,ground,floorY,roadAt,inside,obstacle,sign,scene,mat,cube,cyl,sphere,cone,rock,chance,lamp,traders,city}=w
- const uses=[],stalls=[],pick=(a,k)=>a[floor(k)%a.length]
+ const uses=[],stalls=[],seats=[],pick=(a,k)=>a[floor(k)%a.length]
  const wool=[0x8e2f3c,0x2f5070,0xc08a3a,0x4d6b45,0x7b4a78,0xc9b79a],stock={wool,shawls:wool,shoes:[0x3a2a22,0x7a4a2c,0x22262b,0xb08a5c],copper:[0xb5673a,0xd08a4a,0xc9a04a],trinkets:[0x2f8f9a,0xd9534a,0xe8b84c,0x8a5aa0,0xf0e6cf],spices:[0xc93f1c,0xe0a92e,0x7a8a3a,0x8a4a24,0xe8d8a8],momos:[0xc9ccca,0xf2ece0],toys:[0xd23b2f,0x2f6fb0,0xe8c13c,0x3f9a5a],flowers:[0xf08a1c,0xf6b81e,0xc92f3a,0xf3e6d0],corn:[0xe8c24a,0x9ab04a],tea:[0xb98d57,0xe9dcc2],tickets:[0xf0e6cf,0xe6d2a0,0xcfe0cf],offerings:[0xf08a1c,0xd6a244,0xc92f3a]}
  // ---- one trader's stall. `a` points from the keeper to the customer.
  function stall(d,x,z,a){
@@ -96,7 +96,7 @@ export function lakefront(w){
   const q=side(d,W+1.15);if(shore(d)<W+2.4||!free(q,.7))continue
   const y=floorY(q.x,q.z),a=q.a;benches++
   stamp(q.x,y+.03,q.z,2.3,.08,1.3,0xa79c8a,a);stamp(q.x,y+.46,q.z,1.8,.07,.46,0x7b5233,a);stamp(q.x-sin(a)*.24,y+.8,q.z-cos(a)*.24,1.8,.4,.06,0x7b5233,a);for(const e of [-1,1])stamp(q.x+cos(a)*e*.7,y+.4,q.z-sin(a)*e*.7,.08,.8,.5,0x2f4a42,a)
-  solid(q.x,q.z,1.8,.5,a,.9)
+  solid(q.x,q.z,1.8,.5,a,.9);for(const e of [-.45,.45])seats.push({x:q.x+cos(a)*e,z:q.z-sin(a)*e,a:PI-a,y})
   uses.push({x:q.x,z:q.z,r:1.7,seat:true,label:'Sit and watch the lake',run:g=>{if(g.busy)return g.toast('No time to sit just now');g.pass(.5);g.toast('Half an hour goes by')}})
   if(benches%3===1){const b=side(d+2,W+.9);if(free(b,.3)){stamp(b.x,y+.42,b.z,.24,.8,.24,0x2f5d46,0,cyl);solid(b.x,b.z,.45,.45,0,.8)}}
  }
@@ -118,7 +118,7 @@ export function lakefront(w){
  const birds=[0x2f5a44,0x7a5a3c].map(head=>mergeGeometries([ball(0,.08,0,.13,.11,.24,0x8d8478),ball(0,.1,.2,.06,.05,.09,0x3a3430),ball(0,.24,-.2,.065,.07,.075,head),ball(0,.225,-.29,.03,.015,.05,0xd9a02c)])),feather=new T.MeshLambertMaterial({vertexColors:true})
  const ducks=[];for(const f of [.22,.55,.83])for(let i=0;i<5;i++){const d=START+(END-START)*f,q=side(d,shore(d)+9),o=new T.Mesh(birds[i%2],feather);o.visible=false;scene.add(o);ducks.push({o,x:q.x,z:q.z,i})}
  let lit=0,time=0,ring=0
- return {uses,stalls,stall,shelters,bars,benches,ducks,ledge,along,start:START,end:END,get lit(){return flames.count},
+ return {uses,seats,stalls,stall,shelters,bars,benches,ducks,ledge,along,start:START,end:END,get lit(){return flames.count},
   light(){lit=min(ledge.length,lit+1)},
   update(dt,p,hour,tone){
    time+=dt;const d=hypot(p.x-C.x,p.z-C.z),aarti=aartiAt(hour);flames.visible=d<140;flames.count=aarti?flameAt.length:lit

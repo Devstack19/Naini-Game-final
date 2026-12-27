@@ -75,7 +75,7 @@ export async function loadCast(stage,renderer){
   const mat=f.mats.get(key),bones=names.map(()=>new T.Bone()),sk=new T.Skeleton(bones,bones.map(()=>new T.Matrix4()));sk.computeBoneTexture();const matrices=sk.boneMatrices;sk.update=()=>{}
   const root=new T.Group(),lods=f.lods.map(g=>{const m=new T.SkinnedMesh(g,mat);m.bindMode='detached';m.bind(sk,new T.Matrix4());m.castShadow=m.receiveShadow=true;m.boundingSphere=g.boundingSphere;m.frustumCulled=true;m.visible=false;root.add(m);return m});host.add(root)
   const cur=pose(),from=pose(),W=names.map(Q),P=names.map(()=>V()),last=V(1e9,0,0),vel=V(),face=Q(),held=[]
-  let phase=seed,fade=0,fadeT=1,shot=null,mode='ground',speed=0,aimW=0,talkW=0,lean=0,pitch=0,lookX=0,lookY=0,time=seed*50,rag=null,idle='idle',idleIn=4+seed*9,drop=0,liftL=0,liftR=0,grounded=true,airT=0,back=0,bodyYaw=0,turnRate=0,lastYaw=0,tilt=0
+  let phase=seed,fade=0,fadeT=1,shot=null,mode='ground',speed=0,aimW=0,talkW=0,lean=0,pitch=0,lookX=0,lookY=0,time=seed*50,rag=null,idle='idle',idleIn=4+seed*9,drop=0,liftL=0,liftR=0,grounded=true,airT=0,back=0,bodyYaw=0,handW=0,handKind=null,posed=null,turnRate=0,lastYaw=0,tilt=0
   const A={root,name,f,lods,mood:{air:0,vy:0,aim:false,aimPitch:0,swim:false,ride:null,talk:false,sit:false,hold:null,look:null,tired:0},speed:0,
    get rag(){return rag},get position(){return host.position},bone:n=>ix[n],
    play(clip,{rate=1,part=false,fade:fd=.14,from:st=0,hold=false}={}){if(!info.clips[clip])return;if(!part)snap(fd);shot={clip:info.clips[clip],t:st,rate,part,w:0,hold};return A},
@@ -122,7 +122,7 @@ export async function loadCast(stage,renderer){
    // ---- base pose
    if(mode==='ground'){
     const k=gait(dt,vx,vz);idleIn-=dt;if(idleIn<0){const cold=M.cold&&seed>.5;idle=idle==='idle'?(M.still?'stand':cold?'shiver':(M.own?['stand','listen']:['stand','fold','phone','listen'])[floor(Math.random()*(M.own?2:4))]):'idle';idleIn=idle==='idle'?6+Math.random()*9:5+Math.random()*5;if(k<.5)snap(.6)}
-    const c=M.talk?info.clips.talk:info.clips[idle];call(idle==='phone'&&k<.5&&!M.talk);sample(c,time,f,cur);if(k>0)blend(cur,tmp,k)
+    const post=M.pose&&info.clips[M.pose]?M.pose:null;if(post!==posed){posed=post;if(k<.6)snap(.4)}const c=M.talk?info.clips.talk:info.clips[post||(M.still?'idle':idle)];call((post||idle)==='phone'&&k<.5&&!M.talk||post==='text'||M.hands==='photo');sample(c,time,f,cur);if(k>0)blend(cur,tmp,k)
    }else if(mode==='air')sample(info.clips[M.vy>1.5?'leap':'air'],M.vy>1.5?.62+airT*1.1:time,f,cur)
    else if(mode==='swim'){sample(info.clips.tread,time,f,cur);const k=smooth(.3,1.4,speed);if(k>0)blend(cur,sample(info.clips.swim,time*mix(.8,1.25,k),f,tmp),k);cur.p.y=mix(-.42,.06,k)-f.hip+sin(time*2.2)*.025}
    else if(mode==='drive')sample(info.clips.drive,time,f,cur)
@@ -137,6 +137,7 @@ export async function loadCast(stage,renderer){
    if(M.ride)seat(M.ride,dt);else fk()
    if(aimW>.02){const a=clamp(M.aimPitch,-.7,.7)*aimW;twist(ix.spine_02,X,a*.45);twist(ix.spine_03,X,a*.55);twist(ix.head,X,-a*.15)}
    if(M.swing!=null)club(M.swing)
+   if(M.hands)handKind=M.hands;handW=mix(handW,M.hands?1:0,1-exp(-dt*7));if(handW>.01)hands(handKind,handW)
    // Eyes and head follow what matters.
    let tx=0,ty=0;if(M.look&&!shot){v4.copy(M.look);root.worldToLocal(v4).sub(P[ix.head]);const a=atan2(v4.x,-v4.z),b=atan2(v4.y,hypot(v4.x,v4.z));if(abs(a)<1.9){tx=clamp(a,-1.05,1.05);ty=clamp(b,-.5,.5)}}
    lookX=mix(lookX,tx,1-exp(-dt*5));lookY=mix(lookY,ty,1-exp(-dt*5));if(abs(lookX)+abs(lookY)>.01){twist(ix.neck_01,Y,-lookX*.4);twist(ix.head,Y,-lookX*.5);v4.set(cos(lookX),0,sin(lookX));twist(ix.head,v4,lookY*.8)}
@@ -179,6 +180,10 @@ export async function loadCast(stage,renderer){
   function club(a){ // golf address and swing
    twist(ix.spine_02,Y,a*.5);for(const [s,k] of [['l',-1],['r',1]])reach(ix['upperarm_'+s],ix['lowerarm_'+s],ix['hand_'+s],V(k*.03+sin(a)*.5,.86+(1-cos(a))*.55,-.42*cos(a*.7)),V(k,-.4,.3),1)
   }
+  // Hands raised at gunpoint, over the head in fear, or holding a phone up for a picture.
+  function hands(kind,w){
+   const h=P[ix.head].clone(),q=W[0];for(const [s,k] of [['l',-1],['r',1]]){const t=kind==='up'?V(k*.27,.17,-.10):kind==='cover'?V(k*.09,.12,.03):V(k*.05,-.05,-.36),pole=kind==='photo'?V(k*.7,-.8,.1):V(k,kind==='up'?-.35:.15,-.25);reach(ix['upperarm_'+s],ix['lowerarm_'+s],ix['hand_'+s],t.applyQuaternion(kind==='photo'?q:W[ix.head]).add(h),pole.applyQuaternion(q),w)}
+  }
   function flush(){
    for(let n=0;n<N;n++){v1.copy(f.J[n]).applyQuaternion(W[n]);v2.copy(P[n]).sub(v1);m4.compose(v2,W[n],one).toArray(matrices,n*16)}sk.boneTexture.needsUpdate=true
    for(const h of held){h.o.matrix.compose(P[h.b],W[h.b],one).multiply(h.m);h.o.matrixWorldNeedsUpdate=true}
@@ -194,8 +199,9 @@ export async function loadCast(stage,renderer){
    const hip0=basis(p[0],p[1],p[10],p[13]).invert().multiply(wq[0]),chest0=basis(p[1],p[2],p[4],p[7]).invert().multiply(wq[ix.spine_03]),links=[['upperarm_l',4,5],['lowerarm_l',5,6],['upperarm_r',7,8],['lowerarm_r',8,9],['thigh_l',10,11],['calf_l',11,12],['thigh_r',13,14],['calf_r',14,15],['head',3,16]].map(([n,a,b])=>({n:ix[n],a,b,d:p[b].clone().sub(p[a]).normalize(),q:wq[ix[n]].clone(),p:parent[ix[n]]}))
    let acc=0,age=0,calm=0;snap(.01);shot=null
    rag={age:0,calm:0,points:p,velocity(i=0){return p[i].clone().sub(old[i]).multiplyScalar(60)},
-    kick(vx,vy,vz){for(let i=0;i<p.length;i++)old[i].sub(v1.set(vx,vy,vz).multiplyScalar(1/60))},
+    wake(){calm=0},kick(vx,vy,vz){calm=0;for(let i=0;i<p.length;i++)old[i].sub(v1.set(vx,vy,vz).multiplyScalar(1/60))},
     step(dt){
+     if(calm>2.5&&age>4){rag.calm=calm+=dt;return}
      acc=min(acc+dt,.1);age+=dt;rag.age=age;let move=0
      while(acc>=1/60){acc-=1/60;move=0
       for(let i=0;i<p.length;i++){const a=p[i],b=old[i],x=a.x,y=a.y,z=a.z;move=max(move,hypot(a.x-b.x,a.y-b.y,a.z-b.z));a.set(x+(x-b.x)*.994,y+(y-b.y)*.994-9.81/3600,z+(z-b.z)*.994);b.set(x,y,z)}

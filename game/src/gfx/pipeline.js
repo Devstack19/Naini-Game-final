@@ -2,7 +2,7 @@
 // temporal anti-aliasing, per-object motion blur, bloom, heat haze, automatic exposure, ACES and the colour grade.
 import * as T from 'three'
 import {U,NOISE,AIR,LAMPS} from './core.js'
-export const BOXES=8
+export const BOXES=128
 const VERT='varying vec2 vUv;void main(){vUv=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}'
 const tri=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3))
 const DEPTH=/* glsl */`
@@ -20,12 +20,14 @@ export function createPipeline(renderer,q){
  const pass=(frag,uniforms={},defines={})=>{const m=new T.ShaderMaterial({uniforms:{...shared,...uniforms},defines,vertexShader:VERT,fragmentShader:frag,depthTest:false,depthWrite:false,blending:T.NoBlending,toneMapped:false});return m}
  const draw=(m,to)=>{quad.material=m;renderer.setRenderTarget(to);renderer.render(stage,flat)}
  const V=()=>({value:null}),v2=()=>({value:new T.Vector2()})
- const boxes={boxInv:{value:Array.from({length:BOXES},()=>new T.Matrix4())},boxWas:{value:Array.from({length:BOXES},()=>new T.Matrix4())},boxHalf:{value:Array.from({length:BOXES},()=>new T.Vector4(0,0,0,0))},wasVP:{value:new T.Matrix4()}}
- // Screen motion of every pixel: the camera's own movement, plus rigid motion for vehicles and people inside their boxes.
- const velocity=pass(`${DEPTH}varying vec2 vUv;uniform mat4 boxInv[${BOXES}],boxWas[${BOXES}],wasVP;uniform vec4 boxHalf[${BOXES}];uniform vec2 jitter;
- void main(){float d=raw(vUv);vec3 w=worldAt(vUv,d),p=w;float own=0.;
- for(int i=0;i<${BOXES};i++){if(boxHalf[i].w<.5)continue;vec3 l=(boxInv[i]*vec4(w,1.)).xyz;if(all(lessThan(abs(l),boxHalf[i].xyz))){p=(boxWas[i]*vec4(l,1.)).xyz;own=1.;break;}}
- vec4 c=wasVP*vec4(p,1.);vec2 was=c.xy/c.w*.5+.5;gl_FragColor=vec4(vUv-jitter-was,own,metres(d));}`,{...boxes,jitter:v2()})
+ // Screen motion of every pixel: the camera's own movement first, then one box per moving thing painted over it.
+ const wasVP={value:new T.Matrix4()},jitter=v2(),velocity=pass(`${DEPTH}varying vec2 vUv;uniform mat4 wasVP;uniform vec2 jitter;
+ void main(){float d=raw(vUv);vec4 c=wasVP*vec4(worldAt(vUv,d),1.);gl_FragColor=vec4(vUv-jitter-(c.xy/c.w*.5+.5),0.,metres(d));}`,{wasVP,jitter})
+ const rows=[0,1,2].flatMap(k=>['now'+k,'was'+k]),crate=new T.InstancedBufferGeometry(),unit=new T.BoxGeometry(2,2,2),lot={};crate.index=unit.index;crate.setAttribute('position',unit.attributes.position)
+ for(const n of rows)crate.setAttribute(n,lot[n]=new T.InstancedBufferAttribute(new Float32Array(BOXES*4),4).setUsage(T.DynamicDrawUsage));crate.setAttribute('extent',lot.extent=new T.InstancedBufferAttribute(new Float32Array(BOXES*3),3).setUsage(T.DynamicDrawUsage));crate.instanceCount=0
+ const rigid=new T.Mesh(crate,new T.ShaderMaterial({side:T.BackSide,depthTest:false,depthWrite:false,blending:T.NoBlending,toneMapped:false,uniforms:{...shared,wasVP,jitter,nowVP:{value:new T.Matrix4()}},
+  vertexShader:`attribute vec4 now0,now1,now2,was0,was1,was2;attribute vec3 extent;uniform mat4 nowVP;varying vec4 a0,a1,a2,b0,b1,b2;varying vec3 h;void main(){a0=now0;a1=now1;a2=now2;b0=was0;b1=was1;b2=was2;h=extent;vec4 p=vec4(position*extent,1.);gl_Position=nowVP*vec4(dot(now0,p),dot(now1,p),dot(now2,p),1.);}`,
+  fragmentShader:`${DEPTH}uniform mat4 wasVP;uniform vec2 jitter;varying vec4 a0,a1,a2,b0,b1,b2;varying vec3 h;void main(){vec2 uv=gl_FragCoord.xy*texel;float d=raw(uv);vec3 q=worldAt(uv,d)-vec3(a0.w,a1.w,a2.w),l=a0.xyz*q.x+a1.xyz*q.y+a2.xyz*q.z;if(any(greaterThan(abs(l),h)))discard;vec4 p=vec4(l,1.),c=wasVP*vec4(dot(b0,p),dot(b1,p),dot(b2,p),1.);gl_FragColor=vec4(uv-jitter-(c.xy/c.w*.5+.5),1.,metres(d));}`})),crates=new T.Scene();rigid.frustumCulled=false;crates.add(rigid)
  const occlusion=pass(`${DEPTH}${NOISE}varying vec2 vUv;uniform sampler2D tPast;uniform float reach_,aspect,gFrame;uniform vec2 lens;
  vec3 normalAt(vec2 uv,vec3 p){vec3 l=viewAt(uv-vec2(texel.x,0.)),r=viewAt(uv+vec2(texel.x,0.)),b=viewAt(uv-vec2(0.,texel.y)),t=viewAt(uv+vec2(0.,texel.y));vec3 dx=abs(l.z-p.z)<abs(r.z-p.z)?p-l:r-p,dy=abs(b.z-p.z)<abs(t.z-p.z)?p-b:t-p;return normalize(cross(dx,dy));}
  void main(){float d=raw(vUv);if(d>=.99999){gl_FragColor=vec4(0,0,0,1);return;}vec3 p=viewAt(vUv),n=normalAt(vUv,p),v=normalize(-p);
@@ -80,10 +82,13 @@ export function createPipeline(renderer,q){
  let W=0,H=0,flip=0,frame=0,fresh=2;const vp=new T.Matrix4(),jit=new T.Vector2(),clean=new T.Matrix4(),tmp=new T.Matrix4()
  const halton=(i,b)=>{let f=1,r=0;while(i>0){f/=b;r+=f*(i%b);i=Math.floor(i/b)}return r}
  const P={
-  main,uniforms:finish.uniforms,boxes,shared,shaftsUniforms:shafts.uniforms,over:new T.Scene(),frame:0,aoOn:true,
+  main,uniforms:finish.uniforms,shared,shaftsUniforms:shafts.uniforms,over:new T.Scene(),frame:0,aoOn:true,
   setSize(w,h){if(w===W&&h===H)return;W=w;H=h;main.setSize(w,h);for(const k of ['velocity','joined','a','b','smear'])R[k]&&R[k].setSize(w,h);const x=Math.ceil(w/2),y=Math.ceil(h/2);for(const k of ['ao','ao2','rays'])R[k].setSize(x,y);chain.forEach((c,i)=>c.setSize(Math.max(2,w>>i+1),Math.max(2,h>>i+1)));shared.texel.value.set(1/w,1/h);join.uniforms.halfTexel.value.set(1/x,1/y);fresh=2},
   // Rigid motion of a moving object between frames, used by the blur and the anti-aliasing.
-  moving(list){for(let i=0;i<BOXES;i++){const o=list[i],h=boxes.boxHalf.value[i];if(!o){h.w=0;continue}const g=o.group,k=g.userData;tmp.copy(g.matrixWorld);if(o.lift)tmp.multiply(clean.makeTranslation(0,o.lift,0));if(!k.wasMatrix||k.wasFrame!==frame){k.wasMatrix=(k.wasMatrix||new T.Matrix4()).copy(k.nowMatrix&&k.nowFrame===frame-1?k.nowMatrix:tmp);k.wasFrame=frame}k.nowMatrix=(k.nowMatrix||new T.Matrix4()).copy(tmp);k.nowFrame=frame;boxes.boxWas.value[i].copy(k.wasMatrix);boxes.boxInv.value[i].copy(tmp).invert();h.set(...o.half,1)}},
+  moving(list){let n=0;for(const o of list){if(n>=BOXES)break;const g=o.group,k=g.userData;tmp.copy(g.matrixWorld);if(o.lift)tmp.multiply(clean.makeTranslation(0,o.lift,0))
+   if(!k.wasMatrix||k.wasFrame!==frame){k.wasMatrix=(k.wasMatrix||new T.Matrix4()).copy(k.nowMatrix&&k.nowFrame===frame-1?k.nowMatrix:tmp);k.wasFrame=frame}k.nowMatrix=(k.nowMatrix||new T.Matrix4()).copy(tmp);k.nowFrame=frame
+   const a=tmp.elements,b=k.wasMatrix.elements;for(let r=0;r<3;r++)for(let c=0;c<4;c++){lot['now'+r].array[n*4+c]=a[c*4+r];lot['was'+r].array[n*4+c]=b[c*4+r]}lot.extent.array.set(o.half,n*3);n++}
+   crate.instanceCount=n;for(const q of Object.values(lot))q.needsUpdate=true},
   begin(cam){
    frame++;P.frame=frame;U.gFrame.value=q.taa?frame:0;cam.updateProjectionMatrix();cam.updateMatrixWorld();clean.copy(cam.projectionMatrix)
    if(q.taa){const i=frame%8+1;jit.set((halton(i,2)-.5)/W,(halton(i,3)-.5)/H);cam.projectionMatrix.elements[8]-=jit.x*2;cam.projectionMatrix.elements[9]-=jit.y*2;cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()}else jit.set(0,0)
@@ -92,9 +97,9 @@ export function createPipeline(renderer,q){
   end(cam,cascade,dt,o={}){
    shared.invProj.value.copy(cam.projectionMatrixInverse);shared.camWorld.value.copy(cam.matrixWorld);shared.near.value=cam.near;shared.far.value=cam.far
    vp.copy(cam.projectionMatrix);if(q.taa){vp.elements[8]+=jit.x*2;vp.elements[9]+=jit.y*2}vp.multiply(cam.matrixWorldInverse)
-   if(fresh||o.cut){boxes.wasVP.value.copy(vp)}
+   if(fresh||o.cut){wasVP.value.copy(vp)}
    let color=main.texture
-   if(motion){velocity.uniforms.jitter.value.copy(jit);draw(velocity,R.velocity)}
+   if(motion){jitter.value.copy(jit);draw(velocity,R.velocity);if(crate.instanceCount){const auto=renderer.autoClear;renderer.autoClear=false;rigid.material.uniforms.nowVP.value.copy(vp);renderer.render(crates,cam);renderer.autoClear=auto}}
    const ao=q.ao&&P.aoOn
    if(ao){const e=cam.projectionMatrix.elements;occlusion.uniforms.lens.value.set(e[0],e[5]);occlusion.uniforms.tPast.value=(flip?R.a:R.b).texture;draw(occlusion,R.ao);smoothAO.uniforms.tIn.value=R.ao.texture;smoothAO.uniforms.dir.value.set(2/W,0);draw(smoothAO,R.ao2);smoothAO.uniforms.tIn.value=R.ao2.texture;smoothAO.uniforms.dir.value.set(0,2/H);draw(smoothAO,R.ao)}
    const rays=q.rays>0&&cascade.lights.every(l=>l.shadow.map)
@@ -109,7 +114,7 @@ export function createPipeline(renderer,q){
    chain.forEach((c,i)=>{d.tIn.value=from;d.texel.value.set(1/fw,1/fh);d.first.value=i?0:1;draw(down,c);from=c.texture;fw=c.width;fh=c.height})
    const auto=renderer.autoClear;renderer.autoClear=false;for(let i=chain.length-1;i>0;i--){up.uniforms.tIn.value=chain[i].texture;up.uniforms.texel.value.set(1/chain[i].width,1/chain[i].height);up.uniforms.gain.value=.85;draw(up,chain[i-1])}renderer.autoClear=auto
    const f=finish.uniforms;f.tIn.value=color;f.tBloom.value=chain[0].texture;f.tExpo.value=meters[frame&1^1].texture;draw(finish,o.to||null)
-   boxes.wasVP.value.copy(vp);if(fresh)fresh--
+   wasVP.value.copy(vp);if(fresh)fresh--
    cam.projectionMatrix.copy(clean);cam.projectionMatrixInverse.copy(clean).invert()
   },
   reset(){fresh=2},targets:R,chain

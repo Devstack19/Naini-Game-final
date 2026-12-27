@@ -28,6 +28,6 @@ Test results, frame rates and pictures: [TEST_REPORT.md](TEST_REPORT.md).
 ## Known issues
 - `game/Nainital.apk` and `game/NainiRun.apk` are still the original game.
 - An APK built here has a new debug key, so Android will refuse it as an update to the original. Uninstalling the original first would erase its data.
-- The Android app used about 1 GB of memory in the emulator.
+- The Android app used about 1.3 GB of memory in the emulator.
 - Bots still bump a kerb or wall now and then on narrow hill roads.
 - Goods inside shops are plain boxes.

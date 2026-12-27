@@ -157,10 +157,12 @@ export function createGame(w){
   say([[p.id,S.active?'Finish what you started, then we will talk.':'Lovely day for the lake.']])
  }
  // ---- interaction with whatever is within reach
+ const opening=()=>story.available().find(m=>!m.giver)
  function reach(){
   if(!on||talk||w.ride||w.wet)return null
   const a=w.avatar,g=story.goal()
   if(g?.type==='use'&&dist(a,where(g.at))<2.8)return {label:g.label,run:()=>story.used('use')}
+  const first=opening();if(first&&dist(a,where('arrival'))<2.6)return {label:'Start the story: '+first.title,run:()=>start(first)}
   let best=null,d=2.9
   for(const p of people)if(p.here&&dist(a,p)<d){d=dist(a,p);best=p}
   if(best)return {label:'Talk to '+best.name,run:()=>speak(best)}
@@ -204,7 +206,8 @@ export function createGame(w){
  }
  function markers(){
   if(!on)return []
-  const out=story.available().filter(m=>m.giver).map(m=>{const p=people.find(p=>p.id===m.giver);return {x:p.x,z:p.z,color:'#ffd05e',text:'!',label:m.title}})
+  const first=opening(),out=story.available().filter(m=>m.giver).map(m=>{const p=people.find(p=>p.id===m.giver);return {x:p.x,z:p.z,color:'#ffd05e',text:'!',label:m.title}})
+  if(first){const s=where('arrival');out.push({x:s.x,z:s.z,color:'#ffd05e',text:'!',label:first.title})}
   const t=target();if(t)out.push({x:t.x,z:t.z,color:'#ffbc5b',text:'',label:''})
   return out
  }
@@ -212,24 +215,32 @@ export function createGame(w){
  function save(){
   if(!on)return
   const a=w.avatar
-  S.player={x:a.x,z:a.z,yaw:w.yaw,kind:w.kind(),slot:w.slot()};S.health=w.health
+  S.player={x:a.x,z:a.z,yaw:w.yaw,kind:w.kind(),slot:w.slot()};S.health=w.health;S.folk=w.folk()
   S.vehicles=w.garage();store(storage,S)
  }
  const existing=load(storage)
  function menu(){
-  $('continue2').hidden=!existing;w.screenMode('start')
+  $('continue2').hidden=!existing;for(const b of ['continue2','freeRoam','newGame'])$(b).className=(existing?'continue2':'freeRoam')===b?'main':''
+  if(existing){const m=data.missions.find(m=>m.id===existing.active?.id);$('savedAt').textContent=[m?m.title:existing.free?'Free roam':'Between missions',clockText(existing.hour),inr(existing.money)].join('  ·  ')}
+  w.screenMode('start')
  }
  function newGame(){
   if(storage[KEY])storage[KEY+'.previous']=storage[KEY]
   Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,fresh())
   on=true;w.restore();sky.set('clear');placePeople();start(data.missions[0]);w.screenMode('hud')
  }
+ // Straight into the town. The story can be started later from the bus stand or the journal.
+ function freeRoam(){
+  if(storage[KEY])storage[KEY+'.previous']=storage[KEY]
+  Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,fresh(),{free:true,money:500,hour:10,unlocked:['rest','taxi','parcel']})
+  on=true;w.restore();sky.set('clear');placePeople();w.screenMode('hud');w.toast('Free roam. The story waits at the bus stand',4);save()
+ }
  function resume(){
   Object.assign(S,existing);on=true;sky.set(S.weather)
   w.setGarage(S.vehicles);w.travel(S.player.x,S.player.z);w.look(S.player.yaw);w.setHealth(S.health||100)
   if(S.player.kind)w.remount(S.player.slot,S.player.kind,S.player)
   if(S.active&&!story.current())S.active=null
-  placePeople();w.screenMode('hud')
+  placePeople();w.setFolk(S.folk);w.screenMode('hud')
   if(S.active?.failed)events.fail(story.current(),S.active.failed)
  }
  // ---- journal
@@ -247,7 +258,7 @@ export function createGame(w){
  }
  $('choices').onclick=e=>{const b=e.target.closest('button');if(b)next(+b.dataset.i)}
  $('act').onclick=act
- $('newGame').onclick=newGame;$('continue2').onclick=resume
+ $('newGame').onclick=newGame;$('freeRoam').onclick=freeRoam;$('continue2').onclick=resume
  // ---- per-step and per-frame work
  function tick(dt){
   if(!on){sky.update(9.6,'clear',dt,w.player.position,null,0);return}
@@ -298,7 +309,7 @@ export function createGame(w){
  }
  const a0=()=>w.avatar
  return {
-  S,story,net,sky,where,people,shops,reach,data,pay,tick,hud,act,next,lead,markers,journal,menu,newGame,resume,save,down,job,say,retry,
+  S,story,net,sky,where,people,shops,reach,data,pay,tick,hud,act,next,lead,markers,journal,menu,newGame,freeRoam,resume,save,down,job,say,retry,
   hit(n){hits+=n},
   key(code){if(!talk)return false;if(/^Digit[1-9]$/.test(code))next(+code[5]-1);else if(['KeyE','Enter','Space'].includes(code))next();return true},
   get on(){return on},get talking(){return !!talk},get talk(){return talk},get grip(){return on?sky.now.grip:1},get rain(){return on?sky.now.rain:0},
