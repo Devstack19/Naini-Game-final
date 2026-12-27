@@ -4,6 +4,7 @@ const {sin,cos,hypot,PI,atan2,floor,max,min,abs}=Math
 export const TEMPLE={x:-936.4,z:-1025.2},GATE={x:-955,z:-1036}
 export const aartiAt=h=>h>=18&&h<19
 export function lakefront(w){
+ const w_=w // the modelled pieces, when there is a graphics card: w_.piece(name,x,y,z,a,options)
  const {T,stamp,block,solid,ground,floorY,roadAt,inside,obstacle,sign,scene,mat,cube,cyl,sphere,cone,rock,chance,lamp,traders,city}=w
  const uses=[],stalls=[],seats=[],pick=(a,k)=>a[floor(k)%a.length]
  const wool=[0x8e2f3c,0x2f5070,0xc08a3a,0x4d6b45,0x7b4a78,0xc9b79a],stock={wool,shawls:wool,shoes:[0x3a2a22,0x7a4a2c,0x22262b,0xb08a5c],copper:[0xb5673a,0xd08a4a,0xc9a04a],trinkets:[0x2f8f9a,0xd9534a,0xe8b84c,0x8a5aa0,0xf0e6cf],spices:[0xc93f1c,0xe0a92e,0x7a8a3a,0x8a4a24,0xe8d8a8],momos:[0xc9ccca,0xf2ece0],toys:[0xd23b2f,0x2f6fb0,0xe8c13c,0x3f9a5a],flowers:[0xf08a1c,0xf6b81e,0xc92f3a,0xf3e6d0],corn:[0xe8c24a,0x9ab04a],tea:[0xb98d57,0xe9dcc2],tickets:[0xf0e6cf,0xe6d2a0,0xcfe0cf],offerings:[0xf08a1c,0xd6a244,0xc92f3a]}
@@ -12,13 +13,15 @@ export function lakefront(w){
   const y=max(...[[0,0],[-1.6,-1],[1.6,-1],[-1.6,1],[1.6,1]].map(([u,v])=>floorY(x+cos(a)*u+sin(a)*v,z-sin(a)*u+cos(a)*v))),dip=y-min(...[[-1.6,-1],[1.6,-1],[-1.6,1],[1.6,1]].map(([u,v])=>floorY(x+cos(a)*u+sin(a)*v,z-sin(a)*u+cos(a)*v))),c=d.canopy?+d.canopy:0xb23a32,at=(u,v)=>[x+cos(a)*u+sin(a)*v,z-sin(a)*u+cos(a)*v]
   const put=(u,h,v,W,H,D,col,g,tilt)=>{const [X,Z]=at(u,v);stamp(X,y+h,Z,W,H,D,col,a,g,tilt)}
   const r={store:d,stall:true,keeper:at(0,-.35),front:at(0,1.6),door:at(0,1.6),face:a,lamp:[...at(0,.1)]};r.lamp.splice(1,0,y+2.1)
-  const G=stock[d.kind]||stock.trinkets
+  const G=stock[d.kind]||stock.trinkets,made=w_.piece&&w_.model('stall_'+d.kind)
   if(dip>.12)put(0,-(dip+.2)/2-.01,0,3.4,dip+.2,2.4,0x8f8675) // level footing on a slope
+  if(made){if(d.kind!=='offerings')w_.piece('stall_base',x,y,z,a,{color:c,near:70});w_.piece('stall_'+d.kind,x,y,z,a,{near:60})}
   if(d.kind==='offerings'){ // the priest's low table, no canopy
-   put(0,.3,.35,1.7,.6,.7,0x8d2f28);put(0,.62,.35,1.8,.06,.8,0xd6a244);solid(x,z,1.8,1.2,a,1)
-   for(let i=0;i<9;i++)put(-.7+i*.17,.7,.35+(i%3-1)*.18,.07,.07,.07,G[i%3],rock);put(.6,.72,.3,.16,.05,.16,0xd6a244,cyl);r.shutter={visible:false}
+   solid(x,z,1.8,1.2,a,1);if(!made){put(0,.3,.35,1.7,.6,.7,0x8d2f28);put(0,.62,.35,1.8,.06,.8,0xd6a244)
+   for(let i=0;i<9;i++)put(-.7+i*.17,.7,.35+(i%3-1)*.18,.07,.07,.07,G[i%3],rock);put(.6,.72,.3,.16,.05,.16,0xd6a244,cyl);}r.shutter={visible:false}
   }else{
    solid(x,z,3.1,2.1,a,1.6)
+   if(!made){
    put(0,.46,.55,2.9,.92,.8,0x73513a);put(0,.94,.55,3.05,.05,.95,0xa98a62)
    for(const u of [-1.5,1.5])for(const v of [-1,1]){const h=v>0?2.27:2.42;put(u,h/2,v,.05,h,.05,0x5e6361)}
    put(0,2.42,.05,3.5,.05,2.6,c,cube,.12);for(let i=0;i<7;i++)put(-1.5+i*.5,2.2,1.32,.48,.24,.03,i%2?0xeee2c8:c)
@@ -34,6 +37,7 @@ export function lakefront(w){
    else if(d.kind==='flowers'){flat(8,.17,.2,.17,rock);for(let i=0;i<7;i++)for(let j=0;j<7;j++)put(-1.3+i*.43,2.05-j*.13,-.7,.06,.07,.06,G[(i+(j>3))%3],rock)}
    else if(d.kind==='corn'){put(-.7,1.02,.55,.42,.14,.34,0x2b2b2b);put(-.7,1.1,.55,.36,.05,.28,0xe0521c);for(let i=0;i<9;i++)put(.1+i*.14,1.03,.55,.05,.07,.26,G[i%2],sphere)}
    else flat(8,.13,.22,.13,d.kind==='toys'||d.kind==='tickets'?undefined:rock)
+   }
    const [X,Z]=at(0,1.36);sign(d.sign,X,Z,a,d.color,2.7,y+2.72).userData.reach=70
    const g=new T.Mesh(new T.BoxGeometry(3.02,1.5,.06),mat(0x4f6a7a));g.position.set(at(0,1.02)[0],y+1.62,at(0,1.02)[1]);g.rotation.y=a;g.visible=false;scene.add(g);r.shutter=g;lamp(...r.lamp,.3)
   }
@@ -95,12 +99,12 @@ export function lakefront(w){
  for(let d=START+14;d<END;d+=42){
   const q=side(d,W+1.15);if(shore(d)<W+2.4||!free(q,.7))continue
   const y=floorY(q.x,q.z),a=q.a;benches++
-  stamp(q.x,y+.03,q.z,2.3,.08,1.3,0xa79c8a,a);stamp(q.x,y+.46,q.z,1.8,.07,.46,0x7b5233,a);stamp(q.x-sin(a)*.24,y+.8,q.z-cos(a)*.24,1.8,.4,.06,0x7b5233,a);for(const e of [-1,1])stamp(q.x+cos(a)*e*.7,y+.4,q.z-sin(a)*e*.7,.08,.8,.5,0x2f4a42,a)
+  stamp(q.x,y+.03,q.z,2.3,.08,1.3,0xa79c8a,a);if(w_.piece)w_.piece('bench_park',q.x,y+.07,q.z,a);else{stamp(q.x,y+.46,q.z,1.8,.07,.46,0x7b5233,a);stamp(q.x-sin(a)*.24,y+.8,q.z-cos(a)*.24,1.8,.4,.06,0x7b5233,a);for(const e of [-1,1])stamp(q.x+cos(a)*e*.7,y+.4,q.z-sin(a)*e*.7,.08,.8,.5,0x2f4a42,a)}
   solid(q.x,q.z,1.8,.5,a,.9);for(const e of [-.45,.45])seats.push({x:q.x+cos(a)*e,z:q.z-sin(a)*e,a:PI-a,y})
   uses.push({x:q.x,z:q.z,r:1.7,seat:true,label:'Sit and watch the lake',run:g=>{if(g.busy)return g.toast('No time to sit just now');g.pass(.5);g.toast('Half an hour goes by')}})
-  if(benches%3===1){const b=side(d+2,W+.9);if(free(b,.3)){stamp(b.x,y+.42,b.z,.24,.8,.24,0x2f5d46,0,cyl);solid(b.x,b.z,.45,.45,0,.8)}}
+  if(benches%3===1){const b=side(d+2,W+.9);if(free(b,.3)){w_.piece?w_.piece('bin_street',b.x,y,b.z,a):stamp(b.x,y+.42,b.z,.24,.8,.24,0x2f5d46,0,cyl);solid(b.x,b.z,.45,.45,0,.8)}}
  }
- for(let d=START+4;d<END;d+=36){const q=side(d,-W-.75);if(!free(q,.3))continue;const y=floorY(q.x,q.z);stamp(q.x,y+1.75,q.z,.055,3.5,.055,0x1b332f,0,cyl);stamp(q.x,y+3.6,q.z,.2,.4,.2,0xffebbc);stamp(q.x,y+3.9,q.z,.3,.22,.3,0x183533,0,cone);solid(q.x,q.z,.2,.2,0,3);lamp(q.x,y+3.6,q.z)}
+ for(let d=START+4;d<END;d+=36){const q=side(d,-W-.75);if(!free(q,.3))continue;const y=floorY(q.x,q.z);if(w_.piece)w_.piece('lamp_lake',q.x,y,q.z,q.a);else{stamp(q.x,y+1.75,q.z,.055,3.5,.055,0x1b332f,0,cyl);stamp(q.x,y+3.6,q.z,.2,.4,.2,0xffebbc);stamp(q.x,y+3.9,q.z,.3,.22,.3,0x183533,0,cone)}solid(q.x,q.z,.2,.2,0,3);lamp(q.x,y+3.6,q.z)}
  // Fern and hydrangea banks on the shaded side
  for(let d=START;d<END;d+=3.4){const t=chance(d,3),q=side(d,-W-1.5-t*2.2);if(!free(q,.5))continue;const y=ground(q.x,q.z),b=t>.72;for(let i=0;i<3;i++)stamp(q.x+cos(i*2.1+d)*.38,y+.22+.12*(i===1),q.z+sin(i*2.1+d)*.38,.42,.42,.42,[0x2f5a34,0x3f6a38,0x4c7440][(i+floor(d))%3],i,rock);if(b)for(let i=0;i<5;i++)stamp(q.x+cos(i*1.3)*.4,y+.58,q.z+sin(i*1.3)*.4,.11,.1,.11,[0x7a8ad0,0xc78ac0,0xe6e0f0][i%3],0,rock)}
  // Two open shelters where the bank is widest

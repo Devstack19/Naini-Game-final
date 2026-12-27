@@ -18,8 +18,10 @@ async function loadSurfaces(renderer,want){
  const make=(d,srgb)=>{const t=new T.DataArrayTexture(flip(d),size,size,count);t.format=T.RGBAFormat;if(srgb)t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());t.needsUpdate=true;t.onUpdate=()=>{t.image.data=null;t.onUpdate=null};return t}
  const [c,n]=await Promise.all(['kit-color.jpg','kit-normal.jpg'].map(read));U.gKitColor={value:make(c,true)};U.gKitNormal={value:make(n,false)}
 }
-export function propMaterial(){
- return recipe(new T.MeshStandardMaterial({vertexColors:true,roughness:.6,metalness:0}),'prop',s=>{
+// `many`: for instanced pieces, where the colour of each goes only to the parts meant to be painted.
+export function propMaterial(many){
+ return recipe(new T.MeshStandardMaterial({vertexColors:true,roughness:.6,metalness:0}),many?'prop-many':'prop',s=>{
+  if(many)s.vertexShader=s.vertexShader.replace('#include <color_vertex>','#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\nvColor.rgb=skin.z>.39?instanceColor.rgb:color.rgb;\n#endif');
   s.vertexShader='attribute vec4 skin;attribute vec2 kit,lm;varying vec4 vSkin;varying vec2 vKit,vLm;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSkin=skin;vKit=kit;vLm=lm;')
   s.fragmentShader=`varying vec4 vSkin;varying vec2 vKit,vLm;uniform sampler2D gRoomDay_,gRoomLamp_;uniform vec3 gRoomDay,gRoomLamp;uniform vec4 gFeet[6];uniform highp sampler2DArray gKitColor,gKitNormal;const float KIT_METAL[${count}]=float[${count}](${index.layers.map(l=>l.metal.toFixed(1)).join()});
 vec3 bendKit(vec3 nrm,vec3 pos,vec2 uv,vec2 d){vec3 q0=dFdx(pos),q1=dFdy(pos);vec2 s0=dFdx(uv),s1=dFdy(uv);vec3 p1=cross(q1,nrm),p0=cross(nrm,q0),t=p1*s0.x+p0*s1.x,b=p1*s0.y+p0*s1.y;float m=max(dot(t,t),dot(b,b)),k=m==0.?0.:inversesqrt(m);return normalize(nrm*sqrt(max(.05,1.-dot(d,d)))+(t*d.x+b*d.y)*k);}
@@ -109,14 +111,15 @@ export function createProps({renderer,scene,q}){
  // A plain board, wall or slab, cut to size and covered with one of the surfaces: 'teak:7a5236/1.2' is layer, colour, roughness.
  const LAYER=Object.fromEntries(index.layers.map((l,i)=>[l.name,i])),ink=new T.Color()
  function slab(x,y,z,W,H,D,a,mat){
-  const [,l,c,k]=/^(\w+):(\w+)(?:\/([\d.]+))?$/.exec(mat),n=LAYER[l],size=index.layers[n].size,long=l==='teak'||l==='pine'||l==='walnut',S=[W,H,D],m={n:24,pos:new Float32Array(72),nor:new Float32Array(72),uv:new Float32Array(48),col:new Float32Array(72),skin:new Uint8Array(96),index:new Uint32Array(36)},off=long?[Math.abs(x*7.3+z*3.1)%1,Math.abs(z*5.7+y*2.3)%1]:[0,0];ink.set('#'+c);let i=0
+  const [,l,c,k]=/^(\w+):(\w+)(?:\/([\d.]+))?$/.exec(mat),glow=l==='glow',n=glow?0:LAYER[l],size=index.layers[n].size,long=l==='teak'||l==='pine'||l==='walnut',S=[W,H,D],m={n:24,pos:new Float32Array(72),nor:new Float32Array(72),uv:new Float32Array(48),col:new Float32Array(72),skin:new Uint8Array(96),index:new Uint32Array(36)},off=long?[Math.abs(x*7.3+z*3.1)%1,Math.abs(z*5.7+y*2.3)%1]:[0,0];ink.set('#'+c);let i=0
   for(let f=0;f<6;f++){const ax=f>>1,q=f&1?-1:1,b=(ax+1)%3,d=(ax+2)%3;let [u,v]=ax===1?[2,0]:ax===0?[2,1]:[0,1];if(long&&S[u]>S[v])[u,v]=[v,u]
-   for(const [e,g] of [[-1,-1],[1,-1],[1,1],[-1,1]]){const P=[0,0,0];P[ax]=q*S[ax]/2;P[b]=e*S[b]/2;P[d]=g*S[d]/2;m.pos.set(P,i*3);m.nor[i*3+ax]=q;m.uv[i*2]=(P[u]+S[u]/2)/size+off[0];m.uv[i*2+1]=(P[v]+S[v]/2)/size+off[1];m.col.set([ink.r,ink.g,ink.b],i*3);m.skin.set([Math.round((n+.5)*8),Math.min(255,(+k||1)*127.5),0,255],i*4);i++}
+   for(const [e,g] of [[-1,-1],[1,-1],[1,1],[-1,1]]){const P=[0,0,0];P[ax]=q*S[ax]/2;P[b]=e*S[b]/2;P[d]=g*S[d]/2;m.pos.set(P,i*3);m.nor[i*3+ax]=q;m.uv[i*2]=(P[u]+S[u]/2)/size+off[0];m.uv[i*2+1]=(P[v]+S[v]/2)/size+off[1];m.col.set([ink.r,ink.g,ink.b],i*3);m.skin.set([Math.round((n+.5)*8),Math.min(255,(+k||1)*127.5),glow?77:0,255],i*4);i++}
    const o=f*4;m.index.set(q>0?[o,o+1,o+2,o,o+2,o+3]:[o,o+2,o+1,o,o+3,o+2],f*6)}
   (open||cell(x,z)).items.push({slab:m,m:matrix(x,y,z,a)})
  }
  const shared=new Map(),drop=r=>{for(const m of r.built){scene.remove(m);m.geometry.dispose()}r.built=null}
  return {load,place,slab,models,get ready(){return ready},
+  shape:name=>{if(!KNOWN.has(name))throw Error('no such prop: '+name);return join([{name,m:new T.Matrix4()}],0,0,0)[0].geometry},
   rooms,
   room(x,z,reach,run,box){const was=open,r=open={x,z,reach,items:[],box};try{run()}finally{open=was}if(r.items.length)rooms.push(r);return r},
   // A thing that can be moved: its meshes go into a group of its own.
@@ -124,8 +127,10 @@ export function createProps({renderer,scene,q}){
   update(a){if(!ready)return;let next=null,far=1e9;for(const r of rooms)if(!r.built&&r.items.length){const d=Math.hypot(r.x-a.x,r.z-a.z);if(d<r.reach&&d<far){far=d;next=r}}
    for(const r of rooms){const d=Math.hypot(r.x-a.x,r.z-a.z);if(d<r.reach){if(r===next){const y=r.items[0].m.elements[13];r.lit=false;if(r.box){r.hash=pack(r);r.lit=baked[r.box.id]?.hash===r.hash;if(baked[r.box.id]&&!r.lit)console.warn('light of '+r.box.id+' is out of date')}r.built=join(r.items,r.x,y,r.z,r.lit);for(const m of r.built)scene.add(m)}if(r.built)for(const m of r.built)m.visible=true}else if(r.built){if(d>r.reach+30)drop(r);else for(const m of r.built)m.visible=false}}},
   // Everything the light baker needs to know about one room, in room coordinates.
-  dump(r){r.hash=pack(r);const [m]=join(r.items,0,0,0,true),g=m.geometry.attributes,b=r.box,n=g.position.count,pos=new Float32Array(n*3);for(let i=0;i<n;i++){const [u,v]=b.f.in(g.position.getX(i),g.position.getZ(i));pos.set([u-b.u,g.position.getY(i)-b.y,v],i*3)}m.geometry.dispose
-   return {hash:r.hash,size:r.size,rects:r.rects,W:b.W,H:b.H,D:b.D,pos,col:g.color.array,skin:g.skin.array,lm:g.lm.array,idx:Uint32Array.from(m.geometry.index.array)}},
+  dump(r,full){r.hash=pack(r);const [m,pane]=join(r.items,0,0,0,true),g=m.geometry.attributes,b=r.box,n=g.position.count,pos=new Float32Array(n*3);for(let i=0;i<n;i++){const [u,v]=b.f.in(g.position.getX(i),g.position.getZ(i));pos.set([u-b.u,g.position.getY(i)-b.y,v],i*3)}m.geometry.dispose()
+   // For pictures made in Blender: surfaces, normals and glass as well.
+   const s=Math.sin(b.f.ang),c=Math.cos(b.f.ang),spin=(a,flat)=>{const o=new Float32Array(a.count*3);for(let i=0;i<a.count;i++){const x=a.getX(i),y=a.getY(i),z=a.getZ(i);if(flat)o.set([x*c-z*s,y,-x*s-z*c],i*3);else{const [u,v]=b.f.in(x,z);o.set([u-b.u,y-b.y,v],i*3)}}return o},P=pane?.geometry,more=full?{uv:g.kit.array,nor:spin(g.normal,1),...P&&{gpos:spin(P.attributes.position),gcol:P.attributes.color.array,gidx:Uint32Array.from(P.index.array)}}:{}
+   return {...more,hash:r.hash,size:r.size,rects:r.rects,W:b.W,H:b.H,D:b.D,pos,col:g.color.array,skin:g.skin.array,lm:g.lm.array,idx:Uint32Array.from(m.geometry.index.array)}},
   stats:()=>({rooms:rooms.length,built:rooms.filter(r=>r.built).length,placed:rooms.reduce((n,r)=>n+r.items.length,0),tris:rooms.reduce((n,r)=>n+(r.built||[]).reduce((k,m)=>k+m.geometry.index.count/3,0),0)})
  }
 }

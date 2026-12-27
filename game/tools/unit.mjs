@@ -9,7 +9,7 @@ import {fresh,parse,load,store,swap,keep,peek,KEY} from '../src/save.js'
 import {commit,inr} from '../src/wallet.js'
 import {condition,burn,effect,pumping,tank,PARTS,service,estimate} from '../src/motoring.js'
 import {createCalls} from '../src/calls.js'
-import {line,departures,running,slotAt,fareFor,busOpen,boatOpen,boat,row,fits} from '../src/journeys.js'
+import {line,departures,running,slotAt,fareFor,busOpen,boatOpen,boat,row,fits,afloat,swell} from '../src/journeys.js'
 import {createLift} from '../src/lift.js'
 import {admit,discharge} from '../src/rescue.js'
 import {EVENTS,happening,ahead,whereabouts,bustle} from '../src/calendar.js'
@@ -146,7 +146,7 @@ test('shops: data, hours and cut-outs',()=>{
  for(const s of data.stalls)assert.ok(['market','temple','walk','ropeA','ropeB','snow','zoo','golf'].includes(s.place))
  for(const s of [...data.stores,...data.stalls]){
   assert.ok(s.name&&s.sign&&s.keeper&&s.hello&&s.bye&&(s.place||s.at.every(Number.isFinite)),s.id);assert.ok(s.opens>=0&&s.closes<=24&&s.opens<s.closes,s.id)
-  assert.ok((s.items.length||s.kind==='school')&&s.items.length<9)
+  assert.ok((s.items.length||['school','police','bank','service','cyber','fire','showroom'].includes(s.kind))&&s.items.length<9)
   for(const i of s.items){assert.ok(i.price>0);assert.equal([i.heal!=null,!!i.keep,i.rest!=null,!!i.lamp,!!i.pass].filter(Boolean).length,1,i.id+' needs one effect');if(i.keep)assert.ok(data.items[i.id],i.id+' has no name')}
  }
  const day={opens:9,closes:21},late={opens:18,closes:2},always={opens:0,closes:24}
@@ -249,4 +249,13 @@ test('version 6 saves open with quiet ground, no plots and an empty post',()=>{
  const s=parse(JSON.stringify(old));assert.equal(s.save_version,7);assert.deepEqual([s.land,s.tremors,s.plots,s.post,s.net],[null,false,[],[],null]);assert.deepEqual([s.paise,s.day,s.who,s.done.length],[1200,4,'meera',1])
  // A write that fails leaves the earlier text readable.
  const box={};assert.ok(store(box,s));const good=box[KEY];const full=new Proxy(box,{set(){throw new Error('full')}});const said=console.error;console.error=()=>{};assert.equal(store(full,{...s,day:5}),false);console.error=said;assert.equal(box[KEY],good);assert.equal(load(box).day,4)
+})
+test('the hired boat floats on the waves and answers to weight',()=>{
+ const run=(o,secs=12,from={})=>{const f={...from};for(let k=0;k<secs*60;k++)afloat(f,1/60,{x:0,z:0,h:.4,t:0,wind:0,...o,...(o.moving?{t:k/60}:{})});return f}
+ const flat={t:0},empty=run(flat),one=run({load:[[72,0,-.12]]}),stern=run({load:[[72,0,1.2]]}),side=run({load:[[72,.4,0]]}),two=run({load:[[72,0,-.12],[70,0,1.2]]})
+ assert.ok(one.y<empty.y-.015&&two.y<one.y-.015&&two.y>-.12,'she sinks a little with each person')
+ assert.ok(stern.p>empty.p+.01&&stern.p<.06,'weight aft lifts the bow');assert.ok(side.r<empty.r-.02&&side.r>-.12,'weight to starboard puts that side down')
+ const storm={};let up=0,lean=0;for(let k=0;k<3600;k++){afloat(storm,1/60,{x:3,z:4,h:1,t:k/60,wind:1,load:[[72,0,-.12]]});up=Math.max(up,Math.abs(storm.y));lean=Math.max(lean,Math.abs(storm.r));assert.ok(Number.isFinite(storm.y+storm.p+storm.r))}
+ assert.ok(up>.05&&up<.35&&lean>.02&&lean<.34,'a storm tosses her about without turning her over: '+up+' '+lean)
+ const slow={};afloat(slow,.5,{x:0,z:0,h:0,t:0});assert.ok(Math.abs(slow.y)<.2,'a long frame does no harm');assert.ok(Math.abs(swell(1,2,3,0))<.02)
 })

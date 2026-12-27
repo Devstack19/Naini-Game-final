@@ -75,38 +75,44 @@ export function hotel(r,w,dU,door){
  // Height of the floor: the stair runs from v=wallV-.2 to v=top against the door-side wall, the bedroom lies behind.
  r.level=(u,v)=>{const x=u-r.u;if(v<wallV)return 0;if(abs(x-su)<.8)return RISE*min(1,max(0,(v-wallV)/(top-wallV)));return RISE};r.ceil=(u,v)=>v<wallV?0:RISE
  const k=kit(r,w),{put,solid,chair,cup,plant,pendant,frame,boards,prop,slab}=k,b=kit(r,w,()=>RISE)
- face(r,k,w,door,dU,0x5a3d2a);boards(.24,wallV,W-.12,'7a4f34');k.lining(-W/2+.06,W/2-.06,.24,wallV-.06,H,'e2d2ae')
- prop('rug_a',0,.016,2.6,PI/2,{k:[1.9,1,W*.26]})
- // Desk with a bell, a ledger, a lamp and the key rack behind.
- const cu=far*(W/2-1.7),cv=4.0;for(let i=0;i<4;i++)prop('counter_unit',cu-.975+i*.65,0,cv-.03,0,{k:[1.083,1.05,1.05],color:0x6b472f});prop('counter_top',cu,1.06,cv,0,{k:[2.75,1.3,1.12],color:0xa9794c});solid(cu-1.35,cu+1.35,cv-.34,cv+.34,1.1)
- prop('computer',cu-.65,1.085,cv+.05,PI);prop('newspaper',cu-.02,1.085,cv-.04,.2);prop('bell_brass',cu+.42,1.085,cv-.14);prop('lamp_table',cu+1.05,1.085,cv);prop('menu',cu+.72,1.085,cv-.12)
- slab(cu-1.15,cu+1.15,1.15,2.15,wallV-.13,wallV-.08,'teak:4a3022');for(let i=0;i<3;i++)for(let j=0;j<7;j++){put(cu-.9+j*.3,2-i*.3,wallV-.14,.012,.05,.03,0xd2a94a);if((i*3+j)%4)put(cu-.9+j*.3,1.92-i*.3,wallV-.15,.05,.1,.012,0x9d2f2b)}
+ face(r,k,w,door,dU,0x5a3d2a);k.lining(-W/2+.06,W/2-.06,.24,wallV-.06,H,'e6d9c2','4b3324');slab(-W/2+.06,W/2-.06,-.02,.012,.12,wallV,'botticino:e9dcc8/1');void boards
+ const beam=o=>w.beam?.(o),P=H-.16,plate=(a,b_,c,d)=>slab(min(a,b_),max(a,b_),P,P+.012,c,d,'plain:ece3d6/1.7'),spot=(u,v,to,power=26,y=0)=>{const q=y?H-.06:P;(y?b:k).prop('downlight',u,q,v);beam({at:[u,y+q-.03,v],to:[to[0],y+to[1],to[2]],power,angle:62,k:2900})}
+ // A lowered ceiling with an oval of hidden light over the sofas.
+ prop('cove_oval',0,H,2.6);plate(-W/2+.06,-1.8,.2,wallV-.06);plate(1.8,W/2-.06,.2,wallV-.06);plate(-1.8,1.8,.2,.8);plate(-1.8,1.8,4.4,wallV-.06)
+ prop('rug_maze',0,.012,1.85,0,{k:[1,1,.95]})
+ // Desk of fluted walnut under a marble top, with a bell, a ledger, a lamp and the key rack behind.
+ const cu=far*(W/2-1.7),cv=4.0;slab(cu-1.3,cu+1.3,.06,1.03,cv-.24,cv+.26,'walnut:6e4a32/1.1');slab(cu-1.26,cu+1.26,0,.06,cv-.2,cv+.2,'steel:26282b/1.2');for(const i of [-1,0,1])prop('panel_walnut',cu+i*.866,.06,cv-.24,0,{k:[.866,.37,1]});slab(cu-1.3,cu+1.3,1.03,1.045,cv-.27,cv-.25,'glow:ffd9a0/2');slab(cu-1.36,cu+1.36,1.045,1.085,cv-.36,cv+.32,'calacatta:efeae4/1.1');solid(cu-1.35,cu+1.35,cv-.34,cv+.34,1.1)
+ prop('computer',cu-.65,1.085,cv+.05,PI);prop('book_lux',cu-.02,1.085,cv-.04,.2,{k:.8});prop('bell_brass',cu+.42,1.085,cv-.14);prop('lamp_table_lux',cu+1.05,1.085,cv,0,{k:.9});prop('menu',cu+.72,1.085,cv-.12);prop('vase_pampas',cu-1.12,1.085,cv,0,{k:.7})
+ slab(cu-1.15,cu+1.15,1.15,2.15,wallV-.13,wallV-.08,'walnut:4b3324/1.1');slab(cu-1.15,cu+1.15,2.16,2.18,wallV-.12,wallV-.09,'glow:ffd9a0/2');for(let i=0;i<3;i++)for(let j=0;j<7;j++){put(cu-.9+j*.3,2-i*.3,wallV-.14,.012,.05,.03,0xd2a94a);if((i*3+j)%4)put(cu-.9+j*.3,1.92-i*.3,wallV-.15,.05,.1,.012,0x9d2f2b)}
+ prop('panel_onyx',far*.92,0,wallV-.085,0,{k:[1,1,1]});for(const u of [-.1,-1.1,-2.1])prop('panel_walnut',far*u,0,wallV-.075,0,{k:[1,P/2.62,1]});prop('clock',-far*.6,1.95,wallV-.13)
  r.keeper=r.f.out(r.u+cu,4.62);r.front=r.f.out(r.u+cu,cv-.85)
- // Lounge: a settee, two armchairs, a low table, newspapers, a clock and old views of the lake.
- const lu=0;prop('sofa_two',lu,0,.85,PI,{k:[1.2,1,1],color:0x3f5b52});solid(lu-1,lu+1,.4,1.2,.8);for(const e of [-1,1]){prop('armchair',lu+e*1.55,0,2.0,-e*PI/2,{color:0x7a4b3a});solid(lu+e*1.55-.42,lu+e*1.55+.42,1.57,2.43,.8)}
- prop('table_low',lu,0,1.85,PI/2,{k:[1.1,1,1.15]});prop('newspaper',lu-.25,.41,1.85,.3);prop('vase',lu,.41,1.95);cup(lu+.3,.41,1.9);cup(lu+.38,.41,1.7);solid(lu-.55,lu+.55,1.55,2.15,.42)
- frame(far*(W/2-.07),1.7,1.6,1.1,.75,0,far);frame(far*(W/2-.07),1.7,2.9,.8,.6,2,far);prop('clock',cu-far*1.6,2.05,wallV-.07);plant(far*(W/2-.5),.85,1.3);plant(su+far*1.15,wallV-.45,1.1);pendant(0,2.6,H-.02,0xb08d57);prop('switches',-far*(W/2-.07),1.3,2.2,far*PI/2)
+ // Lounge: a deep sofa, two round chairs, a pebble of marble, art and trees in pots.
+ const lu=0;prop('sofa_lux',lu,0,.86,PI);solid(lu-1.36,lu+1.36,.36,1.36,.75);prop('cushion_b',lu-1.0,.68,.74,PI,{rx:-1.25});prop('cushion_a',lu+1.0,.68,.74,PI,{rx:-1.2,color:0x7a4b3a});for(const e of [-1,1]){prop('chair_boucle',lu+e*1.62,.012,1.95,-e*(PI/2-.15));solid(lu+e*1.62-.40,lu+e*1.62+.40,1.55,2.35,.7)}
+ prop('table_marble',lu,.024,1.95);prop('tray_brass',lu-.25,.432,1.95,.3,{k:.8});prop('book_lux',lu+.3,.432,2.0,.5,{k:.75});cup(lu+.05,.432,1.77);solid(lu-.72,lu+.72,1.6,2.3,.42)
+ prop('art_ridges',far*(W/2-.075),1.6,1.75,-far*PI/2);prop('light_picture',far*(W/2-.075),2.32,1.75,-far*PI/2);prop('plant_olive',far*(W/2-.5),0,.85,1.1);prop('plant_olive',su+far*1.15,0,wallV-.5,.3,{k:.95});prop('switches',-far*(W/2-.07),1.3,2.2,far*PI/2)
+ for(const [u,v,to] of [[cu-.7,4.2,[cu-.7,1,4.0]],[cu+.7,4.2,[cu+.7,1,4.0]],[far*3.6,1.75,[far*W/2,1.5,1.75]],[-far*3.2,1.6,[-far*3.2,0,1.6]],[-far*1.1,4.75,[-far*1.1,1.2,wallV]],[-far*3.4,4.4,[-far*3.4,0,4.4]],[far*.9,.5,[far*.9,0,.6]]])spot(u,v,to)
  // The wall between, open where the stair goes up, and the raised floor behind it.
  {const a=su+far*.82,z=far*(W/2-.06),c=(a+z)/2,L=abs(z-a);put(c,(H+RISE)/2,wallV,L,H+RISE,.12,0xe9dfca);solid(min(a,z),max(a,z),wallV-.08,wallV+.08,9);put(su,H+RISE/2-.08,wallV,1.7,RISE+.12,.12,0xe9dfca);slab(a,z,0,H,wallV-.07,wallV-.062,'plain:e2d2ae/1.4');b.slab(a,z,0,H,wallV+.062,wallV+.07,'plain:e6dcc4/1.4');slab(a,z,0,.11,wallV-.085,wallV-.062,'teak:5a3d2a');slab(a-far*.03,a+far*.03,0,H,wallV-.09,wallV+.09,'teak:5a3d2a')}
  for(let i=0;i<5;i++){const v0=wallV+i*(top-wallV)/5,v1=v0+(top-wallV)/5,y=RISE*(i+1)/5;put(su,y-.45-.02,(v0+v1)/2,1.6,.9,(top-wallV)/5+.01,0x8a5f3d);slab(su-.8,su+.8,y-.04,y,v0-.03,v1+.005,'teak:9a6a42');slab(su-.8,su+.8,y-RISE/5,y-.04,v0-.012,v0-.002,'teak:6b452c')}
  for(let i=0;i<=5;i++)slab(su+far*.8,su+far*.84,RISE*i/5,.96+RISE*i/5,wallV+i*(top-wallV)/5-.02,wallV+i*(top-wallV)/5+.02,'teak:4a3022');put(su+far*.82,.98+RISE/2,(wallV+top)/2,.06,.06,(top-wallV)*1.12,0x6b472f,undefined,0,Math.atan2(RISE,top-wallV));solid(su+far*.8,su+far*.86,wallV,top,1.2)
  put(far*.8,RISE-.12,(wallV+D)/2,W-1.6,.2,D-wallV,0x7a4f34);put(-far*(W/2-.8),RISE-.12,(top+D)/2,1.6,.2,D-top,0x7a4f34)
- {const n=Math.round((D-wallV-.1)/.15);for(let i=0;i<n;i++){const v0=wallV+.05+i*.15,m=v0<top;b.slab(m?-far*(W/2-1.67):-far*(W/2-.07),far*(W/2-.07),-.02,.012,v0,v0+.146,'teak:'+['86603f','7a5638','8f6a46'][i*5%3]+'/1.1')}}
- for(const e of [-1,1])b.slab(e*(W/2-.064),e*(W/2-.068),0,H,wallV+.06,D-.06,'plain:e6dcc4/1.4');b.slab(-W/2+.06,W/2-.06,0,H,D-.07,D-.064,'plain:e6dcc4/1.4');b.slab(-W/2+.06,W/2-.06,0,.11,D-.09,D-.07,'teak:5a3d2a');b.slab(-W/2+.06,W/2-.06,H-.012,H-.004,wallV,D-.06,'plain:e6e0d2/1.5')
+ {const n=Math.round((D-wallV-.1)/.15);for(let i=0;i<n;i++){const v0=wallV+.05+i*.15,m=v0<top;b.slab(m?-far*(W/2-1.67):-far*(W/2-.07),far*(W/2-.07),-.02,.012,v0,v0+.146,'walnut:'+['8a6548','7d5a40','946e50'][i*5%3]+'/1.1')}}
+ for(const e of [-1,1])b.slab(e*(W/2-.064),e*(W/2-.068),0,H,wallV+.06,D-.06,'plain:e6dcc4/1.4');b.slab(-W/2+.06,W/2-.06,0,H,D-.07,D-.064,'plain:e6dcc4/1.4');b.slab(-W/2+.06,W/2-.06,0,.11,D-.09,D-.07,'teak:5a3d2a');b.slab(-W/2+.06,W/2-.06,H-.056,H-.044,wallV,D-.06,'plain:ece3d6/1.6')
  // Bathroom in the far corner: tiled, with basin, mirror, commode and shower.
- const bu=far*(W/2-1.05),bv=D-1.05,dw=1.05;b.slab(bu-1,bu+1,0,.018,bv-1,bv+1,'tile:b9c6c4');for(const [u0,u1,v0,v1] of [[bu+far*.97,bu+far*.985,D-2.04,D-.07],[bu-.98,bu+.98,D-.085,D-.07],[bu-far*.98,bu-far*.99,D-2.04,D-.07]])b.slab(u0,u1,0,1.9,v0,v1,'tile:e4ece8')
+ const bu=far*(W/2-1.05),bv=D-1.05,dw=1.05;b.slab(bu-1,bu+1,0,.018,bv-1,bv+1,'calacatta:efeae4/1.1');for(const [u0,u1,v0,v1] of [[bu+far*.97,bu+far*.985,D-2.04,D-.07],[bu-.98,bu+.98,D-.085,D-.07],[bu-far*.98,bu-far*.99,D-2.04,D-.07]])b.slab(u0,u1,0,H-.06,v0,v1,'calacatta:efeae4/1.1')
  b.slab(bu-far*1.0,bu-far*1.07,0,H,bv-.83,bv+1.0,'plain:e6dcc4/1.4');solid(bu-far*1.03-.05,bu-far*1.03+.05,D-2-.02,D,9);b.slab(bu+far*(dw/2)-(2.05-dw)/2,bu+far*(dw/2)+(2.05-dw)/2,0,H,D-2.12,D-2.05,'plain:e6dcc4/1.4');solid(min(bu+far*(dw-1),bu+far*1.05),max(bu+far*(dw-1),bu+far*1.05),D-2.13,D-2.03,9)
- b.prop('basin',bu+far*.55,0,D-.31);b.prop('mirror',bu+far*.55,1.5,D-.086);b.prop('toiletries',bu+far*.75,.86,D-.16,0,{k:.8});b.prop('commode',bu-far*.35,0,D-.41);solid(bu-far*.35-.2,bu-far*.35+.2,D-.7,D,.5)
- b.prop('shower',bu+far*.965,0,bv+.0,-far*PI/2);b.prop('geyser',bu+far*.965,2.25,bv-.6,-far*PI/2);b.prop('towel',bu-far*.97,0,bv+.1,far*PI/2);b.prop('bucket',bu+far*.75,0,bv-.45);b.prop('bulkhead',bu,H-.02,bv);b.prop('switches',bu+far*.7,1.25,D-2.125)
- // Bed with real covers, side tables, wardrobe, desk by the wall, curtains, a rug and a lamp.
- const eu=-far*.7;b.prop('bed_double',eu,0,D-1.12);solid(eu-.84,eu+.84,D-2.2,D,.62)
- for(const e of [-1,1]){const u=eu+e*1.2;b.prop('bedside',u,0,D-.35);b.prop('lamp_table',u,.57,D-.37);if(e>0)b.prop('book_stack',u-.02,.57,D-.2,.3,{k:.7});else b.prop('tumbler',u+.14,.57,D-.5);solid(u-.21,u+.21,D-.56,D-.14,.6)}
- frameOn(b,eu);b.prop('rug_b',eu,.014,D-2.75,PI/2,{k:[.75,1,1.25]});b.prop('slippers',eu+far*.9,.03,D-2.2,PI+.2)
- {const u=far*(W/2-.38),v=wallV+.95;b.prop('wardrobe',u,0,v,-far*PI/2,{k:[1.02,.92,1]});solid(u-.3,u+.3,v-.65,v+.65,2)}
- {const u=far*(W/2-2.6);b.prop('table_desk',u,0,wallV+.4,PI);b.prop('tv_flat',u+.1,.75,wallV+.3,PI,{k:.82});b.prop('newspaper',u-.4,.75,wallV+.42,PI+.2,{k:.8});b.prop('kettle',u+.5,.75,wallV+.36,1,{k:.8});solid(u-.6,u+.6,wallV+.12,wallV+.7,.76);b.chair(u,wallV+.98,0)}
- b.pendant(eu,D-2.4,H-.02,0xf0dcae);b.prop('switches',su+far*1.0,1.25,D-.07);b.prop('bulkhead',su,H-.02,D-1.4);r.bed=r.f.out(r.u+eu,D-2.75);r.upstairs=r.f.out(r.u+su,top+.4)
+ b.prop('vanity_lux',bu+far*.35,0,D-.086);b.prop('mirror_lux',bu+far*.35,1.62,D-.09);b.prop('toiletries',bu+far*.78,.86,D-.2,0,{k:.8});b.prop('commode_lux',bu-far*.62,0,D-.086);solid(bu+far*.35-.6,bu+far*.35+.6,D-.55,D,.9);solid(bu-far*.62-.22,bu-far*.62+.22,D-.66,D,.5)
+ b.prop('shower_lux',bu+far*.47,.018,bv-.47,-far*PI/2);solid(min(bu-far*.02,bu+far*.97),max(bu-far*.02,bu+far*.97),bv-.95,bv+.02,2.1);b.prop('towels_rail',bu-far*.975,1.5,bv+.05,far*PI/2);b.prop('switches',bu+far*.7,1.25,D-2.125)
+ // Bed under a padded wall between fluted walnut, wide wardrobe, television over a stone ledge, a wing chair.
+ const eu=-far*.7;b.prop('bed_lux',eu,.012,D-1.24);solid(eu-1.0,eu+1.0,D-2.42,D,.62);for(const i of [-1,0,1])b.prop('panel_linen',eu+i,0,D-.07);for(const i of [-1,1])b.prop('panel_walnut',eu+i*1.98,0,D-.07,0,{k:[.96,1,1]})
+ for(const e of [-1,1]){const u=eu+e*1.4;b.prop('night_lux',u,.012,D-.34);b.prop('light_wall',u,1.4,D-.145);beam({at:[u,RISE+1.45,D-.32],to:[u,RISE+1.4,D],power:7,angle:160,k:2850});if(e>0)b.prop('book_lux',u-.02,.486,D-.32,.3,{k:.7});else b.prop('tumbler',u+.1,.486,D-.42);solid(u-.29,u+.29,D-.58,D-.1,.5)}
+ b.prop('rug_plain',eu,.012,D-2.35,PI/2,{k:[.72,1,.95],color:0x9a8c78});b.prop('slippers',eu+far*1.25,.03,D-1.5,PI+.2);b.prop('ac_split',eu,2.3,D-.14)
+ {const u=far*(W/2-.37),v=wallV+1.02;b.prop('wardrobe_lux',u,0,v,-far*PI/2);solid(u-.32,u+.32,v-.92,v+.92,2)}
+ {const u=far*(W/2-2.75);b.prop('tv_lux',u,1.35,wallV+.072,PI,{k:.86});b.prop('console_tv',u,0,wallV+.072,PI,{k:[.72,1,1]});b.prop('vase_pampas',u-.75,.42,wallV+.28,0,{k:.75});b.prop('kettle',u+.7,.42,wallV+.26,1,{k:.8});b.prop('book_lux',u-.2,.42,wallV+.28,.2,{k:.8});solid(u-1.02,u+1.02,wallV+.06,wallV+.5,.45);r.tv={u,y:RISE+1.35,v:wallV+.072+.052,t:PI,w:1.38,h:.78}}
+ b.prop('chair_wing',-far*1.75,.012,wallV+.72,PI+far*.5,{k:.86});solid(-far*1.75-.36,-far*1.75+.36,wallV+.36,wallV+1.08,.7);b.prop('art_aipan',-far*1.75,1.62,wallV+.072,PI,{k:.62})
+ for(const [u,v,to] of [[eu-1.5,D-1.1,[eu-1.5,1.2,D]],[eu+1.5,D-1.1,[eu+1.5,1.2,D]],[eu,wallV+1.5,[eu,0,wallV+1.5]],[far*2.8,wallV+1.0,[far*W/2,1.1,wallV+1.0]],[bu,bv+.35,[bu,.8,D]],[bu+far*.3,bv-.45,[bu+far*.3,0,bv-.45]]])spot(u,v,to,24,RISE)
+ b.prop('switches',su+far*1.0,1.25,D-.07);b.prop('fan_lux',eu,H-.05,D-2.6);r.bed=r.f.out(r.u+eu,D-2.8);r.upstairs=r.f.out(r.u+su,top+.4)
  r.lamps=[[0,2.6,0],[eu,D-2.4,RISE]].map(([u,v,y])=>{const [x,z]=r.f.out(r.u+u,v);return [x,r.y+y+H-.5,z]});for(const l of r.lamps)w.lamp(...l,.4)
- function frameOn(b,u){b.frame(u,1.78,D-.07,.95,.62,3)}
 }
 // Kabir's workshop: open to the road, a car on stands with its wheel off, the bench along the back wall and tyres to the ceiling.
 export function garage(r,w,dU,door){

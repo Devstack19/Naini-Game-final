@@ -93,17 +93,18 @@ export function masonrySkin(){
   .replace(NORMAL,`normal=bend(normal,-vViewPosition,where_,bump);\n${NORMAL}`)},{POROUS:'.8'})
 }
 // House fronts. `house` = seed, ground line, bay width, part (0 wall, 1 pitched roof, 2 flat roof).
+// `plot` = ground at the start of the wall, its rise for each bay, the bay with the door. gfx/facades.js hangs the joinery by the same rules.
 export function houseSkin(){
  const m=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.85})
  return recipe(m,'house',s=>{
-  s.vertexShader='attribute vec4 house;varying vec4 vHouse;varying vec2 vWall;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvHouse=house;vWall=uv;')
-  s.fragmentShader='varying vec4 vHouse;varying vec2 vWall;\n'+s.fragmentShader.replace(PARS,PARS+'\n'+LIB+/* glsl */`vec2 bump,where_;float glassy;vec3 tilt;
+  s.vertexShader='attribute vec4 house;attribute vec3 plot;varying vec4 vHouse;varying vec3 vPlot;varying vec2 vWall;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvHouse=house;vPlot=plot;vWall=uv;')
+  s.fragmentShader='varying vec4 vHouse;varying vec3 vPlot;varying vec2 vWall;\n'+s.fragmentShader.replace(PARS,PARS+'\n'+LIB+/* glsl */`vec2 bump,where_;float glassy;vec3 tilt;
 vec3 room(vec3 p,vec3 d,float r,out float shade){ // p in metres from the pane centre, box 1.45 x 1.5 x 3.4
  vec3 lo=vec3(-1.45,-1.5,0.),hi=vec3(1.45,1.5,2.2+2.*r),t=max((lo-p)/d,(hi-p)/d);float k=min(t.x,min(t.y,t.z));vec3 h=p+d*k;vec3 wall=mix(vec3(.55,.50,.40),vec3(.36,.45,.48),step(.5,r));wall=mix(wall,vec3(.58,.42,.36),step(.8,r));
  vec3 c=wall;shade=1.;if(k==t.y)c=d.y>0.?vec3(.62):vec3(.22,.14,.09);else if(k==t.z){vec2 q=h.xy;float pic=step(abs(q.x-.5+r),.32)*step(abs(q.y-.25),.24);c=mix(c,vec3(.12,.16,.2)+.3*r,pic);float shelf=step(q.y,-.35)*step(abs(q.x+.4),.75);c=mix(c,vec3(.16,.09,.05)*(1.+step(fract(q.y*3.),.1)),shelf);}
  shade=1./(1.+h.z*.55);return c;}
 `).replace(ROUGH,`${ROUGH}
- {vec3 wn=inverseTransformDirection(normalize(vNormal),viewMatrix),V=normalize(vAir-cameraPosition);if(dot(wn,V)>0.)wn=-wn;float seed=vHouse.x,dist=length(vViewPosition),away=smoothstep(25.,110.,dist);glassy=0.;tilt=vec3(0.);
+ {vec3 wn=inverseTransformDirection(normalize(vNormal),viewMatrix),V=normalize(vAir-cameraPosition);if(dot(wn,V)>0.)wn=-wn;float seed=floor(vHouse.x*4096.+.5)/4096.,dist=length(vViewPosition),away=smoothstep(25.,110.,dist);glassy=0.;tilt=vec3(0.);
  vec3 paint=diffuseColor.rgb;float grime=fbm(vAir.xz*.55+vAir.y*.37),h1=fract(seed*7.13),h2=fract(seed*31.7),h3=fract(seed*113.9);
  if(vHouse.w<.5){
   float up=vAir.y-vHouse.y;vec2 q=vWall,id=floor(q),c=fract(q);float bay=vHouse.z,r=hash12(id+seed*97.),r2=hash12(id*1.7+seed*31.+5.);vec2 m=vec2(q.x*bay,vAir.y);
@@ -119,7 +120,8 @@ vec3 room(vec3 p,vec3 d,float r,out float shade){ // p in metres from the pane c
   wall*=mix(1.,k.ao,.6);float rough=mix(k.rough,.9,.4);
   float band=smoothstep(.052,.044,c.y)*step(.5,up);wall=mix(wall,mix(vec3(.62,.59,.53),paint*1.12,.4)*(.75+.35*grime),band);wall*=1.-.30*smoothstep(.12,.045,c.y)*(1.-band)*step(.5,up);
   float hw=mix(.24,.36,h2)*min(1.,2.7/bay),y0=h3<.35?.10:.31,y1=h3<.35?.80:.79;vec2 mid=vec2(.5,(y0+y1)*.5),hs=vec2(hw,(y1-y0)*.5);
-  bool blank=r2>.90||up<1.1&&stone||c.y*3.14+up<0.||(up<0.&&h2<.45)||bay<1.7;vec2 o=(c-mid)*vec2(bay,3.14),H=hs*vec2(bay,3.14);
+  // The ground line runs along the wall: windows start clear of it. The door has a bay of its own.
+  float base=vAir.y+(id.y+y0-q.y)*3.14-(vPlot.x+vPlot.y*(id.x+.5));bool blank=r>.90||base<(layer==${f(L.masonry)}?.5:.35)||bay<1.7||(abs(id.x-floor(vPlot.z+.5))<.5&&base<2.6);vec2 o=(c-mid)*vec2(bay,3.14),H=hs*vec2(bay,3.14);
   if(!blank&&abs(o.x)<H.x+.10&&abs(o.y)<H.y+.10){
    vec3 tx=normalize(cross(vec3(0.,1.,0.),wn));float sg=sign(dot(dFdx(vAir),tx)*dFdx(q.x)+dot(dFdy(vAir),tx)*dFdy(q.x));vec3 v=vec3(dot(V,tx)*sg,V.y,max(-dot(V,wn),.06));
    vec3 frame=h1<.35?vec3(.66,.64,.58):h1<.62?vec3(.17,.085,.04):h1<.8?vec3(.05,.15,.10):vec3(.06,.13,.22);
@@ -127,7 +129,7 @@ vec3 room(vec3 p,vec3 d,float r,out float shade){ // p in metres from the pane c
     float D=.17,t=D/v.z;vec2 lim=(sign(v.xy)*H-o)/(v.xy+1e-5*sign(v.xy+1e-6));float ts=min(lim.x,lim.y);
     if(ts<t){wall*=mix(.80,.45,clamp(ts*v.z/D,0.,1.));tilt=lim.x<lim.y?tx*sg*-sign(v.x):vec3(0.,-sign(v.y),0.);}
     else{vec2 g=o+v.xy*t,e=H-abs(g);float bars=min(abs(g.x),min(e.x,e.y));if(H.x>.62)bars=min(bars,abs(abs(g.x)-H.x*.5));bars=min(bars,abs(g.y-H.y*.42));
-     float shut=step(.86,r);
+     float shut=step(.80,r);
      if(bars<.034||shut>.5){Surf w_=lib(${f(L.planks)},vec2(g.y,g.x));wall=frame*mix(vec3(1.),w_.color*3.+.25,.75);if(shut>.5)wall*=.72+.5*smoothstep(.0,.35,abs(fract(g.y*9.)-.5))*(bars<.034?1.4:1.);rough=.6;wall*=1.-.5*smoothstep(.09,.0,min(e.x,e.y))*(1.-step(bars,.034));}
      else{float sh;vec3 in_=room(vec3(g,.0),v,r,sh);float lit=step(.44,r2)*smoothstep(.02,.35,gNight),cur=abs(g.x)/H.x;vec3 cloth=mix(vec3(.50,.40,.30),vec3(.30,.12,.10),step(.5,fract(r*9.)));cloth=mix(cloth,vec3(.62,.60,.54),step(.6,fract(r*5.)));
       float drape=step(1.-.55*fract(r*3.7),cur);vec3 fold=cloth*(.55+.45*sin(g.x*52.+sin(g.y*3.)));wall=mix(in_*sh*.16,fold*.32,drape);

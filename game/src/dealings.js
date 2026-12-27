@@ -6,16 +6,19 @@ import {tank,partsOf} from './motoring.js'
 import {happening} from './calendar.js'
 import {createShift,PAY} from './shift.js'
 import {createCompany} from './company.js'
+import {createOffices} from './counters.js'
 const LEAVE={label:'Leave'},cap=s=>s[0].toUpperCase()+s.slice(1)
 export function createDealings(g){
  const {S,data,w,story,say,pay,pass,save,phone,clock,dist,where,nameOf,commit,curtain}=g,first=id=>nameOf(id).split(' ')[0]
  const earn=(n,why,party='')=>{commit(S,{id:'w'+(++S.serial),paise:Math.round(n*100),why,party});w.toast(why+'  ·  +'+inr(n),3.5);w.tone(620,.12,820)}
  const once=(key,who=true)=>{const k=key+(who?'.'+S.who:'');if(S.credit[k]===S.day)return false;S.credit[k]=S.day;return true},did=(key,who=true)=>S.credit[key+(who?'.'+S.who:'')]===S.day
+ const offices=createOffices({S,data,w,say,pay,save,clock,once,did,trade:(...a)=>g.trade(...a)})
  // ---- the counter
  const left=(p,i)=>C.shelf(S,p,i),tag=(p,i,price)=>{const n=left(p,i);return i.name+'  '+inr(price)+(n<1?'  ·  sold out':n<=2?'  ·  '+n+' left':'')}
  function counter(p){
   const o=[],back=()=>g.trade(p,'Anything else?')
-  if(p.kind==='garage')o.push({label:'Hire or buy a vehicle',run:()=>lot(p)})
+  if(p.kind==='garage'||p.kind==='showroom')o.push({label:'Hire or buy a vehicle',run:()=>lot(p)})
+  o.push(...offices.counter(p,back))
   if(p.layout==='cafe'&&S.who==='ayaan')o.push({label:S.biz?'About the cafe':'Could I buy a share in this place?',run:()=>S.biz?office(p):partner(p)})
   if(JOBS[p.kind]||p.layout==='cafe')o.push({label:'Ask about work',run:()=>work(p)})
   if(p.kind==='books'||p.kind==='gifts')o.push({label:'Show my photographs',run:()=>pictures(p)})

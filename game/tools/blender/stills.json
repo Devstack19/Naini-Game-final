@@ -1,0 +1,11 @@
+{
+ "crest-living":{"room":"crest","eye":[7.1,1.55,6.5],"to":[-1.2,0.95,1.9],"lens":22},
+ "crest-lounge":{"room":"crest","eye":[-1.7,1.45,6.3],"to":[3.4,0.95,1.2],"lens":22},
+ "crest-kitchen":{"room":"crest","eye":[2.9,1.6,7.7],"to":[-3.0,0.95,11.8],"lens":22,"night":true,"exposure":0.2},
+ "crest-bedroom":{"room":"crest","eye":[-2.7,1.5,5.6],"to":[-7.6,0.85,2.3],"lens":21},
+ "crest-bedroom-night":{"room":"crest","eye":[-2.7,1.5,5.6],"to":[-7.6,0.85,2.3],"lens":21,"night":true,"exposure":0.2},
+ "hotel-lobby":{"room":"m_hotel","eye":[-3.9,1.6,0.7],"to":[1.6,0.95,4.2],"lens":20,"night":true,"exposure":0.2},
+ "hotel-bedroom":{"room":"m_hotel","eye":[2.0,2.4,6.0],"to":[-1.6,1.6,9.4],"lens":20,"night":true,"exposure":0.2},
+ "sweet-shop":{"room":"sweets","eye":[-2.4,1.6,0.9],"to":[1.2,0.95,4.2],"lens":21,"exposure":-0.6},
+ "cafe":{"room":"cafe","eye":[-2.4,1.6,0.9],"to":[1.2,0.95,4.2],"lens":21,"exposure":-0.6}
+}

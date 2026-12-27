@@ -292,7 +292,7 @@ def book_lux(p):
 # ---- bedroom
 @prop
 def bed_lux(p): # 1.95 m wide, channelled headboard, duvet that has settled, four pillows, a runner. The head is at -z.
- W,L=1.9,2.12;soft(p,0,.20,.0,W+.08,.26,L+.02,'linen:6f655b*',.05,.006);feet(p,(-.8,.8),(-.9,.9),.07,BLKM)
+ W,L=1.9,2.12;soft(p,0,.20,-.03,W-.05,.26,L-.08,'linen:6f655b*',.05,.006);feet(p,(-.8,.8),(-.9,.9),.07,BLKM)
  for i in range(9):soft(p,(i-4)*.232,.70,-L/2-.02,.230,.92,.13,'linen:b9ab98*',.055,.018,n=5)
  mattress(p,W-.02,L,.32,.20);p.box(0,.425,.01,W-.09,.195,L-.10,'cotton:f4f0e8',r=.05,seg=4)
  for x,z,w,d,m,r_,rx in((-.46,-.80,.80,.46,'cotton:f6f3ec',.03,.38),(.47,-.80,.80,.46,'cotton:f6f3ec',-.04,.38),(-.43,-.60,.70,.42,'linen:8b8075',.07,.55),(.45,-.60,.70,.42,'linen:8b8075',-.05,.55)):p.pad(x,.655,z,w,.19,d,m,n=13,puff=.5,pinch=.05,ry=r_,rx=rx,flat=.3,dent=(0,.03,.022,.16),pipe=(.0035,m))

@@ -36,13 +36,16 @@ vec3 air(vec3 d,float far,out vec3 T_){
 }
 float shape(vec3 p,float detail){
  float h=clamp((p.y-1250.)/1700.,0.,1.),body=smoothstep(0.,.12,h)*(1.-smoothstep(.35+.5*cover,1.,h));vec3 q=p+vec3(flow.x,0.,flow.y);
- float big=texture(noise3,q*vec3(.000085,.00016,.000085)).r*.62+texture(noise3,q*.00031).r*.38,n=big-(1.-cover)*.72-.10;
+ float wide=texture(noise3,q*vec3(.000021,.00003,.000021)).r,big=texture(noise3,q*vec3(.000085,.00016,.000085)).r*.62+texture(noise3,q*.00031).r*.38,n=big+(wide-.52)*.42*(1.-cover)-(1.-cover)*.72-.10; // gathered into groups with open sky between
  float d=clamp(n*3.4,0.,1.)*body;if(d>0.&&detail>0.)d=max(0.,d-(1.-texture(noise3,q*.0013).r)*.34*(1.-d)-(1.-texture(noise3,q*.0041).r)*.12*(1.-d));return d;
 }
 void main(){
  float a=(vUv.x-.5)*6.2831853,b=(vUv.y-.5)*3.14159265;vec3 d=vec3(cos(b)*cos(a),sin(b),cos(b)*sin(a)),t;
  if(d.y<-.02){vec3 q=normalize(vec3(d.x,.03,d.z)),s=air(q,1.2e5,t);gl_FragColor=vec4(mix(s*(1.-cover*.4),ground,smoothstep(-.02,-.22,d.y)),0.);return;}
  vec3 sky=air(d,1e7,t);float dusk=smoothstep(-.24,-.02,sun.y)*(1.-smoothstep(-.01,.09,sun.y));sky+=vec3(.0036,.0056,.0112)*night*(1.6-d.y)+vec3(.022,.031,.056)*dusk*(1.5-d.y);
+ // High ice cloud: long combed streaks, thicker as the weather closes in.
+ if(d.y>.03){vec2 q=d.xz/(d.y+.045)*(1.)+flow*.00002;vec2 g=mat2(.86,.5,-.5,.86)*q;float warp=fbm(g*.55+2.),st=fbm(vec2(g.x*.55+warp*1.6,g.y*2.6+warp*2.2)),fine=fbm(vec2(g.x*2.2+warp*3.,g.y*11.));float ci=smoothstep(.46-.10*cover,.86,st*.8+.28*fine)*smoothstep(.35,.62,fbm(g*.22+9.)+.18*cover)*smoothstep(.03,.22,d.y)*.62;
+  float mu=dot(d,sun);vec3 icy=sunTint*(.30+.85*pow(max(mu,0.),6.)+.25*pow(max(mu,0.),60.))*smoothstep(-.10,.10,sun.y)+vec3(.20,.27,.38)*smoothstep(-.1,.3,sun.y)+vec3(.006,.008,.013)*night;sky=mix(sky,sky*.55+icy*.9,ci*(1.-dark*.6));}
  float r=6372950.,s0=-r*d.y+sqrt(r*r*(d.y*d.y-1.)+(r+1250.)*(r+1250.)),s1=-r*d.y+sqrt(r*r*(d.y*d.y-1.)+(r+2950.)*(r+2950.)),clear_=1.;vec3 lit=vec3(0);
  if(cover>.02&&s0<60000.){
   float N=${steps}.,dt=(s1-s0)/N,c=dot(d,sun),far=0.;dt=min(dt,520.);float t0=s0+dt*ign(gl_FragCoord.xy,0.);
@@ -62,7 +65,7 @@ void main(){
 }`
 const VERT='varying vec2 vUv;void main(){vUv=position.xy*.5+.5;gl_Position=vec4(position.xy,1.,1.);}'
 export function createSky(renderer,scene,q){
- const W=q.sky,H=W/2,SLICES=q.taa?16:32,rt=new T.WebGLRenderTarget(W,H,{type:T.HalfFloatType,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false})
+ const W=q.sky,H=W/2,SLICES=q.sky>1500?32:q.taa?16:q.sky>600?48:32,rt=new T.WebGLRenderTarget(W,H,{type:T.HalfFloatType,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false})
  rt.texture.wrapS=T.RepeatWrapping;rt.texture.mapping=T.EquirectangularReflectionMapping
  const solar={value:new T.Vector3(0,1,0)},u={noise3:{value:cloudNoise()},sun:solar,moon:{value:new T.Vector3(-.5,.75,-.43).normalize()},sunTint:{value:new T.Vector3(1,1,1)},ground:{value:new T.Vector3()},cover:{value:.3},dark:{value:0},drift:{value:0},storm:{value:0},night:{value:0},flash:{value:0},flow:{value:new T.Vector2()}}
  const tri=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3))
