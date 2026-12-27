@@ -1,10 +1,18 @@
 # Status, 27 December 2026
 
+What is left of the upgrade brief, by requirement number: [TRACKER.md](TRACKER.md).
+
 Test results, frame rates and pictures: [TEST_REPORT.md](TEST_REPORT.md).
 
 | Feature | State | Evidence |
 |---|---|---|
 | Missions m01–m04, retry, rewards | Working | Bot completes all four |
+| Fifteen further missions: First Light, The Last Connection, High Water, A Town in Pictures, The Midnight Exhibition | Working in simulation | Bot completes each one, starting it directly |
+| Three playable people, each with own money, pockets, phone and progress | Working | `day` check, switched in a browser |
+| Phone with ten apps, calls, messages, meetings, photos | Working | `day` and unit checks, seen in browser |
+| Fuel, engine parts, bonnet, petrol pump | Working | Unit, `day` and `arcs lc1` checks, seen in browser |
+| Willow Cafe and Hotel Mall Crescent with an upstairs room, furnished | Working | Bot uses both, seen in browser |
+| Save version 3, backup, three slots | Working | Unit check, saved and reopened in a browser |
 | Parcel and taxi jobs | Working in simulation | Unit test |
 | Save and autosave | Working in simulation | Unit and story tests |
 | Route guidance | Working | Unit test, map seen in browser |
@@ -22,7 +30,8 @@ Test results, frame rates and pictures: [TEST_REPORT.md](TEST_REPORT.md).
 | Ropeway stations, Snow View terrace and telescopes, zoo with tickets, hours and feeding | Working | Bot rides both ways, walks the stair and the zoo path, and tests the gate, feeding and closing time. Seen in browser |
 | Temple court, twelve market stalls with bargaining, Thandi Sadak | Working | Bot buys every item, bargains, rings the bells, walks the path and sits on a bench. Seen in browser |
 | Dialogue and shop menu | Working | Seen in browser |
-| Missions after m04, boats, police | Not started | |
+| Police response | Built earlier | Runs in the simulation check |
+| Riding buses, hiring boats, co-op, VR | Not started | |
 | Unreal rendering overhaul | Set aside by the owner. The Three.js renderer was rebuilt instead | |
 
 ## Known issues
@@ -30,4 +39,6 @@ Test results, frame rates and pictures: [TEST_REPORT.md](TEST_REPORT.md).
 - An APK built here has a new debug key, so Android will refuse it as an update to the original. Uninstalling the original first would erase its data.
 - The Android app used about 1.3 GB of memory in the emulator.
 - Bots still bump a kerb or wall now and then on narrow hill roads.
-- Goods inside shops are plain boxes.
+- Goods in the other eighteen shops are plain boxes.
+- The phone is a panel on the screen, not an object in the hand.
+- The upgrade was tested without a graphics card, a phone or loudspeakers. Its frame rate and sound have not been checked.

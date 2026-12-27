@@ -2,11 +2,11 @@
 
 **On a PC**, double-click `Play Nainital.cmd`, or run `node tools/serve.cjs 5178` here and open http://localhost:5178 in Chrome or Edge. Keep the black window open while you play.
 
-**On Android**, run `.\build.ps1 -Out build\Nainital-story.apk` and install that file. What was tested, and how fast it runs, is in [the test report](../docs/TEST_REPORT.md).
+**On Android**, run `.\build.ps1 -Out build\Nainital-upgrade-debug.apk` (on Linux or macOS `./build.sh`) and install that file. It has its own debug key, so Android refuses it over the original game. Do not remove the original to get round that: its saved game would go with it. What was tested, and how fast it runs, is in [the test report](../docs/TEST_REPORT.md).
 
 `.\Play.ps1` starts the Medium Phone API 37.0 virtual phone if needed, installs `Nainital.apk` (still the original game) and brings it forward. Installing an update will interrupt the current play session. The package name stays `in.lakerun` for upgrade compatibility. The earlier race version is preserved in `previous`.
 
-The game starts at Tallital. It is an offline single-player prototype. Movement, traffic and damage are simulated locally. The source now has a four-mission opening story, parcel and taxi jobs, money, autosave, day and night, and weather. The committed `Nainital.apk` predates these. See [the status page](../docs/IMPLEMENTATION_STATUS.md).
+The game starts at Tallital. It is an offline single-player prototype. Movement, traffic and damage are simulated locally. The source now has a four-mission opening story, fifteen further missions for three playable people, a phone, parcel and taxi jobs, money, autosave, day and night, and weather. The committed `Nainital.apk` predates these. See [the status page](../docs/IMPLEMENTATION_STATUS.md).
 
 ## Controls
 
@@ -20,6 +20,9 @@ The game starts at Tallital. It is an offline single-player prototype. Movement,
 | Driving | Steer left and right using the left stick. Push the right stick up for acceleration or down for reverse. The left stick also supports one-thumb driving. Release to brake. |
 | Minimap | Open the map, drag it, use + and − to zoom, or use ◎ to center on the player. Tap within the playable area to travel or set a straight-line waypoint. |
 | Sprint | Tap the double arrow and push the left stick. It lasts until you let go of the stick or run out of breath. |
+| Phone | P or the phone button. Calls, messages, people, diary, camera, photos, wallet, vehicles, map and weather. Open People to play as Kabir or Meera. |
+| Bonnet | Stand at the nose of a parked vehicle and press E. |
+| Fuel | Stop beside a pump at Pahaad Fuels on the Tallital road and talk to Govind. |
 | Pause | Review controls, reset to Tallital or change graphics. Auto picks Low, Medium, High or Ultra from the device. Switching reloads the game. |
 | Keyboard | WASD moves and drives, Shift sprints, Space jumps or pulls the handbrake, E enters, exits or uses, F shoots, R reloads, V changes the camera distance, M opens the map, J the journal, C captures or frees the mouse and Escape pauses. |
 | Mouse | Click to capture it. Move to look, left button fires, right button aims, wheel changes the distance. |
@@ -39,7 +42,7 @@ Open this folder in Android Studio. The project uses a hardware-accelerated offl
 
 - `npm ci` restores JavaScript dependencies when needed. Run `.\build.ps1` after editing JavaScript to regenerate the bundled assets and debug-signed APK using the local SDK. Add `-Out build\Nainital-story.apk` to keep the existing APK. Then `.\gradlew.bat :app:assembleDebug` builds through Gradle. Use a private release key before any public distribution.
 - `node tools/check.cjs` runs fixed-step checks without WebGL. They cover finite geometry, spawn, shoreline, both vehicle types, health loss, mesh damage, swimming, hit particles and ragdoll recovery. Emulator screenshots are in `checks`.
-- `node tools/serve.cjs 5178` plays the current source at http://localhost:5178. `node tools/check.cjs story` has a bot play the missions, `node --test tools/unit.mjs` checks routes, missions and saves, and `node tools/assets.mjs` checks the assets.
+- `node tools/serve.cjs 5178` plays the current source at http://localhost:5178. `node tools/check.cjs story` has a bot play the opening missions, `arcs` the later ones, `day` one connected day across all systems, `node tools/browser.cjs` tries the front end in Chromium, `node --test tools/unit.mjs` checks routes, missions and saves, and `node tools/assets.mjs` checks the assets.
 - `python tools/map.py`, `python tools/city.py` and `python tools/dem.py` rebuild the local map data from the source extracts in `data`. The Microsoft downloads are named `naini.gz` and `west.gz` and correspond to India quadkeys 123130201 and 123130200.
 - `Nainital.blend` is a packed static scene. The Blender export groups geometry by material and approximates the custom real-time shaders. Character animation, controls and live water reflections run in the game. Use `node tools/check.cjs export` then `blender --background --factory-startup --python-exit-code 1 --python tools/town_blend.py` to regenerate it. `blender --background Nainital.blend --python-exit-code 1 --python tools/proof.py` checks the packed scene and renders the basin preview. The earlier station-only files are preserved.
 

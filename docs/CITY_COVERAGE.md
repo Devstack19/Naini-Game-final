@@ -54,7 +54,8 @@ Drives were checked leg by leg between neighbouring places. Some outer legs ran 
 | Shop hours | Tested | Eighteen shops open and shut by the clock, two hotels stay open. Other shopfronts are facades |
 | Market stalls | Tested | 21 traders with opening hours: 8 at Bhotia Market, 2 at the temple, 2 on Thandi Sadak, 2 at the ropeway, 5 at Snow View, 2 at the zoo |
 | Daily routines for residents | Not started | |
-| Hotel and shop interiors | Tested | Twenty single rooms: 8 in Mallital and Bara Bazaar, 5 in Tallital, 7 on the Mall Road. No upper floors or hotel bedrooms |
+| Hotel and shop interiors | Tested | Twenty places: 8 in Mallital and Bara Bazaar, 5 in Tallital, 7 on the Mall Road. Two are fully furnished: Willow Cafe, and Hotel Mall Crescent with a lobby, stair, bedroom and bathroom. The other 18 are single rooms with plain goods |
+| Petrol pump | Tested | Pahaad Fuels on the Tallital road. The place and the brand are invented |
 | Levels of detail for buildings | Not started | Distance hiding only |
 | Unreal features: Lumen, Nanite, virtual shadow maps, World Partition, Niagara, PCG | Not started | Unavailable in this engine |
 

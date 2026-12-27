@@ -8,7 +8,12 @@
 | `grade.js` | Solves road heights with a maximum gradient, then cuts and fills the terrain |
 | `landmarks.js` | Named sites, districts, ropeway, wildlife, signs |
 | `routes.js` | Road graph and A* routing |
-| `save.js` | Versioned `naini.save` in localStorage. Damaged and previous copies are kept. |
+| `save.js` | Version 3 of `naini.save` in localStorage, with the three playable people, migration, a backup copy and three slots. Damaged copies are kept |
+| `wallet.js` | Money in paise. Every payment has an id, so it happens once, and a line in the ledger |
+| `motoring.js` | Fuel, engine parts, wear and one visit to a pump |
+| `calls.js`, `phone.js` | The single phone line, and the phone's screens |
+| `forecourt.js`, `interiors.js` | Petrol pump, and the furnished cafe and hotel |
+| `shops.js` | Cuts each room into its building. A store with a `layout` is furnished by `interiors.js` |
 | `sky.js` | Clock, sun and moon, weather, rain, lamps, headlights, grip |
 | `terrain.js`, `lake.js` | Ground and water shape. `erosion.json` adds the ravines cut by `tools/erode.py` |
 | `drive.js` | Vehicle physics: engine, brakes, tyre grip, weight shift, lean, crashes |
@@ -33,4 +38,4 @@ These files are used only when WebGL 2 is present. Without it, and in the Node c
 
 `tools/serve.cjs` bundles on each request, listens only on this computer and exposes `window.dev` for debugging. The shipped bundle has no `window.dev`.
 
-`tools/check.cjs` runs `main.js` in Node with a stub renderer. It tests simulation and geometry, not appearance. The bot's code is appended to `main.js` inside its own block, so its names cannot clash with the game's.
+`tools/check.cjs` runs `main.js` in Node with a stub renderer. It tests simulation and geometry, not appearance. `tools/browser.cjs` covers the front end in Chromium, and `tools/shots.cjs` photographs the views in `tools/views.json`. The bot's code is appended to `main.js` inside its own block, so its names cannot clash with the game's.

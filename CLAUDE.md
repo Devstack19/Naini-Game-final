@@ -1,13 +1,14 @@
 # Nainital open-world game (Three.js + Android WebView)
 
-The playable game is in `game/`. The Blender study of Tallital is `Tallital.blend`. Current state: `docs/IMPLEMENTATION_STATUS.md`. City progress and the next district: `docs/CITY_COVERAGE.md`.
+The playable game is in `game/`. The Blender study of Tallital is `Tallital.blend`. Current state: `docs/IMPLEMENTATION_STATUS.md`. City progress: `docs/CITY_COVERAGE.md`. The upgrade brief by requirement number, and what to do next: `docs/TRACKER.md`.
 
 ## Commands (run in `game/`)
 - `npm ci`, then `node tools/serve.cjs 5178` and open http://localhost:5178
 - `python tools/world.py` rebuilds the map data in `src/` from `data/`
-- `node tools/check.cjs world` checks every road and place, `node tools/check.cjs drive zoo raj:sherwood` has a bot drive those legs
-- `node tools/check.cjs` simulation checks, `node tools/check.cjs story` bot plays every mission, `node tools/check.cjs shops` bot uses every enterable shop (`shops 1/3` runs a third, for running side by side), `node tools/check.cjs lakefront` bot uses the temple, market stalls and Thandi Sadak, `node tools/check.cjs hill` bot uses the ropeway, Snow View and the zoo, `node --test tools/unit.mjs`, `node tools/assets.mjs`
-- `.\build.ps1 -Out build\Nainital-story.apk` rebuilds `run.js` and builds a debug APK
+- `node tools/check.cjs world` checks every road and place, `node tools/check.cjs audit` compares map faults with `docs/map-audit.json` (`--write` after an intended change), `node tools/check.cjs drive zoo raj:sherwood` has a bot drive those legs
+- `node tools/check.cjs` simulation checks, `node tools/check.cjs story` bot plays the opening missions, `node tools/check.cjs arcs [ids]` the later ones, `node tools/check.cjs day` one connected day across all systems, `node tools/check.cjs shops` bot uses every enterable shop (`shops 1/3` runs a third, for running side by side), `node tools/check.cjs lakefront` bot uses the temple, market stalls and Thandi Sadak, `node tools/check.cjs hill` bot uses the ropeway, Snow View and the zoo, `node --test tools/unit.mjs`, `node tools/assets.mjs`
+- `.\build.ps1 -Out build\Nainital-story.apk` rebuilds `run.js` and builds a debug APK. `./build.sh` does the same on Linux and macOS
+- `node tools/browser.cjs` tries phone, switching, slots and reload in Chromium, `node tools/shots.cjs` photographs the views in `tools/views.json`
 
 ## Rules
 - Never overwrite a `.blend` without a backup. No force push, history rewriting, `reset --hard` or `clean -fdx`.
