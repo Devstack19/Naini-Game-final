@@ -53,9 +53,9 @@ export function load(storage,say=console.error){
  }
 }
 // The new text is read back before the previous one is let go, so an interrupted write never costs both.
-export function store(storage,s){
+export function store(storage,s,pack){
  try{
-  const text=JSON.stringify(s),old=storage[KEY];if(old&&old!==text&&read(storage,KEY))storage[KEY+'.backup']=old
+  const text=JSON.stringify(s,pack),old=storage[KEY];if(old&&old!==text&&read(storage,KEY))storage[KEY+'.backup']=old
   storage[KEY]=text;if(storage[KEY]!==text)throw new Error('storage did not keep it');return true
  }catch(e){console.error('Save failed: '+e.message);return false}
 }
@@ -63,7 +63,7 @@ export function store(storage,s){
 export const SLOTS=[1,2,3]
 export const slotKey=n=>KEY+'.slot'+n
 export const peek=(storage,n)=>read(storage,slotKey(n))
-export function keep(storage,n,s){try{storage[slotKey(n)]=JSON.stringify(s);return !!peek(storage,n)}catch(e){console.error('Slot failed: '+e.message);return false}}
+export function keep(storage,n,s,pack){try{storage[slotKey(n)]=JSON.stringify(s,pack);return !!peek(storage,n)}catch(e){console.error('Slot failed: '+e.message);return false}}
 // Hand the save over to somebody else: put the leaver's things away, take the newcomer's out.
 export function swap(s,who,start){
  if(who===s.who||!LEADS.includes(who))return false

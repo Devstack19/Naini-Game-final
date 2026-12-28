@@ -400,3 +400,17 @@ test('the money line adds up what moved and forgets it when the person changes',
  const {flow,today}=await import('../src/hud.js'),F=flow();assert.equal(F.step(1000,'ayaan',.1),0);assert.equal(F.step(1500,'ayaan',.1),500);assert.equal(F.step(1300,'ayaan',.1),300);for(let i=0;i<40;i++)F.step(1300,'ayaan',.1);assert.equal(F.step(1300,'ayaan',.1),0);assert.equal(F.step(90000,'meera',.1),0)
  assert.deepEqual(today({day:2,ledger:[{day:1,paise:9},{day:2,paise:500},{day:2,paise:-200}]}),{up:500,down:200})
 })
+
+test('pictures are kept once, outside the save, and only named when they are certain',async()=>{
+ const {createAlbum,nameOf,mentions}=await import('../src/album.js'),pic=c=>'data:image/jpeg;base64,'+c.repeat(4000),disk=new Map([['old','data:image/jpeg;base64,xx']]);let fail=false
+ const store={all:async()=>[...disk],put:async(k,v)=>{if(fail)throw new Error('full');disk.set(k,v)},del:async k=>{disk.delete(k)}},a=createAlbum(store);const S={phone:{photos:[{img:pic('A')},{img:pic('B'),frames:[pic('A'),pic('C')]}]},gram:{img:pic('A')}}
+ assert.equal(JSON.stringify(S,a.pack).includes('@img'),false,'nothing is named before the store is open');await a.ready;JSON.stringify(S,a.pack);assert.ok(JSON.stringify(S,a.pack).length>16000,'still whole while writing')
+ await a.settled();const text=JSON.stringify(S,a.pack);assert.ok(text.length<400,'then only names');assert.equal(new Set(mentions(text)).size,3);assert.equal(disk.size,4)
+ const b=createAlbum(store);await b.ready;assert.deepEqual(b.hydrate(JSON.parse(text)),S);assert.equal(await b.tidy([text]),1);assert.equal(disk.has('old'),false);assert.deepEqual(createAlbum(store)&&b.hydrate(JSON.parse(text)),S)
+ fail=true;const c=pic('D'),n=nameOf(c);JSON.stringify({c},b.pack);await b.settled();assert.equal(JSON.parse(JSON.stringify({c},b.pack)).c,c,'a failed write keeps the picture in the save');await b.settled();assert.equal(b.room,false);assert.equal(disk.has(n),false)
+ const none=createAlbum(null);assert.equal(await none.ready,false);assert.equal(JSON.parse(JSON.stringify({c},none.pack)).c,c)
+})
+test('a set at the bar stops at the arms or at the breath, and a day teaches only so much',async()=>{
+ const {session,work,MOVES}=await import('../src/gym.js'),{body}=await import('../src/body.js'),S={who:'ayaan',day:1,needs:{on:true},body:{}};body(S);const s=session(S,'pull');for(let i=0;i<20000&&!s.done;i++)work(S,s,1/60);assert.ok(s.done&&s.reps>1&&s.reps<=s.most);S.body.stamina=8;const t=session(S,'push');for(let i=0;i<20000&&!t.done;i++)work(S,t,1/60);assert.ok(t.reps<4)
+ for(const m of Object.values(MOVES))for(const k of [0,.5,1]){const p=m.pose(k);assert.equal(p.hands.length,2);assert.ok(p.hip.every(Number.isFinite))}
+})

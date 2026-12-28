@@ -477,3 +477,20 @@ def shop_basket(p): # a wire basket on one looped handle, hung from a closed han
   u=k/4.7;p.tube([(top,W,u*D),(bot,W*.87,u*D*.87),(bot,-W*.87,u*D*.87),(top,-W,u*D)],.0015,C,6)
  p.tube([(top,-W,0),(-.120,-W*.98,0),(-.035,-W*.62,0),(-.004,-.050,0),(-.004,.050,0),(-.035,W*.62,0),(-.120,W*.98,0),(top,W,0)],.0030,C,8);p.tube([(-.003,-.055,0),(0,0,0),(-.003,.055,0)],.0110,'plastic:b5312b',14)
  p.box(top+.001,0,D+.002,.030,.120,.003,'plastic:b5312b',r=.001)
+@prop
+def gym_frame(p): # a pull-up frame of welded pipe; the bar is 2.13 m up along x, the user faces -z
+ G='enamel:3f6a52/1.4';W=.78;H=2.16
+ for s in(-1,1):
+  p.tube([(s*W,0,0),(s*W,H-.10,0),(s*(W-.03),H-.03,0),(s*(W-.10),H,0)],.0290,G,16)
+  p.tube([(s*W,.05,-.42),(s*W,.10,-.36),(s*W,.92,0)],.0190,G,12);p.tube([(s*W,.05,.42),(s*W,.10,.36),(s*W,.92,0)],.0190,G,12)
+  for z in(-.44,0,.44):p.box(s*W,.012,z,.15,.024,.15,'cement:9c9a92/1.6',r=.006);[p.cyl(s*W+a*.052,.028,z+b*.052,.008,.012,STEEL,r=.002,n=6) for a in(-1,1) for b in(-1,1)]
+  p.tube([(s*W,.05,-.44),(s*W,.05,.44)],.0160,G,10)
+ p.tube([(-(W-.10),H,0),(W-.10,H,0)],.0180,'steel:9aa0a2',18)
+ for s in(-1,1):p.cyl(s*.27,H,0,.0205,.15,RUB,r=.004,n=18,rz=pi/2);p.ball(s*(W-.10),H,0,.031,.031,.031,G,12,8)
+ p.box(0,1.66,.0,0.001,.001,.001,G,r=0)
+@prop
+def gym_mat(p): # a worn rubber mat, 1.9 by 0.72 m, rolled a little at the far end
+ r=random.Random(3)
+ p.sheet(lambda a,b:((a-.5)*.72,.010+.004*sin(a*9+b*7)*sin(b*13)+.030*max(0,(b-.95)/.05)**2,(b-.5)*1.90),22,60,'cloth:3a4a6b',both=True)
+ for s in(-1,1):p.tube([(s*.352,.014+.004*sin(k*.9),-.94+k*.0627) for k in range(30)],.0042,'cloth:c98b3b',6)
+

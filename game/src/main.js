@@ -78,7 +78,8 @@ import {createPlanner} from './planner.js'
 import {createMachines} from './machines.js'
 import {MACHINES} from './plots.js'
 import {inr} from './wallet.js'
-import {digital} from './cell.js'
+import {digital,CASES} from './cell.js'
+import {MOVES,session,work} from './gym.js'
 city.cable=ropeline(city.cable)
 let hd=localStorage.hd!=='0'
 let seed=2771
@@ -905,6 +906,16 @@ const outings=createOutings({T,data,post:piece_,piece:props&&((...p)=>props.piec
  toast,refund:(n,why)=>game.refund(n,why),door(){sound?.door?.(1)},sound(k){sound?.splash(k)},thud(k){sound?.crash(.12*k);shake=max(shake,.25*k);controls?.rumble(.2*k)},splash(x,z,k){if(live)lakeWater.splash(x,z,-.5*k,.02)},
  curtain(name,run){$('curtain').textContent=name;$('curtain').className='on';later.push({t:.85,run},{t:1.6,run(){$('curtain').className=''}})}})
 const oar_={x:0,z:0,sprint:false},aboard=()=>!!cable||outings.aboard,afloat=(x,z)=>inside(x,z)&&deckAt(x,z)==null
+// The exercise ground on the edge of the Flats: a frame, two mats, and whoever has the breath for it.
+const gymYard=(()=>{
+ const free=(x,z,r)=>!inside(x,z)&&!roomAt(x,z)&&roadAt(x,z).gap>r+.6&&!obstacle(x,z,r)&&!afloat(x,z);let at=null
+ for(let d=0;d<70&&!at;d+=2)for(let i=0;i<max(1,d*2)&&!at;i++){const t=i/max(1,d*2)*TAU,x=-934+cos(t)*d,z=-1196+sin(t)*d;if(free(x,z,3))at={x,z}}
+ if(!at)return {uses:[],at:null}
+ const {x,z}=at,y=floorY(x,z),put=(n,X,Z,a)=>{props?.place(n,X,floorY(X,Z)+.002,Z,a)};put('gym_frame',x,z,0);put('gym_mat',x-1.9,z+.2,.06);put('gym_mat',x+1.9,z-.1,-.04);solid(x-.78,z,.12,.9,0,2);solid(x+.78,z,.12,.9,0,2)
+ const set=(id,q)=>({label:MOVES[id].name,run(){const e=session(game.S,id);if(game.S.body.hurts?.arm&&id!=='squat'||game.S.body.hurts?.leg&&id==='squat')return toast('Not until that has healed');if(stamina<20)return toast('Get your breath back first');e.air=stamina;e.k=0;sit({...q,gym:true});effort=e}})
+ const bar={x,z,a:0},mat=k=>({x:x+k*1.9,z:z+(k<0?.2:-.1),a:0})
+ return {at,uses:[{x,z:z+.5,r:1.05,label:()=>effort?null:'Pull-up bar',run:()=>set('pull',bar).run()},...[-1,1].map(k=>({...mat(k),r:1.0,label:()=>effort?null:'Exercise mat',run:g=>g.say([['','A mat, a view of the lake, and nobody counting but you.']],null,[set('push',mat(k)),set('squat',mat(k)),{label:'Leave it',run(){}}])}))]}
+})()
 for(let t of tarns){
  let g=new T.ShapeGeometry(new T.Shape(t.shore.map(([x,z])=>new T.Vector2(x,-z))));g.rotateX(-PI/2)
  let o=new T.Mesh(g,new T.MeshStandardMaterial({color:0x1d4b4c,roughness:.12,metalness:.35}));o.position.y=t.y+.12;scene.add(o);indexPoly(t.shore,'water',2)
@@ -1814,7 +1825,7 @@ function hurt(h,how='crash'){
 function bowled(vx,vz,h,clear){let v=hypot(vx,vz);hurt(h);if(health&&(!live||!throwPlayer(vx*.9,1.1+v*.16,vz*.9,min(5,v*.5))))avatar=clear()}
 // What is in the hands, and whatever they are doing. The rules are in hands.js and kitbag.js.
 let run_=0,gunOn=false,lens_=false,wielded=null,zip_=0
-let basket_=false
+let basket_=false,holder_=null
 const hands_=createHands({live:()=>live,actor:()=>player.actor,meals:()=>meals,make:(id,raw)=>props?.make?.(raw?id:thing(id).m)||null,gun:on=>{gunOn=on}})
 const armed=()=>hands_.ready&&ARMS[hands_.held]?hands_.held:null
 const mag=()=>game.bag.kit.mag[hands_.held]||0
@@ -2021,6 +2032,7 @@ function step(dt){
  else if(lens_){lens_=false;if(game.lens===true)game.lens=false}
  spy=!!raise&&hands_.ready&&hands_.held==='binoculars'
  if(game.lens||aboard())trigger=false
+ sweat_(dt)
  if(seated&&!game.talking&&abs(dx)+(seated.swing?0:abs(dz))>.3)sit(null) // on a swing, forward and back push it
  if(stun>0||game.talking||tumble||boarding||seated){dx=dz=0;trigger=false}
  if(boarding&&(stun>0||tumble))stopBoard()
@@ -2071,6 +2083,7 @@ function step(dt){
  }
  }else{
  yaw+=((keys.ArrowRight||0)-(keys.ArrowLeft||0)+edge)*dt*2.1
+ if(aim>0&&!ride){const q=game.able(0).shaky*.8+min(1,(game.S.body.hurts?.arm||0)/60)*.6+(winded?.5:0);if(q>.02&&!settings.opt.calm){yaw+=(sin(clock*2.9)+.6*sin(clock*5.3+1))*q*.0011;pitch+=(sin(clock*2.3+2)+.5*sin(clock*6.1))*q*.0008}}
  if(aim>0&&(gunIn-=dt)<0){gunIn=.14;gunpoint()}
  if(trigger){
  yaw+=dt*fire.x*1.89;pitch=clamp(pitch-dt*fire.y*1.08,-.56,.6);shoot()
@@ -2198,7 +2211,7 @@ function render(){
  for(let v of vehicles)v.visible=dist(a,v.position)<167
  for(let o of details)o.visible=dist(a,o.position)<(o.userData.reach||240)
  for(let [o,reach] of far){let c=o.geometry.boundingSphere;o.visible=hypot(c.center.x-a.x,c.center.z-a.z)<reach*(hd?1:.7)+c.radius}
- props?.update(a);if(game.on)lay_();for(const q of fine){const on=hypot(q.x-a.x,q.z-a.z)<q.reach;for(const o of q.list)o.visible=on}
+ props?.update(a);if(game.on)lay_();hooks_.perch?.();for(const q of fine){const on=hypot(q.x-a.x,q.z-a.z)<q.reach;for(const o of q.list)o.visible=on}
  for(let o of batches){let c=o.boundingSphere.center;o.visible=hypot(c.x-a.x,c.z-a.z)<(o.geometry===grove?(hd?1220:770):live?420:305)+o.boundingSphere.radius}
  drawMap()
  let q=near(a),street=roadAt(a.x,a.z)
@@ -2257,9 +2270,13 @@ function opening(){openT+=frameTime;const L=lengthOf(OPENING),t=settings.opt.cal
 let carried=null
 // A thing turned over on its own: centred on its middle and no bigger than the picture.
 function turned_(m){const o=props.make(m);if(!o)return null;const g=new T.Group(),b=new T.Box3();for(const c of o.children){c.geometry.computeBoundingBox();b.union(c.geometry.boundingBox)}const c=b.getCenter(vec()),d=b.getSize(vec());o.position.set(-c.x,-c.y,-c.z);o.updateMatrix();g.add(o);g.userData.size=max(hypot(d.x,d.z),d.y)*1.18;return g}
-// Things put down in the town, close by.
-const laid=new Map()
-function lay_(){const L=game.S.dropped||[];for(const [q,o] of laid)if(!L.includes(q)){scene.remove(o);laid.delete(q)}for(const q of L){let o=laid.get(q);if(!o){if(!props?.make||dist(q,avatar)>60)continue;const m=thing(q.id).m,k=m&&props.make(m);if(!k)continue;o=new T.Group();o.add(k);const b=new T.Box3();for(const c of k.children){c.geometry.computeBoundingBox();b.union(c.geometry.boundingBox)}const s=b.getSize(vec()),flat=s.y>1.2*max(s.x,s.z)&&s.y>.12;if(flat){k.rotation.x=PI/2;k.position.y=-b.min.z+.002}else k.position.y=-b.min.y+.002;k.updateMatrix();o.position.set(q.x,floorY(q.x,q.z),q.z);o.rotation.y=(q.x*7+q.z*3)%6;scene.add(o);laid.set(q,o)}o.visible=dist(q,avatar)<60}}
+// Cash machines, and things put down in the town close by.
+const laid=new Map(),booths=[],hooks_={}
+// One set at the exercise ground. Moving off, or getting up, ends it.
+let effort=null
+function sweat_(dt){if(!effort)return;if(!seated?.gym){const e=effort;effort=null;if(player.actor)player.actor.mood.board=null;game.trained(e);return}effort.k=work(game.S,effort,dt);if(effort.reps!==effort.said){effort.said=effort.reps;if(effort.reps)toast(effort.reps+' of '+effort.most,1.4)}stamina=max(0,effort.air);if(effort.done)sit(null)}
+function lay_(){for(const b of booths){if(!b.o&&props?.make&&dist(b.q,avatar)<90){const k=props.make('atm');if(k){b.o=new T.Group();b.o.add(k);k.position.z=-.24;k.updateMatrix();b.o.position.set(b.q.x,floorY(b.q.x,b.q.z),b.q.z);b.o.rotation.y=b.q.a;scene.add(b.o)}}if(b.o)b.o.visible=dist(b.q,avatar)<90}
+ const L=game.S.dropped||[];for(const [q,o] of laid)if(!L.includes(q)){scene.remove(o);laid.delete(q)}for(const q of L){let o=laid.get(q);if(!o){if(!props?.make||dist(q,avatar)>60)continue;const m=thing(q.id).m,k=m&&props.make(m);if(!k)continue;o=new T.Group();o.add(k);const b=new T.Box3();for(const c of k.children){c.geometry.computeBoundingBox();b.union(c.geometry.boundingBox)}const s=b.getSize(vec()),flat=s.y>1.2*max(s.x,s.z)&&s.y>.12;if(flat){k.rotation.x=PI/2;k.position.y=-b.min.z+.002}else k.position.y=-b.min.y+.002;k.updateMatrix();o.position.set(q.x,floorY(q.x,q.z),q.z);o.rotation.y=(q.x*7+q.z*3)%6;scene.add(o);laid.set(q,o)}o.visible=dist(q,avatar)<60}}
 // ---- from one person to another: straight up, over the town in a shallow arc, and down to the view that play goes on with.
 let flight=null
 const ridge=(a,b)=>{let y=0;for(let i=0;i<=24;i++){const t=i/24;y=max(y,floorY(mix(a.x,b.x,t),mix(a.z,b.z,t)))}return y}
@@ -2349,7 +2366,7 @@ const game=createGame({
  T,scene,cam,sun,hemi,stage,dome:skyDome,water,canopy,asphalt,night,lamps,hd,$,storage:localStorage,roads:city.roads,places:[...city.places.filter(p=>!SITES.some(s=>hypot(s.x-p[1],s.z-p[2])<45)),...SITES.map(s=>[s.name,s.x,s.z])],
  blocked:(x,z)=>!!obstacle(x,z,.95,true)||inside(x,z),
  prop(parts){let g=grp();for(let [c,...p] of parts)box(g,c,...p);weld(g);g.visible=false;return g},
- rooms,roomAt,stalls:[...front.stalls,...outings.stalls],BEDS,uses:[...rooms.flatMap(r=>(r.store.layout==='cinema'?[]:r.seats||[]).map(q=>({...q,r:.8,label:'Sit down',run:g=>g.sit(q)}))),...grounds.uses,...front.uses,...upland.uses,...outings.uses,...civic.uses],light:front.light,admit:what=>what==='golf'?grounds.links.start():upland.admit(),round:grounds.links.card,board:board_,scope(a,t){scope=8;bearing=a;tilt=t}, earth:()=>earth_,sites:()=>sites_,planner:o=>planner_.open(o),machine:(k,f)=>machines_.play(k,f),drafting:()=>planner_.on||machines_.on,guide:q=>{waypoint=q;toast('Marked on the map')},human,park,safe,verge,floorY,toast,tone,travel,screenMode,clearInput,restore,player,
+ rooms,roomAt,stalls:[...front.stalls,...outings.stalls],BEDS,uses:[...rooms.flatMap(r=>(r.store.layout==='cinema'?[]:r.seats||[]).map(q=>({...q,r:.8,label:'Sit down',run:g=>g.sit(q)}))),...grounds.uses,...front.uses,...upland.uses,...gymYard.uses,...outings.uses,...civic.uses],light:front.light,admit:what=>what==='golf'?grounds.links.start():upland.admit(),round:grounds.links.card,board:board_,scope(a,t){scope=8;bearing=a;tilt=t}, earth:()=>earth_,sites:()=>sites_,planner:o=>planner_.open(o),machine:(k,f)=>machines_.play(k,f),drafting:()=>planner_.on||machines_.on,guide:q=>{waypoint=q;toast('Marked on the map')},human,park,safe,verge,floorY,toast,tone,travel,screenMode,clearInput,restore,player,
  kind:()=>ride?ride.userData.bike?'bike':'car':null,slot:()=>vehicles.indexOf(ride),vid:()=>ride?.userData.vid,
  closest(kind){let best=null,d=1e9;for(let v of vehicles)if(!!v.userData.bike===(kind==='bike')&&v.userData.integrity>0&&dist(v.position,avatar)<d){best=v;d=dist(v.position,avatar)}return best},
  supply(i){repair(i);{const v=vehicles[i],c=cond(v),t=tank(v.userData.model);c.fuel=max(c.fuel,t.cap*.3)}if(i)park(vehicles[1],-68.1,-42.26,1.62);else park(vehicles[0],-74.7,-42.15,-1.5)},
@@ -2383,7 +2400,7 @@ const game=createGame({
  posters:l=>screens?.posters(l,id=>{const r=rooms.find(r=>r.store.id===id);if(!r)return null;const q=r.bill||{u:r.u+r.W/2-.42,v:-.06},[x,z]=r.f.out(q.u,q.v);return {p:[x,r.y+1.62,z],turn:r.f.ang}}),
  // The tailor: how far the sleeves reach, the view out of her glass, and whoever has come in to ask.
  // A quiet place at the side of the way, turned to the road, and always the same one.
- live,marks:SITES,wall:(...q)=>solid(...q),nook(x0,z0,r){for(let d=0;d<40;d+=1)for(let i=0;i<max(1,d*3);i++){const t=i/max(1,d*3)*TAU,x=x0+cos(t)*d,z=z0+sin(t)*d,R=roadAt(x,z);if(R.gap<.5+r||inside(x,z)||roomAt(x,z)||obstacle(x,z,r+.35))continue;let a=0,best=1e9;for(let k=0;k<24;k++){const b=k/24*TAU,g=roadAt(x+sin(b)*3,z+cos(b)*3).gap;if(g<best&&!obstacle(x+sin(b)*1.2,z+cos(b)*1.2,.3)){best=g;a=b}}return {x,z,a}}return {x:x0,z:z0,a:0}},
+ live,cashbox(q){booths.push({q,o:null});solid(q.x,q.z,.66,.5,q.a,1.6)},murmur(sec,id){sound?.murmur(min(sec,9),Object.keys(data.contacts).indexOf(id)+1)},big(b,p){const s=b.querySelector('.shots');if(s&&p.img)s.onclick=()=>{const f=$('full');f.innerHTML='';const i=new Image();i.src=p.img;i.alt=p.subject;i.className='f-'+(p.edit||'none');f.append(i);f.hidden=false;f.onclick=()=>{f.hidden=true}}},marks:SITES,wall:(...q)=>solid(...q),nook(x0,z0,r){for(let d=0;d<40;d+=1)for(let i=0;i<max(1,d*3);i++){const t=i/max(1,d*3)*TAU,x=x0+cos(t)*d,z=z0+sin(t)*d,R=roadAt(x,z);if(R.gap<.5+r||inside(x,z)||roomAt(x,z)||obstacle(x,z,r+.35))continue;let a=0,best=1e9;for(let k=0;k<24;k++){const b=k/24*TAU,g=roadAt(x+sin(b)*3,z+cos(b)*3).gap;if(g<best&&!obstacle(x+sin(b)*1.2,z+cos(b)*1.2,.3)){best=g;a=b}}return {x,z,a}}return {x:x0,z:z0,a:0}},
  cuff(cm){cuff_=cm??null},glass(G){glass_=G||null;if(live)renderer.domElement.style.transform=G?'scaleX(-1)':'';if(G){avatar={x:G.at[0],z:G.at[1]};heading=yaw=atan2(G.eye[0]-avatar.x,avatar.z-G.eye[1]);pushX=pushZ=0}},
  caller(store,id){const r=store&&rooms.find(r=>r.store.id===store),b=r&&(r.bill||{u:r.u+r.W/2-.42});if(!r||!r.open){if(caller_)caller_.visible=false;return null}
   if(!caller_){caller_=human(false,0x7b3f52,'caller');caller_.userData.keep=true;scene.add(caller_)}
@@ -2472,7 +2489,7 @@ if(live){
 if(live)for(const m of MODES){const b=document.createElement('button');b.innerHTML='<b>'+m.name+'</b><span>'+m.text+'</span>';b.onclick=()=>{audio();sessions.start(m.id)};$('modes').append(b)}
 $('modesBtn').onclick=()=>{$('modes').hidden=!$('modes').hidden;$('joinForm').hidden=$('modes').hidden};$('start').onpointerdown=()=>audio();settings.apply();settings.draw()
 if(live)stage.ready.then(()=>loadCast(stage,renderer)).then(cast=>{
- const eye=vec(),head=vec(),aimAt=vec(),near_=vec(),off=vec(),turn=new T.Quaternion();window.dev&&Object.assign(dev,{props,cast,planner:planner_,machines:machines_})
+ const eye=vec(),head=vec(),aimAt=vec(),near_=vec(),off=vec(),turn=new T.Quaternion();window.dev&&Object.assign(dev,{gymYard,props,cast,planner:planner_,machines:machines_})
  const solid=(x,z,r,y)=>{const h=y-floorY(x,z);return !!obstacle(x,z,r,false,h)},level=(x,z)=>afloat(x,z)?-.25:tread(x,z)??floorY(x,z)
  // Keep a falling body out of the cars around it: over the bonnet, against the doors or across the roof.
  const metal=garage_
@@ -2495,6 +2512,11 @@ if(live)stage.ready.then(()=>loadCast(stage,renderer)).then(cast=>{
  }
  const habits=createHabits(),q_low=stage.q.lights<=5&&hd===false
  // What the day has done to this walk. The numbers are the same ones that decide how fast it is.
+ // Before stepping off the kerb: a look one way, then the other.
+ const kerb={t:0,rest:0,in:0};function glance(dt){
+  if(ride||wet||aim>0||!game.on||aboard())return null;const h=-player.rotation.y;kerb.rest-=dt;if(kerb.t<=0&&kerb.rest<0&&(kerb.in-=dt)<0){kerb.in=.2;const v=hypot(pushX,pushZ);if(v>.4&&v<6&&!roomAt(avatar.x,avatar.z)&&roadAt(avatar.x,avatar.z).gap>.05){const q=roadAt(avatar.x+sin(h)*1.7,avatar.z-cos(h)*1.7);if(q.gap<-.4&&q.segment?.w>=2){kerb.t=1.5;kerb.rest=9}}}
+  if(kerb.t<=0)return null;kerb.t-=dt;const a=h+(kerb.t>.75?-1:1)*1.0;return near_.set(avatar.x+sin(a)*15,player.position.y+1.5,avatar.z-cos(a)*15)
+ }
  function strained(m){const S=game.S,A=game.able(0),leg=S.body.hurts?.leg||0,G=m.gait||={};G.limp=A.limp||0;G.side=(S.body.hurts?.side||1);G.load=clamp(burden(S)/mostLoad(S),0,1);G.shiver=game.daily.chill>.12&&!ride?game.daily.chill:0;G.tired=winded?1:A.breathless?.8:clamp((26-stamina)/26,0,1);G.up=abs(speed)<.01&&run_>.3?clamp(rise_,-.6,.6):0;G.deep=stage.U.gSnow.value>.45&&!roomAt(avatar.x,avatar.z)&&roadAt(avatar.x,avatar.z).gap>.5?.8:stage.U.gWet.value>.6&&roadAt(avatar.x,avatar.z).gap>1.5?.35:0;return leg}
  // The ends of the sleeves of the jacket that was cut to fit: a band of the same cloth that reaches as far as it was sewn.
  const CLOTH=new T.MeshStandardMaterial({color:0x2c3262,roughness:.95,side:T.DoubleSide})
@@ -2502,7 +2524,8 @@ if(live)stage.ready.then(()=>loadCast(stage,renderer)).then(cast=>{
  // The glass of the telephone in the hand shows what the large one on the screen shows, in small.
  const glass_2=(()=>{const c=document.createElement('canvas');c.width=144;c.height=304;const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;const m=new T.MeshStandardMaterial({color:0x050607,roughness:.12,emissive:0xffffff,emissiveMap:map,emissiveIntensity:.0});return {c,g:c.getContext('2d'),map,m,was:''}})(),WALL={ayaan:'#27504f',kabir:'#6a3a2c',meera:'#4a3f6b',arjun:'#35513a'}
  function lit(a){
-  a.phone_=game.S.who;a.case_=game.S.os?.case||null;if(a.face!==glass_2.m)a.face=glass_2.m;const on=game.phone.open||game.calls.busy;glass_2.m.emissiveIntensity=on?(night.value>.5?.55:1.1):0;if(!on)return
+  a.phone_=game.S.who;a.case_=CASES[game.S.os?.shell||0]?.[1]||null;if(a.face!==glass_2.m)a.face=glass_2.m;const way_=holder_&&!game.phone.open&&!game.calls.busy?game.handset.route():null,on=game.phone.open||game.calls.busy||!!way_;glass_2.m.emissiveIntensity=on?(night.value>.5?.55:1.1):0;if(!on)return
+  if(way_)return ahead_(way_)
   const V_=game.phone.view,R=(game.phone.rows||[]).slice(0,12).map(r=>r.label),who=game.calls.busy?game.phone.rows&&game.calls.call?.who:'',key=[V_,who,game.S.who,Math.floor(game.S.hour*60),R.join()].join('|');if(key===glass_2.was)return;glass_2.was=key
   const g=glass_2.g,W=144,H=304,ink='#f4efe5';g.fillStyle=WALL[game.S.who]||WALL.ayaan;g.fillRect(0,0,W,H);g.fillStyle=ink;g.font='600 11px Lato,sans-serif';g.textAlign='left';const h=game.S.hour;g.fillText(String(Math.floor(h)).padStart(2,'0')+':'+String(Math.floor(h%1*60)).padStart(2,'0'),10,18);for(let i=0;i<4;i++)g.fillRect(108+i*6,18-i*2-3,4,i*2+3)
   if(who){g.textAlign='center';g.beginPath();g.arc(W/2,110,34,0,7);g.fillStyle='#c98b3b';g.fill();g.fillStyle=ink;g.font='600 30px Lato,sans-serif';g.fillText(String(who)[0].toUpperCase(),W/2,121);g.beginPath();g.arc(W/2,250,18,0,7);g.fillStyle='#b23a3a';g.fill()}
@@ -2510,6 +2533,12 @@ if(live)stage.ready.then(()=>loadCast(stage,renderer)).then(cast=>{
   else R.forEach((t,i)=>{g.fillStyle='rgba(244,239,229,.16)';g.fillRect(8,32+i*24,W-16,20);g.fillStyle=ink;g.font='10px Lato,sans-serif';g.fillText(t.slice(0,22),13,46+i*24)})
   glass_2.map.needsUpdate=true
  }
+ hooks_.perch=()=>{perch();resting()}
+ // A helmet left with the machine sits on its saddle until the rider is back.
+ const lids=new Map();function resting(){for(const [v,o] of lids)if(!game.S.fleet.some(f=>f.hung&&f.vid===v.userData.vid)||ride===v){v.remove(o);lids.delete(v)}for(const f of game.S.fleet){if(!f.hung||!props?.make)continue;const v=vehicles.find(v=>v.userData.vid===f.vid),b=v?.userData.body;if(!b||v===ride||lids.has(v))continue;const m=props.make('life_helmet',{color:0xc4c0b6});if(!m)continue;const g=new T.Group();g.add(m);g.position.set(.01,b.info.hip[1]+.045,b.info.hip[2]+.04);g.rotation.set(-.10,.35,.03);v.add(g);lids.set(v,g)}}
+ // On the dashboard: a clip, the telephone in it, and the way ahead on its glass.
+ function perch(){const v=ride&&!ride.userData.bike&&ride.userData.body?.info.steer?ride:null;if(holder_&&holder_.v!==v){holder_.v.remove(holder_.g);holder_=null}if(!v||!props?.make)return;if(!holder_){const s=v.userData.body.info.steer.at,g=new T.Group(),c=props.make('holder_phone'),p=props.make('phone_'+game.S.who);if(!c||!p)return;const f=new T.Mesh(new T.PlaneGeometry(.066,.142),glass_2.m);f.position.z=.0062;g.add(c,p,f);g.position.set(s[0]-.23,s[1]+.185,s[2]-.10);g.rotation.set(-.12,.32,0);v.add(g);holder_={v,g,f,p}}holder_.p.visible=holder_.f.visible=!game.phone.open;lit(player.actor)}
+ function ahead_(r){const t=r.next?.t?.turn||'on',key='way|'+t+'|'+r.words;if(key===glass_2.was)return;glass_2.was=key;const g=glass_2.g,W=144,H=304;g.fillStyle='#12322f';g.fillRect(0,0,W,H);g.strokeStyle='#f4c14f';g.fillStyle='#f4c14f';g.lineWidth=15;g.lineJoin='round';const s=/left/.test(t)?-1:/right/.test(t)?1:0;g.beginPath();g.moveTo(W/2-s*18,190);g.lineTo(W/2-s*18,s?110:74);if(s)g.lineTo(W/2+s*20,110);g.stroke();g.beginPath();if(s){g.moveTo(W/2+s*18,84);g.lineTo(W/2+s*48,110);g.lineTo(W/2+s*18,136)}else{g.moveTo(W/2-26,82);g.lineTo(W/2,46);g.lineTo(W/2+26,82)}g.fill();g.fillStyle='#f4efe5';g.textAlign='center';g.font='700 19px Lato,sans-serif';g.fillText(r.words.replace(' to go',''),W/2,232);g.font='13px Lato,sans-serif';g.fillText(r.name.slice(0,18),W/2,256);glass_2.map.needsUpdate=true}
  function trim(a){const reach=cuff_??game.S.net?.people[game.S.who]?.fit,on=reach!=null&&WARDROBE[game.S.who]?.[game.S.worn]?.[2]==='jacket';for(const c of a.cuffs||[]){c.g.visible=on&&a.level!==2;if(!on||c.cm===reach)continue;c.cm=reach;const end=reach/100,len=.07+end;c.m.scale.y=len;c.m.position.y=end-len/2;c.hem.position.y=end}}
  // An umbrella: up in the rain, shaken and folded at the door.
  const brolly=(()=>{const g=new T.Group(),black=new T.MeshStandardMaterial({color:0x15181d,roughness:.7,side:T.DoubleSide,flatShading:true}),rod=new T.MeshStandardMaterial({color:0x6b6f73,roughness:.35,metalness:.8}),wood=new T.MeshStandardMaterial({color:0x5b3a22,roughness:.5}),open=new T.Group(),shut=new T.Mesh(new T.ConeGeometry(.045,.62,10,1,true),black),R=.56,cap=new T.SphereGeometry(1,8,5,0,PI*2,0,1.02)
@@ -2532,7 +2561,7 @@ if(live)stage.ready.then(()=>loadCast(stage,renderer)).then(cast=>{
    if(g.driver&&!g.driver.userData.body)continue
    if(!g.actor){if(made>1)continue;made++;join(g)}
    const a=g.actor,m=a.mood;a.lod(g===player?d*.4:d,q_)
-   if(g===player){m.air=air;m.vy=vy;if(atDesk&&!m.board)m.board=typing(true,atDesk.low);m.aimPitch=-pitch;m.talk=false;m.pose=game.calls.busy||game.phone.open?'stand':null;m.hands=game.lens?(game.lens==='selfie'?'selfie':hands_.held==='camera_'?null:game.lens===true?'photo':'film'):game.calls.busy&&game.calls.call?.state==='connected'&&game.calls.call.speaker?'speak':['connected','dialling'].includes(game.calls.call?.state)&&game.calls.busy?'ear':game.calls.busy||game.phone.open?(seated||aboard()?'lap':'read'):glass_?'fit':brolly_?.up&&!hands_.busy?'brolly':null;m.look=ride||stun||game.phone.open?null:near_.copy(eye).addScaledVector(aimAt,30);m.still=false;strained(m);habits.update(a,dt,{free:game.on&&!hands_.busy&&hands_.held==='none'&&!m.hands&&!ride&&!wet&&!seated&&!aboard()&&!tumble&&!game.talking&&!(aim>0)&&!stun,watch:game.bag.look().watch,pack:true,load:m.gait.load,tired:m.gait.tired>.3,cold:game.S.body.temp<35.9||game.S.weather==='snow',wet:game.rain>.15&&!roomAt(avatar.x,avatar.z)&&!brolly_?.up})}
+   if(g===player){m.air=air;m.vy=vy;if(atDesk&&!m.board)m.board=typing(true,atDesk.low);if(effort)m.board=MOVES[effort.id].pose(effort.k);m.aimPitch=-pitch;m.talk=false;m.pose=game.calls.busy||game.phone.open?'stand':null;m.hands=game.lens?(game.lens==='selfie'?'selfie':hands_.held==='camera_'?null:game.lens===true?'photo':'film'):game.calls.busy&&game.calls.call?.state==='connected'&&game.calls.call.speaker?'speak':['connected','dialling'].includes(game.calls.call?.state)&&game.calls.busy?'ear':game.calls.busy||game.phone.open?(seated||aboard()?'lap':'read'):glass_?'fit':brolly_?.up&&!hands_.busy?'brolly':null;m.look=ride||stun||game.phone.open?null:glance(dt)||near_.copy(eye).addScaledVector(aimAt,30);m.still=false;strained(m);habits.update(a,dt,{free:game.on&&!hands_.busy&&hands_.held==='none'&&!m.hands&&!ride&&!wet&&!seated&&!aboard()&&!tumble&&!game.talking&&!(aim>0)&&!stun,watch:game.bag.look().watch,pack:true,load:m.gait.load,tired:m.gait.tired>.3,cold:game.S.body.temp<35.9||game.S.weather==='snow',wet:game.rain>.15&&!roomAt(avatar.x,avatar.z)&&!brolly_?.up})}
    else if(g.driver){m.still=true;m.look=null;if(g.board)m.board=g.board}else{const p=m.person;m.talk=g===speaker||!!p?.talking;m.look=p?.look?p.look===avatar?head:off.set(p.look.x,g.position.y+1.55,p.look.z).clone():d<9&&dist(g.position,avatar)<3.4&&player.visible?head:null;m.cold=game.S.weather==='snow';if(d<16&&!q_low)habits.update(a,dt,{free:!m.talk&&!m.hands&&!m.sit&&!m.pose&&!meals.of(a)&&!g.rag,watch:g.serial%3===0,cold:m.cold||(game.S.hour<8&&game.S.weather!=='clear'),wet:game.rain>.2})
     // Heads turn after what goes past close by.
     if(!m.look&&d<26&&(g.glance=(g.glance||0)-dt)<0){g.glance=.4;g.seen=null;for(const t of [...traffic,ride])if(t&&t.visible&&(t===ride?abs(speed):t.v||0)>3&&dist(t.position,g.position)<8){g.seen=t.position;break}}if(!m.look&&g.seen)m.look=off.copy(g.seen).setY(g.seen.y+1).clone()}

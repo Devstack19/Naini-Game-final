@@ -1207,13 +1207,13 @@
  "props-life.glb": {
   "source": "Original models. Built by tools/blender/props_life.py, packed by tools/pack.mjs; sources in blender/props-life.blend",
   "licence": "Original project work",
-  "bytes": 2466088,
-  "sha256": "0fffb1e1def45a93cb02d9fc5d293e7e68732ee480a4fb407e21747e32e936ff",
-  "nodes": 67,
-  "meshes": 67,
+  "bytes": 2558912,
+  "sha256": "193a8ab31e8c2de580d9035771240d5b692c916ce11bbaa9ee6fb8411dd43bca",
+  "nodes": 69,
+  "meshes": 69,
   "materials": 0,
   "textures": 0,
-  "triangles": 172946
+  "triangles": 182362
  },
  "props-lux.glb": {
   "source": "Original models. Built by tools/blender/props_lux.py, packed by tools/pack.mjs; sources in blender/props-lux.blend",

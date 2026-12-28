@@ -257,7 +257,7 @@ Source `tools/blender/props_civic.py` and `blender/props-civic.blend`, runtime `
 | locker_bed | 0.46 × 0.80 × 0.47 | 1,176 | civic.js |
 | microscope | 0.12 × 0.35 × 0.17 | 1,052 | civic.js, offices.js |
 | monitor_ward | 0.34 × 0.26 × 0.26 | 1,074 | civic.js |
-| phone_desk | 0.18 × 0.10 × 0.20 | 904 | civic.js, offices.js, gfx/people.js |
+| phone_desk | 0.18 × 0.10 × 0.20 | 904 | civic.js, main.js, offices.js, gfx/people.js |
 | rack_tubes | 0.24 × 0.11 × 0.05 | 1,128 | civic.js |
 | sack_jute | 0.46 × 0.67 × 0.46 | 448 | – |
 | sanitizer | 0.07 × 0.19 × 0.08 | 230 | civic.js |

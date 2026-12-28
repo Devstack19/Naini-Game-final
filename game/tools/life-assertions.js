@@ -44,7 +44,7 @@ part_('phone',()=>{
   open();verify(g.talk?.choices,'the counter answers at '+s.name+' '+g.reach()?.label);pick(new RegExp(i.name.replace(/[^\w ]/g,'.')));verify(/NainiPay/.test(g.talk?.choices?.map(c=>c.label).join()),'cash or code');pick(/NainiPay/);verify(P.view==='scan','the camera looks for the code');tap(/Use this/);tap(/^Pay/);run_(100);verify(P.view==='paid'&&S().items[i.id]===n+1&&S().bank<b&&S().paise===c,'one thing, once, from the bank');tap(/Done/);while(g.talk)g.next(99),g.talk&&(g.talk.i=99,g.talk.choices=null,g.next())
   const l=S().ledger[S().ledger.length-1];see('receipt',l.id);tap(/money back/);verify(S().bank===b&&(S().items[i.id]||0)===n,'and back again');P.hide()}
  // The machine in the wall.
- {const A=H.atms()[0];travel(A.x+Math.sin(A.a)*.9,A.z-Math.cos(A.a)*.9);run_(30);verify(/cash machine/.test(g.reach()?.label||''),'a machine by the bus stand: '+g.reach()?.label);const b=S().bank,c=S().paise;g.act();pick(/Take out ₹1,000/);verify(S().bank===b-100000&&S().paise===c+100000);pick(/Pay cash in/);pick(/Pay in ₹500/);verify(S().bank===b-50000&&S().paise===c+50000);pick(/Last five/);pick(/Take the card/)}
+ {const A=H.atms()[0];travel(A.x+Math.sin(A.a)*.9,A.z+Math.cos(A.a)*.9);run_(30);verify(/cash machine/.test(g.reach()?.label||''),'a machine by the bus stand: '+g.reach()?.label);const b=S().bank,c=S().paise;g.act();pick(/Take out ₹1,000/);verify(S().bank===b-100000&&S().paise===c+100000);pick(/Pay cash in/);pick(/Pay in ₹500/);verify(S().bank===b-50000&&S().paise===c+50000);pick(/Last five/);pick(/Take the card/)}
  // NainiMaps: another style, another way; the small map follows the same plan and says the turns.
  travel(-70,-45);run_(60);const to={name:'Willow Cafe',x:-435.5,z:-1051.3},n={mode:'foot',style:'fast',lang:'hi',voice:true},a=H.plan(to,n),b=H.plan(to,{...n,style:'gentle'});verify(a&&b&&a.turns.length>1&&Math.abs(b.steep)<=Math.abs(a.steep)+.02,'two ways')
  see('route',to);tap(/^Start/);run_(60);const L=g.lead();verify(L?.path&&H.nav&&Math.abs(L.left-H.nav.plan.length)<60,'one plan for both '+L?.left);travel(to.x+2,to.z);H.start(to,n);run_(200);verify(!H.nav&&!g.world.waypoint,'and it ends at the door')
@@ -142,5 +142,18 @@ part_('daily',()=>{
  // Somebody's birthday, and cake.
  const P=g.people.find(p=>p.id==='kabir');const day=S().day;S().day=17;I().plumcake=1;const rel=S().rel.kabir||0;const wish=D.wish(P);verify(wish,'it is the day');wish.run();while(g.talk)g.next();verify((S().rel.kabir||0)>rel&&!I().plumcake&&!D.wish(P),'cake, once');S().day=day
  g.save();const t=JSON.parse(localStorage['naini.save']);verify(t.daily&&t.daily.receipts.length&&t.home.pantry,'all of it is kept')
+})
+part_('gym',()=>{
+ const g=game,b=S().body;verify(gymYard.at,'there is room for the yard');if(S().active)g.story.abandon();S().hour=9;S().weather='clear';b.hurts={};b.trained={day:S().day,n:0}
+ const bar=gymYard.uses[0];reset_(bar.x,bar.z);run_(20);verify(/Pull-up/.test(g.reach()?.label||''),'the bar: '+g.reach()?.label+' '+[bar.x,bar.z]);const st=b.strength,was=b.water;g.reach().run();verify(seated?.gym&&effort);run_(60*40);verify(!effort&&!seated,'the set ends');verify(b.strength>st&&b.water<was&&b.best.pull>1,'stronger '+(b.strength-st).toFixed(3)+' after '+b.best?.pull);const once=b.strength-st
+ for(let i=0;i<14;i++){stamina=100;gymYard.uses[0].run();run_(60*40)}verify(b.strength-st<once*9,'a day teaches only so much');b.hurts={arm:40};gymYard.uses[0].run();verify(!effort,'not with a bad arm');b.hurts={}
+ stamina=100;const m=gymYard.uses[2];reset_(m.x,m.z);run_(10);g.reach().run();pick(/Push/);run_(120);verify(effort&&effort.reps>0);joy.y=1;run_(5);joy.y=0;verify(!effort,'walking off ends it');stamina=100
+})
+part_('plans',()=>{
+ const g=game,H=g.handset,rows=id=>g.phone.phone_?0:H.plans(id),go_=(id,re)=>{const r=H.plans(id).find(r=>re.test(r.name));verify(r,'no plan '+re);r.run();return S().diary[S().diary.length-1]},set=()=>S().diary.filter(d=>d.state==='set').length
+ if(S().active)g.story.abandon();g.phone.hide();reset_(-70,-45);S().diary.length=0;S().weather='clear';S().hour=10;S().rel.kabir=0;delete S().bonds.kabir;run_(90)
+ const id='kabir';go_(id,/Dinner/);verify(!set(),'nobody dines with a stranger');S().rel[id]=14;S().weather='storm';go_(id,/Boating/);verify(!set(),'nobody rows in a storm');S().weather='clear';go_(id,/Boating/);verify(set()===1);go_(id,/Coffee/);verify(set()===1,'one plan at a time');S().diary.length=0
+ // They come to dinner, eat, and remember it.
+ for(const [re,kind] of [[/Dinner/,'dinner'],[/Visit/,'visit']]){S().diary.length=0;S().hour=12;const d=go_(id,re);verify(d&&d.kind===kind,'a plan: '+kind);S().day=d.day;S().hour=d.hour-.1;const at=g.where(d.place);travel(at.x+1,at.z);run_(240);const p=g.people.find(p=>p.id===id);verify(p.here&&dist(p,avatar)<9,kind+': '+id+' is there '+dist(p,avatar)+' '+d.place);g.phone.hide();travel(p.x+.9,p.z);run_(20);const u=g.reach();verify(u&&/Kabir/.test(u.label),'reach '+u?.label);const rel=S().rel[id];u.run();verify(g.talk,'they talk');while(g.talk&&!g.talk.choices)g.next();const n=g.talk.choices.findIndex(c=>/Dal|Stay/.test(c.label));verify(n>=0);S().paise=900000;while(g.talk.i<g.talk.lines.length-1)g.next();g.next(n);run_(500);while(g.talk)g.next();verify(d.state==='met'&&S().rel[id]>rel,'kept: '+d.state);S().bonds[id].day={}}
 })
 console.log('Life OK in '+(ticks/60|0)+' simulated seconds')
