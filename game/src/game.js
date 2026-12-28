@@ -693,7 +693,7 @@ export function createGame(w){
  function hud(){
   const g=story.goal(),t=on&&target(),r=reach(),A=S.active,R=on&&!A&&(dealings.card()||w.round())
   if(phone.open)phone.draw();{const n=phone.news()+(calls.call?.state==='incoming'?1:0);$('phoneBtn').hidden=!on;$('phoneBtn').classList.toggle('news',!!n)}
-  $('money').textContent=inr(S.money);$('time').textContent=data.leads[S.who].name.split(' ')[0]+'  ·  '+clockText(S.hour)+'  ·  '+WEATHER[S.weather].label
+  $('money').textContent=inr(S.money);$('time').textContent=data.leads[S.who].name.split(' ')[0]+', '+clockText(S.hour)+', '+WEATHER[S.weather].label.toLowerCase()
   $('goal').hidden=!R&&(!on||!g||!!A?.failed)
   if(R){$('goalTitle').textContent=R.title;$('goalText').textContent=R.text;$('goalMore').textContent=R.more}
   if(g&&!A?.failed){
