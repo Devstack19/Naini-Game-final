@@ -105,8 +105,15 @@ test('version 2 saves keep their money, story and vehicles',()=>{
 })
 test('version 3 saves gain a home, clothes and a ticket for everybody',()=>{
  const own={paise:500,health:90,items:{torch:1},unlocked:[],rating:{sum:0,count:0},active:null,player:{x:1,z:2,yaw:0},ledger:[],diary:[],phone:{log:[],threads:{},photos:[],muted:false},rel:{dev:1},worn:null},old={...fresh(),...own,save_version:3,people:{kabir:{...own,paise:900}}};delete old.home;delete old.ticket
- const s=parse(JSON.stringify(old));assert.equal(s.save_version,7);assert.deepEqual([s.bank,s.fleet,s.people.kabir.bank,s.people.kabir.bonds,s.biz,s.lease],[0,[],0,{},null,null]);assert.deepEqual([s.patients,s.incident,s.met,s.credit],[[],null,{},{}]);assert.deepEqual(s.home,{stash:{},set:{}});assert.deepEqual(s.people.kabir.home,{stash:{},set:{}});assert.equal(s.worn,0);assert.equal(s.ticket,null);assert.equal(s.people.kabir.paise,900);assert.deepEqual(s.items,{torch:1});assert.equal(s.rel.dev,1)
+ const s=parse(JSON.stringify(old));assert.equal(s.save_version,8);assert.deepEqual([s.bank,s.fleet,s.people.kabir.bank,s.people.kabir.bonds,s.biz,s.lease],[0,[],0,{},null,null]);assert.deepEqual([s.patients,s.incident,s.met,s.credit],[[],null,{},{}]);assert.deepEqual(s.home,{stash:{},set:{}});assert.deepEqual(s.people.kabir.home,{stash:{},set:{}});assert.equal(s.worn,0);assert.equal(s.ticket,null);assert.equal(s.people.kabir.paise,900);assert.deepEqual(s.items,{torch:1});assert.equal(s.rel.dev,1)
  s.home.stash.torch=2;assert.ok(swap(s,'kabir'));assert.deepEqual(s.home.stash,{},'trunks are not shared');assert.ok(swap(s,'ayaan'));assert.equal(s.home.stash.torch,2)
+})
+test('version 7 saves keep everybody as they were and gain a fourth person with nothing of theirs',()=>{
+ const old={...fresh(),save_version:7,who:'meera',paise:123400,items:{torch:1}};for(const k of ['body','bag','kit','os','begun'])delete old[k]
+ old.people={ayaan:{paise:500,health:80,items:{map:1},home:{stash:{cap:1},set:{}},player:{x:5,z:6,yaw:1}}}
+ const s=parse(JSON.stringify(old));assert.equal(s.save_version,8);assert.deepEqual([s.body,s.bag,s.kit,s.os,s.begun],[{},{},{},{},[]]);assert.equal(s.paise,123400);assert.equal(s.people.ayaan.paise,500);assert.deepEqual(s.people.ayaan.bag,{})
+ s.bag.big=1;assert.ok(swap(s,'arjun',{paise:1850000,items:{gloves:1}}));assert.equal(s.paise,1850000);assert.deepEqual(s.bag,{},'a pack is not shared');assert.deepEqual(s.items,{gloves:1})
+ assert.ok(swap(s,'meera'));assert.equal(s.paise,123400);assert.equal(s.bag.big,1);assert.deepEqual(s.items,{torch:1});assert.equal(s.people.arjun.paise,1850000)
 })
 test('an unreadable save falls back to the last good one, a newer one is left alone',()=>{
  const box={},s=fresh();s.money=10;store(box,s);s.money=20;store(box,s);box[KEY]=box[KEY].slice(0,50)
@@ -252,7 +259,7 @@ import {intent,COMFORT} from '../src/vr.js'
 test('in a headset one push of the stick turns or jumps once',()=>{let h={},n=0,j=0;for(let i=0;i<30;i++){const r=intent([0,-1,1],h);h=r.h;if(r.o.turn)n++;if(r.o.jump)j++}assert.deepEqual([n,j],[1,1]);let r=intent([0,0,0],h);r=intent([0,0,-1],r.h);assert.equal(r.o.turn,-COMFORT.turn);assert.ok(intent([0,-1,0],{},{smooth:true}).o.walk>1)})
 test('version 6 saves open with quiet ground, no plots and an empty post',()=>{
  const old={save_version:6,paise:1200,hour:9,day:4,weather:'rain',done:['m01'],who:'meera',player:{x:1,z:2,yaw:0}}
- const s=parse(JSON.stringify(old));assert.equal(s.save_version,7);assert.deepEqual([s.land,s.tremors,s.plots,s.post,s.net],[null,false,[],[],null]);assert.deepEqual([s.paise,s.day,s.who,s.done.length],[1200,4,'meera',1])
+ const s=parse(JSON.stringify(old));assert.equal(s.save_version,8);assert.deepEqual([s.land,s.tremors,s.plots,s.post,s.net],[null,false,[],[],null]);assert.deepEqual([s.paise,s.day,s.who,s.done.length],[1200,4,'meera',1])
  // A write that fails leaves the earlier text readable.
  const box={};assert.ok(store(box,s));const good=box[KEY];const full=new Proxy(box,{set(){throw new Error('full')}});const said=console.error;console.error=()=>{};assert.equal(store(full,{...s,day:5}),false);console.error=said;assert.equal(box[KEY],good);assert.equal(load(box).day,4)
 })

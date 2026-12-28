@@ -26,6 +26,7 @@ export const TASTE={
  meera:{love:['lakemap','postcards','buransh_bottle','prints'],like:['candle','beads','stole','jambu','swan'],lines:['You noticed. Nobody notices. Thank you.','This is going on the wall by the window.','That is kind. I will find a place for it.']},
  kabir:{love:['toytaxi','towrope','gloves'],like:['torch','bulbs','keyring','plumcake'],lines:['Where did you find this? My father had the same one.','Useful AND nice. Rare in this town.','Thank you. I will put it in the good drawer.']},
  ayaan:{love:['beans','plumcake','corbett'],like:['trailbook','candle_set','shawl','copper_cup'],lines:['This is going behind the counter where I can see it.','You did not have to do that. I am glad you did.','Thank you. Truly. Is it a hat?']},
+ arjun:{love:['corbett','trailbook','prayerflags'],like:['torch','socks','gloves','whistle'],lines:['This goes up the hill with me. Every time.','Light, useful, no batteries. You know me.','Kind of you. I will find it a corner in the pack.']},
  leela:{love:['rug','candle_set','gagar'],like:['garland','floating','stole'],lines:['Room three has been waiting for exactly this.','How thoughtful. Sit, I will make tea.','I will keep it at the desk. Thank you.']},
  priya:{love:['trailbook','lakemap'],like:['snowglobe','cap'],lines:['I am taking this home to show everyone!','Lovely. It smells of the hills.','Oh, thank you!']},
  imran:{love:['woodboat','whistle'],like:['copper_cup','muffler'],lines:['The boats will want one each now.','That is well made. Thank you.','Kind of you.']},
@@ -64,7 +65,7 @@ export function owe(S,{id,paise,why,hour=9,day=S.day+1}){if(S.pending.some(q=>q.
 export function settleDue(S){const out=[];S.pending=S.pending.filter(q=>{if((S.day-q.day)*24+S.hour-q.hour<0)return true;S.seen.push(q.id);S.bank+=q.paise;S.ledger.push({id:q.id,paise:q.paise,why:q.why+' (bank)',party:'',day:S.day,hour:+S.hour.toFixed(2),left:S.paise,bank:true});if(S.ledger.length>160)S.ledger.shift();out.push(q);return false});return out}
 // ---- vehicles to hire and to own
 export const LOT=[
- {id:'scooter',model:'scooter',name:'Scooter',color:0x2f5f86,rent:250,buy:38000},{id:'bike',model:'bike',name:'Motorcycle',color:0x7a1f1c,rent:350,buy:52000},
+ {id:'scooter',model:'scooter',name:'Scooter',color:0x2f5f86,rent:250,buy:38000},{id:'bike',model:'bike',name:'Motorcycle',color:0x7a1f1c,rent:350,buy:52000},{id:'trail',model:'trail',name:'Adventure motorcycle',color:0xb4551f,rent:600,buy:96000},
  {id:'sedan',model:'sedan',name:'Saloon',color:0x656c7d,rent:900,buy:160000},{id:'suv',model:'suv',name:'Hill car',color:0x33566f,rent:1200,buy:220000},{id:'ev',model:'ev',name:'Electric saloon',color:0xdfe6e4,rent:1000,buy:190000}
 ]
 export const DEPOSIT=500

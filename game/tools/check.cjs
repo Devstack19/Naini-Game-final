@@ -14,7 +14,7 @@ let s=fs.readFileSync('src/main.js','utf8')
 // day: a call, a bonnet, fuel, a wet drive, a friend in a cafe, a change of character and a save that agrees.
 // tour: one unbroken day from bed to bed: a flat, a shop, a car in the rain, a boat, a hotel, a save.
 // story: a bot plays the opening missions. arcs: a bot plays the missions that start with a phone call. shops: a bot walks into every shop, buys and leaves (shops 1/3 runs a third).
-// homes: a bot lives a day in each of the three homes. civic: a bot uses the hospital, school, cinema, ambulance, events and meets people (PART=school,events runs some). journey: a bot rides the bus and rows a boat.
+// homes: a bot lives a day in each of the four homes. civic: a bot uses the hospital, school, cinema, ambulance, events and meets people (PART=school,events runs some). journey: a bot rides the bus and rows a boat.
 // together: the game joins a real local server with a second player on another line.
 // modes: a bot visits the town, drives the exercises, flies the film camera, searches the map and changes keys (PART as above).
 // earth: a road breaks, is reported, closed, mended and opened again, with the bus, ambulance, traffic, map, phone and saves agreeing.

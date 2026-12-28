@@ -1,7 +1,7 @@
 // The rules of a shared outing, kept by the server alone. Clients only ask; what they get back is what happened.
 // No clock and no chance of its own: the caller passes the time, so every case can be played again in a test.
 const {min,max,hypot,floor}=Math,num=v=>Number.isFinite(v)?v:0,clip=(s,n)=>String(s??'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,n)
-export const FACES=['ayaan','kabir','meera','guest'],LIMIT=4,AWAY=60,START=500
+export const FACES=['ayaan','kabir','meera','arjun','guest'],LIMIT=4,AWAY=60,START=500
 export const STOCK={shawl:{name:'Striped stole',price:450,n:1},torch:{name:'Torch',price:120,n:3},tea:{name:'Flask of tea',price:40,n:8}}
 export const FARES=[{id:'f1',name:'Tallital to the Flats',from:[-71,-43],to:[-941,-1090],pay:360},{id:'f2',name:'Bus stand to Snow View road',from:[-62,-22],to:[-869,-1417],pay:420},{id:'f3',name:'The Flats to Tallital',from:[-941,-1090],to:[-71,-43],pay:360}]
 export const WEATHER=['clear','clear','cloudy','rain','cloudy','mist']

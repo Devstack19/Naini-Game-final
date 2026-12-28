@@ -41,6 +41,54 @@
   "bytes": 545198,
   "sha256": "08bcb3d44f7155bfb12c02ab2ff537c263ab746fb312d141e76a6996832eab6a"
  },
+ "cast-arjun-normal.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) by way of the Ayaan figure, reshaped and repainted for this project by tools/blender/arjun.py",
+  "licence": "CC0",
+  "bytes": 34468,
+  "sha256": "2f9a6c67f614ee40289cf27c2e6fad90c3928efed988573cb74dc9c8261994c5"
+ },
+ "cast-arjun.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) by way of the Ayaan figure, reshaped and repainted for this project by tools/blender/arjun.py",
+  "licence": "CC0",
+  "bytes": 474900,
+  "sha256": "edd80e28968833840f7f9709e9e62f367e50ac5ebbaac1ffaf3c37c08e1e788a"
+ },
+ "cast-arjun_down-normal.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) by way of the Ayaan figure, reshaped and repainted for this project by tools/blender/arjun.py",
+  "licence": "CC0",
+  "bytes": 39368,
+  "sha256": "184024a1b6374069b38ed9d468e4fde59125fa654f6baac5ad0b22c5eb3dc3b5"
+ },
+ "cast-arjun_down.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) by way of the Ayaan figure, reshaped and repainted for this project by tools/blender/arjun.py",
+  "licence": "CC0",
+  "bytes": 461012,
+  "sha256": "55273b5a53a668ccc9b2e36227665a9028b93934a504019c4250bea174f8a48f"
+ },
+ "cast-arjun_rain-normal.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) by way of the Ayaan figure, reshaped and repainted for this project by tools/blender/arjun.py",
+  "licence": "CC0",
+  "bytes": 22094,
+  "sha256": "0c5916efab0d195a1adb9294bebe163f83920c068ea195809ae415db9ad492e2"
+ },
+ "cast-arjun_rain.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) by way of the Ayaan figure, reshaped and repainted for this project by tools/blender/arjun.py",
+  "licence": "CC0",
+  "bytes": 458942,
+  "sha256": "d871a960fb03e755ef6902b3ca74a76ad916ac82a9f0ca07d4e80aeb18920c85"
+ },
+ "cast-arjun_tee-normal.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) by way of the Ayaan figure, reshaped and repainted for this project by tools/blender/arjun.py",
+  "licence": "CC0",
+  "bytes": 30316,
+  "sha256": "bf237d1ea063cff385371cf0d0f329f25bbfc35e238345e5d6621c604475ac31"
+ },
+ "cast-arjun_tee.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) by way of the Ayaan figure, reshaped and repainted for this project by tools/blender/arjun.py",
+  "licence": "CC0",
+  "bytes": 521538,
+  "sha256": "96e934a7eb2eec4ccd585397c6d6e34b5260c46235a82309ea8b2d45466bf2c5"
+ },
  "cast-aunt-normal.webp": {
   "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
   "licence": "CC0",
@@ -272,14 +320,14 @@
  "cast.bin": {
   "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
   "licence": "CC0",
-  "bytes": 18146336,
-  "sha256": "73ee68d92db7db1725b02e194b81ee8673a9df711d61b7db7fb55df84474e34f"
+  "bytes": 24471452,
+  "sha256": "d3945047ea982359ee6221ea4b3c20a3a7140ec21cff68f0e9d6047f18dec4a5"
  },
  "cast.json": {
   "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
   "licence": "CC0",
-  "bytes": 35362,
-  "sha256": "169088c1aba9cd1468a298475f982c106dc9986d54389eed8222b63b51dc76f7"
+  "bytes": 41865,
+  "sha256": "78c488d4730293baa2664994fe9e52789fbdea6916d48c0e13bad6650ae9e37e"
  },
  "clouds.jpg": {
   "source": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
@@ -538,6 +586,24 @@
   "licence": "Original project work",
   "bytes": 233280,
   "sha256": "ebefffe6ba33944df5e968a685b8048bb871a005cd79931bcf2e741844333929"
+ },
+ "light-home_arjun-a.jpg": {
+  "source": "Light of the room home_arjun, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 90019,
+  "sha256": "9d7fff5addb2747ba6cafd50309dd8abe5d0ba0f543e68ac39757831d87838da"
+ },
+ "light-home_arjun-b.jpg": {
+  "source": "Light of the room home_arjun, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 92798,
+  "sha256": "1c4192394ee626845e046900093a5e264163f1fd3bb2f9408977e88fd6ddf874"
+ },
+ "light-home_arjun.bin": {
+  "source": "Light of the room home_arjun, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 98496,
+  "sha256": "2606958329827fb8387910999d33c9fc4fb430b27fc07954945a50949fce1760"
  },
  "light-home_ayaan-a.jpg": {
   "source": "Light of the room home_ayaan, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
@@ -1268,6 +1334,17 @@
   "materials": 3,
   "textures": 0,
   "triangles": 147512
+ },
+ "ride-trail.glb": {
+  "source": "Made for this project, tools/blender/vehicles.py",
+  "licence": "Project original",
+  "bytes": 337832,
+  "sha256": "a1946446990087581850c2e849d16112caf1e56dbb22528e66833db0c5cfd267",
+  "nodes": 22,
+  "meshes": 21,
+  "materials": 3,
+  "textures": 0,
+  "triangles": 46076
  },
  "stand.glb": {
   "source": "Exported from ../Tallital.blend by tools/upgrade.py",

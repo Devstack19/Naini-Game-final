@@ -2,7 +2,7 @@
 
 Written by `node tools/inventory.mjs` from the files themselves. Every piece below is original work, modelled by the Blender Python in `tools/blender/`, kept as an editable `.blend` and exported to the GLB the game loads. Sizes are width × height × depth in metres. "Used in" lists the source files that name the piece; a dash means it is built but not placed yet.
 
-**396 models, 1,831,899 triangles.** Built but not placed: bed_double_b, bedside, curtain_drawn, table_desk, tray_steel, bag_duffel, bench_steel, sack_jute, suitcase, blind_roller, bolster, panel_relief.
+**397 models, 1,877,975 triangles.** Built but not placed: bed_double_b, bedside, curtain_drawn, table_desk, tray_steel, bench_steel, sack_jute, suitcase, blind_roller, bolster, panel_relief.
 
 ## Homes, hotel and shared furniture
 
@@ -186,7 +186,7 @@ Source `tools/blender/props_shop.py` and `blender/props-shop.blend`, runtime `pr
 | pack_tea | 0.10 × 0.15 × 0.06 | 48 | goods.js, homes.js |
 | photo_0 | 0.17 × 0.17 × 0.10 | 554 | goods.js, homes.js |
 | photo_1 | 0.17 × 0.17 × 0.10 | 554 | goods.js, homes.js |
-| photo_10 | 0.17 × 0.17 × 0.10 | 554 | goods.js |
+| photo_10 | 0.17 × 0.17 × 0.10 | 554 | goods.js, homes.js |
 | photo_11 | 0.17 × 0.17 × 0.10 | 554 | goods.js |
 | photo_2 | 0.17 × 0.17 × 0.10 | 554 | goods.js, offices.js |
 | pouch_masala | 0.11 × 0.16 × 0.06 | 302 | goods.js, homes.js |
@@ -232,7 +232,7 @@ Source `tools/blender/props_civic.py` and `blender/props-civic.blend`, runtime `
 
 | Piece | Size (m) | Triangles | Used in |
 |---|---|---|---|
-| bag_duffel | 0.60 × 0.37 × 0.34 | 1,216 | – |
+| bag_duffel | 0.60 × 0.37 × 0.34 | 1,216 | homes.js |
 | bed_hospital | 0.97 × 1.06 × 2.03 | 7,250 | civic.js |
 | bell_school | 0.39 × 0.38 × 0.10 | 640 | civic.js, offices.js |
 | bench_steel | 1.80 × 0.86 × 0.59 | 530 | – |
@@ -262,7 +262,7 @@ Source `tools/blender/props_civic.py` and `blender/props-civic.blend`, runtime `
 | sack_jute | 0.46 × 0.67 × 0.46 | 448 | – |
 | sanitizer | 0.07 × 0.19 × 0.08 | 230 | civic.js |
 | satchel_a | 0.32 × 0.39 × 0.22 | 1,192 | civic.js |
-| satchel_b | 0.32 × 0.39 × 0.22 | 1,192 | civic.js |
+| satchel_b | 0.32 × 0.39 × 0.22 | 1,192 | civic.js, homes.js |
 | satchel_c | 0.32 × 0.39 × 0.22 | 1,192 | civic.js |
 | satchel_d | 0.32 × 0.39 × 0.22 | 1,192 | civic.js |
 | seat_cinema | 0.60 × 1.05 × 0.60 | 1,584 | cinema.js |
@@ -441,6 +441,7 @@ Source `tools/blender/vehicles.py`, three levels of detail each.
 | sedan | ride-sedan.glb | 914 | 36 | 147,216 |
 | suv | ride-suv.glb | 968 | 36 | 155,929 |
 | taxi | ride-taxi.glb | 921 | 36 | 147,512 |
+| trail | ride-trail.glb | 330 | 21 | 46,076 |
 
 ## Materials
 
@@ -448,4 +449,4 @@ Source `tools/blender/vehicles.py`, three levels of detail each.
 
 ## Baked room light
 
-38 rooms lit in Blender Cycles by `tools/blender/bake.py`: bank, books, cafe, candles, capitol, chemist, club, crest, cyber, fire, gallery, home_ayaan, home_kabir, home_meera, hospital, hotel, kirana, m_bakery, m_books, m_cafe, m_candles, m_gifts, m_hotel, m_wool, motors, police, post, school, service, sweets, t_bakery, t_chemist, t_dhaba, t_fruit, t_garage, t_kirana, visitors, wool.
+39 rooms lit in Blender Cycles by `tools/blender/bake.py`: bank, books, cafe, candles, capitol, chemist, club, crest, cyber, fire, gallery, home_arjun, home_ayaan, home_kabir, home_meera, hospital, hotel, kirana, m_bakery, m_books, m_cafe, m_candles, m_gifts, m_hotel, m_wool, motors, police, post, school, service, sweets, t_bakery, t_chemist, t_dhaba, t_fruit, t_garage, t_kirana, visitors, wool.

@@ -2,7 +2,7 @@
 import data from './missions.json'
 import {create,makeJob} from './missions.js'
 import {network,progress} from './routes.js'
-import {fresh,load,store,swap,keep,peek,SLOTS,LEADS,KEY,slotKey} from './save.js'
+import {fresh,personal,load,store,swap,keep,peek,SLOTS,LEADS,KEY,slotKey} from './save.js'
 import {inr,commit} from './wallet.js'
 import {createCalls} from './calls.js'
 import {createPhone} from './phone.js'
@@ -294,7 +294,7 @@ export function createGame(w){
   replies(id){const T=S.phone.threads[id]||[],last=T[T.length-1];return !last||last.me?[]:[{label:'On my way.'},{label:'Thank you.'},{label:'Not today.'}]},reply(id,r){phone.text(id,r.label,true)},
   more:{},leads:()=>LEADS.map(id=>{const L=data.leads[id],o=id===S.who?S:S.people[id];return {id,name:L.name,role:L.role,here:id===S.who,money:o?o.paise/100:L.money,place:id===S.who?w.district(w.avatar):o?.player?w.district(o.player):w.district(where(L.home)),why:id===S.who?'':switchBar()}}),
   swap:id=>{const why=switchTo(id);if(why)w.toast(why,3.5)},
-  vehicles:()=>w.owned().map(v=>{const c=w.cond(v),m=v.userData.model||(v.userData.bike?'scooter':'taxi'),bad=partsOf(m).filter(p=>poor(c,p.id)).length,f=S.fleet.find(f=>f.vid===v.userData.vid);return {mine:f?.vid,name:{ev:'Electric saloon',taxi:'Hill taxi',suv:'Hill car',sedan:'Saloon',scooter:'Scooter',bike:'Motorcycle',pickup:'Pickup',erick:'E-rickshaw',police:'Patrol car',bus:'Bus'}[m]||m,plate:c.plate,fuel:Math.round(c.fuel/tank(m).cap*100)+'% '+tank(m).fuel,state:v.userData.integrity<100?'Bodywork '+Math.ceil(v.userData.integrity)+'%':bad?bad+' part'+(bad>1?'s':'')+' worn':'In good order',away:Math.round(dist(v.position,w.avatar))+' m',x:v.position.x,z:v.position.z}}),
+  vehicles:()=>w.owned().map(v=>{const c=w.cond(v),m=v.userData.model||(v.userData.bike?'scooter':'taxi'),bad=partsOf(m).filter(p=>poor(c,p.id)).length,f=S.fleet.find(f=>f.vid===v.userData.vid);return {mine:f?.vid,name:{ev:'Electric saloon',taxi:'Hill taxi',suv:'Hill car',sedan:'Saloon',scooter:'Scooter',bike:'Motorcycle',trail:'Adventure motorcycle',pickup:'Pickup',erick:'E-rickshaw',police:'Patrol car',bus:'Bus'}[m]||m,plate:c.plate,fuel:Math.round(c.fuel/tank(m).cap*100)+'% '+tank(m).fuel,state:v.userData.integrity<100?'Bodywork '+Math.ceil(v.userData.integrity)+'%':bad?bad+' part'+(bad>1?'s':'')+' worn':'In good order',away:Math.round(dist(v.position,w.avatar))+' m',x:v.position.x,z:v.position.z}}),
   events:()=>life.board(),
   weather:()=>({now:WEATHER[S.weather].label,rows:[['Roads',sky.now.grip<.8?'Slippery, brake early':sky.now.rain>.05?'Wet':'Dry'],['Lake',['storm'].includes(S.weather)?'Boats are staying in':'Boats are out'],['Daylight','About 07:10 to 17:15']]})},phone=createPhone(news)
  phone.extend(dealings.screens)
@@ -332,7 +332,7 @@ export function createGame(w){
  function switchTo(id){
   if(id===S.who||!LEADS.includes(id))return 'Already here';const why=switchBar();if(why)return why
   phone.hide();cyber.pahad.close();lens=false;w.sit(null);dealings.reset();save();const L=data.leads[id]
-  if(!swap(S,id,{paise:L.money*100,items:{...L.items},unlocked:[...L.unlocked]}))return 'Not now'
+  if(!swap(S,id,person(id)))return 'Not now'
   w.curtain(L.name.split(' ')[0].toUpperCase(),()=>{
    const at=S.player||where(night()?'home_'+id:L.home);w.arrive(at,S.player,id,S.health);if(S.active&&!story.current())S.active=null
    guide=null;ringIn=25;placePeople();w.toast(L.name+'  ·  '+L.role,3.5);save();if(S.active?.failed)events.fail(story.current(),S.active.failed)
@@ -531,21 +531,34 @@ export function createGame(w){
  function newGame(){
   if(storage[KEY])storage[KEY+'.previous']=storage[KEY]
   Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,fresh())
-  on=true;soil()?.hydrate();w.figure(S.who);w.restore();sky.set('clear');placePeople();start(data.missions[0]);w.screenMode('hud')
+  on=true;soil()?.hydrate();w.figure(S.who);w.restore();belongings();sky.set('clear');placePeople();start(data.missions[0]);w.screenMode('hud')
  }
+ // What some people bring into the story with them. A vehicle stands at its owner's door from the first day, once and never again.
+ function belongings(){
+  if(!S.begun.length&&!S.vehicles.length)w.sweep() // a new game: nothing bought in the last one is still parked about
+  for(const id of LEADS){
+   const L=data.leads[id];if(!L.vehicles||S.begun.includes(id))continue
+   const o=id===S.who?S:S.people[id]||=person(id),at=where(L.home);S.begun.push(id)
+   for(const [model,color,name] of L.vehicles){
+    const v=w.spawn(model,+color,at);if(!v)continue;const c=w.cond(v);c.fuel=Math.round(tank(model).cap*.62);c.km=model==='suv'?148200:23900;c.dirt=model==='suv'?.45:.2;for(const q of partsOf(model))c[q.id]=model==='suv'?.48:.82;if(model==='trail')c.hill=1
+    o.fleet.push({vid:v.userData.vid,kind:'own',lot:model,name,deposit:0,fuel:.62,until:null,boot:model==='suv'?{towrope:1}:{},history:[{day:S.day,what:'Has been in the family for a while',km:Math.round(c.km)}]})
+   }
+  }
+ }
+ const person=id=>{const L=data.leads[id];return {...personal(),paise:L.money*100,items:{...L.items},unlocked:[...L.unlocked]}}
  // Straight into the town. The story can be started later from the bus stand or the journal.
  function freeRoam(){
   if(storage[KEY])storage[KEY+'.previous']=storage[KEY]
   Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,fresh(),{free:true,money:500,hour:10,unlocked:['rest','taxi','parcel']})
-  on=true;soil()?.hydrate();w.figure(S.who);w.restore();sky.set('clear');placePeople();w.screenMode('hud');w.toast('Free roam. The story waits at the bus stand',4);save()
+  on=true;soil()?.hydrate();w.figure(S.who);w.restore();belongings();sky.set('clear');placePeople();w.screenMode('hud');w.toast('Free roam. The story waits at the bus stand',4);save()
  }
  // A visit: a clean town to look at, drive in or film. The game in hand is saved first, and nothing is written from here on.
  let visiting=false
- function visit(){const had=on;if(had)save();if(had||existing)storage['naini.resume']=had?'1':'';if(!storage['naini.resume'])delete storage['naini.resume'];visiting=true;Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,fresh(),{free:true,money:5000,hour:10,unlocked:['rest']});on=true;soil()?.hydrate();w.figure(S.who);w.restore();sky.set('clear');placePeople();w.screenMode('hud')}
+ function visit(){const had=on;if(had)save();if(had||existing)storage['naini.resume']=had?'1':'';if(!storage['naini.resume'])delete storage['naini.resume'];visiting=true;Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,fresh(),{free:true,money:5000,hour:10,unlocked:['rest']});on=true;soil()?.hydrate();w.figure(S.who);w.restore();belongings();sky.set('clear');placePeople();w.screenMode('hud')}
  const real=()=>{if(!on)existing?resume():freeRoam();S.needs.on=true;w.screenMode('hud');save()}
  function resume(){
   Object.assign(S,existing);on=true;soil()?.hydrate();sky.set(S.weather)
-  w.figure(S.who);w.setGarage(S.vehicles);if(S.player){w.upstairs(S.player);w.travel(S.player.x,S.player.z)}else S.player={...where(data.leads[S.who].home),yaw:0};w.look(S.player.yaw);w.setHealth(S.health||100)
+  w.figure(S.who);w.setGarage(S.vehicles);belongings();if(S.player){w.upstairs(S.player);w.travel(S.player.x,S.player.z)}else S.player={...where(data.leads[S.who].home),yaw:0};w.look(S.player.yaw);w.setHealth(S.health||100)
   if(S.player.kind)w.remount(S.player.slot,S.player.kind,S.player)
   if(S.active&&!story.current())S.active=null
   placePeople();w.setFolk(S.folk);w.screenMode('hud')

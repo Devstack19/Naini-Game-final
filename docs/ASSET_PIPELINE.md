@@ -8,7 +8,8 @@ Everything below starts from `game/`. Downloads go to `game/raw/`, which Git ign
 | Materials | `python tools/textures.py` | `library-*.jpg`, `src/library.json` |
 | Trees and plants | `blender -b --factory-startup -P tools/blender/foliage.py -- trees`, then `-- plants`, then `python tools/foliage.py` | `trees-*`, `cards-*`, `plant-*`, `prop-*` |
 | People | `node tools/unpack.mjs`, then `BLENDER_USER_RESOURCES=raw/blender blender -b -P tools/blender/people.py`, which needs the MPFB add-on installed there, then `python tools/people.py` | `cast*` |
-| Vehicles | `python tools/blender/vehicles.py -- taxi suv` (no name builds all nine), then `node tools/packrides.mjs`. Cabins are in `cabins.py`. `--preview <dir> --views 0,3` renders pictures, on the processor if there is no graphics card | `ride-*.glb`, `blender/ride-*.blend` |
+| Arjun's four outfits | `python tools/blender/arjun.py`, which starts from Ayaan's figure in `cast.bin` through `tools/blender/castio.py` and can be run again safely | `cast.bin`, `cast.json`, `cast-arjun*`, `blender/arjun.blend` |
+| Vehicles | `python tools/blender/vehicles.py -- taxi suv` (no name builds all ten), then `node tools/packrides.mjs`. Cabins are in `cabins.py`. `--preview <dir> --views 0,3` renders pictures, on the processor if there is no graphics card | `ride-*.glb`, `blender/ride-*.blend` |
 | Surfaces of furniture | `python tools/kittextures.py` | `kit-color.jpg`, `kit-normal.jpg`, `src/kit.json` |
 | Furniture, shop, office and street models | `python tools/blender/props.py <set> <part>/<parts> <work>` for each part, then `node tools/pack.mjs <set> <work>` for the GLB and `props.py <set> join <work>` for the `.blend`. Sets: home, shop, civic, lux, office, town | `props-<set>.glb`, `blender/props-<set>.blend` |
 | Pictures of single models | `python tools/blender/preview.py blender/props-lux.blend out.png sofa_lux bed_lux` | |

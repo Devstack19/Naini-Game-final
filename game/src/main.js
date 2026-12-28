@@ -449,6 +449,23 @@ function onRoad(p){
  }
  return false
 }
+// A house mapped across a footway stands beside it instead: it moves square to the path, the shorter way, by as little as clears it.
+// One too large to move is cut back to the bigger side of the path.
+// DRAWS lists the random draws each of them, and the house with Arjun's flat, took before it was changed, so every other house stays as it was.
+const DRAWS={172:18,316:31,558:24,651:9,688:18,1109:13,1464:29,2210:11,3338:9,5801:7}
+let owed=null
+function beside(p){
+ const shut=q=>{for(let i=0;i<q.length;i++){const a=q[i],b=q[(i+1)%q.length],n=Math.ceil(hypot(a[0]-b[0],a[1]-b[1])/.7);for(let k=0;k<n;k++){const r=roadAt(mix(a[0],b[0],k/n),mix(a[1],b[1],k/n)),e=r.segment;if(r.gap<-.6&&e.w<2&&hypot(e.a[0]-e.b[0],e.a[1]-e.b[1])>.5)return e}}return null}
+ const first=shut(p);if(!first)return false
+ const square=e=>{const L=hypot(e.b[0]-e.a[0],e.b[1]-e.a[1]);return [(e.b[1]-e.a[1])/L,-(e.b[0]-e.a[0])/L]},[nx,nz]=square(first)
+ for(let d=.4;d<7;d+=.4)for(const s of [1,-1]){const q=p.map(v=>[v[0]+nx*d*s,v[1]+nz*d*s]);if(!shut(q)&&!overhang(q)){p.splice(0,p.length,...q);return true}}
+ for(let e=first,k=0;e&&k<6;k++,e=shut(p)){
+  const n=square(e),side=v=>(v[0]-e.a[0])*n[0]+(v[1]-e.a[1])*n[1],part=s=>{const out=[];p.forEach((a,i)=>{const b=p[(i+1)%p.length],u=side(a)*s-1.7,w=side(b)*s-1.7;if(u>=0)out.push(a);if(u*w<0){const t=u/(u-w);out.push([mix(a[0],b[0],t),mix(a[1],b[1],t)])}});return out}
+  const size=q=>abs(q.reduce((t,a,i)=>{const b=q[(i+1)%q.length];return t+a[0]*b[1]-b[0]*a[1]},0)/2),A=part(1),B=part(-1),keep=size(A)>size(B)?A:B
+  if(keep.length<3||size(keep)<12)break;p.splice(0,p.length,...keep)
+ }
+ return true
+}
 // Stable per-place variation that does not disturb the seeded sequence.
 const chance=(x,z,k=0)=>{let v=sin(x*12.9898+z*78.233+k*37.719)*43758.5453;return v-Math.floor(v)}
 const BAZAARS=[[-1047,-1386,170],[-60,60,150],[-960,-1090,60],[-930,-1330,120]]
@@ -503,6 +520,7 @@ function architecture(){
  if(live)walls=relieved(houseSkin(),stage.q)
  let count=0
  for(let fp of footprints){
+ if(owed!=null){seed=owed;owed=null}
  let p=[],x=0,z=0
  for(let i=0;i<fp.length;i+=2){p.push([fp[i],fp[i+1]]);x+=fp[i];z+=fp[i+1]}
  x/=p.length;z/=p.length
@@ -518,6 +536,7 @@ function architecture(){
  let quarter=district(x,z)
  if(quarter)for(let k=0;k<9&&p.some((q,i)=>{let b=p[(i+1)%p.length],n=Math.ceil(hypot(q[0]-b[0],q[1]-b[1]));for(let j=0;j<n;j++){let X=mix(q[0],b[0],j/n),Z=mix(q[1],b[1],j/n);if(lanes.some(l=>edgeDist(X,Z,l[0],l[1])<.8))return true}});k++)for(let q of p){q[0]=mix(q[0],x,.05);q[1]=mix(q[1],z,.05)}
  if(onRoad(p))continue
+ const draws=DRAWS[footprints.indexOf(fp)];if(draws!=null){const s0=seed;beside(p);for(let k=0;k<draws;k++)rnd();owed=seed;seed=s0}
  let floors=1+Math.floor(rnd()*2.9)+(hypot(x+470,z+640)<800?1:0),ys=p.map(v=>ground(...v)),bottom=min(...ys)-1,top=max(...ys)+floors*3.14
  let col=new T.Color(pick(live?[0xe6ddcb,0xd8c9a6,0xcfc6b4,0xe9dcb8,0xd9b98a,0xb98d68,0x9fb9ad,0xd3937c,0xdfb3a4,0xb9c79c,0xd9b061,0xa9c2cf,0xc9a27e,0xe3d3b0,0xb7685a,0x86a9b8,0xe8e2d6,0xc7b07f]:[0xebe1cf,0xc2b7a3,0xe4dcd3,0xd3cbb9,0xf1e4c9,0xb5997a,0xafbdb7,0xd9a28a,0xf3e5da,0xd6d7bf,0xdbba86]));if(live){const H={};col.getHSL(H);col.setHSL(H.h,H.s*.68,H.l*.94)} // limewash fades in the hill sun
  if(site){floors=site.floors;top=max(...ys)+floors*3.14;col.set(site.wall)}
@@ -531,7 +550,7 @@ function architecture(){
  if(!groups.has(key))groups.set(key,{pos:[],uv:[],cols:[],faces:[],house:[],plot:[]})
  let {pos,uv,cols,faces,house,plot}=groups.get(key),bay=2.93,part=0,ident=chance(x,z,9),foot=max(...ys),line=foot,rise_=0,door=-9
  function vertex(v,y,u,t,c,light=1){pos.push(v[0],y,v[1]);uv.push(u,t);if(live)light=1;cols.push(c.r*light,c.g*light,c.b*light);house.push(ident,line+(part?0:rise_*u),bay,part);plot.push(line,rise_,door)}
- const whole=p,middle=[x,z],shopHere=quarter&&p.some((_,i)=>{let f=frontage(p[i],p[(i+1)%p.length]);return PREMISES.some(s=>hypot(f.x-s.at[0],f.z-s.at[1])<3)})
+ const whole=p,middle=[x,z],shopHere=(quarter||PREMISES.some(s=>hypot(x-s.at[0],z-s.at[1])<40))&&p.some((_,i)=>{let f=frontage(p[i],p[(i+1)%p.length]);return PREMISES.some(s=>hypot(f.x-s.at[0],f.z-s.at[1])<3)})
  const steps=!site&&!shopHere&&terraces(p,x,z)
  let shopEdge=-1,mine=[],tallest=top,entry=-1
  for(const strip of steps||[{p,cut:null}]){
@@ -540,7 +559,7 @@ function architecture(){
  if(cut){x=z=0;for(let v of p){x+=v[0]/p.length;z+=v[1]/p.length}let ys=p.map(v=>ground(...v));foot=max(...ys);bottom=min(...ys)-1;top=min(foot+floors*3.14,limit)}
  for(let i=0;i<p.length;i++){let a=p[i],b=p[(i+1)%p.length];area+=a[0]*b[1]-b[0]*a[1]}
  if(area>0){p.reverse();if(cut){cut.reverse();cut.push(cut.shift())}}
- if(quarter)for(let i=0;i<p.length;i++){
+ if(quarter||shopHere)for(let i=0;i<p.length;i++){
  let f=frontage(p[i],p[(i+1)%p.length]);for(let s of PREMISES)if(hypot(f.x-s.at[0],f.z-s.at[1])<2){let r=fit(p,f,s,within);if(r){mine.push(r);shopEdge=i}}
  }
  if(mine.length){
@@ -1045,8 +1064,9 @@ const public_={T,rooms,lamps,roomAt,part,cube,cyl,pine,sphere,scene,live,group:(
  human:(...a)=>human(...a),folk:()=>crowd,leave:p=>town.rest(p),rest:p=>town.rest(p),revive:(p,hp)=>{p.hp=hp;p.rest=.3},floorY,safe:(...a)=>safe(...a),verge:(...a)=>verge(...a),hidden:(...a)=>hidden(...a),clock:()=>clock,day:()=>game?.S.day??1,get few(){return stage?.q.name==='low'},glow:c=>new T.MeshBasicMaterial({color:c})}
 const civic=createCivic(public_),pictures=createCinema(public_),events=createEvents(public_)
 // With a graphics context a modelled vehicle fills the group once it has loaded; the simple one below is for the bots.
-const HALVES={suv:[.915,2],taxi:[.85,1.85],sedan:[.89,2.05],bike:[.38,1.03],scooter:[.36,.92],bus:[1.18,4.2],police:[.915,2.05],erick:[.54,1.3],pickup:[.77,1.94],ev:[.89,2.05]},garage_=[];let rides=null,made_=0
-function modelled(model,color){let g=grp();Object.assign(g.userData,{bike:model==='bike'||model==='scooter',integrity:100,model,color,half:HALVES[model]});garage_.push(g);return g}
+const HALVES={suv:[.915,2],taxi:[.85,1.85],sedan:[.89,2.05],bike:[.38,1.03],trail:[.42,1.06],scooter:[.36,.92],bus:[1.18,4.2],police:[.915,2.05],erick:[.54,1.3],pickup:[.77,1.94],ev:[.89,2.05]},garage_=[];let rides=null,made_=0
+const twoWheels=m=>m==='bike'||m==='scooter'||m==='trail'
+function modelled(model,color){let g=grp();Object.assign(g.userData,{bike:twoWheels(model),integrity:100,model,color,half:HALVES[model]});garage_.push(g);return g}
 for(const [m,c,x,y,z,a] of shown_){const g=modelled(m,c);g.position.set(x,y,z);g.rotation.y=a;g.userData.shown=true}
 function motor(bike,color,model){
  model??=bike?made_%2?'scooter':'bike':['suv','sedan','taxi','suv','sedan'][made_%5];made_++
@@ -1375,8 +1395,10 @@ function park(g,x,z,a){
  let q=stance(kindOf(g),x,z,a,floorY),d=g.userData.down;g.position.set(x,q.y+(d?abs(sin(d.roll))*.16:0),z);g.rotation.order='YXZ';g.rotation.set(q.pitch,-a,d?d.roll:q.roll+(g.userData.bike&&!g.userData.ridden?.15:0))
 }
 // Clear ground beside the road, as near as possible, for a car that has to be put somewhere.
+// Level enough to leave a car on comes first; on a hillside with none of that near, the least that will take one.
 function bay(x,z){
- for(let r=4;r<46;r+=2)for(let i=0;i<16;i++){const px=x+cos(i*TAU/16)*r,pz=z+sin(i*TAU/16)*r;for(let k=0;k<4;k++){const a=k*PI/4;if([-2,0,2].every(t=>{const u=px+sin(a)*t,v=pz-cos(a)*t;return !obstacle(u,v,1.05,true)&&!inside(u,v)&&roadAt(u,v).gap>1.2&&!vehicleAt(u,v,1.2)}))return [px,pz,a]}}
+ for(const tilt of [.09,.2,9])for(let r=4;r<(tilt>1?46:64);r+=2)for(let i=0;i<16;i++){const px=x+cos(i*TAU/16)*r,pz=z+sin(i*TAU/16)*r;for(let k=0;k<4;k++){const a=k*PI/4,s=sin(a),c=cos(a);if(tilt<1&&(abs(floorY(px+s*2,pz-c*2)-floorY(px-s*2,pz+c*2))>tilt*4||abs(floorY(px+c,pz+s)-floorY(px-c,pz-s))>tilt*2))continue
+  if([-2,0,2].every(t=>{const u=px+s*t,v=pz-c*t;return !obstacle(u,v,1.05,true)&&!inside(u,v)&&roadAt(u,v).gap>1.2&&!vehicleAt(u,v,1.2)}))return [px,pz,a]}}
  return null
 }
 function depot(){park(car,-74.7,-42.15,-1.5);park(bike,-68.1,-42.26,1.62)}
@@ -1691,7 +1713,7 @@ function sit(q){
  seated={...q,from:seated?.from||{...avatar}};avatar={x:q.x,z:q.z};heading=q.a;yaw=q.a;pitch=.05;air=vy=pushX=pushZ=0;if(player.actor)player.actor.mood.sit=true
 }
 // Swap the figure the player moves. The pistol is attached again when the new body is ready.
-function figure(id,suit=game?.S.worn||0){const look=id==='ayaan'?'hero':id,wear=WARDROBE[id]?.[suit]?.[1]??null;if(player.who===look&&player.suit===wear)return;player.suit=wear;const a=player.actor;if(a){a.stop();a.hide();a.root.removeFromParent();player.actor=null;gun.removeFromParent();gun.matrixAutoUpdate=true;player.add(gun)}player.who=look}
+function figure(id,suit=game?.S.worn||0){const look=WARDROBE[id]?.[suit]?.[3]||(id==='ayaan'?'hero':id),wear=WARDROBE[id]?.[suit]?.[1]??null;if(player.who===look&&player.suit===wear)return;player.suit=wear;const a=player.actor;if(a){a.stop();a.hide();a.root.removeFromParent();player.actor=null;gun.removeFromParent();gun.matrixAutoUpdate=true;player.add(gun)}player.who=look}
 const seatOf=key=>{const m=/^(cafe|hotel|home)_(\w+)$/.exec(key),r=m&&rooms.find(r=>m[1]==='home'?r.store.home===m[2]:r.store.layout===m[1]);if(r&&m[1]==='home')return {x:r.rest[0],z:r.rest[1],a:r.rest[2],y:r.y,stay:true};if(!r||!r[m[2]])return null;const [x,z]=r[m[2]],s=r.seats?.find(s=>hypot(s.x-x,s.z-z)<.1);return {x,z,...(s?{a:s.a,y:s.y,sit:true}:null)}}
 const nearest=p=>SITES.find(t=>hypot(t.x-p.x,t.z-p.z)<(t.near||45))?.name||(dist(p,hub)<140?'Tallital':DISTRICTS.reduce((m,d)=>hypot(d[1]-p.x,d[2]-p.z)<hypot(m[1]-p.x,m[2]-p.z)?d:m)[0])
 // What the phone's camera sees, named, with a small copy of the picture.
@@ -2178,8 +2200,9 @@ const game=createGame({
  fetch(kind){const near=this.closest(kind);if(near&&dist(near.position,avatar)<45)return;const b=bay(avatar.x,avatar.z);if(!b)return;const v=repair(kind==='bike'?1:0),c=cond(v);c.fuel=max(c.fuel,tank(v.userData.model).cap*.3);park(v,...b)},
  remount(i,kind,p){if(p.vid)i=vehicles.findIndex(v=>v.userData.vid===p.vid);if(!vehicles[i])i=kind==='bike'?1:0;ride=p.vid?vehicles[i]:repair(i);ride.userData.touched=ride.userData.ridden=true;avatar=point(p.x,p.z);air=vy=speed=0;if(p.yaw!=null)heading=yaw=p.yaw;else{let r=game.net.snap(p.x,p.z).e,n=game.net.nodes;heading=yaw=atan2(n[r.b].x-n[r.a].x,n[r.a].z-n[r.b].z)}park(ride,p.x,p.z,heading)},
  // Vehicles that belong to somebody or are out on hire. A new one gets the next number, so no two are ever the same.
- spawn(model,color,at,kept=true){const b=bay(at.x,at.z);if(!b)return null;const v=motor(model==='bike'||model==='scooter',color,model);v.userData.model=model;v.userData.color=color;cond(v);v.userData.touched=true;v.userData.kept=kept;vehicles.push(v);park(v,...b);return v},
+ spawn(model,color,at,kept=true){const b=bay(at.x,at.z);if(!b)return null;const v=motor(twoWheels(model),color,model);v.userData.model=model;v.userData.color=color;cond(v);v.userData.touched=true;v.userData.kept=kept;vehicles.push(v);park(v,...b);return v},
  retire(v){const i=vehicles.indexOf(v);if(i<2||v===ride)return false;if(lifted===v)lifted=null;vehicles.splice(i,1);v.userData.body?.dispose();const k=garage_.indexOf(v);if(k>=0)garage_.splice(k,1);scene.remove(v);v.traverse(o=>{if(o.userData.private)o.geometry.dispose()});return true},
+ sweep(){for(const v of vehicles.filter(v=>v.userData.kept))this.retire(v)},
  respray(v,color){const i=vehicles.indexOf(v);if(i<2||v.userData.integrity<100)return null;v.userData.color=color;v.userData.integrity=99;const n=repair(i);n.userData.kept=v.userData.kept;return n},
  byId:id=>vehicles.find(v=>v.userData.vid===id)||null,
  bring(v,at){const b=bay(at.x,at.z);if(!b||v===ride)return false;park(v,...b);return true},
@@ -2371,7 +2394,7 @@ if(live)stage.ready.then(()=>loadRides(stage)).then(kit=>{
   // The beacon sweeps the street around it.
   if(sirens.length&&stage.q.lights>5){const [,g,red]=sirens.sort((a,b)=>a[0]-b[0])[0];p.set(0,2.3,0).applyQuaternion(g.quaternion).add(g.position);const a=clock*9;stage.climate.carried=[{p:[p.x,p.y,p.z],d:[cos(a)*.8,-.5,sin(a)*.8],color:red?[1,.06,.04]:[.08,.2,1],power:90+240*on,range:26,cone:.25,soft:.5},...stage.climate.extra.slice(0,3)]}
   if(player.actor){
-   const m=player.actor.mood;if(ride?.userData.body&&!tumble){const b=ride.userData.body;m.ride=b.seatFor(m.own_??={});m.ride.stoop=ride.userData.model==='bike'?.20+min(.18,abs(speed)*.008):.06;m.ride.brake=body.brake;m.ride.gas=body.gas;m.ride.lean=body.lean;m.ride.stand=ride.userData.bike?clamp(1.4-abs(speed)*.8,0,1):0}else m.ride=null
+   const m=player.actor.mood;if(ride?.userData.body&&!tumble){const b=ride.userData.body;m.ride=b.seatFor(m.own_??={});m.ride.stoop=ride.userData.model==='bike'||ride.userData.model==='trail'?.20+min(.18,abs(speed)*.008):.06;m.ride.brake=body.brake;m.ride.gas=body.gas;m.ride.lean=body.lean;m.ride.stand=ride.userData.bike?clamp(1.4-abs(speed)*.8,0,1):0}else m.ride=null
   }
   effects(dt)
  })
