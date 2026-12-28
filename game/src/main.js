@@ -1351,7 +1351,7 @@ function closeUp(){
  return tile_
 }
 function drawMini(){
- const cv=$('mini'),c=cv.getContext('2d');if(!c?.quadraticCurveTo)return;const W=cv.width,H=cv.height,CX=W/2,CY=H/2,A=W*.462,B=A,k=mini_+=((ride?1.45:2.35)-mini_)*.12
+ if(!live)return;const cv=$('mini'),c=cv.getContext('2d'),W=cv.width,H=cv.height,CX=W/2,CY=H/2,A=W*.462,B=A,k=mini_+=((ride?1.45:2.35)-mini_)*.12
  const ring=()=>{c.beginPath();c.arc(CX,CY,A,0,TAU)}
  const oy=B*.2,cs=cos(yaw),sn=sin(yaw),at=(x,z)=>{const u=(x-avatar.x)*k,v=(z-avatar.z)*k;return [u*cs+v*sn,v*cs-u*sn+oy]},within=(u,v,m=0)=>hypot(u,v)<A-m
  const rim=(u,v,m)=>{if(within(u,v,m))return [u,v,false];let lo=0,hi=1;for(let i=0;i<9;i++){const t=(lo+hi)/2;if(within(u*t,oy+(v-oy)*t,m))lo=t;else hi=t}return [u*lo,oy+(v-oy)*lo,true]}
