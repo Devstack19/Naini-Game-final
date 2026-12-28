@@ -1988,9 +1988,9 @@ $('volume').oninput=e=>{prefs.volume=localStorage.volume=+e.target.value;if(mast
 $('look').oninput=e=>{prefs.look=localStorage.look=+e.target.value}
 $('invert').onchange=e=>{prefs.invert=e.target.checked;localStorage.invert=prefs.invert?'1':'0'}
 $('mini').onclick=$('openMap').onclick=()=>screenMode('atlas')
-const porch=createFront({$,live,data,settings,esc:s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]),tone:(...a)=>tone(...a),audio:()=>audio(),toast:(...a)=>toast(...a),looks:{of:id=>game.looks.of(id),has:(...a)=>game.looks.has(...a),set:(...a)=>game.looks.set(...a)},
+const porch=createFront({$,live,data,settings,esc:s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]),tone:(...a)=>tone(...a),audio:()=>audio(),toast:(...a)=>toast(...a),looks:{of:id=>game.looks.of(id),has:(...a)=>game.looks.has(...a),set:(...a)=>game.looks.set(...a),extras:id=>game.looks.extras(id),toggle:(...a)=>game.looks.toggle(...a)},
  saved:()=>game.savedGame(),about:()=>game.about(),kept:()=>game.keeps(),keep:()=>game.spare(),who:()=>game.S.who,slots:()=>game.slots(),newGame:()=>game.newGame(),freeRoam:o=>game.freeRoam(o),resume:()=>game.resume(),resumeGame:()=>screenMode('hud'),face:(id,suit)=>faceStyle(id,suit),
- figure(id,get){panes.delete('castview');if(id)panes.set(id,k=>{const {who,turn,near}=get(),q=game.looks.of(who);return {...looksOf(who,q.suit),turn,near:!!near,away:!near,gap:33,...(near?{}:{frame:{fov:24,from:[0,1.02,-5.05],at:[0,.90,0]}}),mood:near?{}:{pose:'stand'}}})}})
+ figure(id,get){panes.delete('castview');if(id)panes.set(id,k=>{const {who,turn,near}=get(),q=game.looks.of(who);return {...looksOf(who,q.suit),turn,near:!!near,away:!near,gap:33,...(near?{}:{frame:{fov:24,from:[0,1.02,-5.05],at:[0,.90,0]}}),mood:near?{}:{pose:'stand'},rig(a){a.gear||=gearFor?.(a);const on={};for(const x of game.looks.extras(who))on[x.k]=x.on;a.gear?.set({pack:null,shades:!!on.shades,watch:!!on.watch,vest:false,helmet:0,cap:on.cap?1:0,gloves:on.gloves?1:0})}}})}})
 $('toTitle')&&($('toTitle').onclick=()=>{game.save();delete localStorage['naini.resume'];sessionStorage['naini.quick']='1';reload_()})
 const wheel=createWheel({$,tone:(...a)=>tone(...a)})
 const controls=live?createControls({$,keys:new Proxy({},{get:(_,k)=>keys[k],set:(_,k,v)=>{keys[k]=v;return true}}),joy,fire,prefs,stage,desk:on=>desk(on),wheel,ring:k=>{if(k==='people')people_();else kit_();return wheel.on},playing:()=>screen==='hud',riding:()=>!!ride,talking:()=>game.talking,act:()=>game.act(),phone:game_=>game.phone,front:()=>porch,pack:()=>game.bag,jump,hoot,reload:loadAmmo,enter:()=>changeRide(),mode:id=>screenMode(id),save:()=>game.save(),look(dx,dy){yaw+=dx*prefs.look;pitch=clamp(pitch+dy*prefs.look*(prefs.invert?-1:1),-.54,.68);lookTimer=1.6}}):null
@@ -2159,7 +2159,7 @@ function step(dt){
  let y=ride.position.y+.5,solid=worst.other?.v
  if(worst.power>2.55){
  let power=min(68,worst.power**2*.26+3);dent(ride,power,worst.landing?0:-Math.sign(worst.along||fast||1),worst.landing?null:[worst.x,y,worst.z],worst.nx,worst.nz);hurt(power*harm(cab(ride),bike,game.bag.look().helmet));shake=max(shake,min(1,worst.power/11));controls?.rumble(worst.power/12)
- if(solid){dent(solid,power*.8,1,[worst.x,y,worst.z],-worst.nx,-worst.nz);if(worst.power>4&&(traffic.includes(solid)||cruisers.includes(solid)))law.crime('crash',cruisers.includes(solid)?1.2:.5);if(solid.userData.bike&&!solid.userData.down)solid.userData.down={roll:solid.rotation.z,side:rnd()<.5?-1:1,t:0}}
+ if(solid){dent(solid,power*.8,1,[worst.x,y,worst.z],-worst.nx,-worst.nz);if(worst.power>4&&(traffic.includes(solid)||cruisers.includes(solid))){law.crime('crash',cruisers.includes(solid)?1.2:.5);game.heard('crash')};if(solid.userData.bike&&!solid.userData.down)solid.userData.down={roll:solid.rotation.z,side:rnd()<.5?-1:1,t:0}}
  if(!worst.landing)burst(worst.x,y,worst.z,0xffad43,16,.049);sound?sound.crash(clamp(worst.power*.09,.25,1)):tone(90,.28,18,true)
  if(bike&&ride&&worst.power>(worst.landing?9:5.6)&&!stun)throwPlayer(body.vx*.6-worst.nx*-1.2+sin(heading)*worst.power*.35,1.3+min(2.2,worst.power*.12),body.vz*.6+worst.nz*1.2-cos(heading)*worst.power*.35,2.5+worst.power*.2)
  }else if(worst.scrape>3&&rnd()<.4){burst(worst.x,y,worst.z,0xffad43,2,.03);if(rnd()<.2)tone(180,.08,60,true)}
@@ -2240,7 +2240,7 @@ function step(dt){
  town.update(dt)
  // Hit by a vehicle: thrown clear with its speed.
  if(ride&&abs(speed)>2.4)for(const n of crowd){if(!n.on||n.rag||n.indoor||n.hp<=0||vehicleAt(n.x,n.z,.22)!==ride)continue
-  town.strike(n,sin(heading)*speed*.72,-cos(heading)*speed*.72,abs(speed)*7,min(6,abs(speed)*.35),1+abs(speed)*.16);law.crime('struck',n.role?2.2:n.hp>0?1:1.6);if(abs(speed)>5)speed*=.9}
+  town.strike(n,sin(heading)*speed*.72,-cos(heading)*speed*.72,abs(speed)*7,min(6,abs(speed)*.35),1+abs(speed)*.16);law.crime('struck',n.role?2.2:n.hp>0?1:1.6);game.heard('struck');if(abs(speed)>5)speed*=.9}
  cableway.update(dt,avatar,sun.intensity)
  front.update(dt,avatar,game.on?game.S.hour:12,tone)
  upland.update(dt,avatar,game.on?game.S.hour:12,game.on?game.S.weather:'clear',sun.intensity,toast,game.on)

@@ -6,7 +6,7 @@ const row=re=>{const i=P.rows.findIndex(r=>re.test(r.label+' '+(r.sub||'')));ver
 let n_=0;const did=text=>{n_++;console.log('  '+String(n_).padStart(2)+'  '+text)}
 const to=(id,n)=>{key('AltLeft');key('Digit'+n);verify(flight,'the flight to '+id+' starts');for(let i=0;i<900&&flight;i++)one();key('AltLeft',true);verify(S().who===id&&!flight,'now '+id);idle(120,()=>false)}
 // An old save, written by the game as it was before there was an Arjun, with work done and money made.
-did('launched, with a save from version '+JSON.parse(localStorage['naini.save']).save_version);G.resume();screenMode('hud');idle(60,()=>false);verify(S().save_version===9&&S().who==='ayaan');did('the older save loaded and brought up to date')
+did('launched, with a save from version '+JSON.parse(localStorage['naini.save']).save_version);G.resume();screenMode('hud');idle(60,()=>false);verify(S().save_version===10&&S().who==='ayaan');did('the older save loaded and brought up to date')
 verify(S().paise===123400&&S().done.includes('m01')&&S().day===4&&S().rep.town>=22&&S().rel.meera===6&&S().items.map===1,'progress '+S().paise+' '+S().done);did('money, missions and day as they were left')
 globalThis.FLY=1;S().hour=9;S().weather='clear';to('arjun',4);verify(S().paise===650000&&S().bank===1200000);did('flown to Arjun')
 const H=homes.homes.find(h=>h.id==='arjun'),R=H.r;travel(...R.rest);avatar=point(...R.rest);idle(60,()=>false);verify(homes.at(avatar)===H&&/Arjun/.test(R.store.name)&&R.spots.wardrobe&&R.spots.bed);did('in his own flat, '+R.store.address)

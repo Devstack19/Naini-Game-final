@@ -21,9 +21,9 @@ In the order it will be built. Ideas come from what works in other open-world ga
 | Character page | The four people as turning 3D figures with age, work, home, strengths and their part in the story |
 | Clothes | Change outfit and colour, seen at once on the figure |
 | Hair | Hair colour first. More cuts next: each is a new Blender model for each person |
-| Accessories | Watch, sunglasses, vest and pack that the person owns |
+| Accessories | Watch, sunglasses, cap and gloves that the person owns go on and off on the page |
 | Body | Build changes slowly from training that is already in the game |
-| Saving | The look is kept with each person and shows in the town, on the phone and in co-op |
+| Saving | The look is kept with each person and shows in the town and on the phone. Co-op partners do not see it yet |
 | Later | A barber and a tailor in the town who do the same for rupees, beard styles, tattoos |
 
 ## 3. Vehicles

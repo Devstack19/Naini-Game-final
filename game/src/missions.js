@@ -1,3 +1,4 @@
+import {heard} from './gossip.js'
 import {commit} from './wallet.js'
 // Mission state machine. It knows nothing about rendering: the game feeds it a small
 // snapshot of the player and listens for events. Progress lives in the save object.
@@ -31,7 +32,7 @@ export function create(data,S,emit=()=>{}){
   if(rated){S.rating.sum+=1+A.comfort/25;S.rating.count++}
   for(const i of r.items||[])S.items[i]=(S.items[i]||0)+1
   for(const u of r.unlocks||[])if(!S.unlocked.includes(u))S.unlocked.push(u)
-  if(!A.job)S.done.push(m.id)
+  if(!A.job){S.done.push(m.id);heard(S,'mission',m.title)}
   S.active=null
   emit('done',m,pay)
  }

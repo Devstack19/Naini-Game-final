@@ -14,14 +14,15 @@ import {partsOf,PRICE,poor,pumping,tank,litres} from './motoring.js'
 import {happening} from './calendar.js'
 import {createDealings} from './dealings.js'
 import {createPerson} from './person.js'
-import {LOT,charge,take,shelf,comfort,pace,owe,GEAR,worn,holdOf,stage as closeness} from './commerce.js'
+import {LOT,charge,take,shelf,comfort,pace,owe,GEAR,worn,wear as putOn,holdOf,stage as closeness} from './commerce.js'
 import {openAt} from './shops.js'
 import {dayOfRain,HAPPEN,PHASE_TEXT,SEASON,month,dateOf,mendCost} from './earth.js'
 import {WARDROBE} from './homes.js'
-import {restyle} from './looks.js'
+import {restyle,extrasOf} from './looks.js'
 import {load as burden,pack as packOf,begin,NEW,thing,fits,HOLD,served} from './bag.js'
 import {createKitbag,SAYS} from './kitbag.js'
 import {TITLE} from './models.js'
+import {heard,gossip} from './gossip.js'
 import {createShowroom} from './showroom.js'
 import {createDaily,receipt,daily as today_} from './daily.js'
 import {MOVES} from './gym.js'
@@ -172,7 +173,7 @@ export function createGame(w){
   story.retry();{const g=story.goal();if(g?.type==='enter'&&g.supply==null&&!w.ride)w.fetch(g.vehicle)}
  }
  // Taken in by the police: a fine, three hours gone and the job lost.
- function arrest(n,fine){commit(S,{paise:-Math.round(fine*100),why:'Police fine',party:'Mallital Police'});S.record.arrests++;S.record.fines+=fine;pass(3);S.weather=follow(S.weather);sky.set(S.weather);if(S.active&&!S.active.failed)story.fail('You were arrested');save()}
+ function arrest(n,fine){commit(S,{paise:-Math.round(fine*100),why:'Police fine',party:'Mallital Police'});S.record.arrests++;heard(S,'fine');S.record.fines+=fine;pass(3);S.weather=follow(S.weather);sky.set(S.weather);if(S.active&&!S.active.failed)story.fail('You were arrested');save()}
  function quit(){retryAsked=false;if(S.active){story.abandon();weatherIn=60}}
  function start(m){
   if(m.start){const s=where(m.start);w.travel(s.x,s.z)}
@@ -417,7 +418,8 @@ export function createGame(w){
   dealings.shift.on&&dealings.shift.stop()
   if(S.active&&p.items.every(i=>i.rest!=null))return say([[p.keeper,'Finish what you started, then I will find you a room.']])
   const price=i=>p.deal?Math.round(i.price*.8/5)*5||i.price:i.price
-  say([[p.keeper,line||p.hello]],null,[...(p.kind==='garage'&&bay(p)?[{label:'Look over my vehicle',run:()=>workshop(p)}]:[]),...p.items.map(i=>({label:dealings.tag(p,i,price(i)),run(){
+  const talk_=line?null:gossip(S,p.id)
+  say(talk_?[[p.keeper,talk_],[p.keeper,p.hello]]:[[p.keeper,line||p.hello]],null,[...(p.kind==='garage'&&bay(p)?[{label:'Look over my vehicle',run:()=>workshop(p)}]:[]),...p.items.map(i=>({label:dealings.tag(p,i,price(i)),run(){
    if(shelf(S,p,i)<1)return trade(p,'That was the last of it today. There will be more tomorrow.')
    if(i.keep){const why=fits(S,i.id);if(why)return trade(p,why+'. Put something down first.')}if(i.pack&&(S.bag.size===i.pack||(S.bag.own||[]).includes(i.pack)))return trade(p,'You have that one already.')
    if(i.pass==='golf'&&S.active)return say([[p.keeper,'Finish what you started first. The holes are not going anywhere.']])
@@ -597,6 +599,9 @@ export function createGame(w){
  const looks={
   raw:id=>{const s=on?S:existing;return (s?s.looks:taste())[id]},
   of(id){const s=on?S:existing,L=looks.raw(id)||{},o=s&&(id===s.who?s:s.people[id]),suit=o?o.worn||0:plain(id,L.worn||0);return {suit,colours:L.suits?.[suit]||[null,null,null],hair:L.hair??null}},
+  person(id){const s=on?S:existing;return s?(id===s.who?s:s.people[id]):null},
+  extras(id){const o=looks.person(id);return o?extrasOf(o,worn(o)):[]},
+  toggle(id,k){const o=looks.person(id);if(!o||!(o.items[k]>0))return;if(GEAR[k])putOn(o,k);else{const m=(o.bag.on||={});m[k]=!m[k]}if(on)save();else store(storage,existing,album.pack)},
   has(id,item){const s=on?S:existing,o=s&&(id===s.who?s:s.people[id]);return !!(o?o.items:data.leads[id].items)?.[item]},
   set(id,v){
    const s=on?S:existing,o=s&&(id===s.who?s:s.people[id]),suit=v&&'suit'in v?v.suit:looks.of(id).suit,t=taste()
@@ -739,7 +744,7 @@ export function createGame(w){
   notify(I,s,phase){if(!on||visiting)return;const E=soil();if(phase==='tremor')return phone.text('works','A tremor was felt. Roads and walls are being looked at. Take care near steep banks.');const t={open:E.words(I)+'. '+shutFor(I)+'.',supplied:'Materials have reached '+s.road+'. The crew starts on the '+HAPPEN[I.kind].name.toLowerCase()+'.',done:s.road+' is open again. The new surface will need a season to darken.',reported:I.by==='resident'?'A resident has reported the '+HAPPEN[I.kind].name.toLowerCase()+' on '+s.road+'.':'Thank you. The '+HAPPEN[I.kind].name.toLowerCase()+' on '+s.road+' is in our book as '+I.id+'.'}[phase];if(t&&I.notes!==phase){I.notes=phase;phone.text('works',t[0].toUpperCase()+t.slice(1))}},
   photo(subject){keep_({...w.snap(),subject});w.tone(1500,.05,900);w.flash();save()},
   pass,commit,daily,trained(e){if(!e.reps)return;const b=body(S);b.water=Math.max(0,b.water-e.reps*.35);b.stress=Math.max(0,b.stress-Math.min(8,e.reps*.5));S.daily.sweat=Math.min(1,(S.daily.sweat||0)+e.reps*.02);const k=e.id;const best=(b.best||={})[k]||0;if(e.reps>best)b.best[k]=e.reps;w.toast(e.reps+' '+MOVES[k].name.toLowerCase()+(e.reps>best&&best?', your best yet':'')+(b.trained.n>=6?'. That is all a body learns in one day':''),3.5);save()},lock:()=>daily.lock(),enter:v=>!on||daily.enter(v),left(v){if(on)daily.left(v)},mounted(v){if(on)daily.mounted(v)},
-  refund(n,why){commit(S,{paise:Math.round(n*100),why});save()},
+  heard:(k,name)=>heard(S,k,name),refund(n,why){commit(S,{paise:Math.round(n*100),why});save()},
   get on(){return on},get talking(){return !!talk||phone.open||bag.open||showroom.open||self.open||cyber.pahad.open||w.drafting()},get talk(){return talk},get grip(){return on?sky.now.grip:1},get rain(){return on?sky.now.rain:0},
   get quiet(){return on&&(sky.now.rain>.3||S.hour<6.5||S.hour>21.5)},get locked(){return on&&!!S.active}
  }

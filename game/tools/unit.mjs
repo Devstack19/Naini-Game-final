@@ -20,6 +20,9 @@ import {run as runCode,EXAMPLES,LIMITS} from '../src/script.js'
 import * as P from '../src/puzzles.js'
 import {svg,TEMPLATES} from '../src/studio.js'
 import * as L from '../src/plots.js'
+import {restyle,wearOf,extrasOf} from '../src/looks.js'
+import {LOT,TWO,PAINTS,specOf,soldAt,tuned} from '../src/models.js'
+import {heard,gossip,TALK} from '../src/gossip.js'
 import {start as startMachine,step as stepMachine} from '../src/machines.js'
 const read=f=>JSON.parse(fs.readFileSync(new URL('../src/'+f,import.meta.url)))
 const data=read('missions.json'),city=read('city.json'),net=network(city.roads)
@@ -105,13 +108,13 @@ test('version 2 saves keep their money, story and vehicles',()=>{
 })
 test('version 3 saves gain a home, clothes and a ticket for everybody',()=>{
  const own={paise:500,health:90,items:{torch:1},unlocked:[],rating:{sum:0,count:0},active:null,player:{x:1,z:2,yaw:0},ledger:[],diary:[],phone:{log:[],threads:{},photos:[],muted:false},rel:{dev:1},worn:null},old={...fresh(),...own,save_version:3,people:{kabir:{...own,paise:900}}};delete old.home;delete old.ticket
- const s=parse(JSON.stringify(old));assert.equal(s.save_version,9);assert.deepEqual(s.looks,{});assert.deepEqual([s.bank,s.fleet,s.people.kabir.bank,s.people.kabir.bonds,s.biz,s.lease],[0,[],0,{},null,null]);assert.deepEqual([s.patients,s.incident,s.met,s.credit],[[],null,{},{}]);assert.deepEqual(s.home,{stash:{},set:{}});assert.deepEqual(s.people.kabir.home,{stash:{},set:{}});assert.equal(s.worn,0);assert.equal(s.ticket,null);assert.equal(s.people.kabir.paise,900);assert.deepEqual(s.items,{torch:1});assert.equal(s.rel.dev,1)
+ const s=parse(JSON.stringify(old));assert.equal(s.save_version,10);assert.deepEqual(s.looks,{});assert.deepEqual([s.bank,s.fleet,s.people.kabir.bank,s.people.kabir.bonds,s.biz,s.lease],[0,[],0,{},null,null]);assert.deepEqual([s.patients,s.incident,s.met,s.credit],[[],null,{},{}]);assert.deepEqual(s.home,{stash:{},set:{}});assert.deepEqual(s.people.kabir.home,{stash:{},set:{}});assert.equal(s.worn,0);assert.equal(s.ticket,null);assert.equal(s.people.kabir.paise,900);assert.deepEqual(s.items,{torch:1});assert.equal(s.rel.dev,1)
  s.home.stash.torch=2;assert.ok(swap(s,'kabir'));assert.deepEqual(s.home.stash,{},'trunks are not shared');assert.ok(swap(s,'ayaan'));assert.equal(s.home.stash.torch,2)
 })
 test('version 7 saves keep everybody as they were and gain a fourth person with nothing of theirs',()=>{
  const old={...fresh(),save_version:7,who:'meera',paise:123400,items:{torch:1}};for(const k of ['body','bag','kit','os','begun'])delete old[k]
  old.people={ayaan:{paise:500,health:80,items:{map:1},home:{stash:{cap:1},set:{}},player:{x:5,z:6,yaw:1}}}
- const s=parse(JSON.stringify(old));assert.equal(s.save_version,9);assert.deepEqual(s.looks,{});assert.deepEqual([s.body,s.bag,s.kit,s.os,s.begun],[{},{},{},{},[]]);assert.equal(s.paise,123400);assert.equal(s.people.ayaan.paise,500);assert.deepEqual(s.people.ayaan.bag,{})
+ const s=parse(JSON.stringify(old));assert.equal(s.save_version,10);assert.deepEqual(s.looks,{});assert.deepEqual([s.body,s.bag,s.kit,s.os,s.begun],[{},{},{},{},[]]);assert.equal(s.paise,123400);assert.equal(s.people.ayaan.paise,500);assert.deepEqual(s.people.ayaan.bag,{})
  s.bag.big=1;assert.ok(swap(s,'arjun',{paise:1850000,items:{gloves:1}}));assert.equal(s.paise,1850000);assert.deepEqual(s.bag,{},'a pack is not shared');assert.deepEqual(s.items,{gloves:1})
  assert.ok(swap(s,'meera'));assert.equal(s.paise,123400);assert.equal(s.bag.big,1);assert.deepEqual(s.items,{torch:1});assert.equal(s.people.arjun.paise,1850000)
 })
@@ -259,7 +262,7 @@ import {intent,COMFORT} from '../src/vr.js'
 test('in a headset one push of the stick turns or jumps once',()=>{let h={},n=0,j=0;for(let i=0;i<30;i++){const r=intent([0,-1,1],h);h=r.h;if(r.o.turn)n++;if(r.o.jump)j++}assert.deepEqual([n,j],[1,1]);let r=intent([0,0,0],h);r=intent([0,0,-1],r.h);assert.equal(r.o.turn,-COMFORT.turn);assert.ok(intent([0,-1,0],{},{smooth:true}).o.walk>1)})
 test('version 6 saves open with quiet ground, no plots and an empty post',()=>{
  const old={save_version:6,paise:1200,hour:9,day:4,weather:'rain',done:['m01'],who:'meera',player:{x:1,z:2,yaw:0}}
- const s=parse(JSON.stringify(old));assert.equal(s.save_version,9);assert.deepEqual(s.looks,{});assert.deepEqual([s.land,s.tremors,s.plots,s.post,s.net],[null,false,[],[],null]);assert.deepEqual([s.paise,s.day,s.who,s.done.length],[1200,4,'meera',1])
+ const s=parse(JSON.stringify(old));assert.equal(s.save_version,10);assert.deepEqual(s.looks,{});assert.deepEqual([s.land,s.tremors,s.plots,s.post,s.net],[null,false,[],[],null]);assert.deepEqual([s.paise,s.day,s.who,s.done.length],[1200,4,'meera',1])
  // A write that fails leaves the earlier text readable.
  const box={};assert.ok(store(box,s));const good=box[KEY];const full=new Proxy(box,{set(){throw new Error('full')}});const said=console.error;console.error=()=>{};assert.equal(store(full,{...s,day:5}),false);console.error=said;assert.equal(box[KEY],good);assert.equal(load(box).day,4)
 })
@@ -441,4 +444,26 @@ test('every part of the page has its own name',()=>{
 test('the whole game knows when it is night, whichever sky is drawn',async()=>{
  const {daylight}=await import('../src/sky.js'),climate={},night={value:0};daylight({stage:{climate},lamps:[],night});assert.equal(climate.night,night)
  assert.match(fs.readFileSync(new URL('../src/gfx/weather.js',import.meta.url),'utf8'),/shared\.value=smooth/)
+})
+
+test('looks: colours, hair and small things belong to one person and can be put back',()=>{
+ const all={};restyle(all,'arjun',{suit:0});restyle(all,'arjun',{slot:0,colour:0x22335a});restyle(all,'arjun',{hair:0x97431b})
+ assert.deepEqual(wearOf('arjun',0,all.arjun),[0x22335a,null,null,0x97431b]);assert.equal(all.meera,undefined)
+ assert.deepEqual(wearOf('arjun',1,all.arjun),[wearOf('arjun',1)??null,null,null,0x97431b],'the other suit keeps its own colours')
+ restyle(all,'arjun',{slot:0,colour:null});assert.equal(all.arjun.suits,undefined);assert.equal(wearOf('kabir',0,{hair:'red',suits:[[-1,2e9,null]]}),wearOf('kabir',0),'nonsense in a save is passed over')
+ restyle(all,'arjun',null);assert.deepEqual(all,{})
+ const o={items:{shades:1,cap:1,watch:0},bag:{on:{shades:true,watch:true}}};assert.deepEqual(extrasOf(o,['cap']).map(x=>[x.k,x.on]),[['shades',true],['cap',true]]);assert.deepEqual(extrasOf(null),[])
+})
+test('vehicles: every one for sale has a picture, a price, a tank and handling',()=>{
+ const files=fs.readdirSync(new URL('../app/src/main/assets/',import.meta.url))
+ for(const L of LOT){const m=L.model;assert.ok(specOf(m,TWO.has?.(m)??TWO.includes?.(m)),m);assert.ok(L.buy>L.rent&&L.rent>0,m);assert.ok(tank(m).cap>0,m);assert.ok(files.includes('ride-'+(m==='ev'?'sedan':m)+'.glb'),'model of '+m)}
+ assert.ok(soldAt('showroom').length>soldAt('garage').length);assert.equal(new Set(PAINTS.map(p=>p[1])).size,PAINTS.length)
+ assert.equal(tuned({}),0);assert.equal(tuned({tune:9}),3)
+})
+
+test('town talk: each shopkeeper brings a story up once, for three days, about the right person',()=>{
+ const s=fresh();assert.deepEqual(s.deeds,[]);heard(s,'bought','Ridge 4x4');heard(s,'bought','Ridge 4x4');heard(s,'nothing');assert.equal(s.deeds.length,1)
+ const a=gossip(s,'x');assert.match(a,/Ridge 4x4/);assert.equal(gossip(s,'x'),null);assert.ok(gossip(s,'y'));heard(s,'struck');assert.ok(TALK.struck.say.includes(gossip(s,'x')))
+ s.who='meera';assert.equal(gossip(s,'z'),null,'not told to somebody else');s.who='ayaan';s.day+=3;assert.equal(gossip(s,'z'),null,'old news');for(let i=0;i<40;i++){s.day++;heard(s,'met')}assert.ok(s.deeds.length<=8)
+ assert.deepEqual(parse(JSON.stringify({...fresh(),save_version:9,deeds:undefined})).deeds,[])
 })

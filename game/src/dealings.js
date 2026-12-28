@@ -1,5 +1,6 @@
 // Buying, selling, giving, hiring, working and running a cafe: what the people of the town say while they do it.
 // The rules and sums are in commerce.js. Everything here goes through the save, so a reload tells the same story.
+import {heard} from './gossip.js'
 import {thing} from './bag.js'
 import * as C from './commerce.js'
 import {inr} from './wallet.js'
@@ -55,6 +56,7 @@ export function createDealings(g){
   const v=w.spawn(L.model,L.color,free(p.room));if(!v)return lot(p,'There is no room at the door to bring one out. Come back when it clears.')
   if(!pay(cost,rent?L.name+' hire and deposit':L.name+' bought',p.name))return void w.retire(v)
   const c=w.cond(v);c.fuel=Math.round(tank(L.model).cap*.7);for(const q of partsOf(L.model))c[q.id]=Math.max(c[q.id],.75);if(!rent)c.km=Math.round(c.km/8);c.dirt=0
+  if(!rent)heard(S,'bought',L.name)
   S.fleet.push({vid:v.userData.vid,kind:rent?'rent':'own',lot:L.id,name:L.name,deposit:rent?C.DEPOSIT:0,fuel:.7,until:rent?{day:S.day+1,hour:S.hour}:null,boot:{},history:[{day:S.day,what:rent?'Hired':'Bought new keys and papers',km:Math.round(c.km)}]});save()
   w.mark({x:v.position.x,z:v.position.z});say([[p.keeper,'She is by the road, '+c.plate+'. '+(rent?'Back by '+clock(S.hour)+' tomorrow, with the same fuel in her.':'Look after her and she will take you up any hill here.')]])
  }
