@@ -9,7 +9,7 @@ function talkThrough(choice=0){let n=0;while(game.talk&&n++<20)press(game.talk.c
 function one(){step(1/60);if(++ticks%6===0)render()}
 // Way round whatever stands between the walker and the guide line, found on a half-metre grid.
 function detour(to,h=.6,n=61,R=.36){
- const o=n>>1,ax=avatar.x,az=avatar.z,free=(i,j)=>{const x=ax+(i-o)*h,z=az+(j-o)*h;return !obstacle(x,z,R)&&!inside(x,z)&&!vehicleAt(x,z,.4)},seen=new Int32Array(n*n).fill(-1),q=[o*n+o];seen[q[0]]=q[0]
+ const o=n>>1,ax=avatar.x,az=avatar.z,free=(i,j)=>{const x=ax+(i-o)*h,z=az+(j-o)*h;if(obstacle(x,z,R)||inside(x,z))return false;const v=vehicleAt(x,z,.4);return !v||hypot(x-ax,z-az)<.8&&hypot(x-v.position.x,z-v.position.z)>dist(avatar,v.position)},seen=new Int32Array(n*n).fill(-1),q=[o*n+o];seen[q[0]]=q[0]
  let best=q[0],d=1e9
  for(let k=0;k<q.length;k++){const c=q[k],i=c%n,j=c/n|0,e=hypot(ax+(i-o)*h-to.x,az+(j-o)*h-to.z);if(e<d){d=e;best=c}if(e<h+.1)break
   for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const u=i+a,v=j+b,m=v*n+u;if(u<0||v<0||u>=n||v>=n||seen[m]>=0||!free(u,v)||h>.6&&!free(i+a/2,j+b/2)||a&&b&&(!free(u,j)||!free(i,v)))continue;seen[m]=c;q.push(m)}}
@@ -63,6 +63,6 @@ function stage(label){console.log('  '+label.padEnd(34)+(ticks/60|0)+' s played 
 function dismount(){for(let i=0;i<600&&ride;i++){joy.x=0;fire.y=speed>.4?-1:0;one();if(speed<1&&i>20)changeRide()}fire.y=0;one();verify(!ride,'can get out')}
 // The last few metres, straight to a point and round anything in the way.
 const step_=(to,l,near_=.5)=>{let n=0,way=[],was=null;while(hypot(to[0]-avatar.x,to[1]-avatar.z)>near_){verify(n++<1800,l+' stuck');if(n%30===0){if(was&&dist(was,avatar)<.2)way=detour({x:to[0],z:to[1]},.25,97,.4);was={...avatar}}while(way.length&&dist(way[0],avatar)<.3)way.shift();const q=way[0]||{x:to[0],z:to[1]};yaw=atan2(q.x-avatar.x,avatar.z-q.z);joy.y=.6;one()}joy.y=0;one()}
-const goTo=(p,label,limit)=>{waypoint={x:p.x,z:p.z};travelTo(()=>!waypoint||dist(avatar,p)<5,label,limit);waypoint=null}
+const goTo=(p,label,limit)=>{waypoint={x:p.x,z:p.z};travelTo(()=>!waypoint||dist(avatar,p)<(ride?9:5),label,limit);waypoint=null}
 const meet=(id,choice=0)=>{const p=game.people.find(p=>p.id===id);goTo(p,id);step_([p.x,p.z],id,2.4);press('KeyE');verify(game.talk,id+' answers');talkThrough(choice)}
 const getIn=v=>{goTo(v.position,'the vehicle');const p=v.position,a=-v.rotation.y;for(const e of [1,-1]){if(ride)break;try{step_([p.x+cos(a)*e*1.5,p.z+sin(a)*e*1.5],'the door',.6)}catch(x){continue}if(nearby()===v)changeRide()}one();verify(ride===v,'gets in')}
