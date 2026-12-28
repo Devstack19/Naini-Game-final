@@ -64,13 +64,9 @@ export function transfer(S,rupees){ // above nought puts cash into the bank, bel
 export function owe(S,{id,paise,why,hour=9,day=S.day+1}){if(S.pending.some(q=>q.id===id)||S.seen.includes(id))return false;S.pending.push({id,paise,why,day,hour});return true}
 export function settleDue(S){const out=[];S.pending=S.pending.filter(q=>{if((S.day-q.day)*24+S.hour-q.hour<0)return true;S.seen.push(q.id);S.bank+=q.paise;S.ledger.push({id:q.id,paise:q.paise,why:q.why+' (bank)',party:'',day:S.day,hour:+S.hour.toFixed(2),left:S.paise,bank:true});if(S.ledger.length>160)S.ledger.shift();out.push(q);return false});return out}
 // ---- vehicles to hire and to own
-export const LOT=[
- {id:'scooter',model:'scooter',name:'Scooter',color:0x2f5f86,rent:250,buy:38000},{id:'bike',model:'bike',name:'Motorcycle',color:0x7a1f1c,rent:350,buy:52000},{id:'trail',model:'trail',name:'Adventure motorcycle',color:0xb4551f,rent:600,buy:96000},
- {id:'sedan',model:'sedan',name:'Saloon',color:0x656c7d,rent:900,buy:160000},{id:'suv',model:'suv',name:'Hill car',color:0x33566f,rent:1200,buy:220000},{id:'ev',model:'ev',name:'Electric saloon',color:0xdfe6e4,rent:1000,buy:190000}
-]
+export {LOT,PAINTS} from './models.js'
 export const DEPOSIT=500
-export const PAINTS=[['Lake blue',0x2f5f86],['Post-box red',0x9d2f2b],['Deodar green',0x27503c],['Cloud white',0xe9e7de],['Slate',0x4a5057],['Marigold',0xd8912c]]
-export const holdOf=u=>u.bike?(u.model==='scooter'?'scooter':u.model==='trail'?'trail':'bike'):'car'
+export const holdOf=u=>u.bike?(u.model==='scooter'?'scooter':u.model==='trail'||u.model==='cruiser'?'trail':'bike'):'car'
 export const mine=(S,vid)=>S.fleet.find(f=>f.vid===vid)
 export const lateBy=(S,f)=>f.until?(S.day-f.until.day)*24+S.hour-f.until.hour:-1
 // Closing a hire: the deposit comes back less lateness, dents and missing fuel, and never turns into a debt.

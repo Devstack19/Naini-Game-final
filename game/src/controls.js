@@ -51,7 +51,7 @@ export function createControls(h){
  // ---- settings
  const pickQ=$('quality'),{want,auto,q}=stage
  for(const o of pickQ.options)if(o.value==='auto')o.textContent='Auto ('+auto[0].toUpperCase()+auto.slice(1)+')'
- pickQ.value=want;pickQ.onchange=()=>{h.save();localStorage.gfx=pickQ.value;location.reload()}
+ pickQ.value=want;pickQ.onchange=()=>{h.save();localStorage.gfx=pickQ.value;sessionStorage['naini.again']='1';location.reload()}
  const hudMode=$('hudmode');hudMode.value=localStorage.hudmode||'full';document.body.dataset.hud=hudMode.value;hudMode.onchange=()=>{document.body.dataset.hud=localStorage.hudmode=hudMode.value}
  const size=$('hudsize'),grow=()=>$('hud')?.style.setProperty?.('--k',size.value);if(size){size.value=localStorage.hudsize||1;grow();size.oninput=()=>{localStorage.hudsize=size.value;grow()}}
  const big=$('bigtext');big.checked=localStorage.bigtext==='1';document.body.dataset.big=big.checked?'1':'';big.onchange=()=>{localStorage.bigtext=big.checked?'1':'0';document.body.dataset.big=big.checked?'1':''}

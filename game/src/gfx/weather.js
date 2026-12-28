@@ -50,14 +50,14 @@ export function createClimate({scene,sun,hemi,sky,cam,q},WEATHER){
    drift+=dt*(6+26*n.wind);sky.u.flow.value.set(drift,drift*.45)
    const tint=sunlight(max(e,-.03)),up=smooth(-.045,.02,e),moon=night*smooth(-.1,-.2,e)
    sky.u.sunTint.value.set(...tint.map(c=>c*up))
-   if(up>0||moon===0){dir.set(s[0],max(s[1],.035),s[2]).normalize();sun.color.setRGB(...tint);sun.intensity=SUN*up*shade}
+   if(up>0||moon===0){dir.set(s[0],max(s[1],.035),s[2]).normalize();sun.color.setRGB(tint[0]*1.05,tint[1],tint[2]*.90);sun.intensity=SUN*up*shade}
    else{dir.copy(sky.u.moon.value);sun.color.setRGB(.55,.68,1);sun.intensity=.17*moon*(.25+.75*shade)}
    U.gSun.value.copy(dir);U.gSunColor.value.set(sun.color.r,sun.color.g,sun.color.b).multiplyScalar(sun.intensity)
    U.gCloud.value=smooth(.25,.62,n.cover)*(1-smooth(.8,1,n.cover));U.gNight.value=clamp(night+smooth(.75,1,n.cover)*.16*day*(n.dark))
    // Haze takes its colour from the scattered light near the horizon.
    if(abs(hour-wasHour)>.02||clock-last>1){last=clock;wasHour=hour;const l=hypot(s[0],s[2])||1,a=skylight([-s[0]/l,.05,-s[2]/l],s),b=skylight([s[2]/l,.05,-s[0]/l],s),c=skylight([s[0]/l,.05,s[2]/l],s);skyNow=a.map((x,i)=>[x*.5+b[i]*.5,max(0,c[i]-b[i])])}
-   const grey=(.2126*skyNow[0][0]+.7152*skyNow[1][0]+.0722*skyNow[2][0]),over=smooth(.45,.95,n.cover),lum=mix(1,.62-.34*n.dark,over)
-   U.gHaze.value.set(...[0,1,2].map(i=>mix(skyNow[i][0],grey*[.95,1,1.07][i],over*.9)*lum+[.0062,.0084,.0138][i]*night*(1+.5*over)+[.050,.082,.112][i]*dusk+flash*flash*[.5,.55,.7][i]*n.storm))
+   const grey=(.2126*skyNow[0][0]+.7152*skyNow[1][0]+.0722*skyNow[2][0]),over=smooth(.45,.95,n.cover),lum=mix(1,.62-.34*n.dark,over),clear=day*(1-over*.7)
+   U.gHaze.value.set(...[0,1,2].map(i=>mix(skyNow[i][0],grey*[.95,1,1.07][i],over*.9)*lum*[1+.07*clear,1+.01*clear,1-.09*clear][i]+[.0062,.0084,.0138][i]*night*(1+.5*over)+[.050,.082,.112][i]*dusk+flash*flash*[.5,.55,.7][i]*n.storm))
    U.gGlow.value.set(...[0,1,2].map(i=>skyNow[i][1]*shade*(1-over)))
    sky.u.ground.value.set(...[.115,.105,.08].map((c,i)=>c*(U.gSunColor.value.getComponent(i)*max(dir.y,0)*.32+U.gHaze.value.getComponent(i)*.8)))
    if(n.lie>.2)sky.u.ground.value.lerp(new T.Vector3(.55,.6,.68).multiplyScalar(U.gSunColor.value.y*max(dir.y,0)*.32+U.gHaze.value.y*.8),n.lie*.6)

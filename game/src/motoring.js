@@ -4,7 +4,8 @@ const {max,min,abs,round}=Math,clamp=(x,a=0,b=1)=>max(a,min(b,x))
 export const TANKS={
  taxi:{cap:40000,fuel:'petrol',idle:.17,each:.10},suv:{cap:45000,fuel:'diesel',idle:.18,each:.085},sedan:{cap:42000,fuel:'petrol',idle:.17,each:.10},police:{cap:42000,fuel:'petrol',idle:.17,each:.10},
  ev:{cap:36000,fuel:'battery',idle:.03,each:.075,back:.62},
- pickup:{cap:45000,fuel:'diesel',idle:.2,each:.09},erick:{cap:30000,fuel:'battery',idle:.02,each:.08},bus:{cap:160000,fuel:'diesel',idle:.5,each:.08},trail:{cap:21000,fuel:'petrol',idle:.06,each:.092},bike:{cap:13000,fuel:'petrol',idle:.05,each:.095},scooter:{cap:5300,fuel:'petrol',idle:.04,each:.09}
+ pickup:{cap:45000,fuel:'diesel',idle:.2,each:.09},erick:{cap:30000,fuel:'battery',idle:.02,each:.08},bus:{cap:160000,fuel:'diesel',idle:.5,each:.08},trail:{cap:21000,fuel:'petrol',idle:.06,each:.092},bike:{cap:13000,fuel:'petrol',idle:.05,each:.095},ridge:{cap:62000,fuel:'diesel',idle:.2,each:.09},naina:{cap:37000,fuel:'petrol',idle:.15,each:.092},himadri:{cap:58000,fuel:'diesel',idle:.21,each:.084},kingfisher:{cap:55000,fuel:'petrol',idle:.26,each:.112},racer:{cap:17000,fuel:'petrol',idle:.07,each:.098},cruiser:{cap:16000,fuel:'petrol',idle:.07,each:.095},
+ scooter:{cap:5300,fuel:'petrol',idle:.04,each:.09}
 }
 // The clock runs sixty times faster than the road, so a tank empties faster too: about fifty kilometres to a full one.
 export const PACE=9
@@ -41,7 +42,7 @@ export function burn(c,model,{force=0,speed=0,on=true,brake=0},dt){
 // What the condition does: pull, hold on the road, and whether the engine runs at all.
 export function effect(c){
  const heat=poor(c,'coolant')?.72:1,oil=poor(c,'oil')?.86:1,belt=poor(c,'belt')?.94:1
- return {pull:heat*oil*belt*(c.tune?1.08:1),grip:(poor(c,'tyres')?.86:1)*(c.hill?1.06:1),dead:c.fuel<=0}
+ return {pull:heat*oil*belt*(1+Math.min(3,+c.tune||0)*.08),stop:c.stop?1.14:1,grip:(poor(c,'tyres')?.86:1)*(c.hill?1.06:1),dead:c.fuel<=0}
 }
 export const rangeKm=(c,model)=>c.fuel/tank(model).cap*(tank(model).cap/PACE/85)
 export const estimate=(c,integrity=100)=>PARTS.filter(p=>poor(c,p.id)).reduce((n,p)=>n+p.cost,0)+(integrity<100?max(50,round((100-integrity)*12/10)*10):0)

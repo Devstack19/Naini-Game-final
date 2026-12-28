@@ -21,6 +21,8 @@ import {WARDROBE} from './homes.js'
 import {restyle} from './looks.js'
 import {load as burden,pack as packOf,begin,NEW,thing,fits,HOLD,served} from './bag.js'
 import {createKitbag,SAYS} from './kitbag.js'
+import {TITLE} from './models.js'
+import {createShowroom} from './showroom.js'
 import {createDaily,receipt,daily as today_} from './daily.js'
 import {MOVES} from './gym.js'
 import {reached} from './goals.js'
@@ -240,7 +242,8 @@ export function createGame(w){
  }
  function revive(p,hp){p.aid=false;w.revive(p,hp);S.rep.town++;w.toast('They are on their feet again',4);w.tone(523,.3,784);save()}
  const life=createTownlife({S,data,w,story,say,pay,pass,save:()=>save(),phone:{text:(...a)=>phone.text(...a)},clock:clockText,dist,where})
- const dealings=createDealings({S,data,w,story,say,pay,pass,commit,curtain:(...a)=>w.curtain(...a),save:()=>save(),phone:{text:(...a)=>phone.text(...a),show:(...a)=>phone.show(...a),draw:()=>phone.draw(),hide:()=>phone.hide(),guide(q){w.mark(q);phone.hide()}},clock:clockText,dist,where,nameOf,job:k=>{phone.hide();job(k)},shops:()=>shops,trade:(...a)=>trade(...a),trunk:(...a)=>trunk(...a),stage:{vessel:w.vessel,seat:w.seat,unseat:w.unseat}})
+ const showroom=createShowroom({$,S,w,esc,calm:()=>!!w.calm?.()})
+ const dealings=createDealings({showroom,S,data,w,story,say,pay,pass,commit,curtain:(...a)=>w.curtain(...a),save:()=>save(),phone:{text:(...a)=>phone.text(...a),show:(...a)=>phone.show(...a),draw:()=>phone.draw(),hide:()=>phone.hide(),guide(q){w.mark(q);phone.hide()}},clock:clockText,dist,where,nameOf,job:k=>{phone.hide();job(k)},shops:()=>shops,trade:(...a)=>trade(...a),trunk:(...a)=>trunk(...a),stage:{vessel:w.vessel,seat:w.seat,unseat:w.unseat}})
  // ---- the computers of the town
  const worths=new Map(data.stores.flatMap(s=>(s.items||[]).filter(i=>i.keep).map(i=>[i.id,i.price])))
  const cyber=createCyber({S,data,w,$,esc,say,pay,save:()=>save(),nameOf,inr,clock:clockText,shops:()=>shops,open:s=>openAt(s,S.hour)&&!(s.kind==='school'&&S.day%7===0)&&!soil()?.closed(s.id),
@@ -313,7 +316,7 @@ export function createGame(w){
   deliver(id,m){if(handset&&!OFFICES[id]&&friends.includes(id)&&!m.now)return handset.chat.deliver(id,m);const q=post(S,id,m.me?{...m,mark:0}:m);if(!m.me)handset?.ping('NainiChat',nameOf(id),m.text||'',['thread',id],id);return q},
   more:{},leads:()=>LEADS.map(id=>{const L=data.leads[id],o=id===S.who?S:S.people[id];return {id,name:L.name,role:L.role,here:id===S.who,money:o?(o.paise+(o.bank||0))/100:L.money,place:id===S.who?w.district(w.avatar):o?.player?w.district(o.player):w.district(where(night()?'home_'+id:L.home)),...profile(id),why:id===S.who?'':switchBar()}}),
   swap:id=>{const why=switchTo(id);if(why)w.toast(why,3.5)},
-  vehicles:()=>w.owned().map(v=>{const c=w.cond(v),m=v.userData.model||(v.userData.bike?'scooter':'taxi'),bad=partsOf(m).filter(p=>poor(c,p.id)).length,f=S.fleet.find(f=>f.vid===v.userData.vid);return {mine:f?.vid,name:{ev:'Electric saloon',taxi:'Hill taxi',suv:'Hill car',sedan:'Saloon',scooter:'Scooter',bike:'Motorcycle',trail:'Adventure motorcycle',pickup:'Pickup',erick:'E-rickshaw',police:'Patrol car',bus:'Bus'}[m]||m,plate:c.plate,fuel:Math.round(c.fuel/tank(m).cap*100)+'% '+tank(m).fuel,state:v.userData.integrity<100?'Bodywork '+Math.ceil(v.userData.integrity)+'%':bad?bad+' part'+(bad>1?'s':'')+' worn':'In good order',away:Math.round(dist(v.position,w.avatar))+' m',x:v.position.x,z:v.position.z}}),
+  vehicles:()=>w.owned().map(v=>{const c=w.cond(v),m=v.userData.model||(v.userData.bike?'scooter':'taxi'),bad=partsOf(m).filter(p=>poor(c,p.id)).length,f=S.fleet.find(f=>f.vid===v.userData.vid);return {mine:f?.vid,name:f?.name||TITLE[m]||m,plate:c.plate,fuel:Math.round(c.fuel/tank(m).cap*100)+'% '+tank(m).fuel,state:v.userData.integrity<100?'Bodywork '+Math.ceil(v.userData.integrity)+'%':bad?bad+' part'+(bad>1?'s':'')+' worn':'In good order',away:Math.round(dist(v.position,w.avatar))+' m',x:v.position.x,z:v.position.z}}),
   events:()=>life.board(),
   weather:()=>handset.forecast({now:WEATHER[S.weather].label,rows:[['Roads',sky.now.grip<.8?'Slippery, brake early':sky.now.rain>.05?'Wet':'Dry'],['Lake',['storm'].includes(S.weather)?'Boats are staying in':'Boats are out'],['Daylight','About 07:10 to 17:15']]})},phone=createPhone(news)
  phone.extend(dealings.screens)
@@ -500,7 +503,7 @@ export function createGame(w){
   checkout:(...a)=>handset.checkout(...a),refund(n,how,party,name){if(how==='phone')receive(S,{paise:Math.round(n*100),why:'Refund: '+name,party,cat:'other'});else commit(S,{paise:Math.round(n*100),why:'Refund: '+name,party})},company:()=>dealings.company.of,companyState:()=>dealings.company.state,text:(...a)=>phone.text(...a),ping:(t,x,who)=>handset.ping?.(t,x,who),home:()=>{const h=w.homes.of(S.who);return {x:h.r.door[0],z:h.r.door[1]}}})
  const hand=()=>({toast:w.toast,tone:w.tone,busy:!!S.active,wanted:w.wanted(),hour:S.hour,weather:S.weather,pay,say,board:w.board,scope:w.scope,sit:w.sit,day:S.day,get ticket(){return S.ticket},set ticket(t){S.ticket=t;save()},refund(n,why){commit(S,{paise:Math.round(n*100),why});save()},pass(h){pass(h);w.heal(8);save()},x:w.avatar.x,z:w.avatar.z,photos:S.phone.photos,give(id){S.items[id]=(S.items[id]||0)+1;save()},credit(id,n=1){S.rep.town+=n;S.credit[id]=S.day;save()},get shown(){return S.credit.shown},set shown(d){S.credit.shown=d;save()}})
  function reach(){
-  if(!on||talk||phone.open||bag.open||cyber.pahad.open||w.drafting())return null
+  if(!on||talk||phone.open||bag.open||showroom.open||cyber.pahad.open||w.drafting())return null
   if(lens==='clip'||lens==='long')return reel?(reel.long?{label:'Stop filming',run:cutReel}:null):{label:'Film a clip',run(){reel={t:0,frames:[],long:lens==='long'}}};if(lens==='selfie')return {label:'Take the selfie',run:photograph};if(lens)return {label:'Take the photo',run:photograph}
   if(w.ride||w.wet)return null
   const out=w.outing(hand());if(out!==undefined&&out?.d===undefined)return out
@@ -732,12 +735,12 @@ export function createGame(w){
   visit,real,radioClock:h=>clockText(h??S.hour),radioNews:()=>{const b=happeningNow();return b},world:w,target,phone,handset,calls,life,dealings,cyber,holdings,threads,lore,get comfort(){const c=comfort(S,S.weather);return on?{tire:c.tire/pace(S),ride:(sky.now.grip<.9?c.ridewet:1)*able(S).grip}:{tire:1,ride:1}},able:(slope=0)=>able(S,{load:burden(S),slope}),phone_:news,struck:(n,how)=>on?bruise(S,n,how):n,saved(t){if(t)S.rep.town++;save()},switchTo,whereIs,inspect,settle,openSlot,slots,revive,presence,
   get fuelling(){return fuelling},get lens(){return lens},set lens(v){lens=v},
   hit(n){hits+=n},
-  friends:mates,self,bag,trunk,beam:()=>w.beam?.(),key(code){if(cyber.pahad.open)return true;if(bag.open)return bag.key(code);if(self.open)return self.key(code);if(!talk){if(on&&!phone.open&&!lens){if(code==='KeyB'){bag.show();return true}if(code==='KeyI'){self.show();return true}if(code==='KeyX'&&bag.away())return true;if(code==='KeyG'){bag.quick();return true}}if(phone.key(code))return true;if(code==='KeyP'&&on){if(lens)lens=false;else ringUp();return true}return false}if(/^Digit[1-9]$/.test(code))next(+code[5]-1);else if(code==='Backspace'&&talk.i<talk.lines.length-1)next(-2);else if(['KeyE','Enter','Space'].includes(code))next();return true},
+  friends:mates,self,bag,showroom,trunk,beam:()=>w.beam?.(),key(code){if(cyber.pahad.open)return true;if(showroom.open)return showroom.key(code);if(bag.open)return bag.key(code);if(self.open)return self.key(code);if(!talk){if(on&&!phone.open&&!lens){if(code==='KeyB'){bag.show();return true}if(code==='KeyI'){self.show();return true}if(code==='KeyX'&&bag.away())return true;if(code==='KeyG'){bag.quick();return true}}if(phone.key(code))return true;if(code==='KeyP'&&on){if(lens)lens=false;else ringUp();return true}return false}if(/^Digit[1-9]$/.test(code))next(+code[5]-1);else if(code==='Backspace'&&talk.i<talk.lines.length-1)next(-2);else if(['KeyE','Enter','Space'].includes(code))next();return true},
   notify(I,s,phase){if(!on||visiting)return;const E=soil();if(phase==='tremor')return phone.text('works','A tremor was felt. Roads and walls are being looked at. Take care near steep banks.');const t={open:E.words(I)+'. '+shutFor(I)+'.',supplied:'Materials have reached '+s.road+'. The crew starts on the '+HAPPEN[I.kind].name.toLowerCase()+'.',done:s.road+' is open again. The new surface will need a season to darken.',reported:I.by==='resident'?'A resident has reported the '+HAPPEN[I.kind].name.toLowerCase()+' on '+s.road+'.':'Thank you. The '+HAPPEN[I.kind].name.toLowerCase()+' on '+s.road+' is in our book as '+I.id+'.'}[phase];if(t&&I.notes!==phase){I.notes=phase;phone.text('works',t[0].toUpperCase()+t.slice(1))}},
   photo(subject){keep_({...w.snap(),subject});w.tone(1500,.05,900);w.flash();save()},
   pass,commit,daily,trained(e){if(!e.reps)return;const b=body(S);b.water=Math.max(0,b.water-e.reps*.35);b.stress=Math.max(0,b.stress-Math.min(8,e.reps*.5));S.daily.sweat=Math.min(1,(S.daily.sweat||0)+e.reps*.02);const k=e.id;const best=(b.best||={})[k]||0;if(e.reps>best)b.best[k]=e.reps;w.toast(e.reps+' '+MOVES[k].name.toLowerCase()+(e.reps>best&&best?', your best yet':'')+(b.trained.n>=6?'. That is all a body learns in one day':''),3.5);save()},lock:()=>daily.lock(),enter:v=>!on||daily.enter(v),left(v){if(on)daily.left(v)},mounted(v){if(on)daily.mounted(v)},
   refund(n,why){commit(S,{paise:Math.round(n*100),why});save()},
-  get on(){return on},get talking(){return !!talk||phone.open||bag.open||self.open||cyber.pahad.open||w.drafting()},get talk(){return talk},get grip(){return on?sky.now.grip:1},get rain(){return on?sky.now.rain:0},
+  get on(){return on},get talking(){return !!talk||phone.open||bag.open||showroom.open||self.open||cyber.pahad.open||w.drafting()},get talk(){return talk},get grip(){return on?sky.now.grip:1},get rain(){return on?sky.now.rain:0},
   get quiet(){return on&&(sky.now.rain>.3||S.hour<6.5||S.hour>21.5)},get locked(){return on&&!!S.active}
  }
 }

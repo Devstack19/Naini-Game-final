@@ -33,9 +33,9 @@ for(const name of readdirSync(dir).sort()){
 let old={}
 try{old=JSON.parse(readFileSync(list,'utf8'))}catch(e){if(!process.argv.includes('--write'))problems.push('assets.json is missing or unreadable')}
 // Files this project makes itself: their source is always the same script.
-const OWN=[[/^props-(\w+)\.glb$/,'Original models. Built by tools/blender/props_$1.py, packed by tools/pack.mjs; sources in blender/props-$1.blend'],[/^light-(\w+)[-.].*$/,'Light of the room $1, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs'],[/^kit-\w+\.jpg$/,'Original surfaces drawn by tools/kittextures.py. Lettering: Noto Sans (SIL Open Font License 1.1, tools/fonts)']]
+const OWN=[[/^intro\.mp4$/,"The opening film. Supplied by the project's owner on 28 December 2026 as the official intro of this game, shipped unchanged","Supplied by the owner for this game"],[/^props-(\w+)\.glb$/,'Original models. Built by tools/blender/props_$1.py, packed by tools/pack.mjs; sources in blender/props-$1.blend'],[/^light-(\w+)[-.].*$/,'Light of the room $1, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs'],[/^kit-\w+\.jpg$/,'Original surfaces drawn by tools/kittextures.py. Lettering: Noto Sans (SIL Open Font License 1.1, tools/fonts)']]
 if(process.argv.includes('--write')){
- for(const n in now)for(const [r,t] of OWN)if(r.test(n))old[n]={...old[n],source:n.replace(r,t),licence:'Original project work'}
+ for(const n in now)for(const [r,t,l] of OWN)if(r.test(n))old[n]={...old[n],source:n.replace(r,t),licence:l||'Original project work'}
  for(const n in now)now[n]={source:old[n]?.source||'UNRECORDED',licence:old[n]?.licence||'UNRECORDED',...now[n]}
  writeFileSync(list,JSON.stringify(now,null,1)+'\n');old=now
 }

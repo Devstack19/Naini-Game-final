@@ -255,7 +255,9 @@ def car(S):
   add(lean(lathe([(.021,R-.001),(.026,R*.8),(.029,R*.45),(.030,.001)],30,'y'),p,n,.35),((.80,.83,.86),.05,.55,1),mirror=True,smooth=70)
  xo=max(q[0] for q in lamp);p,n=on(xo-.055,cz+.01);add(lean(ball(0,-.028,0,.026,.012,.030,18,.8),p,n,.6),AMBER,mirror=True)
  patch(front_(soften(S['drl'],.006,2)),.0105,((.95,.96,1),.2,0,1),True,back=.008);patch(front_(soften(S['grille'],.03,3)),.004,UNDER,back=.03)
- gx=[p[0] for p in S['grille']];gz=[p[1] for p in S['grille']];n=S.get('bars',4)
+ gx=[p[0] for p in S['grille']];gz=[p[1] for p in S['grille']];n=0 if S.get('slots') else S.get('bars',4)
+ for i in range(S.get('slots',0)): # upright bars of body colour with dark gaps
+  x=lerp(min(gx)+.02,max(gx)-.02,i/(S['slots']-1));q,_=on(x,(min(gz)+max(gz))/2);add(box(x,q.y+.004,(min(gz)+max(gz))/2,.052,.022,max(gz)-min(gz)-.01,.009),PAINT)
  for i in range(n):
   z=lerp(min(gz)+.018,max(gz)-.018,i/(n-1));hw=max(gx)*(.96 if S.get('straight') else lerp(.86,.98,i/(n-1)));P=[on(lerp(-hw,hw,j/12),z)[0]+Vector((0,.007,0)) for j in range(13)];add(tube(P,.0062,8,2),CHROME if S.get('chrome',True) else BLACK)
  patch(front_(soften(S['intake'],.03,3)),.0095,UNDER,back=.03);p,_=on(0,(min(gz)+max(gz))/2);add(lathe([(-.012,.040),(.002,.040),(.007,.037),(.006,.031),(.001,.030)],36,'y',tuple(p+Vector((0,.012,0)))),CHROME);add(prism([(-.024,-.012),(-.008,.014),(0,.003),(.008,.018),(.024,-.012)],'y',p.y+.010,p.y+.018),CHROME).data.transform(Matrix.Translation((0,0,p.z)))
@@ -273,7 +275,7 @@ def car(S):
   p,_=onside(y,S['crease']+.055);add(tube([(p.x-.012,y+.085,p.z),(p.x+.026,y+.062,p.z),(p.x+.030,y,p.z),(p.x+.026,y-.062,p.z),(p.x-.012,y-.085,p.z)],.0105,8,4,flat=.7),CHROME if S.get('chrome',True) else PAINT,mirror=True);add(ball(p.x-.012,y,p.z,.016,.055,.024,14),UNDER,mirror=True)
   if y>B:
    for o,k_ in zip(parts[-4:],('door0','door1','door0','door1')):o['node']=k_
- my,mz=yA(zb)-.14,belt+.085;add(tube([(hwz(belt)-.02,my,belt+.02),(W+.02,my+.005,mz-.03),(W+.05,my+.01,mz-.02)],.022,8,4,flat=.6),BLACK,mirror=True);add(ball(W+.115,my+.015,mz,.112,.062,.072,22,.62),PAINT,mirror=True);add(ball(W+.115,my-.036,mz,.094,.016,.056,18,.5),((.7,.72,.74),.03,1,0),mirror=True);add(box(W+.19,my+.045,mz,.05,.03,.012,.005),AMBER,mirror=True)
+ my,mz=yA(zb)-.14,belt+.085;q,_=onside(my-.03,belt-.05);add(tube([(q.x-.03,my-.03,belt-.05),(q.x+.03,my-.01,belt-.01),(W+.03,my+.005,mz-.03),(W+.06,my+.01,mz-.02)],.022,8,4,flat=.6),BLACK,mirror=True);add(ball(W+.115,my+.015,mz,.112,.062,.072,22,.62),PAINT,mirror=True);add(ball(W+.115,my-.036,mz,.094,.016,.056,18,.5),((.7,.72,.74),.03,1,0),mirror=True);add(box(W+.19,my+.045,mz,.05,.03,.012,.005),AMBER,mirror=True)
  for i,o in enumerate(parts[-8:]):o['node']=('door0','door1')[i%2]
  for x0,x1 in((-.52,.02),(.05,.56)):
   q=lambda x,z:Vector((x,yA(z)+.005-(abs(x)/S['wb'])**4*.16,z));add(tube([q(x0+.12,belt-.015)+Vector((0,.05,0)),q((x0+x1)/2,belt+.045),q(x1,belt+.075)],.006,6,4),BLACK);add(tube([q(x0+.10,belt+.035),q(x1+.06,belt+.105)],.005,5),BLACK)
@@ -622,6 +624,153 @@ def pickup():
  for i,(x,y) in enumerate(((-.62,yf),(.62,yf),(-.62,yr),(.62,yr))):wh.append(wheel(f'wheel{i}',r,.16,.165,(x,r,-y),'steel',1 if x>0 else -1))
  for y in(yf,yr):add(tube([(-.6,y,r),(.6,y,r)],.035,10),DARK)
  return dict(kind='car',half=[W+.03,1.94],height=1.86,wheels=[dict(at=w['at'],r=w['r'],w=w['w']) for w in wh],steer=dict(at=[st.x,st.z,-st.y],tilt=.7,r=.175),hip=[.34,.92,-.78],feet=[[.24,.48,-1.36],[.46,.48,-1.38]],lamps=[[.50,.80,-L-.02]],tail=[[.6,.6,1.95]],exhaust=[-.4,.3,1.9],mass=1150)
+# ---- the showroom: four cars from the same tools, each with parts of its own
+RIDGE=dict(L=3.96,W=1.80,H=1.86,belt=1.16,r=.390,rim=.225,axles=(1.23,-1.21),nose=1.10,tail=1.0,crease=.92,plan=10,top=[(-1,1.02),(-.95,1.13),(-.6,1.16),(.34,1.16),(.46,1.15),(.86,1.12),(.95,1.09),(1,1.0)],cabin=(.86,.56,-1.70,-1.86),wb=.80,wt=.695,pillar=-.16,c=(.42,.40),quarter=(.30,.33,.09,.09),clad=.150,seat=(-.04,.70,-.80),mass=1650,chrome=False,rear0=.10,tyre=.245,bulb=.080,slots=7,
+ lamp=[(.62+.112*cos(i/14*tau),.930+.112*sin(i/14*tau)) for i in range(14)],bulbs=(0,),drl=[(.50,.780),(.74,.780),(.74,.768),(.50,.768)],grille=[(-.44,.80),(-.44,1.02),(.44,1.02),(.44,.80)],intake=[(-.46,.50),(-.46,.62),(.46,.62),(.46,.50)],fog=(.66,.56),rear=[(.70,.76),(.70,1.02),(.82,1.02),(.82,.76)],ind=[(.71,.93),(.71,1.0),(.81,1.0),(.81,.93)],rev=[(.71,.78),(.71,.84),(.81,.84),(.81,.78)],plate=(.62,.58),number='UK 04 AJ 4400',gate=.62)
+NAINA=dict(L=3.80,W=1.73,H=1.495,belt=.965,r=.314,rim=.215,axles=(1.225,-1.225),nose=.86,tail=.95,crease=.75,plan=4.5,top=[(-1,.78),(-.93,.925),(-.6,.970),(.34,.965),(.52,.935),(.80,.865),(.94,.78),(1,.67)],cabin=(1.12,.36,-1.34,-1.72),wb=.775,wt=.580,pillar=-.13,c=(.36,.34),quarter=(.23,.27,.11,.10),clad=.075,seat=(.14,.54,-.66),mass=980,wheel='sport',chrome=False,bars=3,tyre=.195,
+ lamp=[(.42,.665),(.76,.665),(.83,.79),(.74,.80),(.45,.715)],bulbs=(-.03,.07),drl=[(.43,.705),(.80,.796),(.80,.784),(.43,.693)],grille=[(-.36,.60),(-.40,.665),(.40,.665),(.36,.60)],intake=[(-.56,.28),(-.50,.47),(.50,.47),(.56,.28)],fog=(.70,.41),rear=[(.50,.76),(.56,.90),(.84,.92),(.84,.76)],ind=[(.57,.84),(.58,.875),(.83,.885),(.83,.845)],rev=[(.53,.775),(.54,.81),(.70,.815),(.70,.775)],plate=(.50,.60),number='UK 04 AK 0909',gate=.52)
+HIMADRI=dict(L=4.74,W=1.90,H=1.765,belt=1.115,r=.372,rim=.262,axles=(1.44,-1.42),nose=1.02,tail=1.0,crease=.86,plan=6.0,top=[(-1,.92),(-.93,1.08),(-.6,1.115),(.28,1.115),(.46,1.10),(.80,1.045),(.94,.98),(1,.86)],cabin=(1.26,.50,-2.02,-2.27),wb=.845,wt=.655,pillar=-.10,c=(.74,.70),quarter=(.64,.66,.10,.11),clad=.060,seat=(.24,.64,-.74),mass=1890,rails=True,tyre=.235,bars=5,
+ lamp=[(.50,.86),(.84,.84),(.91,.925),(.86,.955),(.52,.925)],bulbs=(-.09,.0,.085),drl=[(.50,.80),(.88,.80),(.88,.788),(.50,.788)],grille=[(-.44,.70),(-.47,.95),(.47,.95),(.44,.70)],intake=[(-.60,.36),(-.55,.52),(.55,.52),(.60,.36)],fog=(.74,.47),rear=[(.50,.93),(.52,1.03),(.92,1.05),(.93,.90)],ind=[(.72,.965),(.72,.995),(.91,1.005),(.91,.97)],rev=[(.53,.945),(.54,.98),(.68,.985),(.68,.945)],plate=(.60,.72),number='UK 04 AL 7007',gate=.56)
+KINGFISHER=dict(L=4.36,W=1.85,H=1.335,belt=.885,r=.336,rim=.250,axles=(1.31,-1.27),nose=.74,tail=.90,crease=.69,plan=4.0,top=[(-1,.80),(-.95,.90),(-.78,.925),(-.5,.90),(.24,.885),(.42,.865),(.72,.815),(.92,.755),(1,.64)],cabin=(1.06,.14,-.78,-1.72),wb=.765,wt=.530,pillar=-.34,c=(.24,.50),clad=0,seat=(.06,.37,-.76),mass=1390,wheel='sport',chrome=False,bars=2,rear0=.045,tyre=.235,bulb=.036,
+ lamp=[(.46,.535),(.78,.555),(.83,.635),(.74,.640),(.49,.580)],bulbs=(-.07,.02,.09),drl=[(.47,.520),(.79,.541),(.79,.531),(.47,.510)],grille=[(-.30,.445),(-.38,.520),(.38,.520),(.30,.445)],intake=[(-.62,.24),(-.56,.40),(.56,.40),(.62,.24)],fog=(.74,.35),rear=[(.14,.755),(.16,.80),(.86,.815),(.87,.745)],ind=[(.68,.765),(.68,.785),(.86,.795),(.86,.77)],rev=[(.50,.765),(.50,.783),(.64,.788),(.64,.768)],plate=(.43,.60),number='UK 04 AM 1000',gate=.50)
+def spare(r,w,rim,at):
+ # a road wheel turned to face backwards and let into the body
+ n=len(parts);wheel('body',r,w,rim,(0,0,0),'alloy',1);M=Matrix.Translation(at)@Matrix.Rotation(-pi/2,4,'Z')
+ for o in parts[n:]:o.data.transform(M)
+def ridge():
+ i=car(RIDGE);L=RIDGE['L']/2;W=RIDGE['W']/2;H=RIDGE['H'];F=((.03,.03,.032),.45,.4,0)
+ spare(.355,.215,.215,(.04,-L-.125,.985));add(box(.04,-L-.02,.985,.20,.10,.20,.02),F)
+ add(box(0,L+.055,.60,1.50,.13,.17,.03,3),F);add(tube([(-.42,L+.10,.66),(-.40,L+.13,.90),(.40,L+.13,.90),(.42,L+.10,.66)],.026,12,6),F,smooth=60)
+ for s in(-1,1):
+  add(tube([(s*.56,L+.115,.60),(s*.56,L+.175,.595),(s*.50,L+.175,.595),(s*.50,L+.115,.60)],.013,8,4),((.55,.03,.02),.4,.2,0));add(box(s*(W+.045),.02,.335,.13,1.62,.045,.018),F);add(box(s*(W+.045),.02,.36,.10,1.50,.006,.002),RUBBER)
+  add(lathe([(-.02,.052),(.012,.055),(.018,.046)],24,'y',(s*.27,L+.13,.80)),DARK);add(lathe([(.013,.047),(.019,.001)],24,'y',(s*.27,L+.13,.80)),LAMP)
+ add(tube([(W-.02,.92,1.02),(W+.035,.88,1.12),(W+.03,.80,1.30),(W-.045,.62,H-.02),(W-.055,.58,H+.10)],.032,12,6),F,smooth=60);add(box(W-.055,.60,H+.14,.10,.12,.09,.02),F)
+ x=RIDGE['wt']-.05;y0,y1=.36,-1.50
+ for s in(-1,1):
+  add(tube([(s*x,y0,H+.09),(s*x,y1,H+.09)],.014,8),F)
+  for y in(y0-.05,(y0+y1)/2,y1+.05):add(tube([(s*x,y,H-.01),(s*x,y,H+.09)],.012,8),F)
+ for q in range(8):y=lerp(y0,y1,q/7);add(tube([(-x,y,H+.09),(x,y,H+.09)],.010,6),F)
+ add(box(0,y0+.03,H+.135,1.0,.05,.055,.012),F)
+ for q in range(8):add(box(-.42+q*.12,y0+.057,H+.135,.095,.006,.036,.003),LAMP)
+ add(box(-.30,-1.12,H+.175,.17,.34,.15,.03,3),((.16,.20,.07),.55,.1,0));add(box(.18,-1.10,H+.135,.44,.40,.07,.02),((.30,.20,.10),.8,0,0))
+ i['half']=[W+.10,L+.20];i['height']=H+.1;return i
+def naina():
+ i=car(NAINA);L=NAINA['L']/2;W=NAINA['W']/2;H=NAINA['H']
+ # spoiler over the back window, twin pipes in a diffuser, red pinstripe on the sill
+ rows=[]
+ for k in range(13):x=-1+k/6;y=-1.36-.10*(1-x*x*.4);rows.append([Vector((x*.52,y+.10,H-.045)),Vector((x*.52,y-.02,H-.016)),Vector((x*.52,y-.17,H-.040)),Vector((x*.52,y-.16,H-.058)),Vector((x*.52,y-.02,H-.050))])
+ add(grid(rows),PAINT,smooth=60);add(box(0,-L-.012,.315,.86,.07,.13,.02),UNDER)
+ for s in(-1,1):
+  add(lathe([(-.05,.034),(.03,.036),(.032,.030),(-.03,.028)],24,'y',(s*.34,-L-.055,.300)),CHROME)
+  add(box(s*(W-.02),.0,.285,.07,1.62,.020,.004),((.55,.02,.015),.35,.1,0))
+ return i
+def himadri():
+ i=car(HIMADRI);L=HIMADRI['L']/2;W=HIMADRI['W']/2
+ # chrome along the doors, side steps, twin tail pipes, a light bar across the tail
+ for s in(-1,1):add(box(s*(W+.012),-.05,.335,.12,2.05,.030,.012),STEEL);add(box(s*(W+.006),.02,.505,.016,1.78,.018,.004),CHROME);add(box(s*.52,-L+.035,.300,.17,.13,.045,.014),CHROME)
+ add(box(0,-L-.006,.985,1.02,.030,.026,.008),TAIL);return i
+def kingfisher():
+ i=car(KINGFISHER);L=KINGFISHER['L']/2;W=KINGFISHER['W']/2
+ # ducktail, diffuser with fins, four pipes, blades along the sill
+ rows=[]
+ for k in range(15):x=-1+k/7;y=-L+.10+.10*x*x;rows.append([Vector((x*.74,y+.16,.900)),Vector((x*.74,y+.02,.935+.012*(1-x*x))),Vector((x*.74,y-.075,.972+.014*(1-x*x))),Vector((x*.74,y-.080,.955)),Vector((x*.74,y+.02,.895))])
+ add(grid(rows),PAINT,smooth=60);add(box(0,-L+.040,.270,1.02,.14,.14,.02),UNDER)
+ add(box(0,L-.13,.215,1.02,.24,.016,.005),BLACK)
+ for q in range(5):add(box(-.24+q*.12,-L-.01,.255,.010,.12,.11,.003),BLACK)
+ for s in(-1,1):
+  for d in(.0,.095):add(lathe([(-.05,.038),(.03,.040),(.032,.034),(-.03,.030)],24,'y',(s*(.36+d),-L-.02,.285)),((.30,.30,.31),.18,1,0))
+  add(box(s*(W-.005),.0,.215,.10,1.86,.022,.006),BLACK);
+ return i
+def motor(kind):
+ # Two more motorcycles: 'racer' leans over its tank behind a fairing, 'cruiser' sits long and low behind a big twin.
+ R=kind=='racer';F=((.02,.02,.021),.4,.3,0);ALU=((.50,.51,.52),.28,1,0);E=((.30,.30,.31),.38,.9,0)
+ r,yf,yr,rim=(.305,.70,-.69,.215) if R else (.335,.90,-.74,.220)
+ def loft(S,f=PAINT,node='body',n=28,e=.8,smooth=70):
+  # sections along the machine: y, half width, middle height, half height
+  rows=[]
+  for i in range(33):
+   t=i/32*(len(S)-1);k=min(len(S)-2,int(t));q=t-k;g=lambda a:S[max(0,min(len(S)-1,a))];v=[.5*((2*g(k)[c])+(g(k+1)[c]-g(k-1)[c])*q+(2*g(k-1)[c]-5*g(k)[c]+4*g(k+1)[c]-g(k+2)[c])*q*q+(3*g(k)[c]-3*g(k+1)[c]+g(k+2)[c]-g(k-1)[c])*q**3) for c in range(4)];w,h=max(.004,v[1]),max(.004,v[3])
+   rows.append([Vector((math.copysign(abs(cos(a))**e,cos(a))*w,v[0],v[2]+math.copysign(abs(sin(a))**e,sin(a))*h)) for a in [j/n*tau for j in range(n)]])
+  return add(grid(rows),f,node,smooth)
+ def guard(node,cy,cz,a0,a1,q,w,f=PAINT):
+  rows=[]
+  for i in range(25):a=lerp(a0,a1,i/24);n=Vector((0,cos(a),sin(a)));rows.append([Vector((0,cy,cz))+n*(q-.030*b*b)+Vector((b*w,0,0)) for b in [-1+j/4 for j in range(9)]]+[Vector((0,cy,cz))+n*(q-.004-.030*b*b)+Vector((b*(w-.003),0,0)) for b in [1-j/4 for j in range(9)]])
+  add(grid(rows),f,node,60)
+ if R:
+  # twin spars, swinging arm, engine
+  for s in(-1,1):add(tube([(s*.045,.42,.84),(s*.125,.28,.76),(s*.130,-.02,.60),(s*.105,-.16,.42)],.026,12,6,flat=1.5),ALU,smooth=60);add(tube([(s*.095,-.16,.40),(s*.105,-.42,.38),(s*.095,yr,r)],.024,12,5,flat=1.4),ALU,smooth=60);add(tube([(s*.075,-.18,.72),(s*.080,-.52,.79),(s*.045,-.86,.87)],.013,8,4),F)
+  add(ball(0,.10,.42,.145,.215,.150,26,.62),E);add(box(0,.20,.58,.27,.17,.17,.03,3,rx(-.45)),E)
+  # tank, saddle, tail unit
+  loft([(.33,.03,.86,.02),(.27,.120,.885,.075),(.12,.158,.900,.105),(-.06,.140,.872,.090),(-.20,.075,.820,.050),(-.25,.02,.800,.02)]);loft([(-.17,.09,.800,.020),(-.30,.150,.812,.034),(-.46,.140,.835,.034),(-.52,.09,.858,.020)],LEATHER)
+  loft([(-.34,.060,.765,.035),(-.50,.125,.800,.070),(-.70,.108,.862,.062),(-.90,.060,.915,.032),(-.98,.020,.930,.012)]);loft([(-.50,.085,.862,.020),(-.62,.100,.895,.032),(-.76,.072,.925,.020)],LEATHER)
+  # fairing: nose, sides that sweep under the engine, screen, lamps
+  loft([(.86,.012,.800,.012),(.80,.085,.822,.050),(.66,.150,.870,.090),(.48,.185,.880,.110),(.32,.172,.850,.085),(.20,.150,.800,.03)])
+  for s in(-1,1):
+   rows=[]
+   for i in range(17):
+    t=i/16;top=(lerp(.60,.02,t),lerp(.865,.715,t**.8));bot=(lerp(.34,-.20,t),lerp(.40,.225,min(1,t*1.8)));rows.append([Vector((s*(.178-.030*(2*q-1)**2-.055*max(0,q-.72)/.28-.018*t+.012*sin(q*9)),lerp(top[0],bot[0],q),lerp(top[1],bot[1],q))) for q in [j/12 for j in range(13)]])
+   o=grid(rows,False,False);mod(o,'SOLIDIFY',thickness=.006);add(o,PAINT,smooth=60)
+   add(tube([(s*.184,.36,.70),(s*.187,.20,.62),(s*.180,.06,.50),(s*.165,-.06,.36)],.011,8,6,flat=.5),BLACK)
+   o=ball(s*.078,.775,.838,.062,.050,.024,22,.7,ry(-s*.30)@rz(-s*.50));add(o,LAMP,smooth=60);add(ball(s*.078,.766,.841,.071,.050,.032,22,.7,ry(-s*.30)@rz(-s*.50)),BLACK,smooth=60)
+   add(tube([(s*.150,.56,.965),(s*.215,.53,1.02),(s*.262,.52,1.045)],.007,6,4),BLACK);add(ball(s*.292,.52,1.050,.060,.020,.034,20,.7),BLACK);add(ball(s*.292,.508,1.050,.051,.012,.027,18,.7),((.7,.72,.74),.03,1,0));add(ball(s*.176,.60,.835,.016,.040,.012,14),AMBER);add(ball(s*.075,-.90,.850,.040,.016,.012,14),AMBER)
+  rows=[]
+  for i in range(15):t=i/14;rows.append([Vector((sin(a)*(.135-.040*t),lerp(.700,.440,t)-.070*(1-cos(a))*2,.938+.150*sin(t*pi*.5)-.050*(1-cos(a))*2)) for a in [(-1+j/8)*1.2 for j in range(17)]])
+  add(grid(rows,False,False),((.08,.10,.11),.05,0,5),smooth=70)
+  # belly pan, pipe and stubby silencer
+  loft([(.24,.06,.300,.04),(.10,.135,.270,.065),(-.14,.130,.255,.055),(-.26,.06,.270,.030)]);add(tube([(.05,.24,.52),(.08,.31,.42),(.09,.20,.24),(.10,-.14,.215),(.13,-.30,.30)],.022,14,8),((.52,.48,.43),.24,1,0),smooth=60);add(tube([(.145,-.28,.30),(.165,-.40,.36),(.185,-.66,.45)],lambda t:.030+.026*min(1,t*4),20,8),((.13,.13,.135),.34,.9,0),smooth=60);add(tube([(.184,-.65,.446),(.187,-.69,.460)],.046,20),STEEL)
+  add(tube([(.0,-.94,.910),(.0,-1.02,.74)],.014,8),F);add(box(0,-1.035,.70,.18,.006,.11,.003),PLATE);add(text('UK 04\nAN 4000',.046,(0,-1.0395,.70),rx(pi/2)),((.01,.01,.01),.6,0,0));add(ball(0,-.965,.922,.050,.030,.016,18,.7),TAIL)
+  for s in(-1,1):add(tube([(s*.10,-.26,.42),(s*.235,-.27,.425)],.011,8),ALU)
+  add(tube([(-.10,.02,.25),(-.17,.06,.225),(-.19,.17,.22)],.008,6,4),STEEL)
+ else:
+  add(tube([(0,.50,.80),(0,.30,.79),(0,-.10,.68),(0,-.34,.52),(0,-.36,.34)],.019,10,5),F);add(tube([(0,.52,.76),(0,.42,.44),(0,.34,.26),(0,.0,.215),(0,-.34,.26)],.020,10,5),F)
+  for s in(-1,1):add(tube([(s*.05,-.32,.33),(s*.115,-.50,.33),(s*.120,yr,r)],.019,8,4),F);add(tube([(s*.05,-.14,.66),(s*.130,-.44,.60),(s*.140,-.90,.66),(s*.120,-1.05,.70)],.015,8,5),CHROME);add(tube([(s*.125,-.62,r+.08),(s*.140,-.52,.60)],.026,12),CHROME)
+  # a wide tank, a deep saddle and a stepped pillion, a backrest
+  loft([(.47,.03,.80,.02),(.40,.130,.815,.080),(.22,.185,.830,.115),(.02,.165,.800,.095),(-.13,.085,.745,.055),(-.18,.02,.730,.02)]);loft([(-.13,.09,.690,.030),(-.28,.185,.690,.060),(-.46,.190,.715,.065),(-.54,.12,.760,.045)],LEATHER);loft([(-.50,.10,.775,.030),(-.66,.130,.790,.040),(-.84,.110,.790,.030)],LEATHER)
+  add(tube([(-.105,-.84,.70),(-.105,-.98,.98),(-.06,-1.02,1.10),(.06,-1.02,1.10),(.105,-.98,.98),(.105,-.84,.70)],.010,8,5),CHROME);add(ball(0,-.985,1.02,.095,.030,.085,22,.7),LEATHER)
+  add(box(0,.14,.945,.075,.30,.010,.004),CHROME);add(lathe([(0,.040),(.012,.042),(.016,.034),(.017,.001)],26,'z',(0,.20,.945)),CHROME)
+  # the twin: crankcase, two finned barrels leaning apart, round air cleaner
+  add(ball(0,.06,.335,.120,.225,.120,26,.72),E);add(ball(0,-.21,.345,.105,.120,.095,22,.72),E)
+  for a in(-.42,.42):
+   M=Matrix.Translation((0,.07,.38))@Matrix.Rotation(-a,4,'X')
+   for i in range(11):o=box(0,0,.075+i*.019,.180+(.02 if i>7 else 0),.165,.0065,.003,1);o.data.transform(M);add(o,((.16,.16,.17),.5,.8,0) if i<8 else ALU)
+   o=lathe([(0,.062),(.26,.062)],20,'z');o.data.transform(M);add(o,DARK);o=ball(0,0,.295,.092,.085,.034,22,.7);o.data.transform(M);add(o,CHROME)
+  add(lathe([(0,.085),(.045,.088),(.056,.070),(.060,.001)],30,'x',(.090,.06,.565)),CHROME,smooth=50)
+  for s in(-1,1):add(lathe([(0,.100),(s*.030,.097),(s*.042,.074),(s*.046,.001)],30,'x',(s*.095,.02,.330)),((.62,.63,.64),.2,1,0),smooth=50)
+  for q,z in((0,.300),(1,.215)):add(tube([(.07,.24-.30*q,.55),(.13,.30-.30*q,.44),(.165,.20-.22*q,z+.03),(.170,-.20,z)],.023,14,8),CHROME,smooth=60);add(tube([(.170,-.18,z),(.178,-.40,z),(.182,-1.0,z+.02)],lambda t:.026+.018*min(1,t*4),20,8),CHROME,smooth=60)
+  # leather bags with buckles, valanced guards
+  for s in(-1,1):
+   add(box(s*.250,-.74,.545,.15,.40,.27,.045,4),((.10,.045,.020),.62,0,10));add(box(s*.255,-.74,.660,.165,.415,.060,.022,3),((.085,.036,.016),.6,0,10))
+   for y in(-.62,-.86):add(box(s*.333,y,.56,.006,.030,.24,.002),((.05,.022,.010),.6,0,0));add(box(s*.338,y,.50,.006,.040,.030,.003),CHROME)
+   add(tube([(s*.10,.30,.30),(s*.29,.34,.315)],.012,8),CHROME);add(tube([(s*.20,.33,.312),(s*.31,.345,.318)],.020,12),RUBBER)
+  guard('body',yr,r,.55,3.25,.390,.100);p=Vector((0,yr+cos(2.75)*.40,r+sin(2.75)*.40));add(ball(0,p.y-.02,p.z+.03,.050,.032,.036,20),TAIL);add(box(0,p.y-.035,p.z-.09,.20,.006,.115,.003),PLATE);add(text('UK 04\nAP 1200',.048,(0,p.y-.0395,p.z-.09),rx(pi/2)),((.01,.01,.01),.6,0,0))
+  for s in(-1,1):add(tube([(0,p.y+.03,p.z+.03),(s*.15,p.y+.02,p.z+.05)],.007,6),CHROME);add(ball(s*.17,p.y+.015,p.z+.05,.030,.028,.030,16),AMBER)
+  add(tube([(-.10,.10,.24),(-.20,.16,.20),(-.22,.28,.20)],.009,6,4),CHROME)
+ # ---- what turns with the bars
+ rake=.42 if R else .60;ax=Vector((0,-sin(rake),cos(rake)));foot=Vector((0,yf,r));N='fork';off=-.030 if R else -.060;Q=.50 if R else .62;head=foot+ax*Q+Vector((0,off,0));P=lambda u,x=0,f=0:tuple(foot+ax*u+Vector((x,f*cos(rake)+off*(u>0),f*sin(rake))))
+ X=.098 if R else .112
+ for s in(-1,1):add(tube([P(-.02,s*X,.02),P(.30,s*X)],.024 if R else .029,14,3),((.62,.40,.10),.25,.9,0) if R else CHROME,N,60);add(tube([P(.24,s*X),P(Q+.08,s*X)],.030 if R else .021,14),((.08,.08,.085),.3,.8,0) if R else CHROME,N,60)
+ for u in(Q-.16,Q+.05):add(box(*P(u),X*2+.07,.070,.030,.012,2,rx(rake)),F if R else CHROME,N)
+ if R:
+  gr=[(P(Q+.03,s*.115),P(Q+.02,s*.330,-.115)) for s in(-1,1)];guard(N,yf,r,.35,2.35,.335,.066);add(box(*P(Q+.12,0,.03),.13,.02,.075,.008,2,rx(-.5)),DIAL,N)
+ else:
+  h=P(Q-.06,0,.13);add(ball(h[0],h[1]-.045,h[2],.100,.105,.100,28),CHROME,N,60);add(lathe([(-.012,.098),(.018,.105),(.030,.101),(.022,.092)],32,'y',h),CHROME,N,60);add(ball(h[0],h[1]+.018,h[2],.091,.022,.091,24),LAMP,N,60)
+  gr=[]
+  for s in(-1,1):A_=[P(Q+.07,s*.05,-.02),P(Q+.20,s*.14,-.02),P(Q+.24,s*.30,-.14),P(Q+.20,s*.43,-.30)];add(tube([P(Q+.07,0,-.02)]+A_,.0125,10,6),CHROME,N,60);gr.append((A_[2],A_[3]));add(ball(*P(Q-.06,s*.175,.10),.030,.028,.030,16),AMBER,N);add(tube([P(Q-.06,s*X,.06),P(Q-.06,s*.165,.09)],.007,6),CHROME,N)
+  guard(N,yf,r,-.15,2.75,.388,.086);add(lathe([(0,.045),(.03,.047),(.034,.040),(.035,.001)],26,'z',P(Q+.09,0,.05)),CHROME,N,50)
+ for s,(a,b) in zip((-1,1),gr):
+  a,b=Vector(a),Vector(b);add(tube([tuple(a),tuple(b)],.0115,10),F if R else CHROME,N,60);add(tube([tuple(lerp(a,b,.42)),tuple(b+(b-a)*.05)],.0178,12),RUBBER,N,60);add(tube([tuple(lerp(a,b,.35)+Vector((0,.045,0))),tuple(b+Vector((0,.055,-.008)))],.0055,6),STEEL,N);add(box(*tuple(lerp(a,b,.34)),.050,.045,.040,.010),F,N)
+  if not R:m=lerp(a,b,.30);add(tube([tuple(m),tuple(m+Vector((s*.03,.03,.14)))],.005,6),CHROME,N);add(lathe([(-.012,.052),(.006,.056),(.014,.040),(.017,.001)],24,'y',tuple(m+Vector((s*.04,.035,.18)))),CHROME,N,60);add(lathe([(-.0125,.001),(-.0125,.049)],20,'y',tuple(m+Vector((s*.04,.035,.18)))),((.7,.72,.74),.03,1,0),N)
+ add(tube([P(Q,.05,.03),P(Q*.6,.13,.06),P(.10,.115,.03)],.0048,6,5),BLACK,N)
+ wh=[wheel('wheel0',r,.120 if R else .130,rim,(0,r,-yf),'sport' if R else 'alloy'),wheel('wheel1',r,.180 if R else .170,rim,(0,r,-yr),'sport' if R else 'alloy')]
+ for nd,ss in(('wheel0',(-1,1) if R else (-1,)),('wheel1',(1,))):
+  for s in ss:add(lathe([(s*.066,.150),(s*.071,.150),(s*.071,.080),(s*.066,.080)],40,'x',(0,0,0),True),STEEL,nd)
+ for s in((-1,1) if R else (-1,)):q=P(.10,s*.074,-.12);add(box(*q,.040,.055,.095,.014,2,rx(rake)),((.60,.42,.10),.3,.8,0) if R else STEEL,N)
+ for o in parts:
+  if o['node']==N:o.data.transform(Matrix.Translation(-head))
+ c=lambda v:[round(v[0],4),round(v[2],4),round(-v[1],4)];hold=[c(lerp(Vector(a),Vector(b),.68)-head) for a,b in gr];W_=[dict(at=w['at'],r=w['r'],w=w['w']) for w in wh]
+ if R:return dict(kind='bike',half=[.36,1.04],height=1.12,wheels=W_,fork=dict(at=c(head),rake=rake),grips=hold,hip=[0,.945,.34],feet=[[-.195,.475,.27],[.195,.475,.27]],lamps=[[0,.838,-.80]],tail=[[0,.922,.99]],exhaust=[.187,.46,.70],mass=172)
+ return dict(kind='bike',half=[.44,1.20],height=1.18,wheels=W_,fork=dict(at=c(head),rake=rake),grips=hold,hip=[0,.845,.34],feet=[[-.27,.390,-.34],[.27,.390,-.34]],lamps=[[0,round(h[2],3),round(-h[1]-.02,3)]],tail=[[0,round(p.z+.03,3),round(-p.y+.04,3)]],exhaust=[.182,.32,1.02],mass=265)
+BUILD.update(ridge=ridge,naina=naina,himadri=himadri,kingfisher=kingfisher,racer=lambda:motor('racer'),cruiser=lambda:motor('cruiser'))
 def finish(name,info):
  nodes={}
  for o in parts:nodes.setdefault((o['node'],{4:'paint',5:'glass'}.get(json.loads(o['finish'])[3],'trim')),[]).append(o)
@@ -704,4 +853,4 @@ if __name__=='__main__':
  if '--preview' in a:i=a.index('--preview');folder=a[i+1];del a[i:i+2]
  for n in a or BUILD:
   clear();info=BUILD[n]();made=finish(n,info)
-  if folder:preview(n,made,info,folder,{'suv':(.30,.02,.025),'taxi':(.75,.75,.73),'sedan':(.05,.09,.16),'bus':(.75,.70,.58),'bike':(.02,.05,.035),'trail':(.42,.13,.035),'scooter':(.10,.18,.30),'police':(.8,.8,.8),'erick':(.10,.30,.16),'pickup':(.72,.66,.45)}[n])
+  if folder:preview(n,made,info,folder,{'suv':(.30,.02,.025),'taxi':(.75,.75,.73),'sedan':(.05,.09,.16),'bus':(.75,.70,.58),'bike':(.02,.05,.035),'trail':(.42,.13,.035),'scooter':(.10,.18,.30),'police':(.8,.8,.8),'erick':(.10,.30,.16),'pickup':(.72,.66,.45),'ridge':(.13,.17,.07),'naina':(.65,.05,.02),'himadri':(.02,.03,.05),'kingfisher':(.01,.16,.30),'racer':(.55,.02,.02),'cruiser':(.10,.01,.015)}[n])

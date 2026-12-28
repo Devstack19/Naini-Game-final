@@ -63,8 +63,8 @@ export function drive(s,dt,input,env){
   const vf=v+S.front*s.w,vr=v-S.rear*s.w,longF=u*cd+vf*sd,latF=vf*cd-u*sd
   // Pull, brakes and rolling drag, each within what the axle can hold.
   const engine=pull*(pull>0?min(S.pull*m,S.power/max(abs(u),2)):S.pull*.62*m*clamp((8-abs(u))/2,0,1))*health
-  let fx=S.drive==='front'?engine:0,rx=S.drive==='rear'?engine:0
-  const stop=braking*S.brake*m,dir=sign(u)||1,coast=pull?0:abs(u)>.05?1.7*m:0
+  let fx=S.drive==='front'?engine:S.drive==='all'?engine*.45:0,rx=S.drive==='rear'?engine:S.drive==='all'?engine*.55:0
+  const stop=braking*S.brake*(input.bite??1)*m,dir=sign(u)||1,coast=pull?0:abs(u)>.05?1.7*m:0
   fx-=dir*(stop*.64+coast*.5);rx-=dir*(stop*.36+coast*.5);if(s.hand)rx=-dir*mu*Nr*.92
   const cap=m*abs(u)/q*.5;if(!pull||braking||s.hand){fx=clamp(fx,-cap,cap);rx=clamp(rx,-cap,cap)}
   fx=clamp(fx,-mu*Nf*.96,mu*Nf*.96);rx=clamp(rx,-mu*Nr*.96,mu*Nr*.96)

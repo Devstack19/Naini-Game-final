@@ -162,9 +162,9 @@ export function gallery(r,w,dU,door){
 // ---- Lakeview Motors: two cars on lit discs, a two-wheeler rail, a desk where papers are signed
 export function showroom(r,w,dU,door){
  const {D,H}=r,h=r.W/2,q=shell(r,w,dU,door,{wall:'e9e8e3',floor:'marble:c4c4be/.6',timber:0x26282b,skirt:'26282b',lamps:[[h*.45,2.4],[-h*.45,2.4],[0,5.2],[h*.45,D-2.3],[-h*.45,D-2.3]],k:.3}),{prop,slab,word,solid}=q
- const show=[['suv',0x33566f,-h*.5,3.1,.5],['ev',0x8fa79a,h*.36,5.5,-.65]]
+ const show=[['kingfisher',0x12627e,-h*.5,3.1,.5],['ridge',0x4c5a34,h*.36,5.5,-.65]]
  for(const [m,c,X,v,t] of show){const [x,z]=q.at(X,v);w.display?.(m,c,x,r.y+.112,z,r.f.ang+q.s*t+PI);q.box(X,v,1.15,1.7,1.5)}
- for(const [i,[m,c]] of [['scooter',0x9d2f2b],['bike',0x1f2f4a],['scooter',0xe9e7de]].entries()){const X=-h+1.0+i*1.05,v=D-1.3,[x,z]=q.at(X,v);w.display?.(m,c,x,r.y+.012,z,r.f.ang+PI+q.s*.35);q.box(X,v,.36,.85,1.1)}
+ for(const [i,[m,c]] of [['cruiser',0x4a0f14],['racer',0xa8161a],['scooter',0xe9e7de]].entries()){const X=-h+1.0+i*1.05,v=D-1.3,[x,z]=q.at(X,v);w.display?.(m,c,x,r.y+.012,z,r.f.ang+PI+q.s*.35);q.box(X,v,.36,.85,1.1)}
  w.fine(r,()=>{
  for(const [,,X,v] of show){prop('disc_floor',X,.0,v,0,{k:[.93,1,.93]});for(const e of [-1,1]){prop('downlight',X+e*1.1,H-.056,v);w.beam?.({at:[q.s*(X+e*1.1),H-.09,v],to:[q.s*X,.6,v],power:44,angle:70,k:4200})}}
  prop('stand_price',-h*.5+1.75,0,1.6,.3);prop('stand_price',h*.36-1.9,0,4.4,-.2);slab(-h+.3,-h+3.7,.012,.02,D-2.3,D-.25,'rug:4a4e52/1')

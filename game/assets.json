@@ -401,6 +401,12 @@
   "bytes": 330534,
   "sha256": "9fd9565de732262352b05b23f65d75743f21bb15989050326848499c2d967f16"
  },
+ "intro.mp4": {
+  "source": "The opening film. Supplied by the project's owner on 28 December 2026 as the official intro of this game, shipped unchanged",
+  "licence": "Supplied by the owner for this game",
+  "bytes": 7213725,
+  "sha256": "6aeb4de9e5e6ee7b5230fd3f2d865b244a1c792ccbd8a2626c9f47424958fb86"
+ },
  "khand-600.woff2": {
   "source": "Khand 6.0.0, Indian Type Foundry, from the npm package @fontsource/khand",
   "licence": "OFL-1.1",
@@ -1341,6 +1347,17 @@
   "textures": 0,
   "triangles": 155108
  },
+ "ride-cruiser.glb": {
+  "source": "Made for this project, tools/blender/vehicles.py",
+  "licence": "Project original",
+  "bytes": 319692,
+  "sha256": "641b87fdf8861dd0a07b899c20834dc71fdb175175fd55994546e388303d812b",
+  "nodes": 19,
+  "meshes": 18,
+  "materials": 2,
+  "textures": 0,
+  "triangles": 45898
+ },
  "ride-erick.glb": {
   "source": "Made for this project, tools/blender/vehicles.py",
   "licence": "Project original",
@@ -1351,6 +1368,39 @@
   "materials": 3,
   "textures": 0,
   "triangles": 43825
+ },
+ "ride-himadri.glb": {
+  "source": "Made for this project, tools/blender/vehicles.py",
+  "licence": "Project original",
+  "bytes": 995288,
+  "sha256": "e24092592cb8a4529900f78161bff517e8da2a8f996f0090ebc0990477ab5218",
+  "nodes": 37,
+  "meshes": 36,
+  "materials": 3,
+  "textures": 0,
+  "triangles": 157554
+ },
+ "ride-kingfisher.glb": {
+  "source": "Made for this project, tools/blender/vehicles.py",
+  "licence": "Project original",
+  "bytes": 951788,
+  "sha256": "1a128300e07deae81ba720f4c52f0a2f0d2fc6de3b1b8e894c602495b171853a",
+  "nodes": 37,
+  "meshes": 36,
+  "materials": 3,
+  "textures": 0,
+  "triangles": 150007
+ },
+ "ride-naina.glb": {
+  "source": "Made for this project, tools/blender/vehicles.py",
+  "licence": "Project original",
+  "bytes": 983328,
+  "sha256": "86dbc7228200f9b151614f7dc460f4fe4cd03c592c72d793777dfa7137395cb5",
+  "nodes": 37,
+  "meshes": 36,
+  "materials": 3,
+  "textures": 0,
+  "triangles": 155293
  },
  "ride-pickup.glb": {
   "source": "Made for this project, tools/blender/vehicles.py",
@@ -1373,6 +1423,28 @@
   "materials": 3,
   "textures": 0,
   "triangles": 162416
+ },
+ "ride-racer.glb": {
+  "source": "Made for this project, tools/blender/vehicles.py",
+  "licence": "Project original",
+  "bytes": 301404,
+  "sha256": "797491c10e17f48e9163fc6cada24637e7738172fe18c2a26067dd76a271b4ec",
+  "nodes": 22,
+  "meshes": 21,
+  "materials": 3,
+  "textures": 0,
+  "triangles": 46952
+ },
+ "ride-ridge.glb": {
+  "source": "Made for this project, tools/blender/vehicles.py",
+  "licence": "Project original",
+  "bytes": 1030280,
+  "sha256": "7de64af95ff319fdddfc430f7053a931f901286959337c6d7bca0f2998960dd3",
+  "nodes": 37,
+  "meshes": 36,
+  "materials": 3,
+  "textures": 0,
+  "triangles": 162074
  },
  "ride-scooter.glb": {
   "source": "Made for this project, tools/blender/vehicles.py",

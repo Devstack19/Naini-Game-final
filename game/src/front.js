@@ -15,11 +15,15 @@ export function createFront(h){
  // ---- the title, while the town is being built
  let far=0;const step=p=>{if(p>far){far=p;window.loadStep?.(p)}},veil=(e,on)=>on?e.setAttribute('hidden',''):e.removeAttribute('hidden') // a drawing has no `hidden` of its own
  function ready(){
-  if(loaded)return;loaded=true;step(1);const wait=calm()?0:Math.max(0,1500-(performance.now()-began))
-  setTimeout(()=>{
+  if(loaded)return;loaded=true;window.townReady=true;step(1)
+  const film=window.intro;film?film.then(()=>unveil(film.at??began)):unveil(began)
+ }
+ // The film before the title, if it is still running, is left to end first.
+ function unveil(since){
+  setTimeout(()=>{title.classList.remove('now')
    if(host!=='start'||calm()){load.classList.add('fade');setTimeout(()=>load.hidden=true,420);if(host!=='start'){veil(title,true);return}title.classList.add('full');return centre()}
    title.classList.add('full');setTimeout(()=>{load.classList.add('open');centre();h.tone(740,.09,1180)},980);setTimeout(()=>load.hidden=true,2300)
-  },wait)
+  },calm()?0:Math.max(0,1500-(performance.now()-since)))
  }
  function centre(){open=true;if(sessionStorage['naini.quick']){delete sessionStorage['naini.quick'];go('main')}else title.dataset.at='centre';touchy()}
  const touchy=()=>{const t=$('press').firstChild;t.textContent=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches?'Tap to start':'Press any key'}

@@ -2,7 +2,7 @@
 
 Written by `node tools/inventory.mjs` from the files themselves. Every piece below is original work, modelled by the Blender Python in `tools/blender/`, kept as an editable `.blend` and exported to the GLB the game loads. Sizes are width × height × depth in metres. "Used in" lists the source files that name the piece; a dash means it is built but not placed yet.
 
-**397 models, 1,877,975 triangles.** Built but not placed: bed_double_b, bedside, curtain_drawn, table_desk, tray_steel, bench_steel, sack_jute, suitcase, blind_roller, bolster, panel_relief.
+**403 models, 2,595,753 triangles.** Built but not placed: bed_double_b, bedside, curtain_drawn, table_desk, tray_steel, bench_steel, sack_jute, suitcase, blind_roller, bolster, panel_relief.
 
 ## Homes, hotel and shared furniture
 
@@ -70,7 +70,7 @@ Source `tools/blender/props_home.py` and `blender/props-home.blend`, runtime `pr
 | lamp_floor | 0.39 × 1.58 × 0.39 | 1,008 | goods.js, homes.js |
 | lamp_table | 0.30 × 0.40 × 0.30 | 1,104 | goods.js, offices.js |
 | loaf | 0.24 × 0.08 × 0.12 | 756 | bag.js, goods.js |
-| menu | 0.12 × 0.16 × 0.11 | 90 | goods.js, interiors.js, main.js, pahad.js, studio.js |
+| menu | 0.12 × 0.16 × 0.11 | 90 | front.js, goods.js, interiors.js, main.js, pahad.js, studio.js |
 | mirror | 0.44 × 0.59 × 0.02 | 444 | civic.js, goods.js, homes.js, site.js |
 | money_plant | 0.22 × 0.47 × 0.22 | 1,672 | homes.js, interiors.js |
 | newspaper | 0.31 × 0.01 × 0.40 | 134 | bag.js, civic.js, goods.js, homes.js, interiors.js, offices.js, site.js |
@@ -434,9 +434,15 @@ Source `tools/blender/vehicles.py`, three levels of detail each.
 |---|---|---|---|---|
 | bike | ride-bike.glb | 277 | 18 | 38,758 |
 | bus | ride-bus.glb | 938 | 24 | 155,108 |
+| cruiser | ride-cruiser.glb | 312 | 18 | 45,898 |
 | erick | ride-erick.glb | 307 | 21 | 43,825 |
+| himadri | ride-himadri.glb | 972 | 36 | 157,554 |
+| kingfisher | ride-kingfisher.glb | 929 | 36 | 150,007 |
+| naina | ride-naina.glb | 960 | 36 | 155,293 |
 | pickup | ride-pickup.glb | 355 | 24 | 67,386 |
 | police | ride-police.glb | 1007 | 36 | 162,416 |
+| racer | ride-racer.glb | 294 | 21 | 46,952 |
+| ridge | ride-ridge.glb | 1006 | 36 | 162,074 |
 | scooter | ride-scooter.glb | 256 | 18 | 37,685 |
 | sedan | ride-sedan.glb | 914 | 36 | 147,216 |
 | suv | ride-suv.glb | 968 | 36 | 155,929 |

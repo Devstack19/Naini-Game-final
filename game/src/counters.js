@@ -42,7 +42,7 @@ export function createOffices(g){
   gallery(p,back){return [
    {label:'Ask about the relief',run:()=>talk(p,'Carved from the survey heights. One metre on the table is about three kilometres on foot, and the hills are drawn twice as steep, which is how they feel.',back)},
    {label:'Ask about the valley',run:()=>talk(p,one(VALLEY,1),back)}]},
-  showroom(p,back){return [{label:'Ask about the two on the discs',run:()=>talk(p,'The blue one climbs. The green one whispers. Neither is for scratching.',back)}]},
+  showroom(p,back){return [{label:'Ask about the two on the discs',run:()=>talk(p,'The green one climbs. The blue one is for people with nowhere to be and every wish to get there.',back)}]},
   cyber(p,back){return w.desk?.(p,back)||[]}
  }
  return {counter:(p,back)=>OFFICE[p.kind]?.(p,back)||[]}
