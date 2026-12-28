@@ -58,4 +58,66 @@ part_('phone',()=>{
  // It all belongs to one person and is in the save.
  const mine=JSON.stringify(o().notes);g.switchTo('kabir');run_(60);verify(o().notes.length===0&&!o().gram.posts.length,'his own telephone');g.switchTo('ayaan');run_(60);verify(JSON.stringify(o().notes)===mine&&o().gram.posts.length===1);g.save();verify(JSON.parse(localStorage['naini.save']).os.notes.length===1);verify(S().bank>=0&&S().paise>=0&&o().wallet>=0)
 })
+part_('pack',()=>{
+ const g=game,B=g.bag,I=()=>S().items,key=(code,up)=>(up?onkeyup:onkeydown)({code,preventDefault(){}}),wait_=(f,n=900)=>{let i=0;while(!f()&&i++<n)one();return f()},free=()=>wait_(()=>!hands_.busy)
+ reset_(-71,-43);S().hour=11;S().weather='clear';B.reset();run_(5);const keep=JSON.stringify(I())
+ // Off the shoulders, unzipped, looked through, and back on.
+ key('KeyB');verify(B.open&&!B.shown,'the hands are at it first');verify(wait_(()=>B.shown,200),'then it lies open');verify(g.talking,'the feet stand still');key('KeyB');verify(!B.open);verify(free(),'and on again')
+ // Nothing is lost or doubled between two places.
+ const boot={},total=()=>JSON.stringify(Object.fromEntries(Object.keys({...I(),...boot}).sort().map(k=>[k,(I()[k]||0)+(boot[k]||0)])));I().apple=6;let was=total()
+ g.trunk(boot,'Boot','car');verify(B.shown&&B.other.name==='Boot','open next to it at once');B.sel='apple';B.press({do:'more'});B.press({do:'more'});B.press({do:'store'});verify(boot.apple===3&&I().apple===3&&total()===was,'three over');B.press({from:'apple'});verify(boot.apple===2&&total()===was,'one back');B.hide()
+ g.trunk({},'Glove box','glove');I().helmet=1;B.sel='helmet';B.press({do:'store'});verify(I().helmet===1&&/room|heavy/i.test(B.note),'a helmet does not go into a glove box: '+B.note);B.hide();g.trunk({},'Wardrobe','wardrobe');B.sel='apple';B.press({do:'store'});verify(I().apple===4&&/clothes/.test(B.note),'nor apples in the wardrobe');B.hide()
+ // Heavier than the pack holds.
+ {const s=S().bag.size;S().bag.size='sling';I().toolroll=1;const box={toolroll:3,rifle:1};g.trunk(box,'Trunk','home');for(let i=0;i<4;i++)B.press({from:'toolroll'});verify(/heavy|room/i.test(B.note)&&box.toolroll+I().toolroll===4,'a small bag stays small: '+B.note);B.hide();S().bag.size=s;I().toolroll=0;delete I().toolroll}
+ // Split, together, marked, in order.
+ g.trunk({},'Trunk','home');B.press({do:'alone'});B.sel='apple';B.press({do:'more'});B.press({do:'split'});verify(S().bag.piles?.apple,'in two piles');B.press({do:'join'});verify(!S().bag.piles?.apple&&I().apple===4);B.press({do:'fav'});verify(S().bag.fav.apple);B.press({do:'sort'});verify(S().bag.sort==='name');B.press({do:'sort'});B.press({do:'sort'});B.press({do:'sort'});B.hide()
+ // Put down, still there after a save, picked up again. What a job needs stays.
+ I().apple=2;B.sel='apple';verify(B.drop('apple',2)&&!I().apple&&S().dropped.length===1,'on the ground');g.save();verify(JSON.parse(localStorage['naini.save']).dropped.length===1,'and in the save');one();verify(/Pick up hill apple/i.test(g.reach()?.label||''),g.reach()?.label);press('KeyE');verify(I().apple===2&&!S().dropped.length,'and up again');free()
+ I().camera=1;verify(!B.drop('camera')&&I().camera===1,'what a job needs is not left lying');delete I().camera
+ // A meal counts bite by bite, and half an apple stays half an apple.
+ health=60;S().needs.food=40;verify(B.consume('apple'),'bites');verify(wait_(()=>S().bag.part.apple===2,900),'two bites');const mid=S().needs.food;verify(mid>40&&health>60&&I().apple===2,'each counts, the apple is still an apple');key('KeyX');verify(!hands_.busy&&S().bag.part.apple===2,'put away part eaten');run_(20)
+ verify(B.consume('apple'));verify(wait_(()=>I().apple===1,900),'and finished');verify(!S().bag.part.apple&&S().needs.food>mid);free()
+ {const b=S().body;I().water=1;b.water=30;verify(B.consume('water'),'drinks');verify(wait_(()=>!I().water,1200)&&b.water>50,'a bottle of water '+b.water);free()}
+ // Bought over the counter: in the hand, and into the pack if there is no time.
+ {const p=g.data.stores.find(p=>p.items.some(i=>i.id==='samosa'))||g.data.stalls.find(p=>p.items.some(i=>i.id==='samosa')),i=p.items.find(i=>i.id==='samosa'),n=I().samosa||0;verify(B.served(i)&&I().samosa===n+1,'a samosa in the hand');run_(40);key('KeyX');verify(I().samosa===n+1&&!hands_.busy,'kept for later');delete I().samosa;run_(10)}
+ // Bandage, vest, glasses.
+ I().bandage=1;health=40;verify(B.aid('bandage'));free();verify(health>60&&!I().bandage,'bandaged '+health);I().vest=1;B.don('vest');free();verify(S().body.armour>0&&B.look().vest,'the vest is on');B.don('vest');free();verify(!S().body.armour,'and off');I().shades=1;B.don('shades');free();verify(B.isOn('shades'));B.don('shades');free()
+ delete I().vest;delete I().helmet;delete I().shades;delete I().apple
+})
+part_('kit',()=>{
+ const g=game,B=g.bag,I=()=>S().items,key=(code,up)=>(up?onkeyup:onkeydown)({code,preventDefault(){}}),wait_=(f,n=600)=>{let i=0;while(!f()&&i++<n)one();return f()},free=()=>wait_(()=>!hands_.busy)
+ reset_(-934,-1218);Object.assign(I(),{pistol:1,rounds:14,torch:1,lathi:1,spray:1,rifle:1,cartridges:5,binoculars:1,camera_:1});S().kit.mag={pistol:3,rifle:5,spray:8};B.reset();one()
+ key('Tab');verify(wheel.on&&wheel.kind==='kit','the ring of things');const R=B.ring(),at=id=>B.ring().items.findIndex(c=>c.id===id);verify(['none','pistol','rifle','spray','lathi','torch'].every(id=>at(id)>=0)&&!R.items.some(c=>c.id==='firstaid'&&!I().firstaid),'only what is owned: '+R.items.map(c=>c.id));for(const c of R.items)verify(R.detail(c).length>20)
+ key('Escape');verify(!wheel.on&&B.hand==='none');key('Tab');key('Digit'+(at('torch')+1));verify(!wheel.on&&hands_.busy&&hands_.held==='none','nothing appears by itself');verify(wait_(()=>hands_.ready),'then it is there');verify(hands_.held==='torch');one();verify(game.beam()?.k>50,'and it shines')
+ // One thing after another, each fetched and put away.
+ key('KeyX');verify(wait_(()=>hands_.held==='none'&&!hands_.busy),'put away');B.kit.quick='torch';key('KeyG');wait_(()=>hands_.ready);verify(hands_.held==='torch','on the quick key');key('KeyG');wait_(()=>hands_.held==='none'&&!hands_.busy)
+ B.take('pistol');wait_(()=>hands_.ready);verify(hands_.held==='pistol'&&gunOn,'the pistol '+[hands_.held,hands_.want,B.hand,hands_.busy,g.S.kit.hand,I().pistol,wet,!!ride]);for(let i=0;i<3;i++){cool=0;shoot()}verify(B.kit.mag.pistol===0,'three rounds');wait_(()=>hands_.name==='reload',90);verify(hands_.name==='reload','reloads by itself');const h=B.kit.mag.pistol;free();verify(h===0&&B.kit.mag.pistol===12&&I().rounds===2,'twelve from the pack, two left '+I().rounds)
+ B.kit.mag.pistol=0;key('KeyR');free();verify(B.kit.mag.pistol===2&&!I().rounds,'the last two');B.kit.mag.pistol=0;key('KeyR');verify(!hands_.busy&&!B.kit.mag.pistol,'none are made up');law.reset()
+ // A telephone in the hand means nothing else is.
+ g.phone.show();run_(60);verify(hands_.held==='none'&&B.hand==='none','the pistol goes before the telephone comes');g.phone.hide();B.take('torch');wait_(()=>hands_.ready);g.phone.show();run_(60);verify(hands_.held==='none');g.phone.hide();verify(wait_(()=>hands_.ready&&hands_.held==='torch',200),'the torch comes back')
+ // Staff and spray on somebody close by, each with its own reach.
+ for(const c of crowd)if(c.rag){c.rag.release();c.rag=null}const n=crowd.find(c=>!c.role&&c.g);const set=d=>{avatar={x:-934,z:-1218};yaw=heading=0;n.on=true;n.g.visible=true;n.hp=100;n.x=-934;n.z=-1218-d;park(n.g,n.x,n.z,0)}
+ B.take('lathi');wait_(()=>hands_.ready);verify(hands_.held==='lathi');set(1.2);cool=0;shoot();{let i=0;while(n.hp===100&&!n.rag&&i++<40){n.x=-934;n.z=-1219.2;one()}}verify(n.hp<100,'the staff lands');free();set(6);cool=0;shoot();free();verify(n.hp===100,'and does not reach six metres')
+ B.take('spray');wait_(()=>hands_.ready);set(2.5);cool=0;shoot();verify(B.kit.mag.spray===7&&n.hp===100,'the spray harms nobody')
+ // Another person has other hands.
+ const mine=JSON.stringify(B.kit);globalThis.FLY=0;law.reset();g.switchTo('meera');run_(90);verify(S().who==='meera'&&JSON.stringify(B.kit)!==mine&&hands_.held===(B.hand==='none'?'none':B.hand),'her own things');g.switchTo('ayaan');run_(90);verify(JSON.stringify(B.kit)===mine,'and his as he left them '+JSON.stringify(B.kit)+mine)
+ B.away();free();for(const k of ['lathi','spray','rifle','cartridges','binoculars','camera_'])delete I()[k];law.reset()
+})
+part_('self',()=>{
+ const g=game,key=code=>onkeydown({code,preventDefault(){}});reset_(-934,-1218);one()
+ // The page about a person: opens, tells the truth, stops the feet, closes.
+ key('KeyI');verify(g.self.open&&g.talking,'the page is open');const r=g.self.record(),cash=()=>g.self.record().money.find(m=>m[0]==='Cash')[1];verify(r.name===g.data.leads[S().who].name&&r.age>20&&/\w/.test(r.facts[1][1]),'who and where');verify(cash()===inr(S().money),'cash '+cash());S().money+=250;verify(cash()===inr(S().money),'and still, after money came in')
+ S().body.hurts.leg=60;verify(/ankle/.test(g.self.record().hurts[0]),'the ankle is there');delete S().body.hurts.leg;const at={...avatar};onkeydown({code:'KeyW',preventDefault(){}});for(let i=0;i<30;i++)one();onkeyup({code:'KeyW',preventDefault(){}});verify(hypot(avatar.x-at.x,avatar.z-at.z)<.01,'nobody walks behind the page');key('Escape');verify(!g.self.open&&screen==='hud','closed, not paused')
+ key('KeyI');key('KeyB');for(let i=0;i<240;i++)one();verify(!g.self.open&&g.bag.open,'from the page to the pack');key('KeyB');for(let i=0;i<240;i++)one()
+ // On the Flats the feet stand on the field.
+ for(const [x,z] of [[-934,-1218],[-946,-1210],[-922,-1240],[-960,-1190]])verify(abs(streetY(x,z))<.06,'level field at '+x+','+z+': '+streetY(x,z).toFixed(2))
+})
+part_('cab',()=>{
+ const g=game,key=(code,up)=>(up?onkeyup:onkeydown)({code,preventDefault(){}});reset_(-60,-20);const v=vehicles.find(v=>v.userData.model==='taxi'&&!v.userData.bike)||vehicles.find(v=>!v.userData.bike);avatar=point(v.position.x+2.2,v.position.z);one();key('KeyF');for(let i=0;i<400&&!ride;i++)one();verify(ride,'at the wheel');const D=cab(ride)
+ verify(!D.belt,'no belt yet');for(let i=0;i<130;i++)one();verify(D.belt,'strapped in');const d=dash_();verify(d.gear==='N'&&d.kmh<1&&d.fuel>0&&d.body>0,'standing');key('Period');verify(D.signal===1&&dash_().signal===1);key('Period');verify(!D.signal,'off again');key('KeyL');verify(dash_().beam>.5,'lamps by day');key('KeyL');verify(dash_().beam===0,'and none');key('KeyL')
+ const was=D.heat;key('KeyW');for(let i=0;i<150;i++)one();const f=dash_();key('KeyW',true);verify(f.kmh>8&&f.rpm>900&&+f.gear>=1&&D.heat>was,'under way '+JSON.stringify(f))
+ // Without coolant the needle climbs and the pull goes.
+ cond(ride).coolant=.01;D.heat=121;verify(spare(D)<.8,'an overheated engine holds back');D.heat=60;cond(ride).coolant=1
+ speed=0;body.vx=body.vz=body.u=0;key('KeyF');for(let i=0;i<400&&ride;i++)one();verify(!ride,'out again')
+})
 console.log('Life OK in '+(ticks/60|0)+' simulated seconds')

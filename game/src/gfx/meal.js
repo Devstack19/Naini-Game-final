@@ -3,7 +3,7 @@
 import * as T from 'three'
 const {min,max,sin,cos,sqrt,PI,abs}=Math
 // What is under the crust, by height in the bite: linear colours.
-const INSIDE={food_samosa:[[.72,.50,.13],[.60,.40,.10],[.16,.30,.05]],food_balmithai:[[.16,.055,.025],[.12,.040,.018],[.20,.075,.035]],food_sandwich:null,food_apple:[[.92,.86,.62],[.88,.80,.52],[.95,.90,.70]],food_biscuit:[[.62,.36,.13],[.52,.29,.10],[.66,.40,.16]],food_cake:[[.13,.045,.02],[.10,.032,.014],[.34,.10,.05]],food_popcorn:null}
+const INSIDE={food_samosa:[[.72,.50,.13],[.60,.40,.10],[.16,.30,.05]],food_balmithai:[[.16,.055,.025],[.12,.040,.018],[.20,.075,.035]],food_sandwich:null,food_apple:[[.92,.86,.62],[.88,.80,.52],[.95,.90,.70]],food_biscuit:[[.62,.36,.13],[.52,.29,.10],[.66,.40,.16]],food_cake:[[.13,.045,.02],[.10,.032,.014],[.34,.10,.05]],food_popcorn:null,food_corn:[[.62,.36,.08],[.70,.45,.12],[.55,.30,.06]],food_bun:[[.80,.66,.40],[.74,.58,.33],[.84,.72,.48]]}
 // Takes a mouthful out of the top (+y). Every corner inside the round of the mouth is pushed down onto its edge, which carries the marks of teeth.
 export function biteOut(group,name,k,n){
  const hue=INSIDE[name]
@@ -23,16 +23,17 @@ export function biteOut(group,name,k,n){
  }
 }
 const FILL={cup_tea:['fill_tea',-.0345,.0565],cup_coffee:['fill_coffee',-.0395,.0695],drink_water:['fill_water',-.103,.133],drink_juice:['fill_juice',-.086,.114]}
-const DISH={tiffin:{dish:'food_ricedal',fill:'fill_ricedal',tool:'spoon_steel',load:'spoon_rice'},thali:{dish:'food_puri',fill:'fill_puri',bit:'morsel_puri'}}
+const DISH={soup:{dish:'food_ricedal',fill:'fill_soup',tool:'spoon_steel',load:'spoon_rice'},noodles:{dish:'food_ricedal',fill:'fill_noodles',tool:'spoon_steel',load:'spoon_rice'},momos:{dish:'food_puri',fill:'fill_momo',bit:'morsel_momo'},tiffin:{dish:'food_ricedal',fill:'fill_ricedal',tool:'spoon_steel',load:'spoon_rice'},thali:{dish:'food_puri',fill:'fill_puri',bit:'morsel_puri'}}
+export const actOf=t=>DISH[t.id]?(DISH[t.id].tool?'spoon':'hands'):t.drink?(t.cap?'water':t.id==='coffee'?'coffee':'tea'):t.id==='biscuits'?'packet':t.eat==='sandwich'&&t.wrap?'sandwich':t.eat==='sweet'?'sweet':'samosa'
 export function createMeals({make,scene}){
  const open=new Set();let puff=null
  const steam=()=>{if(!puff){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,1,32,32,31);r.addColorStop(0,'rgba(255,255,255,.55)');r.addColorStop(.5,'rgba(255,255,255,.18)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);puff=new T.CanvasTexture(c)}const G=new T.Group();for(let i=0;i<6;i++){const s=new T.Sprite(new T.SpriteMaterial({map:puff,transparent:true,depthWrite:false,opacity:0}));s.userData.t=i/6;G.add(s)}scene.add(G);return G}
  const group=(...n)=>{const g=new T.Group();for(const o of n)if(o){o.matrixAutoUpdate=false;g.add(o)}return g}
  // Serves `t` (a thing from bag.js) to actor A. `tell` hears take, bite, sip, open, chew and end.
- function serve(A,t,tell=()=>{},{still=false}={}){
+ function serve(A,t,tell=()=>{},{from=0}={}){
   if(!make||!A.acts)return null
-  const d=DISH[t.id],drink=t.drink,act=d?(t.id==='tiffin'?'spoon':'hands'):drink?(t.cap?'water':t.id==='coffee'?'coffee':'tea'):t.id==='biscuits'?'packet':t.eat==='sandwich'&&t.wrap?'sandwich':t.eat==='sweet'?'sweet':'samosa'
-  const M={A,t,act,level:1,bites:0,jaw:0,steam:null,cup:null,over:false};let main=null,fill=null,extra=null,cap=null
+  const d=DISH[t.id],drink=t.drink,act=actOf(t),n=t.bites||4
+  const M={A,t,act,level:1-from/n,bites:from,jaw:0,steam:null,cup:null,over:false};let main=null,fill=null,extra=null,cap=null
   const lower=()=>{if(!fill)return;const f=FILL[t.m];if(f){const k=max(.02,M.level);fill.matrix.makeScale(1-.12*(1-k),k,1-.12*(1-k));fill.matrix.elements[13]=f[1]*(1-k);fill.visible=M.level>.03}else{const k=max(.05,M.level);fill.matrix.makeScale(.55+.45*k,k,.55+.45*k);fill.matrix.elements[13]=(1-k)*-.004;fill.visible=M.level>.04}}
   const end=ok=>{if(M.over)return;M.over=true;A.take('r',null);A.take('l',null);if(M.steam){scene.remove(M.steam);M.steam.children.forEach(s=>s.material.dispose())}open.delete(M);tell('end',ok)}
   const on=ev=>{
@@ -43,13 +44,15 @@ export function createMeals({make,scene}){
    }else if(ev==='open'){if(cap){cap.parent.remove(cap);cap.matrix.identity();A.take('l',group(cap))}}
    else if(ev==='capaway')A.take('l',null)
    else if(ev==='unwrap'){if(act==='packet'){if(main)main.visible=true}else if(extra){M.un=(M.un||0)+1;extra.matrix.makeTranslation(0,-.016*M.un,0)}}
-   else if(ev==='scoop'){if(M.heap)M.heap.visible=true;else if(extra)extra.visible=true;M.level=max(0,M.level-1/6);lower()}
-   else if(ev==='bite'){M.bites++;if(M.heap)M.heap.visible=false;else if(d)extra.visible=false;else if(main){const n=t.bites||4;if(M.bites>=n)main.visible=false;else biteOut(main,t.m,M.bites,n)}M.jaw=1.5}
-   else if(ev==='sip'){M.bites++;M.level=max(0,1-M.bites/(t.bites||4));lower();M.jaw=.25}
+   else if(ev==='scoop'){if(M.heap)M.heap.visible=true;else if(extra)extra.visible=true;M.level=max(0,1-(M.bites+1)/n);lower()}
+   else if(ev==='bite'){M.bites++;if(M.heap)M.heap.visible=false;else if(d)extra.visible=false;else if(main){if(M.bites>=n)main.visible=false;else biteOut(main,t.m,M.bites,n)}M.jaw=1.5}
+   else if(ev==='sip'){M.bites++;M.level=max(0,1-M.bites/n);lower();M.jaw=.25}
    else if(ev==='empty'){A.take('r',null);A.take('l',null)}
    else if(ev==='napkin')A.take('r',make('napkin'))
    else if(ev==='drop'){A.take('r',null)}
+   if(ev==='take'&&from){if(!d&&!drink)for(let i=1;i<=from&&i<n;i++)biteOut(main,t.m,i,n);lower()}
    tell(ev,M.bites)
+   if((ev==='chew'||ev==='swallow')&&M.bites>=n)A.acts.skip(drink?'drop':'empty')
   }
   const was=A.onAct;A.onAct=(e,o,name)=>{if(name===act)on(e);else was?.(e,o,name)};if(!A.acts.play(act,{done:ok=>{A.onAct=was;end(ok)}})){A.onAct=was;return null}
   M.stop=()=>A.acts.stop();open.add(M);return M

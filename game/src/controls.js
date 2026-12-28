@@ -25,7 +25,9 @@ export function createControls(h){
   // A ring stays open for as long as its side of the cross is held. Either stick points.
   const ring=h.wheel;if(ring.on&&held_){const far=hypot(x,y)>hypot(u,v)?[x,y]:[u,v];ring.aim(...far);if(hit(1)){ring.close(false);held_=0}else if(b[held_]<.5){ring.close(true);held_=0}was=b;return}
   held_=0;if(h.playing()&&!h.phone().open&&!h.talking())for(const [i,k] of [[14,'people'],[15,'kit']])if(hit(i)&&h.ring(k)){held_=i;letGo();was=b;return}
-  const phone=h.phone();if(h.playing()&&hit(12)&&!phone.open){$('phoneBtn').onclick()}
+  const phone=h.phone(),pack=h.pack();if(h.playing()&&pack.open){const all=[...$('pack').querySelectorAll('button:not([disabled])')],i=all.indexOf(document.activeElement);if(hit(13)||hit(15))all[(i+1)%all.length]?.focus();if(hit(12)||hit(14))all[(i-1+all.length)%all.length]?.focus();if(hit(0)){(all[i]||all[0])?.click();setTimeout(()=>[...$('pack').querySelectorAll('button:not([disabled])')][max(0,i)]?.focus(),0)}if(hit(1))pack.hide()}
+  else if(h.playing()&&hit(13)&&!phone.open&&!h.talking())pack.show()
+  else if(h.playing()&&hit(12)&&!phone.open){$('phoneBtn').onclick()}
   else if(h.playing()&&phone.open){
    const all=[...$('phone').querySelectorAll('button:not([disabled])')],i=all.indexOf(document.activeElement);if(hit(13)||hit(15))all[(i+1)%all.length]?.focus();if(hit(12)||hit(14))all[(i-1+all.length)%all.length]?.focus();if(hit(0))(all[i]||all[0])?.click();if(hit(1))phone.back()
   }else if(h.playing()){
@@ -51,10 +53,11 @@ export function createControls(h){
  for(const o of pickQ.options)if(o.value==='auto')o.textContent='Auto ('+auto[0].toUpperCase()+auto.slice(1)+')'
  pickQ.value=want;pickQ.onchange=()=>{h.save();localStorage.gfx=pickQ.value;location.reload()}
  const hudMode=$('hudmode');hudMode.value=localStorage.hudmode||'full';document.body.dataset.hud=hudMode.value;hudMode.onchange=()=>{document.body.dataset.hud=localStorage.hudmode=hudMode.value}
+ const size=$('hudsize'),grow=()=>$('hud')?.style.setProperty?.('--k',size.value);if(size){size.value=localStorage.hudsize||1;grow();size.oninput=()=>{localStorage.hudsize=size.value;grow()}}
  const big=$('bigtext');big.checked=localStorage.bigtext==='1';document.body.dataset.big=big.checked?'1':'';big.onchange=()=>{localStorage.bigtext=big.checked?'1':'0';document.body.dataset.big=big.checked?'1':''}
  $('full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.({navigationUI:'hide'}).catch(()=>{})}
  let count=0,since=performance.now();const meter=$('fps'),box=$('showfps');box.checked=localStorage.fps==='1';meter.hidden=!box.checked;box.onchange=()=>{localStorage.fps=box.checked?'1':'0';meter.hidden=!box.checked}
  function tick(){count++;const t=performance.now();if(t-since>500){if(!meter.hidden){const c=stage.renderer.domElement;meter.textContent=Math.round(count*1000/(t-since))+' fps · '+q.label+' · '+c.width+'×'+c.height}count=0;since=t}}
  if(matchMedia('(hover:hover) and (pointer:fine)').matches)h.desk(true)
- return {mouse,lock,poll,rumble,refresh,tick,zoom,cycle(){zoom(ZOOMS[(ZOOMS.findIndex(z=>z>prefs.zoom+.01)+3)%3])}}
+ return {mouse,lock,poll,rumble,refresh,tick,zoom,cycle(){prefs.eyes=false;zoom(ZOOMS[(ZOOMS.findIndex(z=>z>prefs.zoom+.01)+3)%3])}}
 }

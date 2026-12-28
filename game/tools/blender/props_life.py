@@ -416,3 +416,36 @@ def pack_sling(p): # worn across the body, low on the back
  soft(p,0,0,.045,.300,.200,.080,'twill:6a5a78*',back=.8,seed=1);soft(p,0,-.020,.088,.240,.120,.030,'twill:55486a',ex=.34,ey=.3,back=.3,seed=2);zip_(p,[(-.135,.052,.076),(0,.074,.084),(.135,.052,.076)],1);zip_(p,[(-.100,.024,.100),(0,.030,.106),(.100,.024,.100)],0)
  p.box(.06,-.034,.105,.036,.020,.002,'leather:6a4028',r=.002)
  for e in(-1,1):p.tube([(e*.146+cos(tau*k/12)*.010,.060+sin(tau*k/12)*.012,.040) for k in range(12)],.0022,STEEL,6,closed=True)
+# ---- more from the stalls: roast corn, a buttered bun, and what goes into the steel bowl and the leaf plate
+@prop
+def food_corn(p): # a cob from the coals, the husk folded back to hold it by; eaten from the top
+ p.lathe(0,0,0,[(0,-.050),(.017,-.048),(.021,-.030),(.0215,.010),(.018,.050),(.010,.074),(0,.080)],'milk:d9a53a',18)
+ for i in range(17):
+  y=-.030+i*.0063;R=.0215 if y<.012 else .0215-(y-.012)**1.25*.19;n=14
+  for k in range(n):
+   a=tau*k/n+(i%2)*.06;c=('fried:e0ad3e','fried:c98a2c','fried:3a2414','fried:e6bb55')[(k*7+i*3)%4 if (sin(a*2+i*.3)>.1) else (k+i)%2*3];p.ball(cos(a)*R,y,sin(a)*R,.0042,.0031,.0040,c,6,4,ry=-a)
+ for k in range(5):
+  a=tau*k/5;p.sheet(lambda u,v:(cos(a+(v-.5)*1.1)*(.022+.010*u*u),-.034-u*.050,sin(a+(v-.5)*1.1)*(.022+.010*u*u)),6,5,'cotton:a9b06a',both=True)
+@prop
+def food_bun(p):
+ p.lathe(0,0,0,[(0,-.021),(.036,-.020),(.043,-.012),(.0435,-.003),(.042,-.0015),(0,-.0015)],'fried:d9a35c',30);p.lathe(0,0,0,[(0,.0015),(.041,.0015),(.0445,.006),(.043,.018),(.031,.028),(.014,.0325),(0,.033)],'fried:a8622c/.6',30)
+ p.lathe(0,0,0,[(0,-.0025),(.0425,-.0022),(.0445,0),(.0425,.0022),(0,.0025)],'milk:f4e3a4/.6',30,wave=lambda a:.03*sin(a*7))
+@prop
+def fill_soup(p): # thukpa: broth, noodles and greens
+ p.lathe(0,0,0,[(.0565,.007),(.030,.0078),(0,.0080)],'milk:b5702c/.25',30)
+ for k in range(11):
+  a0=p.rng.random()*tau;r0=.010+p.rng.random()*.030;p.tube([(cos(a0+t*.22)*(r0+.006*sin(t*.9+k)),.0082+.0022*sin(t*.7+k*2),sin(a0+t*.22)*(r0+.006*sin(t*.9+k))) for t in range(18)],.0014,'milk:efd9a0',5)
+ for k in range(14):a=p.rng.random()*tau;r=.044*math.sqrt(p.rng.random());p.box(cos(a)*r,.0095,sin(a)*r,.008,.0014,.005,('cotton:4d7f35','milk:d0632c','cotton:6f9a48')[k%3],r=.0006,ry=p.rng.random()*3)
+@prop
+def fill_noodles(p):
+ for k in range(34):
+  a0=p.rng.random()*tau;r0=.004+p.rng.random()*.038;h=.006+.016*(1-(r0/.045)**2);p.tube([(cos(a0+t*.3)*(r0+.005*sin(t*1.1+k)),h+.0026*sin(t*.8+k*1.7),sin(a0+t*.3)*(r0+.005*sin(t*1.1+k))) for t in range(16)],.0017,('milk:e8b754','milk:dba541')[k%2],5)
+ for k in range(18):a=p.rng.random()*tau;r=.036*math.sqrt(p.rng.random());p.box(cos(a)*r,.022-.010*(r/.036)**2,sin(a)*r,.007,.003,.004,('cotton:4d7f35','milk:d0632c','milk:b8322a')[k%3],r=.0008,ry=p.rng.random()*3)
+def momo(p,x,y,z,k=1):
+ p.lathe(x,y,z,[(0,0),(.013*k,.0005),(.0185*k,.006*k),(.0165*k,.013*k),(.009*k,.0185*k),(.003*k,.021*k),(0,.0215*k)],'milk:efe2c4/.8',24,wave=lambda a:.07*sin(a*9))
+@prop
+def fill_momo(p):
+ for i,(x,z) in enumerate(((-.040,-.014),(-.012,-.040),(-.006,.004),(-.034,.026),(.004,.044))):momo(p,x,-.004,z)
+ p.lathe(.042,-.005,-.004,[(0,0),(.018,.001),(.022,.012),(.0235,.013),(.021,.010),(.016,.004),(0,.0035)],'steel:cdd2d3',22);p.lathe(.042,.004,-.004,[(.019,0),(.008,.001),(0,.001)],'milk:b3261a/.35',18)
+@prop
+def morsel_momo(p):momo(p,0,-.004,0,.92)

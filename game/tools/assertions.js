@@ -1,3 +1,4 @@
+const S_k=()=>game.S.kit
 screen="hud" // past the opening shot, which has a camera of its own
 
 const verify=require('assert/strict'),file=require('fs')
@@ -43,7 +44,9 @@ let n=crowd[1]
 for(let c of crowd){if(c.rag)c.rag.release();c.rag=null;c.g.visible=false}
 avatar={x:-934,z:-1218};yaw=heading=0;pitch=.05
 n.g.visible=true;n.x=-933.54;n.z=-1226;n.hp=100;park(n.g,n.x,n.z,0)
-render();cool=0;shoot();verify(n.hp===46&&ammo===11)
+// A press with empty hands only fetches the pistol. The next one fires it.
+game.S.items.pistol=1;render();cool=0;shoot();verify(n.hp===100&&hands_.busy&&!armed(),'nothing goes off from a pocket '+[n.hp,hands_.busy,armed(),game.on,game.S.items.pistol]);tick(90);verify(armed()==='pistol'&&S_k().mag.pistol===12,'in the hand '+hands_.held);avatar={x:-934,z:-1218};yaw=heading=0;pitch=.05;n.x=-933.54;n.z=-1226;n.hp=100;park(n.g,n.x,n.z,0)
+render();cool=0;shoot();verify(n.hp===46&&S_k().mag.pistol===11,'one round, one hit '+n.hp)
 verify(pool.some(e=>e.life>0&&e.obj.material.color.getHex()===0x912526))
 cool=0;shoot();verify(n.rag);tick(65);verify(n.g.rig.head.position.y<.6)
 tick(260);verify(n.rag&&n.hp<=0,'a mortal wound does not heal by itself')

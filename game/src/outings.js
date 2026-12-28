@@ -227,7 +227,7 @@ export function createOutings(w){
   if(riding()){const G=S.bus.G;player.position.copy(G.position);player.quaternion.copy(G.quaternion);if(m)m.board=pose;for(const p of others)if(p.actor)p.actor.mood.board=p.board;return true}
   return false
  }
- return {uses,stops,lines,way,piers,moored,stalls,counter,calls,state:S,get aboard(){return !!S.boat||!!riding()},get boating(){return !!S.boat},get riding(){return !!riding()},get service(){return w.service},get hull(){return hull},
+ return {uses,stops,lines,way,piers,moored,stalls,counter,calls,state:S,get aboard(){return !!S.boat||!!riding()},get wind(){const k=WIND[w.weather()]??.2;return {to:Math.atan2(cos(GUST),-sin(GUST)),k,says:k<.25?'light air':k<.6?'breeze':k<1.1?'fresh wind':'strong wind'}},get boating(){return !!S.boat},get riding(){return !!riding()},get service(){return w.service},get hull(){return hull},
   update(dt){bus(dt);collect(dt);sail(dt);notice(dt);if(!S.boat&&!riding())S.was=null},place,
   // What E does. Undefined means nothing out here concerns the player.
   reach(g){

@@ -26,10 +26,12 @@ const POSE={
  plug:['p',[.140,-.060,-.420],[-.8,-.3,.2],[-.20,-.35,-.92],.70,.85,'pinch'],phonecharge:['c',[.020,-.040,-.330],[-.08,.70,.70],[-.80,.40,-.45],.62,.55,'phone'],
  wrapA:['c',[.060,.010,-.250],[-.6,.0,.8],[-.75,-.25,-.55],.60,.7,'pinch'],wrapB:['c',[.030,-.080,-.300],[-.3,.9,.2],[-.75,-.25,-.55],.60,.7,'pinch'],arm:['c',[.060,-.035,-.290],[-.1,1,.1],[-.70,.10,-.70],.30,.3,'bare'],
  crown:['h',[.110,.090,-.010],[-1,-.1,0],[-.10,.35,-.85],.25,.2,'bare'],crownup:['h',[.135,.330,-.030],[-1,-.1,0],[-.10,.35,-.85],.25,.2,'bare'],temple:['h',[.082,.048,-.075],[-.9,0,.3],[-.25,.35,-.85],.40,.55,'bare'],
+ low:['p',[.262,-.020,-.075],[-1,0,.10],[-.03,-1,-.32],.86,.60,'bare'],port:['c',[.150,-.150,-.200],[-1,.10,.10],[-.42,-.42,-.80],.85,.60,'gun'],under:['c',[.020,-.290,-.440],[.20,.95,-.05],[-.75,-.05,-.55],.62,.35,'bare'],shoulderR:['c',[.090,.205,-.215],[-1,0,.05],[0,-.02,-1],.85,.60,'gun'],under2:['c',[-.075,.180,-.520],[.10,1,0],[-.62,.05,-.78],.62,.35,'bare'],
+ chestcam:['c',[.070,-.060,-.255],[-1,.15,.10],[-.30,.45,-.80],.55,.40,'lens'],staffup:['h',[.250,.260,.050],[-.6,-.1,-.7],[-.10,.75,.60],.85,.70,'fist'],staffhit:['c',[-.020,.060,-.560],[-.75,-.55,.1],[-.35,-.30,-.90],.85,.70,'fist'],mag:['c',[.070,.030,-.290],[-1,0,.10],[-.30,.25,-.92],.86,.60,'bare'],magL:['c',[-.010,-.055,-.285],[-.2,.95,.1],[-.80,.25,-.50],.70,.80,'pinch'],
  bag:['p',[.285,-.060,-.015],[-1,0,0],[0,-1,-.05],.90,.70,'fist'],
 }
 export const GRIP={ // along the fingers, out of the palm, toward the thumb; then the thing's own x and y in those terms
- bare:[.080,.020,0],phone:[.082,.030,.014,'-F','A',.48],cup:[.082,.044,.010,'-F','A'],mug:[.070,.062,.010,'-F','A'],pinch:[.150,.040,.020,'F','N'],food:[.128,.046,.018,'F','N'],spoon:[.120,.045,.020,'F','N'],plate:[.095,.048,0,'F','N'],fist:[.082,.032,0,'-F','A'],
+ bare:[.080,.020,0],gun:[.085,.030,0,'-N','A'],lens:[.090,.066,.004,'-N','A'],lens2:[.090,.050,.004,'-N','F'],phone:[.082,.030,.014,'-F','A',.48],cup:[.082,.044,.010,'-F','A'],mug:[.070,.062,.010,'-F','A'],pinch:[.150,.040,.020,'F','N'],food:[.128,.046,.018,'F','N'],spoon:[.120,.045,.020,'F','N'],plate:[.095,.048,0,'F','N'],fist:[.082,.032,0,'-F','A'],
 }
 // time, right hand, left hand, head down, what happens
 const K=(t,r,l=null,head=0,ev=null)=>({t,r,l,head,ev})
@@ -52,6 +54,7 @@ export const ACTS={
  packshut:[K(0,'packfront','packfront',.34),K(.3,'packtop','packfront',.36),K(.7,'packside','packfront',.36,'zip'),K(1.0,'packfront','packfront',.2),K(1.45,'shoulder','strap',.05,'packon'),K(1.9,'strapup','strapup'),K(2.3,null)],
  draw:[K(0,null),K(.28,'belt'),K(.36,'belt',null,0,'swap'),K(.62,null)],sling:[K(0,null),K(.38,'back'),K(.48,'back',null,0,'swap'),K(.95,null)],
  aid:[K(0,null),K(.5,'pocket','arm',.3),K(1.0,'wrapA','arm',.35,'take'),...[...Array(6)].map((_,i)=>K(1.25+i*.28,i%2?'wrapA':'wrapB','arm',.36)),K(3.1,'wrapA','arm',.3,'mended'),K(3.6,null)],
+ reload:[K(0,null),K(.25,'mag',null,.15),K(.55,'mag','pocket',.18,'magout'),K(.85,'mag','pocket',.18),K(1.15,'mag','magL',.22),K(1.3,'mag','magL',.22,'magin'),K(1.6,null)],swing:[K(0,null),K(.24,'staffup'),K(.40,'staffhit',null,.08,'hit'),K(.55,'staffhit',null,.08),K(.95,null)],setdown:[K(0,null),K(.40,'bin',null,.25),K(.6,'bin',null,.3,'drop'),K(1.0,null)],
  plug:[K(0,null),K(.4,'pocket','read'),K(.95,'phonecharge','read',.3,'cable'),K(1.5,'plug',null,.25),K(1.9,'plug',null,.25,'plugged'),K(2.4,null)],
  crown:[K(0,null),K(.5,'crownup','crownup',.10,'lift'),K(1.0,'crown','crown',.16,'worn'),K(1.5,'crown','crown',.05),K(2.0,null)],shades:[K(0,null),K(.35,'pocket'),K(.9,'temple','temple',.10,'worn'),K(1.3,'temple','temple'),K(1.8,null)],watchon:[K(0,null),K(.4,'pocket','arm',.3),K(1.0,'wrapA','arm',.34,'worn'),K(1.7,'wrapB','arm',.34),K(2.2,null)],
 }
@@ -68,6 +71,7 @@ export function createActs(A,{make,event=()=>{}}={}){
  const blend=(o,a,b,u,s)=>{if(a.w<=0&&b.w>0){copy(o,b);o.w=u;return}if(b.w<=0){copy(o,a);o.w=a.w*(1-u);return}o.w=mix(a.w,b.w,u);o.p.copy(A.spot(a.a,a.p,s)).lerp(A.spot(b.a,b.p,s),u);o.a='body';o.n.copy(a.n).lerp(b.n,u).normalize();o.d.copy(a.d).lerp(b.d,u).normalize();o.c=mix(a.c,b.c,u);o.th=mix(a.th,b.th,u);o.g=u>.5?b.g:a.g}
  const L={now,get on(){return act},get t(){return t},held:{},
   play(name,o={}){if(!ACTS[name])return false;act=name;t=0;k=0;done=o.done||null;loop=o.stay?name:null;L.o=o;for(const s of ['r','l'])copy(from[s],now[s]);from.head=now.head;return true},
+  skip(ev){const i=act?ACTS[act].findIndex(q=>q.ev===ev):-1;if(i>0&&i-1>k){for(const s of ['r','l'])copy(from[s],now[s]);from.head=now.head;k=i-1;t=ACTS[act][k].t}},
   stop(){if(!act)return;act=null;const d=done;done=null;loop=null;d?.(false)},
   // The telephone comes and goes by itself: 'read', 'ear', 'speak', 'selfie', 'film', 'lap' or nothing.
   phone(mode){if(mode!==phone){if(!phone&&mode)phoneK=max(0,phoneK);phone=mode}},get phoneOut(){return phoneK>.34},get phoneLit(){return phoneK>.72},

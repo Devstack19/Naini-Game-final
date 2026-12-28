@@ -70,6 +70,7 @@ export const LOT=[
 ]
 export const DEPOSIT=500
 export const PAINTS=[['Lake blue',0x2f5f86],['Post-box red',0x9d2f2b],['Deodar green',0x27503c],['Cloud white',0xe9e7de],['Slate',0x4a5057],['Marigold',0xd8912c]]
+export const holdOf=u=>u.bike?(u.model==='scooter'?'scooter':u.model==='trail'?'trail':'bike'):'car'
 export const mine=(S,vid)=>S.fleet.find(f=>f.vid===vid)
 export const lateBy=(S,f)=>f.until?(S.day-f.until.day)*24+S.hour-f.until.hour:-1
 // Closing a hire: the deposit comes back less lateness, dents and missing fuel, and never turns into a debt.

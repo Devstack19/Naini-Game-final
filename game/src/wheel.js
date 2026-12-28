@@ -22,6 +22,7 @@ export function createWheel({$,tone=()=>{}}){
  return {open,close,aim,draw,get on(){return !!spec},get kind(){return spec?.kind},get at(){return at},
   // The mouse is captured during play, so its movements push a pointer about inside the ring.
   push(dx,dy){x+=dx;y+=dy;const l=hypot(x,y);if(l>90){x*=90/l;y*=90/l}aim(x/90,y/90)},
+  quick(){const o=spec?.items[at<0?spec.here:at];if(o&&spec.quick){spec.quick(o);draw()}},
   step(d){const n=spec.items.length;moved=true;choose(((at<0?spec.here??0:at)+d+n)%n)},
   number(i){if(!spec?.items[i])return false;moved=true;choose(i);close(true);return true}}
 }

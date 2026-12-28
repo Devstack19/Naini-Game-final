@@ -39,4 +39,5 @@ if(has('modes'))s="import {STATIONS,bar} from './radio.js';import {rank} from '.
 if(has('trade'))s="import * as Com from './commerce.js';import {tank as tank_} from './motoring.js';\n"+s
 if(has('civic'))s="import {admit} from './rescue.js';import {MEET,today as today_} from './encounters.js';import {EVENTS} from './calendar.js';import {showing} from './cinema.js';\n"+s
 let {outputFiles}=esbuild.buildSync({stdin:{contents:s,resolveDir:path.resolve('src')},platform:'node',bundle:true,write:false,format:'cjs'})
+if(process.env.DUMP)fs.writeFileSync(process.env.DUMP,outputFiles[0].text)
 new Function('require',outputFiles[0].text)(require)

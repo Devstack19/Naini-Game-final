@@ -160,7 +160,7 @@ test('shops: data, hours and cut-outs',()=>{
  for(const s of [...data.stores,...data.stalls]){
   assert.ok(s.name&&s.sign&&s.keeper&&s.hello&&s.bye&&(s.place||s.at.every(Number.isFinite)),s.id);assert.ok(s.opens>=0&&s.closes<=24&&s.opens<s.closes,s.id)
   assert.ok((s.items.length||['school','police','bank','service','cyber','fire','showroom'].includes(s.kind))&&s.items.length<9)
-  for(const i of s.items){assert.ok(i.price>0);assert.equal([i.heal!=null,!!i.keep,i.rest!=null,!!i.lamp,!!i.pass].filter(Boolean).length,1,i.id+' needs one effect');if(i.keep)assert.ok(data.items[i.id],i.id+' has no name')}
+  for(const i of s.items){assert.ok(i.price>0);assert.equal([i.heal!=null,!!i.keep,i.rest!=null,!!i.lamp,!!i.pass,!!i.pack].filter(Boolean).length,1,i.id+' needs one effect');if(i.keep)assert.ok(data.items[i.id]||Bag.NEW[i.id],i.id+' has no name')}
  }
  const day={opens:9,closes:21},late={opens:18,closes:2},always={opens:0,closes:24}
  assert.deepEqual([8.9,9,20.9,21].map(h=>openAt(day,h)),[false,true,true,false])
@@ -386,4 +386,17 @@ test('ways across the slope keep to what was asked of them',()=>{
  const net=network([[5,'Hill Road',[[0,0],[100,0],[200,0]]],[5,'Lake Road',[[0,0],[0,130],[200,130],[200,0]]],[1.2,'Steps',[[0,0],[60,-30],[200,0]]]]),h=(x,z)=>z>60?0:Math.max(0,40-Math.abs(x-100)*.4),go=(style,mode='car')=>Way.plan(net,{x:0,z:0},{x:200,z:0},{mode,style,h})
  assert.ok(go('short').length<230);assert.ok(go('gentle').length>400,'round the hill');assert.ok(go('short').up>=38);assert.ok(go('gentle').up<=1);assert.ok(go('gentle').turns.at(-1).turn==='arrive');assert.ok(go('short').warn.some(w=>/Steep/.test(w)))
  assert.ok(go('level','foot').stair===0);assert.match(Way.speak({turn:'left',road:'Mall Road'},80),/In 80 metres turn left, Mall Road/);assert.match(Way.speak({turn:'left'},80,'hi'),/80 मीटर आगे बाएँ/)
+})
+test('the cockpit warms, overheats without coolant, cools again, belts up and cancels an indicator',async()=>{
+ const {cockpit,mind,signal,spare,harm,beams,nextLamps,HOT}=await import('../src/cockpit.js')
+ const run=(c,o,s)=>{const out=[];for(let i=0;i<s*10;i++)out.push(...mind(c,{rpm:3200,gas:.6,speed:12,coolant:1,...o},.1));return out}
+ const a=cockpit();assert.deepEqual(run(a,{},2),['belt']);run(a,{},240);assert.ok(a.heat>75&&a.heat<HOT,'a sound engine stays below the red: '+a.heat);assert.equal(spare(a),1)
+ const b=cockpit();assert.ok(run(b,{coolant:.02,gas:1,rpm:5200},300).includes('hot'));assert.ok(spare(b)<1&&spare(b)>=.45);assert.ok(run(b,{running:false,speed:0},600).includes('cool'))
+ signal(a,1);assert.equal(a.signal,1);run(a,{turn:.03},3);assert.equal(a.signal,0,'off after the corner');signal(a,-1);assert.equal(signal(a,-1),0,'the same side again is off')
+ assert.ok(harm(a,false)<harm(cockpit(),false)&&harm(null,true,true)<harm(null,true,false))
+ assert.equal(beams({lamps:'auto'},.4),.4);assert.equal(beams({lamps:'off'},1),0);const c={lamps:'auto'};nextLamps(c);assert.equal(c.lamps,'on')
+})
+test('the money line adds up what moved and forgets it when the person changes',async()=>{
+ const {flow,today}=await import('../src/hud.js'),F=flow();assert.equal(F.step(1000,'ayaan',.1),0);assert.equal(F.step(1500,'ayaan',.1),500);assert.equal(F.step(1300,'ayaan',.1),300);for(let i=0;i<40;i++)F.step(1300,'ayaan',.1);assert.equal(F.step(1300,'ayaan',.1),0);assert.equal(F.step(90000,'meera',.1),0)
+ assert.deepEqual(today({day:2,ledger:[{day:1,paise:9},{day:2,paise:500},{day:2,paise:-200}]}),{up:500,down:200})
 })

@@ -47,6 +47,9 @@ export function heightField(T,scene,texture){
  // Ravines and spurs cut by tools/erode.py, in decimetres. Zero near roads, buildings and the lake.
  const cut=atob(erosion);for(let i=0;i<samples.length;i++){const d=(cut.charCodeAt(i)<<24>>24)*.1;if(d)samples[i]=samples[i]>.6?max(.6,samples[i]+d):samples[i]+d}
  graded=gradeRoads(city.roads,ground);earthworks(graded.edges,samples,{X0,Z0,PITCH,COLS,ROWS})
+ // The Flats are a playing field: level from touchline to touchline, whatever the roads around them needed.
+ const field=city.sports.find(v=>v[0]==='Nainital Stadium')[1]
+ for(let j=0;j<=ROWS;j++)for(let i=0;i<=COLS;i++){const x=X0+i*PITCH,z=Z0+j*PITCH;if(hypot(x+930,z+1190)<260&&[[0,0],[9,0],[-9,0],[0,9],[0,-9]].some(([a,b])=>inPoly(x+a,z+b,field)))samples[j*(COLS+1)+i]=-.23}
  let m=new T.MeshLambertMaterial({color:0xd6e2cb,map:texture,vertexColors:true})
  m.onBeforeCompile=s=>{
  s.vertexShader='varying vec3 land;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n land=position;')

@@ -126,7 +126,7 @@ export function createHoldings(g){
   const r=best&&H.plan.levels[l].rooms.find(r=>r.id===best.room),home=own&&(H.use==='home'||H.use==='stay'||!H.use)
   if(best)switch(best.name){
    case 'bed':if(r?.use==='guest'&&H.use==='stay')return own&&H.made!==S.day?{label:'Make up the room',run(){H.made=S.day;pass(.3);save();w.toast('Clean sheets, a jug of water, the good blanket',4)}}:null;if(home&&(S.hour>20||S.hour<6||S.needs?.rest<40||true))return {label:'Lie down',run:()=>g.rest()};break
-   case 'wardrobe':if(own)return {label:'Open the wardrobe',run:()=>say([['you','Clothes on the left, everything else on the right.']],null,[{label:'Change clothes',run:()=>g.dress()},{label:'Things put away',run:()=>g.trunk(h.stash,'wardrobe')},{label:'Shut it'}])};break
+   case 'wardrobe':if(own)return {label:'Open the wardrobe',run:()=>say([['you','Clothes on the left, everything else on the right.']],null,[{label:'Change clothes',run:()=>g.dress()},{label:'Things put away',run:()=>g.trunk(h.stash,'Wardrobe','home')},{label:'Shut it'}])};break
    case 'divan':case 'chair':case 'bench':{const t=[Math.PI,Math.PI/2,0,-Math.PI/2][best.turn]+s.f.ang,[x,z]=s.f.out(best.u,best.v);return {label:'Sit down',run:()=>w.sit({x,z,a:t,turn:t})}}
    case 'unit_base':if(home)return {label:'Cook something',run:()=>g.cook()};break
    case 'cabinet_low':return {label:s.dark?'Light the lamps':'Put the lamps out',run(){s.dark=!s.dark;if(s.room)s.room.dark=s.dark;w.tone(900,.03,700)}}

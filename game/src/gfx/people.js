@@ -98,7 +98,7 @@ vPart=part;vRest=(position-lips.xyz)/lips.w;
    attach(o,bone,off,rot){o.matrixAutoUpdate=false;root.add(o);held.push({o,b:ix[bone],m:new T.Matrix4().compose(off,rot||Q(),one)})},
    piece:o=>held.find(h=>h.o===o),loose(o){const i=held.findIndex(h=>h.o===o);if(i>=0)held.splice(i,1)},
    world(n,out=V()){return root.localToWorld(out.copy(P[ix[n]]))},
-   lod(d,scale=1){const k=d<13*scale?0:d<38*scale?1:2;for(let i=0;i<3;i++)lods[i].visible=i===k&&!!f.map.userData.ready;A.level=k}, // nobody walks about unpainted while the picture loads,
+   lod(d,scale=1){const k=d<13*scale?0:d<38*scale?1:2;for(let i=0;i<3;i++)lods[i].visible=i===k;root.visible=!!f.map.userData.ready;A.level=k}, // nobody walks about unpainted while the picture loads,
    hide(){for(const m of lods)m.visible=false},
    update,fall,rise,joints:P
   }
@@ -176,7 +176,7 @@ vPart=part;vRest=(position-lips.xyz)/lips.w;
    if(fade<1){fade=min(1,fade+dt/fadeT);const k=fade*fade*(3-2*fade);copy(tmp,cur);copy(cur,from);blend(cur,tmp,k)}
    // ---- body language on top
    if(mode==='ground'){lean=mix(lean,clamp(-turnRate*speed*.022,-.24,.24),1-exp(-dt*7));tilt=mix(tilt,clamp((speed-3.5)*.02,0,.09),1-exp(-dt*6));qb.setFromEuler(eul.set(-tilt,0,-lean));cur.q[0].premultiply(qb);cur.p.x+=sin(lean)*.5}
-   if(mode==='board'){fk();climb(M.board)}else if(M.ride)seat(M.ride,dt);else{fk();if(mode==='ground'&&poised>.02&&A.level<2)poise(poised)}
+   if(mode==='board'){fk();climb(M.board)}else if(M.ride)seat(M.ride,dt);else{fk();if(mode==='ground'&&M.gait&&A.level<2)strain(M.gait,dt);if(mode==='ground'&&poised>.02&&A.level<2)poise(poised)}
    if(aimW>.02){const a=clamp(M.aimPitch,-.7,.7)*aimW;twist(ix.spine_02,X,a*.45);twist(ix.spine_03,X,a*.55);twist(ix.head,X,-a*.15)}
    if(M.swing!=null)club(M.swing)
    const tel={read:'read',ear:'ear',photo:'film',speak:'speak',selfie:'selfie',film:'film',lap:'lap'}[M.hands]||(ringing&&mode==='ground'?'ear':null),H_=tel?null:M.hands;if(H_)handKind=H_;handW=mix(handW,H_?1:0,1-exp(-dt*7));if(handW>.01)hands(handKind,handW)
@@ -203,6 +203,16 @@ vPart=part;vRest=(position-lips.xyz)/lips.w;
    for(const [t,s] of [[l,'l'],[r,'r']]){t.x=mx+(t.x-mx)*k;t.z=mz+(t.z-mz)*j;const H=P[ix['thigh_'+s]],len=(f.O[ix['calf_'+s]].length()+f.O[ix['foot_'+s]].length())*.992,x=t.x-H.x,z=t.z-H.z;rise=min(rise,sqrt(max(.01,len*len-x*x-z*z))-(H.y-t.y))}
    const ql=W[L].clone(),qr=W[R].clone(),down=[P[ix.hand_l].y<P[0].y+.12,P[ix.hand_r].y<P[0].y+.12];cur.p.y+=clamp(rise,-.05,.12)*w;fk()
    for(const [n,s,t,q,d] of [[L,'l',l,ql,-1],[R,'r',r,qr,1]]){v4.set(0,0,-1).applyQuaternion(q);const out=atan2(v4.x,-v4.z);qa.setFromAxisAngle(Y,clamp(out-d*.22,-.9,.9)*w*.8);const turn=qa.clone().multiply(q);reach(ix['thigh_'+s],ix['calf_'+s],n,t,V(d*.16,0,-1),1,turn);if(down[d>0?1:0])twist(ix['upperarm_'+s],Z,-d*.13*w)}
+  }
+  // What the day has done to a walk: a weight on the back, no breath left, a bad leg, a hill, deep snow or mud.
+  const felt={limp:0,load:0,tired:0,up:0,deep:0}
+  function strain(g,dt){
+   for(const k in felt)felt[k]=mix(felt[k],g[k]||0,1-exp(-dt*3));const go=min(1,speed/.9),side=g.side<0?'l':'r',low=min(P[ix.foot_l].y,P[ix.foot_r].y),swing=s=>clamp((P[ix['foot_'+s]].y-low)/.11,0,1)*go
+   const l=swing('l'),r=swing('r'),hurt=(1-(side==='l'?l:r))*go*felt.limp,breath=sin(time*(3.4+felt.tired*2.2))
+   if(felt.deep>.02)for(const [q,k] of [['l',l],['r',r]]){const a=felt.deep*k;twist(ix['thigh_'+q],X,.55*a);twist(ix['calf_'+q],X,-.95*a)}
+   if(hurt>.01){cur.p.y-=.028*hurt;twist(ix.spine_01,Z,(side==='l'?1:-1)*.17*hurt);twist(ix.spine_01,X,-.09*hurt)}
+   const bend=.04*felt.limp+.17*felt.load+.17*felt.tired+clamp(felt.up*.55,-.10,.24)*(.35+.65*go);if(abs(bend)>.004){twist(ix.spine_01,X,-bend*.55);twist(ix.spine_02,X,-bend*.45);twist(ix.neck_01,X,bend*.45)}
+   if(felt.tired>.03){twist(ix.spine_03,X,breath*.045*felt.tired);for(const [q,k] of [['l',-1],['r',1]])twist(ix['clavicle_'+q],Z,k*breath*.05*felt.tired)}
   }
   // Set each foot on the ground beneath it and drop the hips to reach the lower one.
   function plant(dt){

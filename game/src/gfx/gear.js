@@ -66,7 +66,7 @@ export function createGear({make,names}){
    sway(dt,load=0){if(!packO)return;const p=A.root.getWorldPosition(room||=V()),v=p.clone().sub(last).divideScalar(max(dt,1e-3));last.copy(p);if(v.lengthSq()>400)v.set(0,0,0);const a=v.clone().sub(was).divideScalar(max(dt,1e-3)).clampLength(0,14);was.copy(v);const q=A.root.getWorldQuaternion(new T.Quaternion()).invert();a.applyQuaternion(q);sway.x+=(max(-.05,min(.05,-a.z*.0022))-sway.x)*(1-exp(-dt*7));sway.z+=(max(-.05,min(.05,a.x*.0020))-sway.z)*(1-exp(-dt*7));
     const drop=min(.02,load*.0008);packO.m.copy(packO.home).multiply(M.makeRotationFromEuler(E.set(sway.x+min(.05,load*.0018),0,sway.z)));packO.m.elements[13]-=drop},
    // Taken off the shoulders: it hangs from the left hand while something is looked for.
-   carried(on){if(!packO)return;const L=parts.pack;for(const o of L)o.visible=!on;if(on&&!packO.twin){const o=L[0].clone();packO.twin=o;A.take('l',o,'pack')}else if(!on&&packO.twin){A.take('l',null);packO.twin=null}},
+   carried(on){if(!packO)return;const L=parts.pack;for(const o of L)o.visible=!on;if(on&&!packO.twin){const o=L[0].clone();o.visible=true;packO.twin=o;A.take('l',o,'pack')}else if(!on&&packO.twin){A.take('l',null);packO.twin=null}},
    get off(){return !!packO?.twin}}
  }
  const E=new T.Euler(),M=new T.Matrix4(),WOOL=new T.MeshStandardMaterial({color:0x33424e,roughness:.95})
