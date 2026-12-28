@@ -7,8 +7,8 @@ What is left of the briefs, by requirement number: [TRACKER.md](TRACKER.md). Tes
 | Feature | State | Evidence |
 |---|---|---|
 | **Look** | | |
-| 396 furniture, shop, office and street models made in Blender, 1.83 million triangles, with editable `.blend` files | Working | `assets.mjs`, inventory, seen |
-| Every enterable room furnished with them: 35 shops, offices and hotels, 3 homes | Working | Bots use all of them, seen |
+| 397 furniture, shop, office, street and personal models made in Blender, 1.88 million triangles, with editable `.blend` files | Working | `assets.mjs`, inventory, seen |
+| Every enterable room furnished with them: 35 shops, offices and hotels, 4 homes | Working | Bots use all of them, seen |
 | Room light worked out by Blender Cycles for every room, day and lamps apart, on Low as well | Working | The game compares each picture with the room's layout and says so when it is out of date |
 | Naini Crest, a 208 m² furnished lakeside residence with swing, dining kitchen, library, dressing room and bath, let by the night | Working | `shops` check, seen |
 | Modelled windows, sills, shopfronts, awnings, tanks and street furniture near the player | Working | Seen |
@@ -19,9 +19,12 @@ What is left of the briefs, by requirement number: [TRACKER.md](TRACKER.md). Tes
 | Five graphics levels: Low, Medium, High, Ultra, Cinematic | Working | Speed not measured since the new models went in |
 | **Play** | | |
 | Opening missions m01 to m04 and fifteen further ones | Working | Bot completes each |
-| Three playable people, each with own money, pockets, phone, home and progress | Working | `day`, `homes` |
+| Four playable people, each with own money, pack, phone, home, body and progress | Working | `day`, `homes`, `person`. Details: [LIFE.md](LIFE.md) |
 | One unbroken day: flat, wardrobe, bed, tea, bonnet, wet drive, sweets, boat, hotel, home, sleep, save | Working | `tour` |
-| Phone with calls, messages, diary, camera, wallet, map search, weather, radio and more | Working | `day` and unit checks, seen |
+| Naini Phone: chat, payments, maps with turn by turn, picture pages, camera, calls and more, with battery and signal | Working | `life`, `person`, seen |
+| Backpack with weight and room, ring of things to hand, eating bite by bite, health, strength and injuries, exercise ground | Working | `life`, seen |
+| Keys and locks, washing, shopping by the basket, food to take away, wet and muddy clothes, plans with friends, personal wishes | Working | `life`, `shops` |
+| One 44-step day for Arjun, from an older save to a reload | Working | `person` |
 | Shop stock, gifts, bank, hired and owned vehicles, driving tests, companions, running a cafe | Working | `trade` |
 | Hospital with lift and ward, 108 ambulance, school, cinema, weekly events, chance meetings, daily routines of named people | Working | `civic` |
 | Police post, post office, bank, visitor centre, service centre, cyber cafe, fire station, gallery, vehicle showroom | Working | `shops`. The computers of the cyber cafe run Pahad Desk, `desk` |
@@ -32,7 +35,7 @@ What is left of the briefs, by requirement number: [TRACKER.md](TRACKER.md). Tes
 | Tourism, driving and creator modes, film camera, key remapping, reading aids | Working | `modes` |
 | Two-player co-op through a server on your own network | Working in simulation | `coop-test.mjs`, `together`. Not tried with two real browsers |
 | VR view | Built | Never tried on a headset |
-| Saves: version 7, migration from 1 to 6, backup copy, three slots | Working | Unit check |
+| Saves: version 8, migration from 1 to 7, backup copy, three slots, pictures kept beside the save | Working | Unit check, `browser.cjs`, `relaunch.cjs` |
 | PC and Android from one bundle | Builds | See the test report for what was run |
 
 ## Known issues

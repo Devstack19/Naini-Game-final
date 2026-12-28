@@ -57,7 +57,7 @@ function bay(w,from,to,top,electric){
  const g=mergeGeometries(items),P=g.attributes.position;for(let i=0;i<P.count;i++){const t=clamp(-P.getZ(i)/.84,0,1);P.setX(i,P.getX(i)*(1-.24*t*t));P.setZ(i,from+(to-from)*t)}
  g.computeVertexNormals();return g
 }
-const NAMES=['suv','taxi','sedan','bus','bike','scooter','police','erick','pickup']
+const NAMES=['suv','taxi','sedan','bus','bike','scooter','police','erick','pickup','trail']
 export async function loadRides(stage){
  const q=stage.q,small=q.name==='low'||q.name==='medium',loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),models={}
  // tools/packrides.mjs stores small whole numbers; dents, wipers and the bonnet cut want metres.

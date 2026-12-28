@@ -1,5 +1,6 @@
 // Buying, selling, giving, hiring, working and running a cafe: what the people of the town say while they do it.
 // The rules and sums are in commerce.js. Everything here goes through the save, so a reload tells the same story.
+import {thing} from './bag.js'
 import * as C from './commerce.js'
 import {inr} from './wallet.js'
 import {tank,partsOf} from './motoring.js'
@@ -26,10 +27,13 @@ export function createDealings(g){
   return o
  }
  // ---- gifts
- const canGive=id=>!!C.TASTE[id]&&!S.active&&Object.keys(S.items).some(k=>S.items[k]>0&&!['firstaid','parcel','drawing','sheet'].includes(k))
+ // Papers, keys, arms and rounds are nobody's present.
+ const private_=k=>['firstaid','parcel','drawing','sheet','idcard','licence','housekey','sparekey','vehkeys'].includes(k)||['arms','ammo'].includes(thing(k).kind)
+ const canGive=id=>!!C.TASTE[id]&&!S.active&&Object.keys(S.items).some(k=>S.items[k]>0&&!private_(k))
+ function hand_(id,k){if(!C.TASTE[id])return say([[id,'That is kind, but I could not.']]);const r=C.give(S,id,k);if(!r)return;if(r.no)return say([[id,r.no]]);save();w.tone(660,.2,988);say([[id,r.line]],()=>{if(r.k<2)w.toast(nameOf(id)+' will remember that',3)})}
  function gift(id,page=0){
-  const L=Object.keys(S.items).filter(k=>S.items[k]>0&&!['firstaid','parcel','sheet'].includes(k)),q=page*6>=L.length?0:page
-  say([['you','What would '+first(id)+' like?']],null,[...L.slice(q*6,q*6+6).map(k=>({label:data.items[k]||k,run(){const r=C.give(S,id,k);if(!r)return;if(r.no)return say([[id,r.no]]);save();w.tone(660,.2,988);say([[id,r.line]],()=>{if(r.k<2)w.toast(nameOf(id)+' will remember that',3)})}})),...(L.length>6?[{label:'More',run:()=>gift(id,q+1)}]:[]),{label:'Not now'}])
+  const L=Object.keys(S.items).filter(k=>S.items[k]>0&&(!private_(k)||k==='drawing')),q=page*6>=L.length?0:page
+  say([['you','What would '+first(id)+' like?']],null,[...L.slice(q*6,q*6+6).map(k=>({label:data.items[k]||k,run:()=>hand_(id,k)})),...(L.length>6?[{label:'More',run:()=>gift(id,q+1)}]:[]),{label:'Not now'}])
  }
  // ---- hiring, buying and keeping a vehicle
  const free=(room)=>({x:room.door[0],z:room.door[1]})
@@ -70,7 +74,7 @@ export function createDealings(g){
   if(!w.bring(v,a))return w.toast('No room for it here. Try nearer a road');if(cost)pay(cost,'Vehicle brought over','Shah Motor Works');f.history.push({day:S.day,what:'Towed',km:Math.round(w.cond(v).km)});w.mark({x:v.position.x,z:v.position.z});phone.hide();save()
  }
  // The boot of a car, or the box of a two-wheeler, of one's own.
- function boot(a){for(const f of S.fleet){const v=w.byId(f.vid);if(!v||v===w.ride)continue;const t=w.tail(v);if(Math.hypot(a.x-t.x,a.z-t.z)<1.15)return {label:v.userData.bike?'Open the side box':'Open the boot',run:()=>g.trunk(f.boot,v.userData.bike?'side box':'boot')}}return null}
+ function boot(a){for(const f of S.fleet){const v=w.byId(f.vid);if(!v||v===w.ride)continue;const t=w.tail(v);if(Math.hypot(a.x-t.x,a.z-t.z)<1.15)return {label:v.userData.bike?v.userData.model==='scooter'?'Lift the seat':'Open the panniers':'Open the boot',run:()=>g.trunk(f.boot,v.userData.bike?v.userData.model==='scooter'?'Under the seat':'Panniers':'Boot',C.holdOf(v.userData))}}return null}
  function overdue(){for(const f of [...S.fleet]){const n=C.lateBy(S,f);if(f.kind!=='rent'||n<0)continue;const v=w.byId(f.vid);if(!f.told){f.told=true;phone.text('kabir','Salma says the '+f.name.toLowerCase()+' is due back. It is '+inr(40)+' an hour after that.')}if(n>13&&v!==w.ride){S.fleet.splice(S.fleet.indexOf(f),1);for(const [k,q] of Object.entries(f.boot))S.items[k]=(S.items[k]||0)+q;if(v)w.retire(v);phone.text('kabir','Salma fetched the '+f.name.toLowerCase()+' herself. The deposit stays with her.');save()}}}
  // ---- work by the hour
  const JOBS={cafe:1,garage:1,hotel:1}
@@ -154,7 +158,7 @@ export function createDealings(g){
  // ---- what the body carries
  function gear(id){const r=C.wear(S,id);if(r){w.toast(C.GEAR[id].name+(r==='on'?' on  ·  '+C.GEAR[id].says:' off'),3);save()}return r}
  const reset=()=>{if(shift.on)shift.stop();if(company.of)company.stop()}
- return {counter,tag,left,gift,canGive,lot,office,invite,along,part,company,shift,tick,hours,screens,gear,boot,recover,work,rush,pictures,reset,value,worth,
+ return {counter,tag,left,gift,present:hand_,bond:id=>C.bondOf(S,id),shared:(id,why)=>C.remember(S,id,'shared',why,1),canGive,lot,office,invite,along,part,company,shift,tick,hours,screens,gear,boot,recover,work,rush,pictures,reset,value,worth,
   near:a=>shift.near(a)||boot(a),card:()=>shift.card(),fleet:()=>S.fleet,
   hello:id=>C.remember(S,id,'hello','Said hello'),kept:(id,k)=>C.remember(S,id,'met','Kept a meeting',k),missed:id=>C.remember(S,id,'missed','Missed a meeting',-1)}
 }

@@ -15,6 +15,7 @@ Thousands of triangles per frame, and draw calls:
 | Mallital market | 836 / 343 | 2,807 / 908 | 4,837 / 1,155 | 6,377 / 1,384 | 7,521 / 1,462 |
 | View over the valley | 734 / 414 | 1,760 / 1,000 | 1,981 / 1,156 | 2,220 / 1,458 | 2,419 / 1,560 |
 
+- Counted again on 28 December 2026 with the telephone, packs and four people, on Low, Medium and High: between 12% fewer and 11% more triangles than in the table, at most 82 more draw calls, no errors. Ultra and Cinematic were not counted again in full.
 - JavaScript memory was 442 to 554 MB. Graphics memory cannot be read here.
 - Textures loaded: Low 202, Medium 236, High 302, Ultra 325, Cinematic 333.
 - Starting took 37 to 72 s with the processor drawing and other jobs running beside it. No failed downloads and no shader errors in any preset.

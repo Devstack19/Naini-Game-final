@@ -124,7 +124,7 @@ export function createLife(w,size){
   else if(what==='sit'){const s=pick(seat);s.by=p;p.seat=s;p.plan=[{x:s.x+sin(s.a)*.62,z:s.z-cos(s.a)*.62},{face:s.a,t:.25},{sit:s,t:18+random()*60}];if(now)jump(p,2)}
   else if(what==='window'){const f=pick(front),u=(random()-.5)*max(0,f.len-1.4),x=f.x+cos(f.ang)*u+sin(f.ang)*1.25,z=f.z-sin(f.ang)*u+cos(f.ang)*1.25;if(!obstacle(x,z,.34)&&!roomAt(x,z,1)){p.plan=[{x,z},{face:atan2(-sin(f.ang),cos(f.ang)),do:random()<.4?'fold':'stand',t:5+random()*9}];if(now)jump(p,1)}}
   else if(what==='view'){const o=rail(c);if(o&&!crowded(o,p,.7)){p.plan=[{x:o.x,z:o.z},{face:o.a,do:random()<.35?'photo':random()<.5?'fold':'stand',t:9+random()*22}];if(now)jump(p,1)}}
-  else if(what==='phone'||what==='text')p.plan=[{do:what==='phone'?'phone':'text',t:7+random()*12}]
+  else if((what==='phone'||what==='text')&&!w.driveway?.(p.x,p.z))p.plan=[{do:what==='phone'?'phone':'text',t:7+random()*12}]
   else if(what==='chat'){const q=walkers.find(q=>q!==p&&q.on&&!q.lead&&!q.mates&&!q.post&&!q.plan.length&&q.mode==='walk'&&q.panic<=0&&dist(q,p)<9&&kerb(q.x,q.z)&&kerb((q.x+p.x)/2,(q.z+p.z)/2));if(q)meet([p,q],14+random()*26)}
   void end
  }
@@ -192,6 +192,8 @@ export function createLife(w,size){
   if(p.dodge>0){p.dodge-=dt;const f=3.6*(p.slow||1),x=p.x+p.dx*f*dt,z=p.z+p.dz*f*dt;if(p.shove||free(p,x,z)){p.x=x;p.z=z}if(p.dodge<=0){p.shove=false;p.slow=0;if(!p.plan.length&&!p.lead)relocate(p)}return}
   if((p.i+(clock*60|0))%8===0&&!p.sit&&!p.indoor){const v=w.vehicleAt(p.x,p.z,.12);if(v){const a=-v.rotation.y,c=cos(a),s=sin(a),k=(p.x-v.position.x)*c+(p.z-v.position.z)*s>0?1:-1;p.dodge=.3;p.slow=.7;p.dx=c*k;p.dz=s*k;p.shove=true;return}}
   if(p.cool<=0)for(const v of w.moving()){const dx=p.x-v.x,dz=p.z-v.z,D=hypot(dx,dz);if(D>15||v.speed<3)continue;const f=dx*v.ux+dz*v.uz,s=dx*-v.uz+dz*v.ux;if(f<.5||f/v.speed>1.15||abs(s)>1.45)continue;const k=s>=0?1:-1;p.dodge=.42;p.dx=-v.uz*k;p.dz=v.ux*k;p.cool=1.6;p.clip=null;if(p.plan.length&&!p.sit)finish(p);if(random()<.7)w.say(p,pick(LINES.dodge));return}
+  // A car creeping up on somebody who stands and looks at a screen: a step to the side is enough.
+  if(p.cool<=0&&p.v<.4&&!p.sit&&!p.indoor)for(const v of w.moving()){const dx=p.x-v.x,dz=p.z-v.z,f=dx*v.ux+dz*v.uz,s=dx*-v.uz+dz*v.ux;if(v.speed<.5||v.speed>=3||f<.3||f>5||abs(s)>1.3)continue;const k=s>=0?1:-1;p.dodge=.8;p.slow=.6;p.dx=-v.uz*k;p.dz=v.ux*k;p.cool=.9;if(p.plan.length)finish(p);return}
   if(p.hold>0){p.hold-=dt;p.nerve-=dt;face(p,to(p,a),dt,7);p.look=a;if(p.nerve<0){p.hold=0;scare(p,a,10)}return}
   if(p.panic>0){p.panic-=dt;if(p.cower>0){p.cower-=dt;p.v=mix(p.v,0,1-exp(-dt*8));if(p.cower<=0&&p.fear&&dist(p,p.fear)<20)p.panic=8;return}p.look=null;if(p.panic<=0){p.fear=null;p.errand=8}else return stroll(p,p.panic>1.5?4.6+(p.i%5)*.22:2.4,dt)}
   // Brushing past the player.
@@ -207,7 +209,7 @@ export function createLife(w,size){
  function show(p,dt){
   if(p.rag)return
   const y=floorY(p.x,p.z);p.y=abs(y-p.y)>1.2?y:mix(p.y,y,1-exp(-dt*16));const g=p.g;p.t+=dt*(p.v>2.5?10.4:5.7)
-  g.position.set(p.x,p.sit?p.sit.y:p.y,p.z);if(!(p.rising>0))g.rotation.set(0,-p.h,0)
+  if(p.lift>0)p.lift=max(0,p.lift-dt*1.1);g.position.set(p.x,p.sit?p.sit.y:p.y+(p.lift||0),p.z);if(!(p.rising>0))g.rotation.set(0,-p.h,0)
   g.pose(p.t,p.v>2.5?1:p.v>.1?.51:.02,false,false,false);w.act?.(p)
  }
  // ---- keeping people between visits

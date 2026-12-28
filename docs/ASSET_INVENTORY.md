@@ -2,11 +2,11 @@
 
 Written by `node tools/inventory.mjs` from the files themselves. Every piece below is original work, modelled by the Blender Python in `tools/blender/`, kept as an editable `.blend` and exported to the GLB the game loads. Sizes are width × height × depth in metres. "Used in" lists the source files that name the piece; a dash means it is built but not placed yet.
 
-**396 models, 1,831,899 triangles.** Built but not placed: bed_double_b, bedside, curtain_drawn, table_desk, tray_steel, bag_duffel, bench_steel, sack_jute, suitcase, blind_roller, bolster, panel_relief.
+**397 models, 1,877,975 triangles.** Built but not placed: bed_double_b, bedside, curtain_drawn, table_desk, tray_steel, bench_steel, sack_jute, suitcase, blind_roller, bolster, panel_relief.
 
 ## Homes, hotel and shared furniture
 
-Source `tools/blender/props_home.py` and `blender/props-home.blend`, runtime `props-home.glb` (2578 kB, 120 pieces, 181,678 triangles).
+Source `tools/blender/props_home.py` and `blender/props-home.blend`, runtime `props-home.glb` (2565 kB, 120 pieces, 181,678 triangles).
 
 | Piece | Size (m) | Triangles | Used in |
 |---|---|---|---|
@@ -14,7 +14,7 @@ Source `tools/blender/props_home.py` and `blender/props-home.blend`, runtime `pr
 | basin | 0.52 × 0.98 × 0.46 | 1,388 | civic.js, homes.js, plots.js, site.js |
 | batten | 1.20 × 0.06 × 0.05 | 372 | civic.js, goods.js, homes.js, interiors.js |
 | bed_double | 1.89 × 1.11 × 2.07 | 9,984 | site.js |
-| bed_double_b | 1.90 × 1.10 × 2.14 | 10,108 | – |
+| bed_double_b | 1.90 × 1.11 × 2.14 | 10,108 | – |
 | bed_single | 1.29 × 1.11 × 2.11 | 8,696 | homes.js |
 | bed_single_b | 1.20 × 1.11 × 2.12 | 9,272 | homes.js |
 | bed_single_c | 1.20 × 1.11 × 2.11 | 9,260 | homes.js |
@@ -25,23 +25,23 @@ Source `tools/blender/props_home.py` and `blender/props-home.blend`, runtime `pr
 | books | 0.45 × 0.25 × 0.15 | 928 | civic.js, dealings.js, goods.js, homes.js, interiors.js |
 | bucket | 0.40 × 0.37 × 0.33 | 892 | goods.js, homes.js, offices.js |
 | bulkhead | 0.26 × 0.06 × 0.26 | 448 | homes.js |
-| bun | 0.08 × 0.07 × 0.08 | 224 | goods.js, interiors.js |
+| bun | 0.08 × 0.07 × 0.08 | 224 | bag.js, game.js, goods.js, interiors.js |
 | cabinet_low | 1.42 × 0.65 × 0.48 | 1,764 | holding.js, homes.js, plots.js, site.js |
-| cake | 0.06 × 0.07 × 0.11 | 340 | interiors.js |
+| cake | 0.06 × 0.07 × 0.11 | 340 | daily.js, interiors.js |
 | cake_b | 0.07 × 0.06 × 0.11 | 564 | interiors.js |
 | cakewhole | 0.30 × 0.12 × 0.30 | 1,616 | goods.js, interiors.js |
-| camera | 0.14 × 0.10 × 0.12 | 660 | encounters.js, homes.js, phone.js |
+| camera | 0.14 × 0.10 × 0.12 | 660 | bag.js, encounters.js, game.js, homes.js, main.js, phone.js |
 | canister | 0.13 × 0.21 × 0.13 | 496 | civic.js, homes.js, interiors.js, residence.js |
 | case_glass | 1.10 × 0.40 × 0.46 | 584 | interiors.js |
 | chair_cafe | 0.43 × 0.94 × 0.47 | 1,574 | interiors.js, offices.js |
-| chair_wood | 0.47 × 0.94 × 0.47 | 1,840 | civic.js, goods.js, homes.js, interiors.js, offices.js, site.js |
-| clock | 0.30 × 0.30 × 0.04 | 880 | civic.js, goods.js, interiors.js, main.js, offices.js |
+| chair_wood | 0.47 × 0.94 × 0.47 | 1,840 | bag.js, civic.js, goods.js, homes.js, interiors.js, offices.js, site.js |
+| clock | 0.30 × 0.30 × 0.04 | 880 | civic.js, goods.js, handset.js, interiors.js, main.js, offices.js, phone.js |
 | clock_hour | 0.01 × 0.07 × 0.00 | 12 | main.js |
 | clock_minute | 0.01 × 0.11 × 0.00 | 12 | main.js |
-| coat | 0.57 × 0.83 × 0.11 | 1,536 | homes.js, interiors.js |
+| coat | 0.57 × 0.83 × 0.11 | 1,536 | bag.js, homes.js, interiors.js |
 | commode | 0.42 × 0.83 × 0.63 | 1,712 | homes.js, plots.js, site.js |
 | cooker | 0.36 × 0.18 × 0.23 | 948 | goods.js, homes.js |
-| cup | 0.15 × 0.07 × 0.15 | 964 | goods.js, interiors.js, offices.js |
+| cup | 0.15 × 0.07 × 0.15 | 964 | bag.js, goods.js, hands.js, interiors.js, offices.js, gfx/acts.js |
 | curtain_bunch | 0.36 × 2.00 × 0.11 | 2,700 | homes.js |
 | curtain_drawn | 1.02 × 2.05 × 0.09 | 3,756 | – |
 | curtain_tied | 0.64 × 2.05 × 0.11 | 2,744 | homes.js, site.js |
@@ -62,25 +62,25 @@ Source `tools/blender/props_home.py` and `blender/props-home.blend`, runtime `pr
 | glass_tea | 0.06 × 0.09 × 0.07 | 320 | interiors.js |
 | grinder | 0.19 × 0.46 × 0.27 | 654 | interiors.js |
 | guitar | 0.38 × 1.01 × 0.24 | 1,896 | homes.js |
-| helmet | 0.27 × 0.26 × 0.32 | 694 | homes.js |
+| helmet | 0.27 × 0.26 × 0.32 | 694 | bag.js, daily.js, homes.js, kitbag.js, gfx/gear.js |
 | hob | 0.62 × 0.11 × 0.39 | 2,848 | goods.js, homes.js |
 | jar | 0.10 × 0.16 × 0.10 | 756 | civic.js, goods.js, homes.js, interiors.js, script.js |
 | kadhai | 0.54 × 0.13 × 0.48 | 680 | goods.js, homes.js |
 | kettle | 0.26 × 0.23 × 0.20 | 592 | goods.js, homes.js, interiors.js, residence.js |
 | lamp_floor | 0.39 × 1.58 × 0.39 | 1,008 | goods.js, homes.js |
 | lamp_table | 0.30 × 0.40 × 0.30 | 1,104 | goods.js, offices.js |
-| loaf | 0.24 × 0.08 × 0.12 | 756 | goods.js |
+| loaf | 0.24 × 0.08 × 0.12 | 756 | bag.js, goods.js |
 | menu | 0.12 × 0.16 × 0.11 | 90 | goods.js, interiors.js, main.js, pahad.js, studio.js |
 | mirror | 0.44 × 0.59 × 0.02 | 444 | civic.js, goods.js, homes.js, site.js |
 | money_plant | 0.22 × 0.47 × 0.22 | 1,672 | homes.js, interiors.js |
-| newspaper | 0.31 × 0.01 × 0.40 | 134 | civic.js, goods.js, homes.js, interiors.js, offices.js, site.js |
+| newspaper | 0.31 × 0.01 × 0.40 | 134 | bag.js, civic.js, goods.js, homes.js, interiors.js, offices.js, site.js |
 | pan_tea | 0.35 × 0.11 × 0.20 | 562 | goods.js, homes.js, residence.js |
 | pendant | 0.34 × 0.72 × 0.34 | 900 | homes.js, interiors.js, site.js |
-| picture | 0.85 × 0.65 × 0.03 | 764 | desk.js, interiors.js, pahad.js, studio.js |
+| picture | 0.85 × 0.65 × 0.03 | 764 | bag.js, desk.js, gram.js, interiors.js, pahad.js, studio.js |
 | plant_palm | 1.04 × 0.97 × 1.10 | 5,072 | civic.js, interiors.js, offices.js |
 | plant_rubber | 0.40 × 1.08 × 0.42 | 1,124 | civic.js, homes.js, interiors.js, offices.js, residence.js |
 | plant_small | 0.44 × 0.21 × 0.43 | 1,032 | civic.js, offices.js |
-| plate | 0.21 × 0.02 × 0.21 | 448 | goods.js, interiors.js, residence.js |
+| plate | 0.21 × 0.02 × 0.21 | 448 | goods.js, interiors.js, residence.js, gfx/acts.js |
 | print_0 | 1.00 × 1.00 × 0.00 | 2 | homes.js, interiors.js |
 | print_1 | 1.00 × 1.00 × 0.00 | 2 | homes.js, interiors.js |
 | print_10 | 1.00 × 1.00 × 0.00 | 2 | homes.js, interiors.js |
@@ -90,74 +90,74 @@ Source `tools/blender/props_home.py` and `blender/props-home.blend`, runtime `pr
 | print_14 | 1.00 × 1.00 × 0.00 | 2 | homes.js, interiors.js |
 | print_15 | 1.00 × 1.00 × 0.00 | 2 | homes.js, interiors.js |
 | print_2 | 1.00 × 1.00 × 0.00 | 2 | homes.js, interiors.js |
-| print_3 | 1.00 × 1.00 × 0.00 | 2 | homes.js, interiors.js |
+| print_3 | 1.00 × 1.00 × 0.00 | 2 | bag.js, homes.js, interiors.js |
 | print_4 | 1.00 × 1.00 × 0.00 | 2 | homes.js, interiors.js |
 | print_5 | 1.00 × 1.00 × 0.00 | 2 | homes.js, interiors.js, offices.js |
 | print_6 | 1.00 × 1.00 × 0.00 | 2 | homes.js, interiors.js |
-| print_7 | 1.00 × 1.00 × 0.00 | 2 | homes.js, interiors.js |
+| print_7 | 1.00 × 1.00 × 0.00 | 2 | bag.js, homes.js, interiors.js |
 | print_8 | 1.00 × 1.00 × 0.00 | 2 | homes.js, interiors.js |
 | print_9 | 1.00 × 1.00 × 0.00 | 2 | homes.js, interiors.js |
-| radio | 0.33 × 0.36 × 0.11 | 532 | commerce.js, homes.js, interiors.js, settings.js, site.js |
+| radio | 0.33 × 0.36 × 0.11 | 532 | bag.js, commerce.js, homes.js, interiors.js, settings.js, site.js |
 | rail_tools | 1.00 × 0.33 × 0.07 | 1,140 | homes.js |
 | rod | 1.00 × 0.02 × 0.02 | 36 | civic.js, goods.js, homes.js, site.js |
 | rug_a | 1.35 × 0.01 × 2.04 | 6,968 | goods.js, homes.js, site.js |
 | rug_b | 1.35 × 0.01 × 2.04 | 6,968 | homes.js, offices.js, site.js |
 | rug_c | 1.50 × 0.01 × 0.69 | 7,048 | homes.js |
-| sandwich | 0.12 × 0.04 × 0.11 | 200 | interiors.js |
+| sandwich | 0.12 × 0.04 × 0.11 | 200 | bag.js, game.js, interiors.js, gfx/meal.js |
 | sauce | 0.06 × 0.17 × 0.06 | 286 | goods.js |
-| shower | 0.24 × 1.07 × 0.34 | 716 | homes.js |
+| shower | 0.24 × 1.07 × 0.34 | 716 | daily.js, homes.js, main.js |
 | sink | 0.50 × 0.25 × 0.42 | 1,032 | civic.js, homes.js, interiors.js |
-| slippers | 0.25 × 0.05 × 0.29 | 648 | homes.js, interiors.js |
+| slippers | 0.25 × 0.05 × 0.29 | 648 | bag.js, homes.js, interiors.js |
 | sofa_two | 1.61 × 0.89 × 0.90 | 4,104 | goods.js |
 | speaker | 0.30 × 0.54 × 0.28 | 724 | calls.js, game.js, homes.js, phone.js |
 | switches | 0.15 × 0.09 × 0.02 | 732 | civic.js, goods.js, homes.js, interiors.js, offices.js |
 | table_desk | 1.20 × 0.75 × 0.57 | 1,256 | – |
 | table_low | 0.52 × 0.41 × 0.92 | 1,054 | civic.js, goods.js, homes.js, offices.js, plots.js, site.js |
 | table_round | 0.84 × 0.74 × 0.84 | 1,168 | homes.js, interiors.js, residence.js |
-| thali | 0.28 × 0.02 × 0.28 | 432 | goods.js, homes.js |
+| thali | 0.28 × 0.02 × 0.28 | 432 | bag.js, goods.js, homes.js |
 | toiletries | 0.23 × 0.17 × 0.07 | 524 | civic.js, homes.js, interiors.js, residence.js |
 | toolbox | 0.47 × 0.29 × 0.22 | 492 | homes.js, interiors.js |
-| towel | 0.62 × 0.59 × 0.08 | 2,172 | homes.js |
+| towel | 0.62 × 0.59 × 0.08 | 2,172 | bag.js, homes.js |
 | tripod | 0.55 × 1.24 × 0.56 | 1,364 | homes.js |
-| trunk | 1.05 × 0.47 × 0.50 | 2,156 | game.js, goods.js, homes.js, site.js |
-| tumbler | 0.07 × 0.10 × 0.07 | 264 | civic.js, interiors.js, residence.js |
+| trunk | 1.05 × 0.47 × 0.50 | 2,156 | goods.js, homes.js, site.js |
+| tumbler | 0.07 × 0.10 × 0.07 | 264 | bag.js, civic.js, interiors.js, residence.js |
 | tv_flat | 0.96 × 0.64 × 0.20 | 336 | homes.js |
 | tv_old | 0.70 × 0.50 × 0.43 | 1,228 | homes.js |
 | tyre | 0.65 × 0.18 × 0.65 | 1,936 | homes.js, interiors.js, offices.js |
-| umbrella | 0.12 × 0.86 × 0.09 | 300 | civic.js, interiors.js |
+| umbrella | 0.12 × 0.86 × 0.09 | 300 | bag.js, chatter.js, civic.js, interiors.js, kitbag.js, lore.js |
 | unit_base | 0.55 × 0.81 × 0.58 | 648 | civic.js, holding.js, homes.js, interiors.js, plots.js, site.js |
 | vase | 0.12 × 0.26 × 0.13 | 1,878 | civic.js, homes.js, interiors.js, residence.js |
-| wardrobe | 1.27 × 2.27 × 0.63 | 3,688 | holding.js, homes.js, plots.js, site.js |
+| wardrobe | 1.27 × 2.27 × 0.63 | 3,688 | game.js, holding.js, homes.js, plots.js, site.js |
 | wheel_steel | 0.65 × 0.18 × 0.65 | 2,680 | interiors.js |
 | worktop | 1.00 × 0.04 × 0.62 | 188 | civic.js, homes.js, interiors.js |
 
 ## Shops and food
 
-Source `tools/blender/props_shop.py` and `blender/props-shop.blend`, runtime `props-shop.glb` (3079 kB, 88 pieces, 182,136 triangles).
+Source `tools/blender/props_shop.py` and `blender/props-shop.blend`, runtime `props-shop.glb` (3032 kB, 88 pieces, 182,136 triangles).
 
 | Piece | Size (m) | Triangles | Used in |
 |---|---|---|---|
 | bags_paper | 0.21 × 0.03 × 0.28 | 264 | goods.js |
-| ball_yarn | 0.11 × 0.11 × 0.11 | 1,632 | goods.js |
+| ball_yarn | 0.11 × 0.11 × 0.11 | 1,632 | bag.js, goods.js |
 | bananas | 0.19 × 0.32 × 0.20 | 1,584 | goods.js |
 | basket | 0.51 × 0.17 × 0.50 | 1,236 | goods.js, script.js |
-| battery | 0.25 × 0.21 × 0.18 | 890 | dealings.js, game.js, interiors.js, main.js, motoring.js |
+| battery | 0.25 × 0.21 × 0.18 | 890 | apps.js, bag.js, cell.js, dealings.js, game.js, handset.js, interiors.js, main.js, motoring.js |
 | bell_brass | 0.07 × 0.10 × 0.07 | 544 | civic.js, goods.js, interiors.js, offices.js |
-| boat_model | 0.20 × 0.20 × 0.06 | 1,072 | goods.js, offices.js |
+| boat_model | 0.20 × 0.20 × 0.06 | 1,072 | bag.js, goods.js, offices.js |
 | bottle_oil | 0.08 × 0.26 × 0.08 | 356 | goods.js |
 | bottle_squash | 0.07 × 0.27 × 0.08 | 356 | cinema.js, goods.js |
 | bottle_syrup | 0.06 × 0.15 × 0.06 | 356 | civic.js, goods.js, interiors.js |
 | bottle_water | 0.07 × 0.25 × 0.07 | 356 | cinema.js, goods.js, offices.js |
 | bowl_gulab | 0.31 × 0.09 × 0.31 | 3,900 | goods.js |
 | bowl_rasgulla | 0.31 × 0.09 × 0.31 | 3,612 | goods.js |
-| box_walnut | 0.16 × 0.07 × 0.11 | 396 | goods.js |
-| candle_cone | 0.09 × 0.12 × 0.09 | 1,960 | goods.js |
-| candle_floats | 0.23 × 0.05 × 0.23 | 1,724 | goods.js |
-| candle_jar | 0.10 × 0.09 × 0.10 | 328 | goods.js, homes.js |
+| box_walnut | 0.16 × 0.07 × 0.11 | 396 | bag.js, goods.js |
+| candle_cone | 0.09 × 0.12 × 0.09 | 1,960 | bag.js, goods.js |
+| candle_floats | 0.23 × 0.05 × 0.23 | 1,724 | bag.js, goods.js |
+| candle_jar | 0.10 × 0.09 × 0.10 | 328 | bag.js, goods.js, homes.js |
 | candle_pillar | 0.08 × 0.15 × 0.08 | 368 | goods.js |
-| candle_swirl | 0.07 × 0.15 × 0.07 | 256 | goods.js |
-| candle_tapers | 0.11 × 0.25 × 0.02 | 346 | goods.js |
-| cap_wool | 0.20 × 0.21 × 0.20 | 840 | goods.js |
+| candle_swirl | 0.07 × 0.15 × 0.07 | 256 | bag.js, goods.js |
+| candle_tapers | 0.11 × 0.25 × 0.02 | 346 | bag.js, goods.js |
+| cap_wool | 0.20 × 0.21 × 0.20 | 840 | bag.js, goods.js |
 | cauliflower | 0.15 × 0.15 × 0.15 | 1,380 | goods.js |
 | compressor | 0.40 × 0.76 × 0.93 | 1,584 | interiors.js |
 | computer | 0.50 × 0.41 × 0.34 | 3,488 | civic.js, goods.js, interiors.js, offices.js, residence.js |
@@ -170,38 +170,38 @@ Source `tools/blender/props_shop.py` and `blender/props-shop.blend`, runtime `pr
 | crate_orange | 0.50 × 0.19 × 0.36 | 7,112 | goods.js |
 | crate_peach | 0.50 × 0.18 × 0.36 | 6,332 | goods.js |
 | crate_plum | 0.50 × 0.16 × 0.36 | 8,186 | goods.js |
-| crate_tomato | 0.50 × 0.18 × 0.36 | 6,800 | goods.js |
+| crate_tomato | 0.50 × 0.18 × 0.36 | 6,800 | bag.js, goods.js |
 | display_bench | 0.60 × 0.85 × 0.54 | 260 | goods.js |
 | dolls | 0.17 × 0.10 × 0.07 | 1,188 | goods.js |
 | drum_oil | 0.58 × 1.29 × 0.59 | 1,374 | interiors.js |
-| globe_snow | 0.09 × 0.08 × 0.09 | 694 | goods.js |
+| globe_snow | 0.09 × 0.08 × 0.09 | 694 | bag.js, goods.js |
 | jack_trolley | 0.26 × 0.78 × 0.94 | 1,000 | interiors.js, offices.js |
 | jar_namkeen | 0.17 × 0.28 × 0.17 | 828 | goods.js |
-| keyrings | 0.30 × 0.34 × 0.12 | 3,336 | goods.js, offices.js |
+| keyrings | 0.30 × 0.34 × 0.12 | 3,336 | bag.js, goods.js, offices.js |
 | oil_can | 0.16 × 0.25 × 0.09 | 362 | interiors.js |
-| pack_biscuit | 0.18 × 0.07 × 0.07 | 114 | goods.js |
-| pack_incense | 0.09 × 0.24 × 0.03 | 144 | goods.js |
-| pack_medicine | 0.13 × 0.12 × 0.07 | 192 | goods.js, interiors.js |
-| pack_soap | 0.10 × 0.12 × 0.07 | 144 | goods.js |
-| pack_tea | 0.10 × 0.15 × 0.06 | 48 | goods.js, homes.js |
+| pack_biscuit | 0.18 × 0.07 × 0.07 | 114 | goods.js, gfx/gear.js, gfx/meal.js |
+| pack_incense | 0.09 × 0.24 × 0.03 | 144 | goods.js, gfx/gear.js |
+| pack_medicine | 0.13 × 0.12 × 0.07 | 192 | bag.js, goods.js, interiors.js, gfx/gear.js |
+| pack_soap | 0.10 × 0.12 × 0.07 | 144 | bag.js, goods.js, gfx/gear.js |
+| pack_tea | 0.10 × 0.15 × 0.06 | 48 | goods.js, homes.js, gfx/gear.js |
 | photo_0 | 0.17 × 0.17 × 0.10 | 554 | goods.js, homes.js |
 | photo_1 | 0.17 × 0.17 × 0.10 | 554 | goods.js, homes.js |
-| photo_10 | 0.17 × 0.17 × 0.10 | 554 | goods.js |
+| photo_10 | 0.17 × 0.17 × 0.10 | 554 | goods.js, homes.js |
 | photo_11 | 0.17 × 0.17 × 0.10 | 554 | goods.js |
-| photo_2 | 0.17 × 0.17 × 0.10 | 554 | goods.js, offices.js |
-| pouch_masala | 0.11 × 0.16 × 0.06 | 302 | goods.js, homes.js |
+| photo_2 | 0.17 × 0.17 × 0.10 | 554 | bag.js, goods.js, offices.js |
+| pouch_masala | 0.11 × 0.16 × 0.06 | 302 | bag.js, goods.js, homes.js |
 | pouch_namkeen | 0.14 × 0.20 × 0.06 | 302 | goods.js |
 | printer_bill | 0.14 × 0.22 × 0.18 | 348 | goods.js, interiors.js, offices.js |
 | rack_bay | 1.00 × 2.16 × 0.36 | 784 | goods.js |
 | sack_chilli | 0.46 × 0.67 × 0.46 | 2,546 | goods.js |
 | sack_dal | 0.46 × 0.67 × 0.46 | 1,870 | goods.js |
-| sack_rajma | 0.46 × 0.67 × 0.46 | 1,870 | goods.js |
+| sack_rajma | 0.46 × 0.67 × 0.46 | 1,870 | bag.js, goods.js |
 | sack_rice | 0.47 × 0.67 × 0.46 | 1,870 | goods.js |
-| samosa | 0.07 × 0.05 × 0.07 | 114 | goods.js |
+| samosa | 0.07 × 0.05 × 0.07 | 114 | bag.js, game.js, goods.js, gfx/meal.js |
 | scale | 0.30 × 0.11 × 0.32 | 864 | goods.js |
-| shawl_fold | 0.30 × 0.03 × 0.31 | 520 | goods.js, offices.js |
+| shawl_fold | 0.30 × 0.03 × 0.31 | 520 | bag.js, goods.js, offices.js |
 | shelf_bay | 1.00 × 2.33 × 0.44 | 2,176 | goods.js, site.js |
-| sweater_fold | 0.32 × 0.08 × 0.26 | 676 | goods.js |
+| sweater_fold | 0.32 × 0.08 × 0.26 | 676 | bag.js, goods.js |
 | sweater_hang | 0.61 × 0.72 × 0.13 | 1,468 | goods.js |
 | sweetbox | 0.22 × 0.06 × 0.16 | 104 | commerce.js, goods.js |
 | sweetbox_b | 0.22 × 0.05 × 0.16 | 92 | goods.js |
@@ -223,16 +223,16 @@ Source `tools/blender/props_shop.py` and `blender/props-shop.blend`, runtime `pr
 | tray_samosa | 0.38 × 0.13 × 0.32 | 2,226 | goods.js |
 | tray_singori | 0.34 × 0.04 × 0.30 | 3,084 | goods.js |
 | tray_steel | 0.34 × 0.03 × 0.30 | 60 | – |
-| vase_paint | 0.09 × 0.15 × 0.09 | 624 | goods.js |
+| vase_paint | 0.09 × 0.15 × 0.09 | 624 | bag.js, goods.js |
 | vice | 0.20 × 0.16 × 0.29 | 788 | interiors.js |
 
 ## Hospital, school, cinema and offices
 
-Source `tools/blender/props_civic.py` and `blender/props-civic.blend`, runtime `props-civic.glb` (948 kB, 40 pieces, 65,088 triangles).
+Source `tools/blender/props_civic.py` and `blender/props-civic.blend`, runtime `props-civic.glb` (944 kB, 40 pieces, 65,088 triangles).
 
 | Piece | Size (m) | Triangles | Used in |
 |---|---|---|---|
-| bag_duffel | 0.60 × 0.37 × 0.34 | 1,216 | – |
+| bag_duffel | 0.60 × 0.37 × 0.34 | 1,216 | bag.js, homes.js |
 | bed_hospital | 0.97 × 1.06 × 2.03 | 7,250 | civic.js |
 | bell_school | 0.39 × 0.38 × 0.10 | 640 | civic.js, offices.js |
 | bench_steel | 1.80 × 0.86 × 0.59 | 530 | – |
@@ -250,19 +250,19 @@ Source `tools/blender/props_civic.py` and `blender/props-civic.blend`, runtime `
 | desk_teacher | 1.20 × 0.74 × 0.62 | 1,424 | civic.js, offices.js |
 | drip_stand | 0.51 × 1.95 × 0.51 | 1,438 | civic.js |
 | extinguisher | 0.18 × 0.53 × 0.17 | 638 | civic.js, offices.js |
-| files_box | 0.49 × 0.30 × 0.25 | 680 | civic.js, offices.js |
+| files_box | 0.49 × 0.30 × 0.25 | 680 | bag.js, civic.js, offices.js |
 | flasks | 0.41 × 0.14 × 0.13 | 1,288 | civic.js |
 | globe_school | 0.28 × 0.40 × 0.26 | 1,618 | civic.js, offices.js |
 | lab_bench | 1.15 × 0.97 × 0.80 | 1,732 | civic.js |
 | locker_bed | 0.46 × 0.80 × 0.47 | 1,176 | civic.js |
 | microscope | 0.12 × 0.35 × 0.17 | 1,052 | civic.js, offices.js |
 | monitor_ward | 0.34 × 0.26 × 0.26 | 1,074 | civic.js |
-| phone_desk | 0.18 × 0.10 × 0.20 | 904 | civic.js, offices.js |
+| phone_desk | 0.18 × 0.10 × 0.20 | 904 | civic.js, main.js, offices.js, gfx/people.js |
 | rack_tubes | 0.24 × 0.11 × 0.05 | 1,128 | civic.js |
 | sack_jute | 0.46 × 0.67 × 0.46 | 448 | – |
 | sanitizer | 0.07 × 0.19 × 0.08 | 230 | civic.js |
 | satchel_a | 0.32 × 0.39 × 0.22 | 1,192 | civic.js |
-| satchel_b | 0.32 × 0.39 × 0.22 | 1,192 | civic.js |
+| satchel_b | 0.32 × 0.39 × 0.22 | 1,192 | civic.js, homes.js |
 | satchel_c | 0.32 × 0.39 × 0.22 | 1,192 | civic.js |
 | satchel_d | 0.32 × 0.39 × 0.22 | 1,192 | civic.js |
 | seat_cinema | 0.60 × 1.05 × 0.60 | 1,584 | cinema.js |
@@ -270,12 +270,12 @@ Source `tools/blender/props_civic.py` and `blender/props-civic.blend`, runtime `
 | suitcase | 0.42 × 0.84 × 0.24 | 1,096 | – |
 | trolley_ward | 0.71 × 0.99 × 0.48 | 2,270 | civic.js |
 | trophy | 0.19 × 0.29 × 0.12 | 600 | civic.js, offices.js |
-| trophy_b | 0.19 × 0.22 × 0.12 | 600 | civic.js, offices.js |
+| trophy_b | 0.19 × 0.22 × 0.12 | 600 | bag.js, civic.js, offices.js |
 | wheelchair | 0.66 × 1.00 × 0.93 | 4,032 | civic.js |
 
 ## Naini Crest residence and Hotel Mall Crescent
 
-Source `tools/blender/props_lux.py` and `blender/props-lux.blend`, runtime `props-lux.glb` (3101 kB, 71 pieces, 249,182 triangles).
+Source `tools/blender/props_lux.py` and `blender/props-lux.blend`, runtime `props-lux.glb` (3103 kB, 71 pieces, 249,182 triangles).
 
 | Piece | Size (m) | Triangles | Used in |
 |---|---|---|---|
@@ -287,7 +287,7 @@ Source `tools/blender/props_lux.py` and `blender/props-lux.blend`, runtime `prop
 | bench_bed | 1.53 × 0.46 × 0.51 | 5,712 | offices.js, residence.js |
 | blind_roller | 1.00 × 0.79 × 0.06 | 248 | – |
 | bolster | 0.64 × 0.20 × 0.20 | 384 | – |
-| book_lux | 0.31 × 0.09 × 0.24 | 528 | interiors.js, residence.js |
+| book_lux | 0.31 × 0.09 × 0.24 | 528 | bag.js, interiors.js, residence.js |
 | chair_boucle | 0.93 × 0.75 × 0.90 | 2,504 | interiors.js, residence.js |
 | chair_dining | 0.55 × 0.79 × 0.57 | 4,244 | residence.js |
 | chair_wing | 0.83 × 1.16 × 0.90 | 21,920 | interiors.js, residence.js |
@@ -353,7 +353,7 @@ Source `tools/blender/props_lux.py` and `blender/props-lux.blend`, runtime `prop
 
 ## House fronts, shore, market and boats
 
-Source `tools/blender/props_town.py` and `blender/props-town.blend`, runtime `props-town.glb` (3540 kB, 68 pieces, 197,980 triangles).
+Source `tools/blender/props_town.py` and `blender/props-town.blend`, runtime `props-town.glb` (3545 kB, 68 pieces, 197,980 triangles).
 
 | Piece | Size (m) | Triangles | Used in |
 |---|---|---|---|
@@ -441,6 +441,7 @@ Source `tools/blender/vehicles.py`, three levels of detail each.
 | sedan | ride-sedan.glb | 914 | 36 | 147,216 |
 | suv | ride-suv.glb | 968 | 36 | 155,929 |
 | taxi | ride-taxi.glb | 921 | 36 | 147,512 |
+| trail | ride-trail.glb | 330 | 21 | 46,076 |
 
 ## Materials
 
@@ -448,4 +449,4 @@ Source `tools/blender/vehicles.py`, three levels of detail each.
 
 ## Baked room light
 
-38 rooms lit in Blender Cycles by `tools/blender/bake.py`: bank, books, cafe, candles, capitol, chemist, club, crest, cyber, fire, gallery, home_ayaan, home_kabir, home_meera, hospital, hotel, kirana, m_bakery, m_books, m_cafe, m_candles, m_gifts, m_hotel, m_wool, motors, police, post, school, service, sweets, t_bakery, t_chemist, t_dhaba, t_fruit, t_garage, t_kirana, visitors, wool.
+39 rooms lit in Blender Cycles by `tools/blender/bake.py`: bank, books, cafe, candles, capitol, chemist, club, crest, cyber, fire, gallery, home_arjun, home_ayaan, home_kabir, home_meera, hospital, hotel, kirana, m_bakery, m_books, m_cafe, m_candles, m_gifts, m_hotel, m_wool, motors, police, post, school, service, sweets, t_bakery, t_chemist, t_dhaba, t_fruit, t_garage, t_kirana, visitors, wool.

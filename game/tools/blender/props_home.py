@@ -42,6 +42,7 @@ def pillowcase(p,x,z,w=.62,d=.4,t=.15,ry=0,m='cotton:f4f1e8',y=.5,dent=.028,rx=0
 def quilt(p,W,L,m,m2,seed,drop=.24,foot=.10,stripes=None,ruck=0,start=.43,over=None):
  na,nb=30 if W>1.3 else 26,38;w,d=W+drop*2,L-start+foot+.02;V,F=grid(w,d,na,nb,.56,.012,random.Random(seed));z0=-L/2+start;V=[(x+(ruck*sin(z*3)*.05),y+.02*sin(x*7+seed)*ruck,z+z0+d/2) for x,y,z in V]
  V=drape(V,F,over or solids(W,L),frames=46,stiff=10,mass=.5)
+ if not over:V=[((1 if x>0 else -1)*max(abs(x),W/2+.009),y,z) if y<.41 and abs(x)>W/2-.09 else (x,y,z) for x,y,z in V] # the hanging side stays outside the rail
  cs=[]
  for i in range(na):
   for j in range(nb):

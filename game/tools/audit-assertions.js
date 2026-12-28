@@ -13,6 +13,8 @@ net.nodes.forEach((n,i)=>{if(!n.out.length)note('orphan-node',n.x,n.z)})
 {const solid_=[],wet=[],step=[]
  for(const e of net.edges){if(e.w<2||!cars.has(e.a))continue;const a=net.nodes[e.a],b=net.nodes[e.b],n=Math.ceil(e.d/1.5);if(!valid(a.x,a.z)||!valid(b.x,b.z))continue;let last=null
   for(let i=0;i<=n;i++){const x=mix(a.x,b.x,i/n),z=mix(a.z,b.z,i/n),y=floorY(x,z);if(inside(x,z))wet.push([x,z]);else if(obstacle(x,z,.95,true))solid_.push([x,z]);if(last!=null&&abs(y-last)>.9)step.push([x,z,y-last]);last=y}}
+ // A footway with a house across it sends people into a wall.
+ const shut=[];for(const e of net.edges){if(e.w>=2||!feet.has(e.a))continue;const a=net.nodes[e.a],b=net.nodes[e.b],n=Math.ceil(e.d/.7);if(!valid(a.x,a.z)||!valid(b.x,b.z))continue;for(let i=1;i<n;i++){const x=mix(a.x,b.x,i/n),z=mix(a.z,b.z,i/n),o=obstacle(x,z,.24);if(o&&o.type==='wall')shut.push([x,z])}}gather('blocked-footway',shut,12)
  gather('blocked-road',solid_,12);gather('road-in-water',wet,12);gather('road-step',step,6,g=>({rise:R1(g[0][2])}))}
 // Mapped outlines that stand in the lake. Some are piers and boat sheds, so these are to look at, not all wrong.
 footprints.forEach((f,i)=>{let x=0,z=0;for(let k=0;k<f.length;k+=2){x+=f[k];z+=f[k+1]}x/=f.length/2;z/=f.length/2;if(inside(x,z))note('building-in-water',x,z,{building:i})})
@@ -25,7 +27,7 @@ for(const p of game.people){if(!Array.isArray(p.home)&&!game.data.places[p.home]
 // Doors: a person has to be able to walk from the path to the threshold.
 for(const r of rooms){const n=net.snap(r.door[0],r.door[1],'foot'),x=r.door[0]+(r.door[0]-r.inside[0])*.9,z=r.door[1]+(r.door[1]-r.inside[1])*.9;if(obstacle(x,z,.3))note('door-blocked',r.door[0],r.door[1],{name:r.store.name});if(n.gap>25)note('door-without-path',r.door[0],r.door[1],{name:r.store.name,path:Math.round(n.gap)})}
 const kinds={};for(const f of list)kinds[f.kind]=(kinds[f.kind]||0)+1
-const all=['cut-off-path','orphan-node','blocked-road','road-in-water','road-step','building-in-water','place-inside-something','place-far-from-path','home-inside-something','home-far-from-path','stop-inside-something','stop-far-from-path','site-inside-something','site-far-from-path','post-on-road','person-on-road','door-blocked','door-without-path'];for(const k of all)kinds[k]??=0
+const all=['cut-off-path','orphan-node','blocked-road','blocked-footway','road-in-water','road-step','building-in-water','place-inside-something','place-far-from-path','home-inside-something','home-far-from-path','stop-inside-something','stop-far-from-path','site-inside-something','site-far-from-path','post-on-road','person-on-road','door-blocked','door-without-path'];for(const k of all)kinds[k]??=0
 const now={checked:{nodes:net.nodes.length,edges:net.edges.length,footprints:footprints.length,doors:rooms.length,places:Object.keys(game.data.places).length,sites:SITES.length},notChecked:['floating props','each building door that is only drawn'],counts:kinds,faults:list.sort((a,b)=>a.id<b.id?-1:1)}
 console.log(JSON.stringify(now.checked));for(const k of all)if(kinds[k])console.log(' '+k.padEnd(26)+String(kinds[k]).padStart(5)+'  '+list.filter(f=>f.kind===k).slice(0,3).map(f=>f.id.split('@')[1]+(f.name?' '+f.name:'')).join('  |  '))
 if(process.argv.includes('--write'))fs_.writeFileSync(FILE,JSON.stringify(now,null,1)+'\n')

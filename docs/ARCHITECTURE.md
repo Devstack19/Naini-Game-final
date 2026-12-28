@@ -8,10 +8,11 @@
 | `grade.js` | Solves road heights with a maximum gradient, then cuts and fills the terrain |
 | `landmarks.js` | Named sites, districts, ropeway, wildlife, signs |
 | `routes.js` | Road graph and A* routing |
-| `save.js` | Version 7 of `naini.save` in localStorage, with the three playable people, migration, a backup copy and three slots. Damaged copies are kept |
+| `save.js`, `album.js` | Version 8 of `naini.save` in localStorage, with the four playable people, pictures in IndexedDB, migration, a backup copy and three slots. Damaged copies are kept |
 | `wallet.js` | Money in paise. Every payment has an id, so it happens once, and a line in the ledger |
 | `motoring.js` | Fuel, engine parts, wear and one visit to a pump |
-| `calls.js`, `phone.js` | The single phone line, and the phone's screens |
+| `calls.js`, `phone.js`, `apps.js`, `cell.js`, `handset.js` | The single phone line, the phone's screens and apps, and its battery and signal |
+| `bag.js`, `kitbag.js`, `body.js`, `person.js`, `daily.js`, `goals.js`, `gym.js` | The pack, the body and everyday life. See `LIFE.md` |
 | `forecourt.js`, `interiors.js` | Petrol pump, and the furnished cafe, hotel and workshop |
 | `goods.js` | Shelves, goods and fittings of the ordinary shops, by trade |
 | `journeys.js` | Rules of the bus and the boat: bus lines, timetable, delays, fares, hours, rowing. No graphics, unit tested |

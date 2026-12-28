@@ -37,7 +37,7 @@ export function daylight({T,scene,cam,sun,hemi,dome,water,canopy,asphalt,night,l
  return {
   now,
   set(kind){Object.assign(now,WEATHER[kind])},
-  update(hour,kind,dt,focus,ride,heading,indoors=null){
+  update(hour,kind,dt,focus,ride,heading,indoors=null,torch=null){
    const goal=WEATHER[kind],k=Math.min(1,dt*.35)
    for(const p of ['cloud','fog','rain','grip'])now[p]+=(goal[p]-now[p])*k
    const e=sunHeight(hour),day=smooth(-.1,.24,e),dusk=smooth(-.2,.02,e)*(1-smooth(.1,.5,e)),dark=1-day,clear=1-now.cloud*.72
@@ -65,7 +65,8 @@ export function daylight({T,scene,cam,sun,hemi,dome,water,canopy,asphalt,night,l
    if(indoors){lamp.intensity=9;lamp.position.set(...indoors)}
    head.intensity=ride?120*night.value:0
    if(ride){const s=Math.sin(heading),c=Math.cos(heading);head.position.set(focus.x+s*1.9,focus.y+1.05,focus.z-c*1.9);head.target.position.set(focus.x+s*22,focus.y-.6,focus.z-c*22)}
-   clock+=dt;rain.visible=now.rain>.04&&!indoors
+   else if(torch){const f=torch.p,d=torch.d;head.intensity=torch.k*(.22+.78*Math.max(night.value,indoors?.5:0));head.position.set(f.x,f.y,f.z);head.target.position.set(f.x+d.x*12,f.y+d.y*12,f.z+d.z*12)}
+   head.angle=ride?.52:.34;clock+=dt;rain.visible=now.rain>.04&&!indoors
    if(rain.visible){
     const p=rainGeo.attributes.position,count=Math.floor(COUNT*now.rain),wrap=(v,n)=>((v%n)+n)%n
     for(let i=0;i<count;i++){

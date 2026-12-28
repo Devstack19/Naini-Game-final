@@ -1,7 +1,7 @@
 // Keys that can be changed, comfort and reading aids. Kept on the device, not in the save: they belong to the person, not the character.
-export const ACTIONS=[['KeyW','Forward'],['KeyS','Back'],['KeyA','Left'],['KeyD','Right'],['ShiftLeft','Sprint'],['ControlLeft','Stroll'],['Space','Jump, handbrake'],['KeyE','Use, enter, leave'],['KeyR','Reload'],['KeyH','Horn'],['KeyP','Phone'],['KeyM','Map'],['KeyJ','Journal'],['KeyV','Camera distance'],['KeyN','Radio']]
-const FIXED=/^(Escape|Enter|Tab|Digit\d|F\d+|Meta.*|Backspace)$/
-export const keyName=c=>c.replace(/^Key|^Digit/,'').replace('ShiftLeft','Shift').replace('ControlLeft','Ctrl').replace(/^Arrow/,'Arrow ').replace(/([a-z])([A-Z])/g,'$1 $2')
+export const ACTIONS=[['KeyW','Forward'],['KeyS','Back'],['KeyA','Left'],['KeyD','Right'],['ShiftLeft','Sprint'],['ControlLeft','Stroll'],['Space','Jump, handbrake'],['KeyE','Use, enter, leave'],['KeyR','Reload'],['KeyH','Horn'],['KeyP','Phone'],['KeyM','Map'],['KeyJ','Journal'],['KeyV','Through the eyes'],['KeyC','Camera distance'],['KeyI','Person'],['KeyL','Lamps or lock'],['Comma','Left indicator'],['Period','Right indicator'],['Backquote','Free the mouse'],['KeyN','Radio'],['AltLeft','Change person (hold)'],['KeyB','Pack'],['Tab','Things to hand (hold)'],['KeyG','Quick thing'],['KeyX','Put away'],['KeyF','Enter or leave a vehicle']]
+const FIXED=/^(Escape|Enter|Digit\d|F\d+|Meta.*|Backspace)$/
+export const keyName=c=>c.replace(/^Key|^Digit/,'').replace('ShiftLeft','Shift').replace('ControlLeft','Ctrl').replace('AltLeft','Left Alt').replace(/^Arrow/,'Arrow ').replace(/([a-z])([A-Z])/g,'$1 $2')
 // `map` is action -> physical key, holding only what was changed. Two actions never share a key: they swap.
 export function keymap(map={}){
  const ids=ACTIONS.map(a=>a[0]),at=id=>map[id]||id
@@ -11,7 +11,7 @@ export function keymap(map={}){
   read(code){const id=ids.find(k=>at(k)===code);return id||(ids.includes(code)?'':code)},
   reset(){for(const k of Object.keys(map))delete map[k]}}
 }
-const COMFORT=[['contrast','High contrast'],['calm','Less camera motion'],['noflash','No flashes of light'],['lefty','Swap the touch sides'],['captions','Describe sounds in words'],['holdrun','Sprint stays on after one press'],['needs','Hunger and tiredness']]
+const COMFORT=[['contrast','High contrast'],['calm','Less camera motion'],['noflash','No flashes of light'],['lefty','Swap the touch sides'],['safe','Colours that stay apart for colour-blind eyes'],['captions','Describe sounds in words'],['holdrun','Sprint stays on after one press'],['fastswap','Change person without the flight'],['needs','Hunger and tiredness']]
 export function createSettings({$,storage,onchange=()=>{},needs}){
  const read=(k,d)=>{try{return JSON.parse(storage[k])??d}catch{return d}},keys=keymap(read('naini.keys',{})),opt=read('naini.comfort',null)||{calm:!!globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches},vol={around:1,vehicles:1,radio:.6,...read('naini.volumes',{})};let waiting=null
  const keep=()=>{storage['naini.keys']=JSON.stringify(keys.map);storage['naini.comfort']=JSON.stringify(opt);storage['naini.volumes']=JSON.stringify(vol);apply()}

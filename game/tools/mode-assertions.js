@@ -10,7 +10,7 @@ part_('police',()=>{for(const [name,al,lat] of [['behind',4,0],['in front',-5,0]
  let t=0,took=false,was=S_().record.arrests;for(;t<60*14&&!took;t++){for(const o of law.force)if(o!==p)o.on=false;for(const g of traffic)g.visible=false;speed=0;one();took=S_().record.arrests>was}
  if(bus)delete bus.userData.half;verify(took,'arrested from '+name+', officer '+dist(p,v.position).toFixed(1)+' m off');hush();law.reset()}})
 part_('keys',()=>{
- const k=keymap({});verify(k.bind('KeyE','KeyF')&&k.read('KeyF')==='KeyE'&&k.read('KeyE')==='','moved');verify(k.bind('KeyM','KeyF')&&k.at('KeyE')==='KeyM'&&k.read('KeyM')==='KeyE','two actions swap');verify(!k.bind('KeyE','Escape')&&!k.bind('KeyE','Digit1'),'fixed keys stay');k.reset();verify(k.read('KeyE')==='KeyE','as it was')
+ const k=keymap({});verify(k.bind('KeyE','KeyK')&&k.read('KeyK')==='KeyE'&&k.read('KeyE')==='','moved');verify(k.bind('KeyM','KeyK')&&k.at('KeyE')==='KeyM'&&k.read('KeyM')==='KeyE','two actions swap');verify(!k.bind('KeyE','Escape')&&!k.bind('KeyE','Digit1'),'fixed keys stay');k.reset();verify(k.read('KeyE')==='KeyE','as it was')
  settings.keys.bind('KeyP','KeyO');press('KeyO');verify(game.phone.open,'the new key opens the phone');press('KeyP');verify(game.phone.open,'the old one does nothing');press('KeyO');verify(!game.phone.open,'and shuts it');settings.keys.reset();settings.opt.holdrun=true;press('ShiftLeft');verify(keys.ShiftLeft===1,'sprint stays on');press('ShiftLeft');verify(!keys.ShiftLeft,'and goes off');settings.opt.holdrun=false
 })
 part_('tour',()=>{

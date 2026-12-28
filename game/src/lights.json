@@ -10,6 +10,7 @@
 "cyber":{"n":[20,8,22],"hash":2389507295,"dayMap":0.19299,"lampMap":1.95157,"day":0.52627,"lamp":4.0},
 "fire":{"n":[27,8,23],"hash":2468164993,"dayMap":0.47122,"lampMap":2.05253,"day":0.56205,"lamp":4.0},
 "gallery":{"n":[30,8,27],"hash":1425950894,"dayMap":0.18068,"lampMap":2.62944,"day":0.48218,"lamp":2.59992},
+"home_arjun":{"n":[19,8,18],"hash":1614493703,"dayMap":0.07492,"lampMap":4.95035,"day":0.28612,"lamp":4.0},
 "home_ayaan":{"n":[18,8,18],"hash":4092216007,"dayMap":0.07879,"lampMap":4.91383,"day":0.29921,"lamp":4.0},
 "home_kabir":{"n":[18,8,17],"hash":2560771357,"dayMap":0.10244,"lampMap":4.76721,"day":0.3106,"lamp":4.0},
 "home_meera":{"n":[17,8,17],"hash":468304663,"dayMap":0.08189,"lampMap":4.9626,"day":0.31252,"lamp":4.0},

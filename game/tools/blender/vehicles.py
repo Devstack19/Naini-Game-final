@@ -383,7 +383,7 @@ def bus():
  for i,(x,yy) in enumerate(((-W+.15,yf),(W-.15,yf),(-W+.17,yr),(W-.17,yr))):wh.append(wheel(f'wheel{i}',r,.26 if i<2 else .30,.285,(x,r,-yy),'steel',1 if x>0 else -1))
  for yy in(yf,yr):add(tube([(-W+.2,yy,r),(W-.2,yy,r)],.06,10),DARK);add(box(0,yy,r+.22,1.5,1.2,.4,.05),UNDER)
  return dict(kind='bus',half=[W+.02,L+.1],height=3.2,wheels=[dict(at=w['at'],r=w['r'],w=w['w']) for w in wh],steer=dict(at=[st.x,st.z,-st.y],tilt=.75,r=.24),hip=[.62,1.40,-2.90],feet=[[.50,1.05,-3.40],[.76,1.05,-3.42]],lamps=[[.80,1.10,-L-.02]],tail=[[.96,1.05,L]],exhaust=[-.6,.4,L],mass=7400)
-def bike():
+def bike(adv=False):
  # A classic single: teardrop tank, finned engine, wire wheels.
  r=.335;yf,yr=.70,-.69;rim=.25
  # frame
@@ -393,15 +393,16 @@ def bike():
  # tank: teardrop, knee pads, badge, cap
  rows=[]
  for i in range(25):
-  t=i/24;y=lerp(.40,-.20,t);w=.150*(sin(pi*min(1,t*1.02+.04)**.72)**.62)*(1-.18*t);h=.125*(sin(pi*min(1,t+.05)**.74)**.55);c=.905-.055*t;row=[]
+  t=i/24;y=lerp(.40,-.20,t);w=(.176 if adv else .150)*(sin(pi*min(1,t*1.02+.04)**.72)**.62)*(1-(.34 if adv else .18)*t);h=(.158 if adv else .125)*(sin(pi*min(1,t+.05)**.74)**.55);c=(.935-.095*t if adv else .905-.055*t);row=[]
   for j in range(28):a=j/28*tau;ca,sa=cos(a),sin(a);z=math.copysign(abs(sa)**.85,sa);row.append(Vector((math.copysign(abs(ca)**.80,ca)*w*(1-.12*max(0,-sa)),y,c+h*(z if sa>0 else z*.62))))
   rows.append(row)
  tank=grid(rows);add(tank,PAINT,smooth=60);
- for s in(-1,1):add(ball(s*.138,.02,.895,.012,.115,.055,20,.8),RUBBER);add(box(s*.142,.215,.925,.006,.13,.026,.003),((.75,.55,.18),.25,1,0))
- add(lathe([(0,.030),(.010,.031),(.014,.026),(.015,.001)],24,'z',(0,.16,1.018)),CHROME)
+ for s in(-1,1) if not adv else ():add(ball(s*.138,.02,.895,.012,.115,.055,20,.8),RUBBER);add(box(s*.142,.215,.925,.006,.13,.026,.003),((.75,.55,.18),.25,1,0))
+ add(lathe([(0,.030),(.010,.031),(.014,.026),(.015,.001)],24,'z',(0,.16,1.034 if adv else 1.018)),CHROME)
  # seat: sprung rider saddle and pillion pad
- add(ball(0,-.33,.835,.145,.185,.055,26,.78),LEATHER,smooth=70);add(ball(0,-.63,.875,.115,.150,.045,24,.72),LEATHER,smooth=70);add(box(0,-.62,.825,.20,.26,.03,.012),F)
- for s in(-1,1):
+ if adv:add(ball(0,-.34,.865,.150,.215,.062,28,.62),LEATHER,smooth=70);add(ball(0,-.68,.905,.140,.205,.060,28,.62),LEATHER,smooth=70);add(box(0,-.55,.815,.19,.58,.05,.02),F)
+ else:add(ball(0,-.33,.835,.145,.185,.055,26,.78),LEATHER,smooth=70);add(ball(0,-.63,.875,.115,.150,.045,24,.72),LEATHER,smooth=70);add(box(0,-.62,.825,.20,.26,.03,.012),F)
+ for s in(-1,1) if not adv else ():
   P=[(s*.085,-.40+.0*i,.0) for i in range(2)];add(tube([(s*.085+cos(i*.9)*.016,-.44+sin(i*.9)*.016,.755+i*.0022) for i in range(26)],.0035,5,1),CHROME)
  # engine: crankcase, finned barrel and head, covers
  E=((.30,.30,.31),.38,.9,0);add(ball(0,.045,.36,.105,.165,.115,26,.72),E);add(ball(0,-.125,.375,.095,.125,.095,24,.72),E)
@@ -411,7 +412,26 @@ def bike():
   z=.475+i*.0185;w=.082+(.012 if i>6 else 0);o=box(0,.085+i*.0015,z,w*2,w*1.95,.0062,.003,1);add(o,((.20,.20,.21),.5,.8,0) if i<7 else E)
  add(lathe([(0,.058),(.20,.058)],20,'z',(0,.09,.46)),DARK);add(box(0,.10,.69,.115,.13,.05,.018,3),E);add(tube([(.055,.12,.46),(.06,.125,.68)],.009,8),CHROME);add(box(.0,-.055,.585,.075,.13,.085,.02),DARK)
  # exhaust with a long peashooter silencer
- add(tube([(.03,.18,.63),(.045,.30,.60),(.085,.335,.44),(.115,.20,.29),(.125,-.05,.275),(.135,-.25,.30)],.0195,14,8),((.70,.66,.60),.14,1,0),smooth=60);add(tube([(.135,-.22,.297),(.145,-.36,.318),(.15,-.62,.352),(.152,-.90,.386),(.152,-.985,.396)],lambda t:.022+.024*min(1,t*4)*(1-.45*max(0,(t-.8)/.2)),18,8),CHROME,smooth=60)
+ if adv:
+  # Pipe under the engine guard and a silencer that climbs clear of streams and stones.
+  add(tube([(.03,.18,.63),(.05,.30,.58),(.085,.325,.42),(.112,.20,.29),(.122,-.05,.29),(.150,-.24,.44),(.165,-.40,.58)],.0195,14,8),((.52,.48,.43),.24,1,0),smooth=60);add(tube([(.165,-.38,.565),(.178,-.52,.645),(.186,-.86,.735)],lambda t:.030+.018*min(1,t*5),20,8),((.10,.10,.105),.42,.8,0),smooth=60);add(tube([(.186,-.85,.733),(.188,-.90,.746)],.040,18),STEEL,smooth=60);add(box(.225,-.60,.67,.006,.22,.055,.003,1,rx(-.25)),STEEL)
+  # Bash plate, crash bars, spot lamps.
+  add(box(0,.13,.225,.21,.42,.010,.004),STEEL);add(box(0,.335,.30,.21,.012,.17,.004,1,rx(-.32)),STEEL)
+  for s in(-1,1):add(tube([(s*.06,.33,.74),(s*.20,.28,.72),(s*.255,.20,.60),(s*.245,.17,.44),(s*.10,.20,.29)],.0125,10,6),F);add(tube([(s*.245,.19,.52),(s*.16,.06,.40)],.010,8),F);add(lathe([(-.03,.024),(.005,.042),(.022,.043),(.024,.036)],22,'y',(s*.235,.31,.70)),DARK);add(lathe([(.020,.036),(.024,.001)],22,'y',(s*.235,.31,.70)),LAMP);add(tube([(s*.235,.27,.70),(s*.235,.24,.70)],.008,6),F)
+  # Two aluminium cases on their frame, a rolled mat under straps and the rack behind the seat.
+  ALU=((.60,.61,.62),.34,1,0)
+  for s in(-1,1):
+   add(tube([(s*.10,-.42,.80),(s*.155,-.50,.80),(s*.158,-.92,.80),(s*.158,-.92,.52),(s*.155,-.50,.52),(s*.11,-.42,.60)],.0085,8,3),F);X=s*.262 if s<0 else s*.300
+   add(box(X,-.70,.635,.185,.40,.30,.022,3),ALU);add(box(X,-.70,.800,.197,.412,.036,.014,2),ALU)
+   for y in(-.58,-.82):add(box(X+s*.0985,y,.775,.008,.030,.060,.003),DARK);add(box(X,y,.820,.10,.018,.012,.004),DARK)
+   for z in(.56,.63,.70):add(box(X+s*.0935,-.70,z,.004,.30,.012,.002),ALU)
+   for y in(-.51,-.89):
+    for z in(.50,.77):add(ball(X+s*.076,y,z,.024,.022,.024,10),DARK)
+  for x in(-.10,-.035,.035,.10):add(tube([(x,-.84,.880),(x,-1.02,.892)],.0075,6),F)
+  add(tube([(-.115,-.86,.880),(.115,-.86,.880)],.0085,6),F);add(tube([(-.115,-1.02,.892),(.115,-1.02,.892)],.0085,6),F)
+  add(tube([(-.20,-.935,.955),(.20,-.935,.955)],.062,22),((.10,.14,.075),.92,0,10),smooth=60)
+  for x in(-.11,.11):add(tube([(x,-.935+cos(a)*.066,.955+sin(a)*.066) for a in [i/14*tau for i in range(15)]],.0065,6,1,flat=2.2),BLACK)
+ else:add(tube([(.03,.18,.63),(.045,.30,.60),(.085,.335,.44),(.115,.20,.29),(.125,-.05,.275),(.135,-.25,.30)],.0195,14,8),((.70,.66,.60),.14,1,0),smooth=60);add(tube([(.135,-.22,.297),(.145,-.36,.318),(.15,-.62,.352),(.152,-.90,.386),(.152,-.985,.396)],lambda t:.022+.024*min(1,t*4)*(1-.45*max(0,(t-.8)/.2)),18,8),CHROME,smooth=60)
  # side boxes, chain guard, battery
  for s in(-1,1):add(ball(s*.095,-.27,.60,.038,.125,.105,22,.62),PAINT,smooth=60);add(box(s*.128,-.27,.61,.004,.09,.02,.001),((.75,.55,.18),.25,1,0))
  add(tube([(-.085,-.12,.395),(-.085,-.40,.40),(-.085,-.70,.385)],.022,8,4,flat=1.6),F);add(lathe([(-.004,.075),(.004,.075),(.004,.03),(-.004,.03)],36,'x',(-.082,yr,r),True),STEEL)
@@ -425,7 +445,7 @@ def bike():
    rows.append(row)
   add(grid(rows),f,node,60)
  guard('body',yr,r,.62,3.05,.385,.075);
- for s in(-1,1):add(tube([(s*.078,-.52,.70),(s*.095,-.78,.70),(s*.085,-.98,.62)],.008,6,4),CHROME)
+ for s in(-1,1) if not adv else ():add(tube([(s*.078,-.52,.70),(s*.095,-.78,.70),(s*.085,-.98,.62)],.008,6,4),CHROME)
  # tail lamp, plate, indicators, carrier
  p=Vector((0,yr+cos(2.62)*.40,r+sin(2.62)*.40));add(ball(0,p.y-.030,p.z+.03,.042,.032,.042,20),TAIL);add(lathe([(-.03,.043),(.022,.046),(.024,.040)],22,'y',(0,p.y-.01,p.z+.03)),CHROME)
  for s in(-1,1):add(tube([(0,p.y+.02,p.z+.02),(s*.13,p.y-.01,p.z+.04)],.007,6),CHROME);add(ball(s*.15,p.y-.012,p.z+.04,.028,.026,.028,16),AMBER)
@@ -447,8 +467,20 @@ def bike():
   add(tube([tuple(lerp(a,b,-.02)+Vector((0,.045,-.004))),tuple(lerp(a,b,.95)+Vector((0,.060,-.010)))],.0055,6),CHROME,N);add(box(*tuple(lerp(a,b,-.05)+Vector((0,.01,0))),.055,.045,.04,.01),F,N)
   m=Vector(lerp(a,b,.02));add(tube([tuple(m),tuple(m+Vector((s*.045,.02,.10))),tuple(m+Vector((s*.075,.03,.155)))],.005,6,4),CHROME,N);c=m+Vector((s*.085,.03,.195));add(lathe([(-.012,.050),(.006,.054),(.014,.040),(.017,.001)],24,'y',tuple(c)),CHROME,N,60);add(lathe([(-.0125,.001),(-.0125,.047)],20,'y',tuple(c)),((.7,.72,.74),.03,1,0),N)
   add(tube([P_(.46,s*.09,.05),P_(.46,s*.165,.06)],.006,6),CHROME,N);q=P_(.46,s*.182,.06);add(ball(*q,.026,.026,.026,16),AMBER,N)
- guard(N,yf,r,.15,2.72,.378,.068)
- for s in(-1,1):add(tube([P_(.02,s*.085,.02),tuple(foot+Vector((s*.074,cos(2.3)*.365,sin(2.3)*.365)))],.006,6),CHROME,N)
+ if adv:
+  # A high beak in place of a mudguard, a tall screen, and shields before the hands.
+  rows=[]
+  for i in range(17):t=i/16;w=.075*(1-.62*t**1.7);rows.append([Vector((b*w,lerp(.46,1.00,t),lerp(.80,.735,t)+.035*sin(t*pi)-.020*b*b)) for b in [-1+j/5 for j in range(11)]]+[Vector((b*w*.94,lerp(.46,1.00,t),lerp(.80,.735,t)+.035*sin(t*pi)-.020*b*b-.006)) for b in [1-j/5 for j in range(11)]])
+  add(grid(rows),PAINT,N,60);guard(N,yf,r,.75,2.1,.372,.062,BLACK);rows=[]
+  for i in range(15):t=i/14;rows.append([Vector((sin(a)*(.150-.020*t+.018*sin(t*pi)),.64-.15*t-.055*(1-cos(a))*2.0,.905+.40*t-.02*abs(a)*t)) for a in [(-1+j/8)*1.05 for j in range(17)]])
+  add(grid(rows),((.10,.12,.13),.08,0,5),N,60)
+  for s in(-1,1):add(tube([(s*.06,.50,.86),(s*.075,.60,.93),(s*.080,.57,1.03)],.006,6,4),BLACK,N)
+ else:guard(N,yf,r,.15,2.72,.378,.068)
+ for s in(-1,1) if adv else ():
+  B=bar(s);a,b=Vector(B[2]),Vector(B[3]);rows=[]
+  for i in range(11):t=i/10;c_=lerp(a,b,.02+1.04*t)+Vector((0,.085*sin(min(1,t*1.12)*pi*.86)**.6+.012,-.012));rows.append([c_+Vector((0,.012*cos(q)-.010*abs(sin(q)),.052*sin(q)*(1-.35*t))) for q in [j/10*tau for j in range(10)]])
+  add(grid(rows),BLACK,N,60)
+ for s in(-1,1) if not adv else ():add(tube([P_(.02,s*.085,.02),tuple(foot+Vector((s*.074,cos(2.3)*.365,sin(2.3)*.365)))],.006,6),CHROME,N)
  add(tube([P_(.60,.05,.03),P_(.42,.13,.09),P_(.10,.11,.02)],.0045,5,5),BLACK,N)
  wh=[wheel('wheel0',r,.10,rim,(0,r,-yf),'spoke'),wheel('wheel1',r,.115,rim-.01,(0,r,-yr),'spoke')]
  for nd,s in(('wheel0',-1),('wheel1',1)):add(lathe([(s*.052,.135),(s*.056,.135),(s*.056,.072),(s*.052,.072)],36,'x',(0,0,0),True),STEEL,nd)
@@ -458,6 +490,9 @@ def bike():
   if o['node']==N:o.data.transform(Matrix.Translation(-piv))
  g=[bar(s) for s in(-1,1)];grip=[lerp(Vector(b[2]),Vector(b[3]),.52)-piv for b in g];c=lambda v:[round(v.x,4),round(v.z,4),round(-v.y,4)]
  return dict(kind='bike',half=[.40,1.03],height=1.15,wheels=[dict(at=w['at'],r=w['r'],w=w['w']) for w in wh],fork=dict(at=c(piv),rake=rake),grips=[c(x) for x in grip],hip=[0,.965,.30],feet=[[-.205,.375,.045],[.205,.375,.045]],lamps=[c(Vector(h)-Vector((0,0,0)))],tail=[[0,round(p.z+.03,3),round(-p.y+.06,3)]],exhaust=[.152,.40,1.0],mass=195)
+def trail():
+ # The same single, dressed for the high tracks.
+ i=bike(True);i.update(half=[.42,1.06],height=1.34,hip=[0,.995,.30],mass=205);return i
 def scooter():
  r=.255;yf,yr=.64,-.60;F=((.03,.03,.032),.5,.2,0)
  # step-through body: rear shell, floor, leg shield
@@ -501,7 +536,7 @@ def scooter():
   if o['node']==N:o.data.transform(Matrix.Translation(-piv))
  wh=[wheel('wheel0',r,.088,.168,(0,r,-yf),'steel',1),wheel('wheel1',r,.096,.168,(0,r,-yr),'steel',1)];c=lambda v:[round(v.x,4),round(v.z,4),round(-v.y,4)]
  return dict(kind='bike',half=[.36,.92],height=1.1,wheels=[dict(at=w['at'],r=w['r'],w=w['w']) for w in wh],fork=dict(at=c(piv),rake=rake),grips=[c(x) for x in gr],hip=[0,.955,.34],feet=[[-.10,.455,-.12],[.10,.455,-.12]],lamps=[c(Vector(h))],tail=[[0,.655,.87]],exhaust=[.155,.31,.76],mass=110)
-BUILD={'suv':lambda:car(SUV),'police':lambda:car(POLICE),'erick':lambda:erick(),'pickup':lambda:pickup(),'taxi':lambda:car(TAXI_),'sedan':lambda:car(SEDAN),'bus':bus,'bike':bike,'scooter':scooter}
+BUILD={'suv':lambda:car(SUV),'police':lambda:car(POLICE),'erick':lambda:erick(),'pickup':lambda:pickup(),'taxi':lambda:car(TAXI_),'sedan':lambda:car(SEDAN),'bus':bus,'bike':bike,'trail':trail,'scooter':scooter}
 POLICE={**SUV,'police':True,'number':'UK 04 GA 0112','L':4.10}
 def erick():
  # The battery rickshaw that now works the Mall: open sides, fringed canopy, two benches face to face.
@@ -669,4 +704,4 @@ if __name__=='__main__':
  if '--preview' in a:i=a.index('--preview');folder=a[i+1];del a[i:i+2]
  for n in a or BUILD:
   clear();info=BUILD[n]();made=finish(n,info)
-  if folder:preview(n,made,info,folder,{'suv':(.30,.02,.025),'taxi':(.75,.75,.73),'sedan':(.05,.09,.16),'bus':(.75,.70,.58),'bike':(.02,.05,.035),'scooter':(.10,.18,.30),'police':(.8,.8,.8),'erick':(.10,.30,.16),'pickup':(.72,.66,.45)}[n])
+  if folder:preview(n,made,info,folder,{'suv':(.30,.02,.025),'taxi':(.75,.75,.73),'sedan':(.05,.09,.16),'bus':(.75,.70,.58),'bike':(.02,.05,.035),'trail':(.42,.13,.035),'scooter':(.10,.18,.30),'police':(.8,.8,.8),'erick':(.10,.30,.16),'pickup':(.72,.66,.45)}[n])

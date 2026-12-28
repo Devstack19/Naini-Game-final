@@ -3,8 +3,8 @@
   "nodes": 6172,
   "edges": 6218,
   "footprints": 6272,
-  "doors": 20,
-  "places": 23,
+  "doors": 39,
+  "places": 27,
   "sites": 34
  },
  "notChecked": [
@@ -12,6 +12,7 @@
   "each building door that is only drawn"
  ],
  "counts": {
+  "blocked-footway": 3,
   "blocked-road": 9,
   "road-step": 5,
   "building-in-water": 4,
@@ -32,6 +33,27 @@
   "door-without-path": 0
  },
  "faults": [
+  {
+   "id": "blocked-footway@-1210,-1438",
+   "kind": "blocked-footway",
+   "x": -1209.7,
+   "z": -1437.7,
+   "points": 8
+  },
+  {
+   "id": "blocked-footway@-371,-200",
+   "kind": "blocked-footway",
+   "x": -371.2,
+   "z": -200.1,
+   "points": 1
+  },
+  {
+   "id": "blocked-footway@-893,-934",
+   "kind": "blocked-footway",
+   "x": -893.1,
+   "z": -934,
+   "points": 1
+  },
   {
    "id": "blocked-road@-11,-21",
    "kind": "blocked-road",

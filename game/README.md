@@ -20,7 +20,9 @@ The game starts at Tallital. It is an offline single-player prototype. Movement,
 | Driving | Steer left and right using the left stick. Push the right stick up for acceleration or down for reverse. The left stick also supports one-thumb driving. Release to brake. |
 | Minimap | Open the map, drag it, use + and − to zoom, or use ◎ to center on the player. Tap within the playable area to travel or set a straight-line waypoint. |
 | Sprint | Tap the double arrow and push the left stick. It lasts until you let go of the stick or run out of breath. |
-| Phone | P or the phone button. Calls, messages, people, diary, camera, photos, wallet, vehicles, map and weather. Open People to play as Kabir or Meera. |
+| Phone | P or the phone button. NainiChat, NainiPay, NainiMaps, NainiGram, calls, camera and more. |
+| Change person | Hold Left Alt, press 1 to 4 for Ayaan, Meera, Kabir or Arjun, let go. |
+| Pack, things to hand, person | B, hold Tab, I. G uses the quick thing and X puts it away. |
 | Bonnet | Stand at the nose of a parked vehicle and press E. |
 | Bus | Buses keep a timetable from 6 to 20. Press E at a stop, marked B on the map, to see the times or wait for the next one. Board when the bus is in and pay, or buy a ticket at the window in Tallital. V switches between the window seat and outside. E speaks to the conductor. |
 | Home | Marked H on the map. E unlocks your own door. Use the bed, wardrobe, trunk and stove, or pick up a chair, table, plant or lamp and put it down elsewhere. Knock at a friend’s door in the evening. |

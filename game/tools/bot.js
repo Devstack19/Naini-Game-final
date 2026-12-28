@@ -12,7 +12,7 @@ function detour(to,h=.6,n=61,R=.36){
  const o=n>>1,ax=avatar.x,az=avatar.z,free=(i,j)=>{const x=ax+(i-o)*h,z=az+(j-o)*h;return !obstacle(x,z,R)&&!inside(x,z)&&!vehicleAt(x,z,.4)},seen=new Int32Array(n*n).fill(-1),q=[o*n+o];seen[q[0]]=q[0]
  let best=q[0],d=1e9
  for(let k=0;k<q.length;k++){const c=q[k],i=c%n,j=c/n|0,e=hypot(ax+(i-o)*h-to.x,az+(j-o)*h-to.z);if(e<d){d=e;best=c}if(e<h+.1)break
-  for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const u=i+a,v=j+b,m=v*n+u;if(u<0||v<0||u>=n||v>=n||seen[m]>=0||!free(u,v)||a&&b&&(!free(u,j)||!free(i,v)))continue;seen[m]=c;q.push(m)}}
+  for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const u=i+a,v=j+b,m=v*n+u;if(u<0||v<0||u>=n||v>=n||seen[m]>=0||!free(u,v)||h>.6&&!free(i+a/2,j+b/2)||a&&b&&(!free(u,j)||!free(i,v)))continue;seen[m]=c;q.push(m)}}
  const path=[];for(let c=best;c!==seen[c];c=seen[c])path.unshift({x:ax+(c%n-o)*h,z:az+((c/n|0)-o)*h});return path
 }
 // Steer along the same guidance the HUD arrow shows.
@@ -47,7 +47,8 @@ function travelTo(done,label,limit=420,onFoot=false){
   one()
   if(ride&&ride.userData.integrity<crash)back=70+50*((++bumps)%3)
   crash=ride?.userData.integrity
-  if(ticks%60===0){if(dist(last,avatar)<.6&&(!ride||l.left>7))stuck+=ride&&ticks-held<60?.2:1;else stuck=0;last={...avatar};if(!ride&&stuck){way=detour(l.next);stuck=0;// Pressed against a car: step clear of it first.
+  if(ticks%60===0){if(dist(last,avatar)<.6&&(!ride||l.left>7))stuck+=ride&&ticks-held<60?.2:1;else stuck=0;last={...avatar};if(!ride&&stuck){// Held at the same spot again: look much further round.
+   const same=jam&&dist(jam,avatar)<4;tries=same?tries+1:0;jam={...avatar};way=tries>2?detour(l.next,.7,181,.4):detour(l.next);stuck=0;// Pressed against a car: step clear of it first.
    const v=vehicleAt(avatar.x,avatar.z,.45);if(v){const d=dist(v.position,avatar)||1;way.unshift({x:avatar.x+(avatar.x-v.position.x)/d*.9,z:avatar.z+(avatar.z-v.position.z)/d*.9})}}if(stuck>1&&back<=0){tries=jam&&dist(jam,avatar)<9?tries+1:1;jam={...avatar};back=70*min(4,tries)}}
   // Somebody who stands where no car can reach is walked to.
   if(ride&&onFoot&&tries>2&&l.left<16&&speed<1.2)dismount()

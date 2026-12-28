@@ -1,17 +1,19 @@
 // Versioned local save. Add a migration for every change of shape, never edit old ones.
 import {purse} from './wallet.js'
-export const VERSION=7,KEY='naini.save'
-export const LEADS=['ayaan','meera','kabir']
+export const VERSION=8,KEY='naini.save'
+export const LEADS=['ayaan','meera','kabir','arjun']
 // What belongs to one person. Everything else in the save is the town's and stays put when the player changes hands.
-export const OWN=['paise','health','items','unlocked','rating','active','player','ledger','diary','phone','rel','worn','home','ticket','bank','pending','bonds','gear','fleet','needs','skill']
+export const OWN=['paise','health','items','unlocked','rating','active','player','ledger','diary','phone','rel','worn','home','ticket','bank','pending','bonds','gear','fleet','needs','skill','body','bag','kit','os','daily']
 const phone=()=>({log:[],threads:{},photos:[],muted:false})
 // What is kept at home: things put away, and furniture that was moved, by its name: [along the front, into the room, turned].
 export const house=()=>({stash:{},set:{}})
 // A bank balance, money on its way, how friendships came about, what is worn, vehicles hired or owned, and what was learned at work.
 const means=()=>({bank:0,pending:[],bonds:{},gear:{},fleet:[],needs:{on:false,food:90,rest:90},skill:{}})
+// The body beyond its health, what the pack is and what is marked in it, what is ready to hand, and how the telephone is set up.
+const self=()=>({body:{},bag:{},kit:{},os:{},daily:{}})
 // The ground, tremors on or off, plots of land, the post, and everything kept on the town's computers.
-const town=()=>({land:null,tremors:false,plots:[],post:[],net:null})
-export const personal=()=>({paise:0,health:100,items:{},unlocked:[],rating:{sum:0,count:0},active:null,player:null,ledger:[],diary:[],phone:phone(),rel:{},worn:0,home:house(),ticket:null,...means()})
+const town=()=>({land:null,tremors:false,plots:[],post:[],net:null,begun:[],dropped:[]})
+export const personal=()=>({paise:0,health:100,items:{},unlocked:[],rating:{sum:0,count:0},active:null,player:null,ledger:[],diary:[],phone:phone(),rel:{},worn:0,home:house(),ticket:null,...means(),...self()})
 export const fresh=()=>purse({save_version:VERSION,...personal(),who:'ayaan',people:{},rep:{town:0,districts:{}},done:[],day:1,hour:9,weather:'clear',found:[],vehicles:[],stock:{},folk:[],hurt:{},played:0,free:false,serial:0,seen:[],record:{arrests:0,fines:0},patients:[],incident:null,met:{},credit:{},biz:null,lease:null,...town()})
 const migrations={
  // 2: free roam, the people nearby and the police record
@@ -26,6 +28,8 @@ const migrations={
  5:s=>({...s,...means(),save_version:6,biz:null,lease:null,people:Object.fromEntries(Object.entries(s.people||{}).map(([id,o])=>[id,{...o,...means()}]))}),
  // 7: the ground that changes, land that can be built on, parcels and the computers
  6:s=>({...s,...town(),save_version:7}),
+ // 8: a fourth person to play, a body with more to it than health, a pack, things ready to hand and the telephone's own settings
+ 7:s=>({...s,...self(),begun:[],dropped:[],save_version:8,people:Object.fromEntries(Object.entries(s.people||{}).map(([id,o])=>[id,{...o,...self()}]))}),
 }
 export function parse(text){
  let s=JSON.parse(text)
@@ -49,9 +53,9 @@ export function load(storage,say=console.error){
  }
 }
 // The new text is read back before the previous one is let go, so an interrupted write never costs both.
-export function store(storage,s){
+export function store(storage,s,pack){
  try{
-  const text=JSON.stringify(s),old=storage[KEY];if(old&&old!==text&&read(storage,KEY))storage[KEY+'.backup']=old
+  const text=JSON.stringify(s,pack),old=storage[KEY];if(old&&old!==text&&read(storage,KEY))storage[KEY+'.backup']=old
   storage[KEY]=text;if(storage[KEY]!==text)throw new Error('storage did not keep it');return true
  }catch(e){console.error('Save failed: '+e.message);return false}
 }
@@ -59,7 +63,7 @@ export function store(storage,s){
 export const SLOTS=[1,2,3]
 export const slotKey=n=>KEY+'.slot'+n
 export const peek=(storage,n)=>read(storage,slotKey(n))
-export function keep(storage,n,s){try{storage[slotKey(n)]=JSON.stringify(s);return !!peek(storage,n)}catch(e){console.error('Slot failed: '+e.message);return false}}
+export function keep(storage,n,s,pack){try{storage[slotKey(n)]=JSON.stringify(s,pack);return !!peek(storage,n)}catch(e){console.error('Slot failed: '+e.message);return false}}
 // Hand the save over to somebody else: put the leaver's things away, take the newcomer's out.
 export function swap(s,who,start){
  if(who===s.who||!LEADS.includes(who))return false

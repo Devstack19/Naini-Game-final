@@ -135,7 +135,9 @@ export function createProps({renderer,scene,q}){
   (open||cell(x,z)).items.push({slab:m,m:matrix(x,y,z,a)})
  }
  const shared=new Map(),drop=r=>{for(const m of r.built){scene.remove(m);m.geometry.dispose()}r.built=null}
- return {load,place,slab,models,get ready(){return ready},set lavish(v){lavish=v},
+ // One piece by itself, to be held, worn, turned about or bitten into. `own` gives it a body of its own that may be changed.
+ const kept=new Map();function make(name,{color=null,own=false}={}){if(!models[name])return null;const key=name+'|'+color,G=new T.Group();let L=own?null:kept.get(key);if(!L){L=join([{name,m:new T.Matrix4(),color}],0,0,0,false,null);if(!own)kept.set(key,L)}for(const m of L){const o=own?m:m.clone();o.frustumCulled=false;o.castShadow=m.castShadow;G.add(o)}G.name=name;return G}
+ return {load,place,slab,models,make,get ready(){return ready},set lavish(v){lavish=v},
   // Where the copies of a model nearest to a point stand, as [x,y,z,heading].
   find:(name,x,z)=>rooms.flatMap(r=>r.items).filter(i=>i.name===name).map(i=>i.m.elements).map(e=>[e[12],e[13],e[14],Math.atan2(e[8],e[10])]).sort((a,b)=>Math.hypot(a[0]-x,a[2]-z)-Math.hypot(b[0]-x,b[2]-z)),
   shape:name=>{if(!KNOWN.has(name))throw Error('no such prop: '+name);return join([{name,m:new T.Matrix4()}],0,0,0)[0].geometry},

@@ -105,8 +105,15 @@ test('version 2 saves keep their money, story and vehicles',()=>{
 })
 test('version 3 saves gain a home, clothes and a ticket for everybody',()=>{
  const own={paise:500,health:90,items:{torch:1},unlocked:[],rating:{sum:0,count:0},active:null,player:{x:1,z:2,yaw:0},ledger:[],diary:[],phone:{log:[],threads:{},photos:[],muted:false},rel:{dev:1},worn:null},old={...fresh(),...own,save_version:3,people:{kabir:{...own,paise:900}}};delete old.home;delete old.ticket
- const s=parse(JSON.stringify(old));assert.equal(s.save_version,7);assert.deepEqual([s.bank,s.fleet,s.people.kabir.bank,s.people.kabir.bonds,s.biz,s.lease],[0,[],0,{},null,null]);assert.deepEqual([s.patients,s.incident,s.met,s.credit],[[],null,{},{}]);assert.deepEqual(s.home,{stash:{},set:{}});assert.deepEqual(s.people.kabir.home,{stash:{},set:{}});assert.equal(s.worn,0);assert.equal(s.ticket,null);assert.equal(s.people.kabir.paise,900);assert.deepEqual(s.items,{torch:1});assert.equal(s.rel.dev,1)
+ const s=parse(JSON.stringify(old));assert.equal(s.save_version,8);assert.deepEqual([s.bank,s.fleet,s.people.kabir.bank,s.people.kabir.bonds,s.biz,s.lease],[0,[],0,{},null,null]);assert.deepEqual([s.patients,s.incident,s.met,s.credit],[[],null,{},{}]);assert.deepEqual(s.home,{stash:{},set:{}});assert.deepEqual(s.people.kabir.home,{stash:{},set:{}});assert.equal(s.worn,0);assert.equal(s.ticket,null);assert.equal(s.people.kabir.paise,900);assert.deepEqual(s.items,{torch:1});assert.equal(s.rel.dev,1)
  s.home.stash.torch=2;assert.ok(swap(s,'kabir'));assert.deepEqual(s.home.stash,{},'trunks are not shared');assert.ok(swap(s,'ayaan'));assert.equal(s.home.stash.torch,2)
+})
+test('version 7 saves keep everybody as they were and gain a fourth person with nothing of theirs',()=>{
+ const old={...fresh(),save_version:7,who:'meera',paise:123400,items:{torch:1}};for(const k of ['body','bag','kit','os','begun'])delete old[k]
+ old.people={ayaan:{paise:500,health:80,items:{map:1},home:{stash:{cap:1},set:{}},player:{x:5,z:6,yaw:1}}}
+ const s=parse(JSON.stringify(old));assert.equal(s.save_version,8);assert.deepEqual([s.body,s.bag,s.kit,s.os,s.begun],[{},{},{},{},[]]);assert.equal(s.paise,123400);assert.equal(s.people.ayaan.paise,500);assert.deepEqual(s.people.ayaan.bag,{})
+ s.bag.big=1;assert.ok(swap(s,'arjun',{paise:1850000,items:{gloves:1}}));assert.equal(s.paise,1850000);assert.deepEqual(s.bag,{},'a pack is not shared');assert.deepEqual(s.items,{gloves:1})
+ assert.ok(swap(s,'meera'));assert.equal(s.paise,123400);assert.equal(s.bag.big,1);assert.deepEqual(s.items,{torch:1});assert.equal(s.people.arjun.paise,1850000)
 })
 test('an unreadable save falls back to the last good one, a newer one is left alone',()=>{
  const box={},s=fresh();s.money=10;store(box,s);s.money=20;store(box,s);box[KEY]=box[KEY].slice(0,50)
@@ -153,7 +160,7 @@ test('shops: data, hours and cut-outs',()=>{
  for(const s of [...data.stores,...data.stalls]){
   assert.ok(s.name&&s.sign&&s.keeper&&s.hello&&s.bye&&(s.place||s.at.every(Number.isFinite)),s.id);assert.ok(s.opens>=0&&s.closes<=24&&s.opens<s.closes,s.id)
   assert.ok((s.items.length||['school','police','bank','service','cyber','fire','showroom'].includes(s.kind))&&s.items.length<9)
-  for(const i of s.items){assert.ok(i.price>0);assert.equal([i.heal!=null,!!i.keep,i.rest!=null,!!i.lamp,!!i.pass].filter(Boolean).length,1,i.id+' needs one effect');if(i.keep)assert.ok(data.items[i.id],i.id+' has no name')}
+  for(const i of s.items){assert.ok(i.price>0);assert.equal([i.heal!=null,!!i.keep,i.rest!=null,!!i.lamp,!!i.pass,!!i.pack].filter(Boolean).length,1,i.id+' needs one effect');if(i.keep)assert.ok(data.items[i.id]||Bag.NEW[i.id],i.id+' has no name')}
  }
  const day={opens:9,closes:21},late={opens:18,closes:2},always={opens:0,closes:24}
  assert.deepEqual([8.9,9,20.9,21].map(h=>openAt(day,h)),[false,true,true,false])
@@ -166,7 +173,7 @@ test('no undeclared names in the game code',async()=>{
  const {buildSync}=await import('esbuild'),root=new URL('../src/',import.meta.url),names=new Set()
  for(const f of fs.readdirSync(root,{recursive:true}))if(String(f).endsWith('.js'))for(const [n] of fs.readFileSync(new URL(String(f).replaceAll('\\','/'),root),'utf8').matchAll(/(?<![\w$])[A-Za-z_$][\w$]*/g))names.add(n)
  const words='await break case catch class const continue debugger default delete do else enum export extends false finally for function if implements import in instanceof interface let new null package private protected public return static super switch this throw true try typeof var void while with yield async of get set arguments eval'.split(' ')
- const known='XMLSerializer decodeURIComponent encodeURIComponent Blob MediaRecorder SpeechSynthesisUtterance URL WebSocket DataView Proxy createImageBitmap dev Array ArrayBuffer Audio AudioContext Boolean Date Error Float64Array Int32Array Float32Array GainNode Image Infinity Int16Array Int8Array JSON Map Math NaN Number Object Promise RegExp Set String Symbol Uint16Array Uint32Array Uint8Array Uint8ClampedArray WeakMap WeakSet addEventListener atob cancelAnimationFrame clearInterval clearTimeout console devicePixelRatio document fetch globalThis innerHeight innerWidth isFinite isNaN localStorage location navigator onblur onkeydown onkeyup onmousemove onresize onpointermove parseFloat parseInt performance queueMicrotask requestAnimationFrame screen setInterval setTimeout structuredClone undefined webkitAudioContext window matchMedia'.split(' ')
+ const known='speechSynthesis ImageData XMLSerializer decodeURIComponent encodeURIComponent Blob MediaRecorder SpeechSynthesisUtterance URL WebSocket DataView Proxy createImageBitmap dev Array ArrayBuffer Audio AudioContext Boolean Date Error Float64Array Int32Array Float32Array GainNode Image Infinity Int16Array Int8Array JSON Map Math NaN Number Object Promise RegExp Set String Symbol Uint16Array Uint32Array Uint8Array Uint8ClampedArray WeakMap WeakSet addEventListener atob cancelAnimationFrame clearInterval clearTimeout console devicePixelRatio document fetch globalThis innerHeight innerWidth isFinite isNaN localStorage location navigator onblur onkeydown onkeyup onmousemove onresize onpointermove parseFloat parseInt performance queueMicrotask requestAnimationFrame screen setInterval setTimeout structuredClone undefined webkitAudioContext window matchMedia'.split(' ')
  const define={};for(const n of names)if(!words.includes(n)&&!known.includes(n))define[n]='missing__'+n
  const out=buildSync({entryPoints:['src/main.js'],absWorkingDir:new URL('..',import.meta.url).pathname.replace(/^\/(\w:)/,'$1'),bundle:true,write:false,format:'iife',external:['three','three/*'],define,logLevel:'error'}).outputFiles[0].text
  assert.deepEqual([...new Set([...out.matchAll(/missing__([\w$]+)/g)].map(m=>m[1]))].sort(),[])
@@ -252,7 +259,7 @@ import {intent,COMFORT} from '../src/vr.js'
 test('in a headset one push of the stick turns or jumps once',()=>{let h={},n=0,j=0;for(let i=0;i<30;i++){const r=intent([0,-1,1],h);h=r.h;if(r.o.turn)n++;if(r.o.jump)j++}assert.deepEqual([n,j],[1,1]);let r=intent([0,0,0],h);r=intent([0,0,-1],r.h);assert.equal(r.o.turn,-COMFORT.turn);assert.ok(intent([0,-1,0],{},{smooth:true}).o.walk>1)})
 test('version 6 saves open with quiet ground, no plots and an empty post',()=>{
  const old={save_version:6,paise:1200,hour:9,day:4,weather:'rain',done:['m01'],who:'meera',player:{x:1,z:2,yaw:0}}
- const s=parse(JSON.stringify(old));assert.equal(s.save_version,7);assert.deepEqual([s.land,s.tremors,s.plots,s.post,s.net],[null,false,[],[],null]);assert.deepEqual([s.paise,s.day,s.who,s.done.length],[1200,4,'meera',1])
+ const s=parse(JSON.stringify(old));assert.equal(s.save_version,8);assert.deepEqual([s.land,s.tremors,s.plots,s.post,s.net],[null,false,[],[],null]);assert.deepEqual([s.paise,s.day,s.who,s.done.length],[1200,4,'meera',1])
  // A write that fails leaves the earlier text readable.
  const box={};assert.ok(store(box,s));const good=box[KEY];const full=new Proxy(box,{set(){throw new Error('full')}});const said=console.error;console.error=()=>{};assert.equal(store(full,{...s,day:5}),false);console.error=said;assert.equal(box[KEY],good);assert.equal(load(box).day,4)
 })
@@ -331,4 +338,79 @@ test('without money the site waits, and calling it off pays back what never came
 test('the machines on a site can be worked well and badly, and they always end',()=>{
  for(const k in L.MACHINES){for(const hold of [()=>false,()=>true,m=>m.x<.5,m=>m.x<-.0]){const m=startMachine(k);for(let i=0;i<60*40&&!m.done;i++)stepMachine(m,1/60,hold(m));assert.ok(m.done||k==='truck'||k==='mixer',k+' never ends');assert.ok(m.score>=0&&m.score<=1)}}
  const m=startMachine('mixer');let full=false;for(let i=0;i<6000&&!m.done;i++){full||=m.x>.65;stepMachine(m,1/60,!full)}assert.ok(m.score>.8,'mixer '+m.score)
+})
+import * as Body from '../src/body.js'
+import * as Bag from '../src/bag.js'
+const someone=(who='arjun',on=false)=>({...fresh(),who,needs:{on,food:90,rest:90}})
+test('a body tires, mends, learns slowly and is let off lightly on the gentle setting',()=>{
+ const s=someone('ayaan'),r=someone('ayaan',true);for(let i=0;i<60;i++){Body.live(s,1,{});Body.live(r,1,{})}
+ assert.ok(s.needs.food>=35&&s.body.water>=35,'gentle needs stop at a third');assert.equal(r.body.water,0);assert.deepEqual(Body.complaints(s),[]);assert.ok(Body.complaints(r).some(c=>c.id==='water'))
+ assert.equal(Body.able(s).walk,1);assert.ok(Body.able(r).walk<.9)
+ const f=s.body.strength;for(let i=0;i<30;i++)Body.train(s,'gym');const day=s.body.strength-f;assert.ok(day>0&&day<6,'one day teaches only so much');for(let d=2;d<400;d++){s.day=d;for(let i=0;i<9;i++)Body.train(s,'gym')}assert.ok(s.body.strength<=100&&s.body.strength>90)
+ Body.knock(s,40,'fall',()=>0);assert.ok(s.body.hurts.leg>40&&Body.able(s).limp>0);const slow=Body.able(s).walk;assert.ok(slow<1);assert.equal(Body.firstAid(s,99),'leg');assert.equal(Body.able(s).limp,0)
+ s.body.armour=30;assert.ok(Body.knock(s,20,'blow',()=>0)<20);assert.ok(s.body.armour<30)
+})
+test('weight slows, height tires, and a stronger back carries more',()=>{
+ const a=someone('ayaan'),b=someone('arjun');assert.ok(Bag.PACKS.sling.kg===5&&Bag.PACKS.day.kg===12&&Bag.PACKS.travel.kg===25&&Bag.PACKS.trek.kg===40)
+ const heavy={load:30},A=Body.able(a,heavy),B=Body.able(b,heavy);assert.ok(A.walk<B.walk&&A.tire>B.tire&&A.jump<1&&A.bow>B.bow);assert.ok(Body.able(b,{slope:.3}).tire>Body.able(b).tire);assert.equal(Body.able(b,{load:5}).walk,1)
+})
+test('things are in one place only, whatever is tried',()=>{
+ const s=someone('ayaan');Bag.begin(s);assert.equal(Bag.begin(s),false,'given once');const all=()=>Object.values(s.items).reduce((a,b)=>a+b,0)+Object.values(s.home.stash).reduce((a,b)=>a+b,0),n=all()
+ const home={box:s.home.stash,kg:3,l:9};assert.equal(Bag.move(s.items,home,'torch',5),'');assert.equal(s.items.torch,undefined);assert.equal(s.home.stash.torch,1);assert.equal(all(),n);assert.equal(Bag.move(s.items,home,'torch'),'There is none');assert.equal(all(),n)
+ s.items.toolroll=4;assert.equal(Bag.move(s.items,home,'toolroll',4),'Too heavy');assert.equal(s.items.toolroll,4);assert.equal(Bag.move(s.items,{...home,only:'wear'},'toolroll'),'Not for here');assert.match(Bag.fits(s,'beans')||'job',/job/);assert.match(Bag.fits(s,'rug',9),/heavy/)
+ assert.ok(Bag.split(s,'rounds',10));assert.equal(Bag.split(s,'rounds',90),false);assert.deepEqual(Bag.rows(s,{}).filter(r=>r.id==='rounds').map(r=>r.n).sort((a,b)=>a-b),[10,38]);Bag.join(s,'rounds');assert.equal(Bag.rows(s,{}).filter(r=>r.id==='rounds').length,1)
+})
+test('rounds come out of the pack and run out',()=>{
+ const s=someone('meera');Bag.begin(s);const k=Bag.kit(s);k.mag.pistol=0;s.items.rounds=15;assert.equal(Bag.refill(s,'pistol'),12);assert.equal(s.items.rounds,3);assert.equal(Bag.refill(s,'pistol'),0);k.mag.pistol=0;assert.equal(Bag.refill(s,'pistol'),3);assert.equal(s.items.rounds,undefined);assert.equal(Bag.refill(s,'pistol'),0)
+ assert.ok(Bag.choices(s,{}).some(c=>c.slot==='camera'));assert.ok(!Bag.choices(s,{}).some(c=>c.slot==='rifle'),'only what is owned');Bag.wearOut(s,'pistol',.1);assert.equal(Bag.condition(s,'pistol'),.9)
+})
+import * as Cell from '../src/cell.js'
+import * as Way from '../src/wayfinding.js'
+test('money by telephone moves once, waits without a line and comes back when it cannot go',()=>{
+ const s=fresh();Cell.os(s);s.bank=100000;s.paise=5000;const total=()=>s.bank+s.os.wallet+s.paise
+ assert.equal(Cell.payBy(s,{id:'x',paise:2500,why:'Tea',online:false}).reason,'network');assert.equal(s.bank,100000);assert.ok(Cell.payBy(s,{id:'x',paise:2500,why:'Tea'}).ok);assert.equal(Cell.payBy(s,{id:'x',paise:2500,why:'Tea'}).reason,'repeat');assert.equal(s.bank,97500);assert.equal(s.paise,5000,'cash is left alone')
+ assert.ok(Cell.refund(s,'x'));assert.equal(Cell.refund(s,'x'),false);assert.equal(s.bank,100000);assert.equal(Cell.payBy(s,{paise:999999999,why:'Moon'}).reason,'funds');assert.equal(Cell.payBy(s,{paise:-5,why:'?'}).reason,'amount')
+ const r=Cell.send(s,{to:'kabir',name:'Kabir',paise:30000,online:false});assert.ok(r.pending);assert.equal(s.bank,70000);s.hour+=4;assert.deepEqual(Cell.settleDue(s,false).map(d=>d.ok),[false]);assert.equal(s.bank,100000);assert.equal(Cell.settleDue(s,true).length,0)
+ Cell.send(s,{to:'kabir',name:'Kabir',paise:30000,online:false});assert.deepEqual(Cell.settleDue(s,true).map(d=>d.ok),[true]);assert.equal(s.bank,70000)
+ assert.ok(Cell.topUp(s,20000));assert.equal(Cell.topUp(s,9e9),false);assert.equal(total(),75000);assert.equal(Cell.teller(s,5050).ok,false);assert.ok(Cell.teller(s,50000).ok);assert.equal(s.paise,55000);assert.equal(Cell.teller(s,-9e6).ok,false);assert.ok(Cell.teller(s,-1000).ok);assert.equal(total(),75000)
+ const a=Cell.splitBill(s,{paise:9000,why:'Coffee',among:[{id:'meera',name:'Meera'},{id:'dev',name:'Dev'}]});assert.deepEqual(a.map(q=>q.paise),[3000,3000]);assert.ok(Cell.honour(s,a[0].id));assert.equal(Cell.honour(s,a[0].id),false);assert.ok(Cell.honour(s,a[1].id,false));assert.equal(total(),78000);assert.ok(Cell.spent(s).all===30000)
+})
+test('a telephone runs down, is charged, loses its line behind a hill and keeps messages until it is back',()=>{
+ const s=fresh(),o=Cell.os(s);o.gentle=false;for(let h=0;h<10;h++)Cell.power(s,1);assert.ok(o.bat<86&&o.bat>70);o.bat=16;assert.equal(Cell.power(s,1,{film:true}),'low');for(let h=0;h<9;h++)Cell.power(s,1,{film:true});assert.ok(Cell.dead(s));assert.equal(Cell.linked(s,{bars:4}),false);o.plug='home';for(let h=0;h<4;h++)Cell.power(s,1);assert.equal(o.bat,100)
+ const flat=()=>0,wall=(x,z)=>Math.abs(x-400)<60&&Math.abs(z)<4000?400:0;assert.ok(Cell.reach(0,0,flat)>=3);assert.ok(Cell.reach(700,0,wall)<Cell.reach(700,0,flat));assert.equal(Cell.reach(0,0,flat,{under:true}),0);assert.equal(Cell.reach(9000,9000,flat),0)
+ const m=Cell.post(s,'dev',{me:true,text:'Hello'}),on={online:true,awake:()=>true};Cell.carry(s,{online:false,awake:()=>true});assert.equal(m.mark,0);Cell.carry(s,on);assert.equal(m.mark,1);s.played+=2;Cell.carry(s,{online:true,awake:()=>false});assert.equal(m.mark,1);Cell.carry(s,on);s.played+=9;Cell.carry(s,on);assert.equal(m.mark,3);assert.ok(Cell.react(s,'dev',m.n,'👍')&&m.like);assert.ok(Cell.unsend(s,'dev',m.n)&&m.gone)
+ assert.equal(Cell.sum('2+3×4−(1−5)÷2'),16);assert.equal(Cell.sum('5÷0'),null);assert.equal(Cell.sum('alert(1)'),null)
+})
+test('ways across the slope keep to what was asked of them',()=>{
+ // Two ways from A to B: straight over a hill, or round it.
+ const net=network([[5,'Hill Road',[[0,0],[100,0],[200,0]]],[5,'Lake Road',[[0,0],[0,130],[200,130],[200,0]]],[1.2,'Steps',[[0,0],[60,-30],[200,0]]]]),h=(x,z)=>z>60?0:Math.max(0,40-Math.abs(x-100)*.4),go=(style,mode='car')=>Way.plan(net,{x:0,z:0},{x:200,z:0},{mode,style,h})
+ assert.ok(go('short').length<230);assert.ok(go('gentle').length>400,'round the hill');assert.ok(go('short').up>=38);assert.ok(go('gentle').up<=1);assert.ok(go('gentle').turns.at(-1).turn==='arrive');assert.ok(go('short').warn.some(w=>/Steep/.test(w)))
+ assert.ok(go('level','foot').stair===0);assert.match(Way.speak({turn:'left',road:'Mall Road'},80),/In 80 metres turn left, Mall Road/);assert.match(Way.speak({turn:'left'},80,'hi'),/80 मीटर आगे बाएँ/)
+})
+test('the cockpit warms, overheats without coolant, cools again, belts up and cancels an indicator',async()=>{
+ const {cockpit,mind,signal,spare,harm,beams,nextLamps,HOT}=await import('../src/cockpit.js')
+ const run=(c,o,s)=>{const out=[];for(let i=0;i<s*10;i++)out.push(...mind(c,{rpm:3200,gas:.6,speed:12,coolant:1,...o},.1));return out}
+ const a=cockpit();assert.deepEqual(run(a,{},2),['belt']);run(a,{},240);assert.ok(a.heat>75&&a.heat<HOT,'a sound engine stays below the red: '+a.heat);assert.equal(spare(a),1)
+ const b=cockpit();assert.ok(run(b,{coolant:.02,gas:1,rpm:5200},300).includes('hot'));assert.ok(spare(b)<1&&spare(b)>=.45);assert.ok(run(b,{running:false,speed:0},600).includes('cool'))
+ signal(a,1);assert.equal(a.signal,1);run(a,{turn:.03},3);assert.equal(a.signal,0,'off after the corner');signal(a,-1);assert.equal(signal(a,-1),0,'the same side again is off')
+ assert.ok(harm(a,false)<harm(cockpit(),false)&&harm(null,true,true)<harm(null,true,false))
+ assert.equal(beams({lamps:'auto'},.4),.4);assert.equal(beams({lamps:'off'},1),0);const c={lamps:'auto'};nextLamps(c);assert.equal(c.lamps,'on')
+})
+test('the money line adds up what moved and forgets it when the person changes',async()=>{
+ const {flow,today}=await import('../src/hud.js'),F=flow();assert.equal(F.step(1000,'ayaan',.1),0);assert.equal(F.step(1500,'ayaan',.1),500);assert.equal(F.step(1300,'ayaan',.1),300);for(let i=0;i<40;i++)F.step(1300,'ayaan',.1);assert.equal(F.step(1300,'ayaan',.1),0);assert.equal(F.step(90000,'meera',.1),0)
+ assert.deepEqual(today({day:2,ledger:[{day:1,paise:9},{day:2,paise:500},{day:2,paise:-200}]}),{up:500,down:200})
+})
+
+test('pictures are kept once, outside the save, and only named when they are certain',async()=>{
+ const {createAlbum,nameOf,mentions}=await import('../src/album.js'),pic=c=>'data:image/jpeg;base64,'+c.repeat(4000),disk=new Map([['old','data:image/jpeg;base64,xx']]);let fail=false
+ const store={all:async()=>[...disk],put:async(k,v)=>{if(fail)throw new Error('full');disk.set(k,v)},del:async k=>{disk.delete(k)}},a=createAlbum(store);const S={phone:{photos:[{img:pic('A')},{img:pic('B'),frames:[pic('A'),pic('C')]}]},gram:{img:pic('A')}}
+ assert.equal(JSON.stringify(S,a.pack).includes('@img'),false,'nothing is named before the store is open');await a.ready;JSON.stringify(S,a.pack);assert.ok(JSON.stringify(S,a.pack).length>16000,'still whole while writing')
+ await a.settled();const text=JSON.stringify(S,a.pack);assert.ok(text.length<400,'then only names');assert.equal(new Set(mentions(text)).size,3);assert.equal(disk.size,4)
+ const b=createAlbum(store);await b.ready;assert.deepEqual(b.hydrate(JSON.parse(text)),S);assert.equal(await b.tidy([text]),1);assert.equal(disk.has('old'),false);assert.deepEqual(createAlbum(store)&&b.hydrate(JSON.parse(text)),S)
+ fail=true;const c=pic('D'),n=nameOf(c);JSON.stringify({c},b.pack);await b.settled();assert.equal(JSON.parse(JSON.stringify({c},b.pack)).c,c,'a failed write keeps the picture in the save');await b.settled();assert.equal(b.room,false);assert.equal(disk.has(n),false)
+ const none=createAlbum(null);assert.equal(await none.ready,false);assert.equal(JSON.parse(JSON.stringify({c},none.pack)).c,c)
+})
+test('a set at the bar stops at the arms or at the breath, and a day teaches only so much',async()=>{
+ const {session,work,MOVES}=await import('../src/gym.js'),{body}=await import('../src/body.js'),S={who:'ayaan',day:1,needs:{on:true},body:{}};body(S);const s=session(S,'pull');for(let i=0;i<20000&&!s.done;i++)work(S,s,1/60);assert.ok(s.done&&s.reps>1&&s.reps<=s.most);S.body.stamina=8;const t=session(S,'push');for(let i=0;i<20000&&!t.done;i++)work(S,t,1/60);assert.ok(t.reps<4)
+ for(const m of Object.values(MOVES))for(const k of [0,.5,1]){const p=m.pose(k);assert.equal(p.hands.length,2);assert.ok(p.hip.every(Number.isFinite))}
 })

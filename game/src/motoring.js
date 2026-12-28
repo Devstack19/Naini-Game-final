@@ -4,7 +4,7 @@ const {max,min,abs,round}=Math,clamp=(x,a=0,b=1)=>max(a,min(b,x))
 export const TANKS={
  taxi:{cap:40000,fuel:'petrol',idle:.17,each:.10},suv:{cap:45000,fuel:'diesel',idle:.18,each:.085},sedan:{cap:42000,fuel:'petrol',idle:.17,each:.10},police:{cap:42000,fuel:'petrol',idle:.17,each:.10},
  ev:{cap:36000,fuel:'battery',idle:.03,each:.075,back:.62},
- pickup:{cap:45000,fuel:'diesel',idle:.2,each:.09},erick:{cap:30000,fuel:'battery',idle:.02,each:.08},bus:{cap:160000,fuel:'diesel',idle:.5,each:.08},bike:{cap:13000,fuel:'petrol',idle:.05,each:.095},scooter:{cap:5300,fuel:'petrol',idle:.04,each:.09}
+ pickup:{cap:45000,fuel:'diesel',idle:.2,each:.09},erick:{cap:30000,fuel:'battery',idle:.02,each:.08},bus:{cap:160000,fuel:'diesel',idle:.5,each:.08},trail:{cap:21000,fuel:'petrol',idle:.06,each:.092},bike:{cap:13000,fuel:'petrol',idle:.05,each:.095},scooter:{cap:5300,fuel:'petrol',idle:.04,each:.09}
 }
 // The clock runs sixty times faster than the road, so a tank empties faster too: about fifty kilometres to a full one.
 export const PACE=9
