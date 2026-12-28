@@ -179,11 +179,11 @@ Source `tools/blender/props_shop.py` and `blender/props-shop.blend`, runtime `pr
 | jar_namkeen | 0.17 × 0.28 × 0.17 | 828 | goods.js |
 | keyrings | 0.30 × 0.34 × 0.12 | 3,336 | bag.js, goods.js, offices.js |
 | oil_can | 0.16 × 0.25 × 0.09 | 362 | interiors.js |
-| pack_biscuit | 0.18 × 0.07 × 0.07 | 114 | goods.js, gfx/gear.js, gfx/meal.js |
-| pack_incense | 0.09 × 0.24 × 0.03 | 144 | goods.js, gfx/gear.js |
-| pack_medicine | 0.13 × 0.12 × 0.07 | 192 | bag.js, goods.js, interiors.js, gfx/gear.js |
-| pack_soap | 0.10 × 0.12 × 0.07 | 144 | bag.js, goods.js, gfx/gear.js |
-| pack_tea | 0.10 × 0.15 × 0.06 | 48 | goods.js, homes.js, gfx/gear.js |
+| pack_biscuit | 0.18 × 0.07 × 0.07 | 114 | goods.js, main.js, gfx/gear.js, gfx/meal.js |
+| pack_incense | 0.09 × 0.24 × 0.03 | 144 | goods.js, main.js, gfx/gear.js |
+| pack_medicine | 0.13 × 0.12 × 0.07 | 192 | bag.js, goods.js, interiors.js, main.js, gfx/gear.js |
+| pack_soap | 0.10 × 0.12 × 0.07 | 144 | bag.js, goods.js, main.js, gfx/gear.js |
+| pack_tea | 0.10 × 0.15 × 0.06 | 48 | goods.js, homes.js, main.js, gfx/gear.js |
 | photo_0 | 0.17 × 0.17 × 0.10 | 554 | goods.js, homes.js |
 | photo_1 | 0.17 × 0.17 × 0.10 | 554 | goods.js, homes.js |
 | photo_10 | 0.17 × 0.17 × 0.10 | 554 | goods.js, homes.js |

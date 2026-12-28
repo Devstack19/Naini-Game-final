@@ -464,7 +464,7 @@ export function createGame(w){
  }
  function rest(){
   if(S.active)return w.toast('Finish what you started, then you can sleep')
-  say([['you',night()?'Long day. The lake is quiet now.':'My own bed, for once.']],null,[{label:'Sleep until 07:00',run:()=>nap(7)},{label:'Lie down for two hours',run:()=>nap((S.hour+2)%24)},{label:'Not now'}])
+  say([['you',night()?'Long day. The lake is quiet now.':'My own bed, for once.']],null,[{label:'Sleep until 07:00',run:()=>nap(7)},{label:'Lie down for two hours',run:()=>nap((S.hour+2)%24)},{label:'Lie down with the phone',run(){w.recline?.();phone.show()}},{label:'Not now'}])
  }
  function nap(hour){w.curtain(data.leads[S.who].name.split(' ')[0].toUpperCase(),()=>{sleep(hour);placePeople()})}
  function dress(){

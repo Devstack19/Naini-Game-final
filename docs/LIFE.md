@@ -21,7 +21,7 @@ All keys can be changed in Settings. On a touch screen the same things have butt
 
 | Section | In the game | Checked |
 |---|---|---|
-| 1 Naini Phone | A Blender model for each person, with lenses, ports, buttons, case, scratches and a lit screen. It is taken from the pocket, held in closed fingers, read, tapped with the thumb and put away. It works standing, walking, sitting and in a call. It sits in a holder on the dashboard, and lies on a charger by the bed | `life` part `phone`, seen |
+| 1 Naini Phone | A Blender model for each person, with lenses, ports, buttons, case, scratches and a lit screen. It is taken from the pocket, held in closed fingers, read, tapped with the thumb and put away. It works standing, walking, sitting, lying on one's own bed and in a call. It sits in a holder on the dashboard, and lies on a charger by the bed | `life` part `phone`, seen |
 | 2 Naini OS | Lock screen, home, search, notices, open apps, quick switches, wallpaper, colour and case (the case changes the model) | `life` |
 | 3 NainiChat | Written, spoken and picture messages, groups, receipts, replies that depend on the person and the hour, plans to meet | `life` parts `phone`, `plans` |
 | 4 NainiPay | Pay by code, name or request, split a bill, receipts, limits, a wallet, a cash machine. A payment without a line waits and goes once | `life`, `person` |
@@ -34,7 +34,7 @@ All keys can be changed in Settings. On a touch screen the same things have butt
 | 11 Eating and drinking | Bite by bite, with the right grip for a samosa, spoon, bowl, cup, bottle or cob. Food can be wrapped to take away | `life`, `shops`, seen |
 | 12 Pack | Four sizes, weight and room, sorting, splitting, marking, putting down, sharing, a store at home and in vehicles | `life` part `pack` |
 | 13 Things to hand | A ring with a turning model of each. Reloading, wear, and shaky aim when frightened or hurt | `life` part `kit` |
-| 14 Body | Health, stamina, strength, fitness, food, water, rest, warmth, calm, injuries by limb. Training is slow and limited each day. An exercise ground on the Flats has pull-ups, push-ups and squats | `life` parts `self`, `gym` |
+| 14 Body | Health, stamina, strength, fitness, food, water, rest, warmth, calm, injuries by limb. Training is slow and limited each day. An exercise ground on the Flats has pull-ups, push-ups and squats, with the pack set down beside the mat | `life` parts `self`, `gym` |
 | 15 Screen | Map, health and stamina, money, hour and weather. Dials in a vehicle and in a boat. The rest shows only when needed | Seen, desktop and touch |
 | 16 The person's page | Everything above in one place, with three wishes for each person | `life` part `goals`, seen |
 | 17 Everyday things | Keys and locks, basin and shower, basket, bills and returns, wet and muddy clothes, helmet on the saddle, birthdays | `life` part `daily` |
@@ -49,10 +49,10 @@ Both are taken from the running game: the first in the town, the second in the p
 
 ## Not done, or not known
 
-- Shoes are not taken off at the door. Nobody lies on a bed with the telephone.
+- Shoes are not taken off at the door.
 - Taking a video or a call in a vehicle uses the same movement as on foot.
-- The hem of the hair shows under a cap, a lock of Meera's hair shows inside the helmet, and pack straps curve out at their lower ends.
-- The pack stays on during exercise. The left palm bends oddly in a push-up.
+- The hem of the hair shows under a cap, Meera's forehead is bare inside the helmet, and pack straps curve out at their lower ends.
+- The left palm bends oddly in a push-up.
 - Sounds were never heard by a person. Nothing here was tried with a gamepad, on a phone, or on a graphics card. Touch was only looked at in a desktop browser.
 - The 44 steps are played without a picture. Closing the program for good is tested apart, in Chromium, with `relaunch.cjs`.
 

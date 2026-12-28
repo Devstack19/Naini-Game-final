@@ -101,6 +101,8 @@ export function flat(r,w,dU){
  const face=(u,v,a)=>{const [x,z]=at(u,v);return {x,z,a}}
  // The socket over the trunk by the bed, and where the telephone lies while it charges.
  {const t=far*(W/2-.78);r.cord={plug:at(t+far*.26,P+.052),phone:at(t+far*.05,P+.34)};const a=at(t,P),b=at(t,P+1);r.cord.ang=Math.atan2(b[0]-a[0],b[1]-a[1])}
+ // Where one lies: the middle of the bed, looking at its foot.
+ {const c=at(far*(W/2-1.12),D-.7),q=at(far*(W/2-2.12),D-.7);r.lie={x:c[0],z:c[1],a:Math.atan2(q[0]-c[0],c[1]-q[1]),lie:true}}
  r.spots={bed:face(far*(W/2-1.9),P+1.04),wardrobe:face(s*(B-.72),D-.95),trunk:face(far*(W/2-.62),P+1.04),stove:face(s*(W/2-.95),1.75+.62),light:face(s*(W/2-.85),1.5),basin:face(s*(W/2-.52),D-.80),shower:face(s*(W/2-.62),P+.62)}
  {const [a,b]=[at(s*(B-.55),P),at(s*(B+.58),P)];r.ways=[{x:a[0],z:a[1]},{x:b[0],z:b[1]}]}
  {const [x,z]=at(far*.35,P+.95);r.rest=[x,z,PI-r.f.ang]}
