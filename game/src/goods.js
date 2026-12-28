@@ -50,7 +50,7 @@ export function stock(r,w,{side,door,bU,bW,dU}){
    // Sweaters on a rail along the open wall.
    const x=side*(W/2-.3);prop('rod',x,2.0,D*.27+.7,R,{k:[1.9,1.4,1.4]});for(let i=0;i<9;i++){const v=D*.27-.15+i*.21;if(v>D-1.95)break;prop('sweater_hang',x,1.97,v,(rnd()-.5)*.16,{color:yarn[(i*3+floor(abs(r.f.x)))%8]})}
    // Dressed bust and a mirror.
-   const m=bU;put(m,1.0,.8,.025,.3,.025,0x4a3324,cyl);prop('sweater_hang',m,1.82,.8,0,{color:0xb35b33});prop('cap_wool',m,1.8,.8,0,{color:0x2f5070});prop('counter_top',m,.9,.8,0,{k:[.36,.8,.5]});prop('mirror',side*(W/2-.07),1.55,D-1.75,-side*R,{k:1.3});solid(m-.18,m+.18,.6,.96,1.7)},
+   const m=bU;put(m,1.0,.8,.025,.3,.025,0x4a3324,cyl);prop('sweater_hang',m,1.82,.8,0,{color:0xb35b33});prop('cap_wool',m,1.8,.8,0,{color:0x2f5070});prop('counter_top',m,.9,.8,0,{k:[.36,.8,.5]});prop('mirror',side*(W/2-.07),1.55,D-1.75,-side*R,{k:1.3});{const [x,z]=r.f.out(r.u+side*(W/2-1.15),D-1.75),[p,q]=r.f.out(r.u+side*(W/2-.1),D-1.75);r.glass={at:[x,z],eye:[p,q],y:r.y+1.5,room:r}}solid(m-.18,m+.18,.6,.96,1.7)},
   books(){boards(.14,D-.05,W-.1,'7a5638');front();shelves(0x5b3d2a);rack();for(const q of [...back,...flank])fill(q,book,.004);fill(bench,()=>['book_stack',.21,{k:1.05+rnd()*.3}],.05);fill(counter,book,.02,cw*.25)
    // Card spinner, a reading chair under the lamp and maps rolled in a bin.
    const x=-side*.35,v=1.35;put(x,.8,v,.014,1.6,.014,0x5e6361,cyl);put(x,.03,v,.2,.04,.2,0x3a3f41,cyl);for(let j=0;j<4;j++)for(let i=0;i<4;i++)prop('photo_'+[0,1,2,10,11][(i+j)%5],x+sin(i*R+.3)*.1,.62+j*.24,v-cos(i*R+.3)*.1,i*R+.3,{k:.95});solid(x-.2,x+.2,v-.2,v+.2,1.6)

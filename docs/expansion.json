@@ -75,26 +75,26 @@
   {
    "id": "WORLD-01",
    "title": "Tailor, cyber cafe and poster story",
-   "state": "partial",
-   "code": "src/desk.js, src/cybercafe.js, src/studio.js",
-   "test": "check.cjs desk",
-   "next": "The poster hangs in a shop and is seen again after a save. Missing: tailor, garment fitted at a mirror, clip, the customer who asks and the sale next morning"
+   "state": "verified",
+   "code": "src/threads.js, src/cybercafe.js, src/desk.js",
+   "test": "check.cjs threads, check.cjs desk",
+   "next": "Order, message, fitting at the glass with sleeves up and down, umbrella, clip, poster, the customer next morning and one sale. The scooter ride and folding at the door were not played as one unbroken run"
   },
   {
    "id": "WORLD-02",
    "title": "Hillside incident story, one incident id",
-   "state": "partial",
-   "code": "src/earth.js, src/works.js",
-   "test": "check.cjs earth, tools/earth-test.mjs",
-   "next": "Rain, settling, crews, diversion, resurfacing and one incident id are in. Missing: homestay guest and postal route that follow it"
+   "state": "verified",
+   "code": "src/threads.js, src/holding.js, src/ground.js",
+   "test": "check.cjs threads, check.cjs build, check.cjs earth",
+   "next": "Guest, parcel, bus and works follow one incident id. The guest is only told of roads within 700 m of the house"
   },
   {
    "id": "WORLD-03",
    "title": "One id, clock, money and inventory everywhere",
-   "state": "partial",
-   "code": "src/wallet.js, src/save.js",
-   "test": "node --test tools/unit.mjs, check.cjs desk, check.cjs together",
-   "next": "One clock, one ledger, payments once by id"
+   "state": "verified",
+   "code": "src/wallet.js, src/save.js, src/threads.js",
+   "test": "node --test tools/unit.mjs, check.cjs threads, check.cjs together",
+   "next": "One clock, one ledger, payments once by id, also after a save and reload"
   },
   {
    "id": "WORLD-04",
@@ -102,7 +102,7 @@
    "state": "partial",
    "code": "src/counters.js, src/desk.js",
    "test": "check.cjs desk, check.cjs shops",
-   "next": ""
+   "next": "Short prompts and choices everywhere. No apprentice at a bench who shows the work"
   },
   {
    "id": "WORLD-05",
@@ -339,10 +339,10 @@
   {
    "id": "DESK-11",
    "title": "Scanner and printer",
-   "state": "partial",
-   "code": "src/desk.js, src/pahad.js",
-   "test": "check.cjs desk",
-   "next": "Handing a printed sheet to a person is written but not offered"
+   "state": "verified",
+   "code": "src/desk.js, src/pahad.js, src/game.js",
+   "test": "check.cjs desk, check.cjs threads",
+   "next": "A printed sheet can be given to somebody one knows, from the talk menu"
   },
   {
    "id": "DESK-12",

@@ -10,7 +10,7 @@ const clean=t=>String(t??'').replace(/[\u0000-\u001f\u007f]/g,' ').trim()
 export const now=S=>S.day*24+S.hour
 const personal=()=>({files:{},mail:[],marks:['town','market','buses'],trail:[],scores:{ridge:{level:1,best:{}},loom:{level:1,best:{}}},game:null,open:[],cart:[],read:{}})
 export function net(S){return S.net??={v:1,seq:0,people:{},sits:[],jobs:[],sheets:[],pubs:[],orders:[],offers:[],walls:{},shop:{paper:40,ink:60,colour:45,rates:{hour:30,print:5,colour:15},faulty:[4],takings:0,shift:null,receipts:[],served:[]},asks:[]}}
-const next=(N,p)=>p+(++N.seq)
+export const next=(N,p)=>p+(++N.seq)
 export function person(S,id){const N=net(S);if(!N.people[id]){const p=N.people[id]=personal();for(const [k,name] of FOLDERS)p.files[k]={id:k,name,kind:'folder',in:'',day:S.day,hour:0,fixed:true}}return N.people[id]}
 export const guest=id=>/^guest/.test(id)
 // ---- files. An id never changes, whatever the file is called and wherever it lies.
@@ -36,7 +36,7 @@ export function empty(S,who){const p=person(S,who);let n=0;for(let again=true;ag
 export function find(p,q){q=clean(q).toLowerCase();return q?Object.values(p.files).filter(f=>!f.fixed&&!lost(p,f)&&(f.name.toLowerCase().includes(q)||KINDS[f.kind].toLowerCase().includes(q))):[]}
 export const recent=p=>Object.values(p.files).filter(f=>f.kind!=='folder'&&!lost(p,f)).sort((a,b)=>b.day*24+b.hour-a.day*24-a.hour).slice(0,8)
 // Photographs taken with the phone, once each. The phone keeps its own.
-export function unload(S,who){const p=person(S,who);let n=0;for(const q of S.phone.photos){const tag=q.day+':'+q.hour+':'+q.x;if(Object.values(p.files).some(f=>f.tag===tag))continue;const r=make(S,who,{name:q.subject,kind:'photo',in:'pictures',data:{img:q.img,subject:q.subject,weather:q.weather,x:q.x,z:q.z}});if(r.no)return {n,no:r.no};r.ok.tag=tag;r.ok.day=q.day;r.ok.hour=q.hour;n++}return {n}}
+export function unload(S,who){const p=person(S,who);let n=0;for(const q of S.phone.photos){const tag=q.day+':'+q.hour+':'+q.x;if(Object.values(p.files).some(f=>f.tag===tag))continue;const r=make(S,who,{name:q.subject,kind:q.frames?'clip':'photo',in:'pictures',data:{img:q.img,...(q.frames?{frames:q.frames}:null),subject:q.subject,weather:q.weather,x:q.x,z:q.z}});if(r.no)return {n,no:r.no};r.ok.tag=tag;r.ok.day=q.day;r.ok.hour=q.hour;n++}return {n}}
 // ---- seats. Townspeople come and go by the hour, the same way for everyone who asks.
 export const SEATS=8,DOING=[['writing a resume','types'],['playing Ridge Dispatch','types'],['checking an exam result','reads'],['calling a cousin abroad','talks'],['booking a train','types'],['editing a wedding album','reads'],['filling in a form','types'],['watching a match','reads']]
 const busy=h=>h<9?.1:h<11?.3:h<14?.45:h<16?.35:h<20?.6:.3
@@ -110,8 +110,8 @@ export function order(S,stores,key,{n=1,ship='pickup'}={}){const c=catalogue(S,s
  if(ship==='post'){S.post.push({id:'parcel:'+id,who:S.who,due:o.due,item:o.item,n,name:o.name,order:id})}N.orders.push(o);if(N.orders.length>40)N.orders.shift();return {ok:o}}
 export function status(S,o){if(o.state!=='placed')return {got:'Received',off:'Called off'}[o.state];if(o.ship==='pickup')return 'Ready at '+o.seller;return o.due<=S.day?'At the post office':'In the post, due day '+o.due}
 export function arrived(S,id){const o=N_(S)?.orders.find(q=>q.id===id);if(o&&o.state==='placed')o.state='got'}
-export function pickup(S,store){const out=[];for(const o of N_(S)?.orders||[])if(o.store===store&&o.who===S.who&&o.ship==='pickup'&&o.state==='placed'){o.state='got';S.items[o.item]=(S.items[o.item]||0)+o.n;out.push(o)}return out}
-export const waiting=(S,store)=>(N_(S)?.orders||[]).filter(o=>o.store===store&&o.who===S.who&&o.ship==='pickup'&&o.state==='placed')
+export function pickup(S,store){const out=[];for(const o of N_(S)?.orders||[])if(o.store===store&&o.who===S.who&&o.ship==='pickup'&&o.state==='placed'&&!o.fit){o.state='got';S.items[o.item]=(S.items[o.item]||0)+o.n;out.push(o)}return out}
+export const waiting=(S,store)=>(N_(S)?.orders||[]).filter(o=>o.store===store&&o.who===S.who&&o.ship==='pickup'&&o.state==='placed'&&!o.fit)
 export function callOff(S,id){const o=net(S).orders.find(q=>q.id===id);if(!o||o.who!==S.who||o.state!=='placed'||o.placed!==S.day)return {no:'It is on its way already.'};o.state='off';S.post=S.post.filter(q=>q.order!==id);const k=S.stock[o.store];if(k?.day===S.day)k.gone[o.item]=max(0,(k.gone[o.item]||0)-o.n);commit(S,{id:'refund:'+id,paise:o.rs*100,why:'Refund: '+o.name,party:o.seller});return {ok:o}}
 // Something of one's own, or prints of a design. It leaves the bag when it is offered, and the money comes to the bank once.
 export function offer(S,{item,sheet,name,rs}){const N=net(S);rs=round(rs);if(!(rs>=5&&rs<=5000))return {no:'Ask between ₹5 and ₹5,000.'};let h=null;if(sheet){h=mine(S).find(q=>q.id===sheet);if(!h)return {no:'You do not have that sheet.'};h.at='market'}else{if(!(S.items[item]>0))return {no:'You do not have one to sell.'};if(!--S.items[item])delete S.items[item]}count(S)

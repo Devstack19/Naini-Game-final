@@ -54,7 +54,7 @@ export const GEAR={
 export function wear(S,id){const G=GEAR[id];if(!G||!(S.items[id]>0))return false;if(S.gear[G.spot]===id){delete S.gear[G.spot];return 'off'}S.gear[G.spot]=id;return 'on'}
 // Only things still carried count: what was given away or sold is no longer worn.
 export const worn=S=>Object.entries(S.gear).filter(([,id])=>S.items[id]>0).map(([,id])=>id)
-export function comfort(S,weather){const w=worn(S),hill=w.includes('boots')?.22:0,sock=w.includes('socks')?.08:0,warm=w.filter(id=>/snow/.test(GEAR[id].says)).length,cold=weather==='snow'?max(0,.45-warm*.18):weather==='storm'||weather==='rain'?max(0,.12-warm*.06):0;return {tire:1-hill-sock+cold,ridewet:w.includes('gloves')?1.05:1,warm,cold}}
+export function comfort(S,weather){const w=worn(S),hill=w.includes('boots')?.22:0,sock=w.includes('socks')?.08:0,warm=w.filter(id=>/snow/.test(GEAR[id].says)).length,cold=weather==='snow'?max(0,.45-warm*.18):weather==='storm'||weather==='rain'?max(0,(S.items.umbrella>0?.04:.12)-warm*.06):0;return {tire:1-hill-sock+cold,ridewet:w.includes('gloves')?1.05:1,warm,cold}}
 // ---- the bank. A second balance with its own receipts, and money that is on its way.
 export function transfer(S,rupees){ // above nought puts cash into the bank, below takes it out
  const p=round(rupees*100);if(!Number.isSafeInteger(p)||!p)return false;if(p>0&&S.paise<p||p<0&&S.bank<-p)return false

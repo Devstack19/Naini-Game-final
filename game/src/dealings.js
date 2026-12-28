@@ -100,7 +100,7 @@ export function createDealings(g){
  const SKY={fog:120,snow:180,storm:160,rain:70,cloudy:20,clear:0}
  const value=q=>60+(SKY[q.weather]||0)+(q.hour<7.5||q.hour>16.8&&q.hour<18.4?80:0)-Math.min(60,(S.credit['shot.'+q.subject]||0)*30)
  function pictures(p){
-  const L=S.phone.photos.filter(q=>!q.sold);if(!L.length)return say([[p.keeper,'Nothing new on that phone. Go out when the weather turns, that is when they sell.']],()=>g.trade(p))
+  const L=S.phone.photos.filter(q=>!q.sold&&!q.frames);if(!L.length)return say([[p.keeper,'Nothing new on that phone. Go out when the weather turns, that is when they sell.']],()=>g.trade(p))
   if(did('shots')&&S.credit['shots.n.'+S.who]>=3)return say([[p.keeper,'I have three of yours in the window already. Tomorrow.']])
   say([[p.keeper,'Let me see. Early light, fog, snow: people pay for what they slept through.']],null,[...L.slice(-6).reverse().map(q=>({label:q.subject+'  +'+inr(value(q)),run(){const n=value(q);q.sold=true;if(!did('shots'))S.credit['shots.n.'+S.who]=0;once('shots');S.credit['shots.n.'+S.who]=(S.credit['shots.n.'+S.who]||0)+1;S.credit['shot.'+q.subject]=(S.credit['shot.'+q.subject]||0)+1;S.skill.photo=(S.skill.photo||0)+1;C.owe(S,{id:'shot'+(++S.serial),paise:n*100,why:'Photograph: '+q.subject});save();say([[p.keeper,'That goes in the window tonight. '+inr(n)+' will be in your bank in the morning.']])}})),LEAVE])
  }

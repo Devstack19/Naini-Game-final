@@ -1,4 +1,26 @@
-# Test report, 27 December 2026
+# Test report, 28 December 2026
+
+## Blender overhaul, houses, computers and joined stories
+
+Same machine as below: **no graphics card, phone, gamepad or loudspeakers**. Pictures were taken in Chromium with software rendering.
+
+| Check | What it does | Result |
+|---|---|---|
+| Full run at `a76c780` | 37 checks: assets, units, `sim`, `world`, `audit`, `desk`, `day`, `build`, `story` with three seeds, `hill`, `trade`, `lakefront`, `estate`, `journey`, `shops` in four parts, `earth`, `homes`, `modes`, `civic`, `together`, `tour`, `drive`, all fifteen `arcs`, co-op and ground tests, `browser.cjs` | 37 of 37 pass |
+| `threads` (new) | Orders a jacket, tries it on, leaves half way, reloads, has it sewn, meets the customer under the poster, films a clip, gives a page away, shuts a road and sees the parcel held once | Pass |
+| `build`, part `late` (new) | A guest writes when the road shuts and again when it opens | Pass |
+| Unit tests | 45 | 45 of 45 pass |
+| `cost.cjs` | Counts triangles, draw calls, errors and memory in five presets, see PERFORMANCE.md. Not frame rates | No errors |
+
+Found and fixed on the way:
+- **Vehicles in commit `6d9df7f` were broken**: distant detail levels were missing and shared wheels crashed. Fixed in `45a8a41`.
+- Rooms of player-built houses were black by day, and the outer walls showed a gap between storeys.
+- A building job waited for ever for material, furniture could shut a room, a save made upstairs woke on the ground floor, and taking a house down crashed.
+- A traffic officer and a bus could block each other for good.
+- Road bends, wet grass, distant puddles, lamps too strong at night, wrong posters on walls, window panes that were solid, holes in the pickup's windscreen and in one roof.
+- The Files window and typing on Pahad Desk lost their place.
+
+Seen and left: small black triangles at the cabin's roof corners.
 
 ## Fourth milestone: town life
 

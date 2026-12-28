@@ -1,25 +1,25 @@
 # Performance
 
-## After the Blender models, 27 December 2026
+## After the Blender models, 28 December 2026
 
-**Frame rates have not been measured for this version.** The machine used has no graphics card, so Chromium drew with the processor, and the time it takes says nothing about a PC or a phone. What can be counted without a graphics card is the work each preset asks for. `node tools/cost.cjs` averages it over 42 frames, all passes included: shadows, reflections, probe and picture.
+**Frame rates have not been measured for this version.** The machine used has no graphics card, so Chromium drew with the processor, and the time it takes says nothing about a PC or a phone. What can be counted without a graphics card is the work each preset asks for. `node tools/cost.cjs` averages it over 42 frames, all passes included: shadows, reflections, probe and picture. Counted at commit `57f9cf7`; the houses a player builds came after it and are not in these views.
 
 Thousands of triangles per frame, and draw calls:
 
 | View | Low | Medium | High | Ultra | Cinematic |
 |---|---|---|---|---|---|
-| Naini Crest living room | 1,499 / 432 | 3,914 / 1,027 | 6,139 / 1,402 | 7,869 / 1,715 | 9,455 / 1,829 |
-| Sweet shop | 1,353 / 435 | 3,813 / 1,098 | 6,272 / 1,332 | 8,336 / 1,581 | 11,264 / 1,776 |
-| Hospital | 1,097 / 281 | 3,424 / 720 | 5,910 / 1,114 | 8,479 / 1,300 | 9,112 / 1,338 |
-| Tallital street | 989 / 313 | 2,901 / 834 | 4,460 / 1,156 | 6,518 / 1,478 | 7,912 / 1,550 |
-| Mallital market | 838 / 349 | 3,037 / 955 | 4,630 / 1,128 | 6,621 / 1,408 | 7,852 / 1,459 |
-| View over the valley | 727 / 415 | 1,738 / 999 | 1,966 / 1,147 | 2,199 / 1,448 | 2,420 / 1,556 |
+| Naini Crest living room | 1,530 / 415 | 4,199 / 1,035 | 6,173 / 1,396 | 8,462 / 1,683 | 10,475 / 1,857 |
+| Sweet shop | 1,357 / 450 | 3,811 / 1,063 | 6,142 / 1,389 | 9,170 / 1,651 | 11,205 / 1,807 |
+| Hospital | 1,070 / 274 | 3,445 / 708 | 5,654 / 1,105 | 8,351 / 1,296 | 9,257 / 1,360 |
+| Tallital street | 1,064 / 313 | 2,813 / 837 | 5,632 / 1,187 | 6,445 / 1,441 | 8,850 / 1,517 |
+| Mallital market | 836 / 343 | 2,807 / 908 | 4,837 / 1,155 | 6,377 / 1,384 | 7,521 / 1,462 |
+| View over the valley | 734 / 414 | 1,760 / 1,000 | 1,981 / 1,156 | 2,220 / 1,458 | 2,419 / 1,560 |
 
-- JavaScript memory was 415 to 532 MB. Graphics memory cannot be read here.
-- Textures loaded: Low 202, Medium 236, High 306, Ultra 326, Cinematic 335.
-- Starting took 54 to 95 s with the processor drawing and other jobs running beside it. No failed downloads and no shader errors in any preset.
+- JavaScript memory was 442 to 554 MB. Graphics memory cannot be read here.
+- Textures loaded: Low 202, Medium 236, High 302, Ultra 325, Cinematic 333.
+- Starting took 37 to 72 s with the processor drawing and other jobs running beside it. No failed downloads and no shader errors in any preset.
 - Small goods are left out of the wide shadow maps, the reflections and the distance.
-- The heaviest single frame, when several shadow maps are due at once, was 7.3 million triangles on High and 16.1 million on Cinematic. Cinematic is meant for pictures.
+- The heaviest single frame, when several shadow maps are due at once, was 7.4 million triangles on High and 15.5 million on Cinematic. Cinematic is meant for pictures.
 
 ## Before the Blender models, on a graphics card
 

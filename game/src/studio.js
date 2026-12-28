@@ -26,7 +26,8 @@ const wrap=(t,n)=>{const out=[];for(const para of String(t).split('\n')){let l='
 const say=(x,y,s,c,text,o='')=>'<text x="'+x+'" y="'+y+'" font-size="'+s+'" fill="'+c+'" font-family="Lato,Arial,sans-serif" '+o+'>'+esc(text)+'</text>'
 export function inside(d,pick=-1){
  let s='<rect width="100%" height="100%" fill="'+ink(d.bg)+'"/>';const [W,H]=SIZES[d.size]||SIZES.poster
- if(d.img)s+='<image href="'+esc(d.img)+'" width="'+W+'" height="'+H+'" preserveAspectRatio="xMidYMid slice" transform="rotate('+(d.turn||0)+' '+W/2+' '+H/2+')"/>'
+ if(d.frames?.length>1)d.frames.forEach((f,i,L)=>{s+='<image href="'+esc(f)+'" width="'+W+'" height="'+H+'" preserveAspectRatio="xMidYMid slice" visibility="'+(i?'hidden':'visible')+'"><animate attributeName="visibility" calcMode="discrete" dur="'+(L.length*.5)+'s" repeatCount="indefinite" keyTimes="0;'+(i?(i/L.length).toFixed(3)+';':'')+((i+1)/L.length).toFixed(3)+'" values="'+(i?'hidden;visible;hidden':'visible;hidden')+'"/></image>'})
+ else if(d.img)s+='<image href="'+esc(d.img)+'" width="'+W+'" height="'+H+'" preserveAspectRatio="xMidYMid slice" transform="rotate('+(d.turn||0)+' '+W/2+' '+H/2+')"/>'
  for(const [i,e] of (d.els||[]).entries()){const x=num(e.x),y=num(e.y),w=num(e.w),h=num(e.h),c=ink(e.c)
   if(e.t==='rect')s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`
   if(e.t==='circle')s+=`<ellipse cx="${x+w/2}" cy="${y+h/2}" rx="${w/2}" ry="${h/2}" fill="${c}"/>`
@@ -43,4 +44,4 @@ export function inside(d,pick=-1){
 export const svg=(d,pick)=>{const [W,H]=SIZES[d.size]||SIZES.poster;return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="'+W*3+'" height="'+H*3+'">'+inside(d,pick)+'</svg>'}
 export const shape=d=>{const [W,H]=SIZES[d.size]||SIZES.poster;return W/H}
 // The page of any file that has something to show.
-export function page(f){if(!f)return null;if(f.kind==='design'||f.kind==='picture'||f.kind==='pattern'||f.kind==='scan')return f.data;if(f.kind==='photo'||f.kind==='clip')return {size:'postcard',bg:'#101418',els:[],img:f.data.img||f.data.frames?.[0]};if(f.kind==='text'||f.kind==='recipe'||f.kind==='plan')return letter(f.name,f.data?.text||'');if(f.kind==='sheet')return f.data;if(f.kind==='program')return letter(f.name,f.data?.src||'');return null}
+export function page(f){if(!f)return null;if(f.kind==='design'||f.kind==='picture'||f.kind==='pattern'||f.kind==='scan')return f.data;if(f.kind==='photo'||f.kind==='clip')return {size:'postcard',bg:'#101418',els:[],img:f.data.img||f.data.frames?.[0],...(f.data.frames?{frames:f.data.frames}:null)};if(f.kind==='text'||f.kind==='recipe'||f.kind==='plan')return letter(f.name,f.data?.text||'');if(f.kind==='sheet')return f.data;if(f.kind==='program')return letter(f.name,f.data?.src||'');return null}

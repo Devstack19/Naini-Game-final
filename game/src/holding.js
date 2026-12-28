@@ -74,6 +74,8 @@ export function createHoldings(g){
   const j=h.job;if(j&&j.state==='on'){const ev=L.catchUp(j,S.day,floor(S.hour),{weather:weatherAt,shut:()=>!!g.closedNear(plotOf(h.plot).at),pay:(id,rs,why)=>move(h.who,id,-rs,why,L.FIRMS[j.firm].name)});news(h,ev);if(j.state==='ready'){if(j.raze){keys(h);tell(h,'firm_bisht','The plot is clear. Your furniture is in our store.')}else say_(h,j.firm,'It is finished. Come and take the keys.')}}
   // each day once, however many have gone by
   while(h.day<S.day){const d=++h.day;daily(h,d)}
+  // A guest on the way hears of a road that shuts or opens, and writes again.
+  const G=h.house?.guest,P=plotOf(h.plot);if(G&&G.day===S.day&&S.hour<(G.eta||15)-1){const I=g.shutNear(P.at);if(I&&G.why!==I.id){G.why=I.id;G.late=I.road;G.eta=18;tell(h,'guests',G.name+' writes: the road is closed ('+I.road+'), the bus goes the long way round. They will be here at '+clock(18)+', not at '+clock(15)+'.')}else if(!I&&G.late){G.late='';G.eta=max(15,floor(S.hour)+1);tell(h,'guests',G.name+' writes: the road is open again. They will be here at '+clock(G.eta)+'.')}}
  }
  function daily(h,d){
   const H=h.house,P=plotOf(h.plot);if(h.loan){const n=min(h.loan.left,h.loan.daily);if(move(h.who,h.id+':loan.'+d,-n,'House loan','Lake Town Bank')){h.loan.left-=n;if(h.loan.left<=0){h.loan=null;note(h,'The house loan is paid back')}}else if(!(h.loan.n++%5))tell(h,'bank','The instalment for '+P.name+' could not be taken. It is added at the end, there is no fee.')}
@@ -85,7 +87,7 @@ export function createHoldings(g){
   if(['rent','tailor','cyber'].includes(H.use)&&!h.job){const rs=L.takings(H,d);if(rs)move(h.who,h.id+':'+H.use+d,rs,{rent:'Rent',tailor:'Tailor shop, share of the day',cyber:'Cyber cafe, share of the day'}[H.use]+': '+P.name,P.name)}
   if(H.use==='stay'&&!h.job){
    if(H.guest&&H.guest.day<d){const G=H.guest,tidy=H.made===G.day||H.made===G.day-1,k=(tidy?1:.6)*(1-.4*w_.wall);H.stars=+(H.stars*.7+k*.3).toFixed(3);move(h.who,G.id,round(G.pay*(tidy?1:.8)),'Room for one night: '+G.name,P.name);H.nights=(H.nights||0)+1;if(H.nights===1)note(h,'First paying guests: '+G.name);tell(h,'guests',G.name+(tidy?' slept well and will tell their friends.':' found the bed as the last people left it, and paid a little less.'));H.guest=null}
-   const G=L.guestFor(H,d,g.season(d));if(G){H.guest=G;const shut=g.closedNear(P.at);if(shut){G.late=shut}if(d>=S.day)tell(h,'guests',G.name+' will arrive today at '+clock(shut?18:15)+(shut?'. The road is closed ('+shut+'), so it will be later than they wrote':'')+'. Make up the room before they come.')}}
+   const G=L.guestFor(H,d,g.season(d));if(G){H.guest=G;const I=g.shutNear(P.at),shut=I?.road;G.eta=shut?18:15;if(I){G.late=shut;G.why=I.id}if(d>=S.day)tell(h,'guests',G.name+' will arrive today at '+clock(shut?18:15)+(shut?'. The road is closed ('+shut+'), so it will be later than they wrote':'')+'. Make up the room before they come.')}}
  }
  const HOURLY=1;let wait=0,hourWas=-1
  function tick(dt){

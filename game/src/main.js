@@ -1692,12 +1692,12 @@ function figure(id,suit=game?.S.worn||0){const look=id==='ayaan'?'hero':id,wear=
 const seatOf=key=>{const m=/^(cafe|hotel|home)_(\w+)$/.exec(key),r=m&&rooms.find(r=>m[1]==='home'?r.store.home===m[2]:r.store.layout===m[1]);if(r&&m[1]==='home')return {x:r.rest[0],z:r.rest[1],a:r.rest[2],y:r.y,stay:true};if(!r||!r[m[2]])return null;const [x,z]=r[m[2]],s=r.seats?.find(s=>hypot(s.x-x,s.z-z)<.1);return {x,z,...(s?{a:s.a,y:s.y,sit:true}:null)}}
 const nearest=p=>SITES.find(t=>hypot(t.x-p.x,t.z-p.z)<(t.near||45))?.name||(dist(p,hub)<140?'Tallital':DISTRICTS.reduce((m,d)=>hypot(d[1]-p.x,d[2]-p.z)<hypot(m[1]-p.x,m[2]-p.z)?d:m)[0])
 // What the phone's camera sees, named, with a small copy of the picture.
-function snap(){
+function snap(W=256){
  const off=q=>abs(delta(yaw,atan2(q.x-avatar.x,avatar.z-q.z))),who=crowd.filter(n=>n.on&&dist(n,avatar)<10&&off(n)<.3).length
  let subject=SITES.filter(t=>dist(t,avatar)<420&&off(t)<.34&&dist(t,avatar)>4).sort((a,b)=>dist(a,avatar)-dist(b,avatar))[0]?.name
  if(!subject)for(let t=6;t<160&&!subject;t+=6)if(inside(avatar.x+sin(yaw)*t,avatar.z-cos(yaw)*t))subject='The lake from '+nearest(avatar);else if(obstacle(avatar.x+sin(yaw)*t,avatar.z-cos(yaw)*t,.3))break
  subject??=nearest(avatar);if(who)subject=(who>1?'People near ':'Somebody near ')+subject.replace(/^The lake from /,'')
- let img=null;if(live)try{render();const c=document.createElement('canvas');c.width=256;c.height=144;c.getContext('2d').drawImage(renderer.domElement,0,0,256,144);img=c.toDataURL('image/jpeg',.72)}catch(e){console.log('Photo '+e.message)}
+ let img=null;if(live)try{render();const c=document.createElement('canvas');const H=Math.round(W*9/16);c.width=W;c.height=H;c.getContext('2d').drawImage(renderer.domElement,0,0,W,H);img=c.toDataURL('image/jpeg',.72)}catch(e){console.log('Photo '+e.message)}
  return {subject,img}
 }
 // The bonnet of a car standing still: where to stand, and the lid itself.
@@ -2058,7 +2058,7 @@ function render(){
  if(abs(fov-cam.fov)>.002){cam.fov=fov;cam.updateProjectionMatrix()}
  if(scope>0){player.visible=false;cam.position.set(a.x+sin(bearing)*.5,alt+1.72,a.z-cos(bearing)*.5);cam.rotation.set(tilt,-yaw,0)}
  if(game.lens&&!ride){player.visible=false;cam.position.set(a.x+sin(yaw)*.22,alt+1.56,a.z-cos(yaw)*.22);cam.rotation.set(-pitch,-yaw,0)}
- {const s=screen==='start'?opening():carried&&screen==='hud'?chase():orbit_&&screen==='hud'?circle():sessions?.shot(screen==='hud'?frameTime:0,filmInput());shot=s;if(s){cam.position.set(...s.p);cam.rotation.set(s.pitch,-s.yaw,0);if(abs(cam.fov-s.fov)>.01){cam.fov=s.fov;cam.updateProjectionMatrix()}}if(stage){stage.iris=s?.iris||0;stage.focus=s?.focus||10;inRoom_+=((roomLight?.on&&!ride&&roomAt(cam.position.x,cam.position.z)?1:0)-inRoom_)*min(1,frameTime*3);stage.exposure=(s?.ev||1)*(1+.5*inRoom_)}}
+ {const s=screen==='start'?opening():glass_&&screen==='hud'?reflected():carried&&screen==='hud'?chase():orbit_&&screen==='hud'?circle():sessions?.shot(screen==='hud'?frameTime:0,filmInput());shot=s;if(s){cam.position.set(...s.p);cam.rotation.set(s.pitch,-s.yaw,0);if(abs(cam.fov-s.fov)>.01){cam.fov=s.fov;cam.updateProjectionMatrix()}}if(stage){stage.iris=s?.iris||0;stage.focus=s?.focus||10;inRoom_+=((roomLight?.on&&!ride&&roomAt(cam.position.x,cam.position.z)?1:0)-inRoom_)*min(1,frameTime*3);stage.exposure=(s?.ev||1)*(1+.5*inRoom_)}}
  if(told_>0&&(told_-=frameTime)<=0)$('captions').hidden=true
  if(flashed>0)flashed-=frameTime
  skyDome.position.copy(cam.position)
@@ -2116,6 +2116,9 @@ let carried=null
 function chase(){const v=carried,a=-v.rotation.y+(yaw-heading)*.6,x=v.position.x-sin(a)*6.4,z=v.position.z+cos(a)*6.4;return {p:[x,max(floorY(x,z)+.6,v.position.y+2.5),z],yaw:a,pitch:-.2,fov:58}}
 // High enough that no roof stands between the camera and the place, all the way round.
 function above(o){for(;o.h<48;o.h+=3){let ok=true;for(let i=0;i<20&&ok;i++){const a=i/20*TAU;for(let k=1;k>.45&&ok;k-=.13){const x=o.x+sin(a)*o.r*k,z=o.z-cos(a)*o.r*k,top=max(floorY(o.x+sin(a)*o.r,o.z-cos(a)*o.r)+7,o.y+o.h),y=o.y+4+(top-o.y-4)*k;ok=!obstacle(x,z,1.5,false,y-floorY(x,z)-1)&&y>floorY(x,z)+1.5}}if(ok)break}return o}
+// Out of the mirror, looking back at whoever stands before it.
+let glass_=null,cuff_=null,caller_=null,brolly_=null
+function reflected(){const a=atan2(avatar.x-glass_.eye[0],glass_.eye[1]-avatar.z);return {p:[glass_.eye[0]-sin(a)*.0,glass_.y-.12,glass_.eye[1]],yaw:a,pitch:-.13,fov:64}}
 function circle(){orbit_.t+=settings.opt.calm?0:frameTime;const a=orbit_.a+orbit_.t*.06,r=orbit_.r,x=orbit_.x+sin(a)*r,z=orbit_.z-cos(a)*r,y=max(floorY(x,z)+7,orbit_.y+orbit_.h);return {p:[x,y,z],yaw:a+PI,pitch:-atan2(y-orbit_.y-4,r),fov:46}}
 function filmInput(){const k=filmKeys,o={x:(k.KeyD||0)-(k.KeyA||0)+joy.x,y:(k.KeyW||0)-(k.KeyS||0)+joy.y,up:(k.Space||0)-(k.ControlLeft||0),fast:k.ShiftLeft,yaw:filmLook.x,pitch:filmLook.y};if(filming())joy.x=joy.y=0;filmLook.x=filmLook.y=0;return o}
 const slopeAt=(x,z)=>vec((floorY(x-1,z)-floorY(x+1,z))/2,1,(floorY(x,z-1)-floorY(x,z+1))/2).normalize()
@@ -2184,6 +2187,11 @@ const game=createGame({
  desk:(p,back)=>game.cyber.counter(p,back),desktone(k){const q={click:[1250,.03,1100],key:[1700+400*Math.random(),.018,1500],print:[180,.5,210],scan:[320,.7,520],won:[660,.3,990]}[k];if(q)tone(...q)},
  monitor:a=>screens?.mirror(a,a&&glassAt(a)),typing(on,low){if(player.actor)player.actor.mood.board=on?typing(true,low):null;atDesk=on?{low}:null},
  posters:l=>screens?.posters(l,id=>{const r=rooms.find(r=>r.store.id===id);if(!r)return null;const q=r.bill||{u:r.u+r.W/2-.42,v:-.06},[x,z]=r.f.out(q.u,q.v);return {p:[x,r.y+1.62,z],turn:r.f.ang}}),
+ // The tailor: how far the sleeves reach, the view out of her glass, and whoever has come in to ask.
+ cuff(cm){cuff_=cm??null},glass(G){glass_=G||null;if(live)renderer.domElement.style.transform=G?'scaleX(-1)':'';if(G){avatar={x:G.at[0],z:G.at[1]};heading=yaw=atan2(G.eye[0]-avatar.x,avatar.z-G.eye[1]);pushX=pushZ=0}},
+ caller(store,id){const r=store&&rooms.find(r=>r.store.id===store),b=r&&(r.bill||{u:r.u+r.W/2-.42});if(!r||!r.open){if(caller_)caller_.visible=false;return null}
+  if(!caller_){caller_=human(false,0x7b3f52,'caller');caller_.userData.keep=true;scene.add(caller_)}
+  const u=max(r.u-r.W/2+.9,min(r.u+r.W/2-.9,b.u+(b.u>r.u?-.5:.5)));let at=null;for(const v of [1.05,1.35,1.7,2.1]){const [x,z]=r.f.out(u,v);if(!obstacle(x,z,.26)){at=[x,z];break}}if(!at)at=r.f.out(r.u,1.3);caller_.visible=true;caller_.position.set(at[0],r.y,at[1]);caller_.rotation.y=-atan2(r.door[0]-at[0],at[1]-r.door[1]);caller_.pose(0,.03,false,false,false);return {x:at[0],z:at[1]}},
  customers(l,r){if(screens&&r&&(l||custom)){screens.customers(l,r);custom=l?r:null}},
  phoning(o){if(o)document.exitPointerLock?.()},reload:()=>location.reload(),
  fallen:()=>crowd.find(n=>n.on&&n.hp<=0&&n.rag&&!n.role&&dist(n,avatar)<2.4),revive(p,hp){p.hp=hp;p.rest=.3},
@@ -2258,7 +2266,23 @@ if(live)stage.ready.then(()=>loadCast(stage,renderer)).then(cast=>{
   if(!g.who&&g!==player)a.root.scale.setScalar((g.child?.80:.95)+.10*chance(g.serial,7,3))
   for(const o of [...g.children])if(o!==a.root&&o!==gun)o.visible=false
   g.actor=a;g.pose=(phase,run,bike,aiming,swim)=>{a.mood.aim=aiming;a.mood.swim=swim}
-  if(g===player){a.mood.own=true;sidearm=pistol();gun.clear();gun.add(sidearm.g);muzzle=sidearm.flash;a.attach(gun,'hand_r',SEAT.off,SEAT.rot)}
+  if(g===player){a.mood.own=true;sidearm=pistol();gun.clear();gun.add(sidearm.g);muzzle=sidearm.flash;a.attach(gun,'hand_r',SEAT.off,SEAT.rot);sleeves(a)}
+ }
+ // The ends of the sleeves of the jacket that was cut to fit: a band of the same cloth that reaches as far as it was sewn.
+ const CLOTH=new T.MeshStandardMaterial({color:0x2c3262,roughness:.95,side:T.DoubleSide})
+ function sleeves(a){a.cuffs=['l','r'].map(s=>{const J=a.f.J,e=J[a.bone('lowerarm_'+s)],h=J[a.bone('hand_'+s)],d=h.clone().sub(e).normalize(),L=e.distanceTo(h),g=new T.Group(),m=new T.Mesh(new T.CylinderGeometry(.047,.044,1,14,1,true),CLOTH),hem=new T.Mesh(new T.TorusGeometry(.0455,.0045,6,16),CLOTH);hem.rotation.x=PI/2;m.castShadow=true;g.add(m,hem);a.attach(g,'lowerarm_'+s,d.clone().multiplyScalar(L),new T.Quaternion().setFromUnitVectors(up,d));return {g,m,hem}})}
+ function trim(a){const reach=cuff_??game.S.net?.people[game.S.who]?.fit,on=reach!=null&&WARDROBE[game.S.who]?.[game.S.worn]?.[2]==='jacket';for(const c of a.cuffs||[]){c.g.visible=on&&a.level!==2;if(!on||c.cm===reach)continue;c.cm=reach;const end=reach/100,len=.07+end;c.m.scale.y=len;c.m.position.y=end-len/2;c.hem.position.y=end}}
+ // An umbrella: up in the rain, shaken and folded at the door.
+ const brolly=(()=>{const g=new T.Group(),black=new T.MeshStandardMaterial({color:0x15181d,roughness:.7,side:T.DoubleSide,flatShading:true}),rod=new T.MeshStandardMaterial({color:0x6b6f73,roughness:.35,metalness:.8}),wood=new T.MeshStandardMaterial({color:0x5b3a22,roughness:.5}),open=new T.Group(),shut=new T.Mesh(new T.ConeGeometry(.045,.62,10,1,true),black),R=.56,cap=new T.SphereGeometry(1,8,5,0,PI*2,0,1.02)
+  const P=cap.attributes.position,top=Math.cos(1.02),wide=sin(1.02);for(let i=0;i<P.count;i++){const x=P.getX(i)/wide,z=P.getZ(i)/wide,y=(P.getY(i)-top)/(1-top),r=hypot(x,z);P.setXYZ(i,x*R,y*.20-(r>.98?.0:0),z*R)}cap.computeVertexNormals();const c=new T.Mesh(cap,black);c.castShadow=true;open.add(c)
+  for(let i=0;i<8;i++){const a=i/8*PI*2+PI/2,r=new T.Mesh(new T.CylinderGeometry(.0022,.0022,.40,4),rod);r.position.set(sin(a)*.18,.045,cos(a)*.18);r.rotation.set(0,a,0);r.rotateX(PI/2-.42);open.add(r)}
+  open.position.y=.74;const s=new T.Mesh(new T.CylinderGeometry(.005,.005,1.04,6),rod);s.position.y=.44;const tip=new T.Mesh(new T.ConeGeometry(.007,.06,6),rod);tip.position.y=.98;const hook=new T.Mesh(new T.TorusGeometry(.035,.010,8,14,PI),wood);hook.position.set(.035,-.13,0);hook.rotation.z=PI;const grip=new T.Mesh(new T.CylinderGeometry(.011,.011,.15,8),wood);grip.position.y=-.06
+  shut.position.y=.42;shut.rotation.x=PI;g.add(open,shut,s,tip,hook,grip);g.visible=false;scene.add(g);return {g,open,shut,up:false,k:0,was:false}})();brolly_=brolly
+ function shade(dt,a){
+  const wet_=['rain','storm'].includes(game.S.weather),out=!roomAt(avatar.x,avatar.z)&&!aboard(),want=game.on&&game.S.items?.umbrella>0&&wet_&&out&&!ride&&!wet&&!tumble&&!game.lens&&!game.phone.open&&!game.calls.busy&&aim<=0&&screen==='hud'
+  if(brolly.was&&!want&&wet_&&!out&&!ride){brolly.fold=1.4;toast('Umbrella shaken and folded',2)}brolly.was=want;brolly.up=want;brolly.fold=max(0,(brolly.fold||0)-dt);brolly.k+=((want?1:0)-brolly.k)*min(1,dt*7)
+  const g=brolly.g;g.visible=player.visible&&(brolly.k>.05||brolly.fold>0);if(!g.visible)return
+  a.world('hand_l',g.position);const lean_=want?.10:0;g.rotation.set(want?-lean_*cos(yaw):0,-yaw,want?lean_*sin(yaw)*.3:PI*.96,'YXZ');if(want)g.rotation.set(-.06,-yaw,-.18,'YXZ');brolly.open.visible=want;brolly.shut.visible=!want;brolly.open.scale.set(mix(.25,1,brolly.k),1,mix(.25,1,brolly.k))
  }
  stage.hooks.push(dt=>{
   let made=0;cam.getWorldPosition(eye);cam.getWorldDirection(aimAt);if(player.actor)player.actor.world('head',head)
@@ -2269,9 +2293,10 @@ if(live)stage.ready.then(()=>loadCast(stage,renderer)).then(cast=>{
    if(g.driver&&!g.driver.userData.body)continue
    if(!g.actor){if(made>1)continue;made++;join(g)}
    const a=g.actor,m=a.mood;a.lod(g===player?d*.4:d,q_)
-   if(g===player){m.air=air;m.vy=vy;if(atDesk&&!m.board)m.board=typing(true,atDesk.low);m.aimPitch=-pitch;m.talk=false;m.pose=game.calls.busy?'phone':game.phone.open?'text':null;m.hands=game.lens?'photo':null;m.look=ride||stun||game.phone.open?null:near_.copy(eye).addScaledVector(aimAt,30);m.still=false}
+   if(g===player){m.air=air;m.vy=vy;if(atDesk&&!m.board)m.board=typing(true,atDesk.low);m.aimPitch=-pitch;m.talk=false;m.pose=game.calls.busy?'phone':game.phone.open?'text':null;m.hands=game.lens?'photo':glass_?'fit':brolly_?.up?'brolly':null;m.look=ride||stun||game.phone.open?null:near_.copy(eye).addScaledVector(aimAt,30);m.still=false}
    else if(g.driver){m.still=true;m.look=null;if(g.board)m.board=g.board}else{const p=m.person;m.talk=g===speaker||!!p?.talking;m.look=p?.look?p.look===avatar?head:off.set(p.look.x,g.position.y+1.55,p.look.z).clone():d<9&&dist(g.position,avatar)<3.4&&player.visible?head:null;m.cold=game.S.weather==='snow'}
    g.wait=(g.wait||0)+dt;const every=d<30?0:d<70?1/30:1/15;if(g.wait>=every){a.update(min(.1,g.wait));g.wait=0}
+   if(g===player){trim(a);shade(dt,a)}
   }
  })
 }).catch(e=>console.error('Cast '+e.message))

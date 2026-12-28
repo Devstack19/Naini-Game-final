@@ -202,7 +202,7 @@ export function createSites(w){
   if(T_&&far<220&&!site.truck){const [x,z]=site.f.out(5.5,-1.7);site.truck=w.modelled('pickup',0x6f7f86);site.truck.position.set(x,w.floorY(x,z),z);site.truck.rotation.y=site.f.ang+PI/2;site.truck.userData.shown=true}
   if(site.truck)site.truck.visible=!!T_&&far<220
   // whoever lives or trades in the finished house
-  const who=h?.house&&{tailor:0x5c4a72,cyber:0x3d5d73,rent:0x7a4c3c}[h.house.use],open=t.hour>=9&&t.hour<20,want=who&&far<60&&(h.house.use==='rent'?t.hour>18||t.hour<9:open)||h?.house?.use==='stay'&&far<60&&h.house.guest?.day===t.day&&t.hour>=15
+  const who=h?.house&&{tailor:0x5c4a72,cyber:0x3d5d73,rent:0x7a4c3c}[h.house.use],open=t.hour>=9&&t.hour<20,want=who&&far<60&&(h.house.use==='rent'?t.hour>18||t.hour<9:open)||h?.house?.use==='stay'&&far<60&&h.house.guest?.day===t.day&&t.hour>=(h.house.guest.eta||15)
   if(want&&!site.host){const g=w.human(false,who||0x6a7d86,null);g.userData.keep=true;scene.add(g);site.host=g}
   if(site.host){site.host.visible=!!want;if(want&&site.room){const c=h.furn.find(q=>q.name===(h.house.use==='stay'||h.house.use==='rent'?'wardrobe':'counter_plain'))||h.furn[0],l=c?.level||0,d=c&&[[0,1],[1,0],[0,-1],[-1,0]][c.turn],off=c?.name==='counter_plain'?-.75:.85,u=c?c.u+d[0]*off:0,v=c?c.v+d[1]*off:0,[x,z]=site.f.out(u,v);site.host.position.set(x,site.X.y0+l*RISE,z);site.host.rotation.y=site.f.ang+TURN[c?.turn||0];site.host.pose((site.host.t_=(site.host.t_||0)+dt),.03,false,false,false);site.hostAt={x,z,level:l}}else site.hostAt=null}
  }
