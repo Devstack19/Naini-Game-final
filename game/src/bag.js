@@ -19,7 +19,7 @@ const T={
  rounds:['Pistol rounds',.012,.004,'ammo',{m:'life_rounds',price:12}],cartridges:['Rifle cartridges',.022,.008,'ammo',{m:'life_rounds',price:25}],
  shades:['Sunglasses',.03,.2,'wear',{wear:'shades',m:'life_shades',price:350}],watch:['Wristwatch',.07,.1,'wear',{wear:'watch',m:'life_watch',price:900}],helmet:['Motorcycle helmet',1.45,9,'wear',{wear:'helmet',m:'life_helmet',price:1600}],raincoat:['Raincoat',.5,1.5,'wear',{wear:'rain',m:'coat',price:700}],
  idcard:['Town identity card',.01,.01,'paper',{m:'life_card'}],licence:['Driving licence',.01,.01,'paper',{m:'life_card'}],
- housekey:['House keys',.05,.05,'own',{m:'life_keys'}],sparekey:['Spare house key',.02,.02,'own',{m:'life_keys'}],
+ housekey:['House keys',.05,.05,'own',{m:'life_keys'}],sparekey:['Spare house key',.02,.02,'own',{m:'life_keys'}],vehkeys:['Vehicle keys',.06,.05,'own',{m:'life_keys'}],
 }
 export const NEW=Object.fromEntries(Object.entries(T).map(([id,t])=>[id,t[0]]))
 // What was in the game before: kg, litres, kind.
@@ -37,15 +37,15 @@ const sum=(o,k)=>Object.entries(o||{}).reduce((n,[id,c])=>c>0?n+c*thing(id)[k]:n
 export const weight=o=>round(sum(o,'kg')*100)/100
 export const volume=o=>round(sum(o,'l')*10)/10
 // What is on the back and in the pockets, the pack itself included.
-export const load=S=>weight(S.items)+({sling:.4,day:.8,travel:1.4,trek:2.1}[S.bag.size||'day'])
+export const load=S=>weight(S.items)+weight(S.daily?.sack)+({sling:.4,day:.8,travel:1.4,trek:2.1}[S.bag.size||'day'])
 // Places a thing can be put. A boot is roomy, a scooter has what fits under the seat.
-export const HOLD={home:{name:'Trunk at home',kg:200,l:400},wardrobe:{name:'Wardrobe',kg:80,l:260,only:'wear'},car:{name:'Boot',kg:90,l:260},glove:{name:'Glove box',kg:3,l:6},scooter:{name:'Under the seat',kg:10,l:22},bike:{name:'Panniers',kg:4,l:8},trail:{name:'Panniers',kg:30,l:70}}
+export const HOLD={home:{name:'Trunk at home',kg:200,l:400},pantry:{name:'Kitchen shelf',kg:40,l:90,only:'food drink'},wardrobe:{name:'Wardrobe',kg:80,l:260,only:'wear'},car:{name:'Boot',kg:90,l:260},glove:{name:'Glove box',kg:3,l:6},scooter:{name:'Under the seat',kg:10,l:22},bike:{name:'Panniers',kg:4,l:8},trail:{name:'Panniers',kg:30,l:70}}
 // Mission things always fit, and so does the last bit of an over-full pack only if it weighs next to nothing.
 export function fits(S,id,n=1){const t=thing(id),p=pack(S);if(t.kind==='job')return '';if(weight(S.items)+t.kg*n>p.kg)return 'Too heavy for the '+p.name.toLowerCase();if(volume(S.items)+t.l*n>p.l)return 'No room in the '+p.name.toLowerCase();return ''}
 export function put(o,id,n=1){o[id]=(o[id]||0)+n;if(o[id]<=0)delete o[id]}
 // From one place to another. `to` is {box, kg, l, only}. Nothing is ever in two places or in none.
 export function move(from,to,id,n=1){
- n=min(n,from[id]||0);if(!(n>0))return 'There is none';const t=thing(id);if(to.only&&t.kind!==to.only)return 'Not for here'
+ n=min(n,from[id]||0);if(!(n>0))return 'There is none';const t=thing(id);if(to.only&&!to.only.split(' ').includes(t.kind))return 'Not for here'
  if(to.kg!=null&&weight(to.box)+t.kg*n>to.kg+1e-9)return 'Too heavy';if(to.l!=null&&volume(to.box)+t.l*n>to.l+1e-9)return 'No room'
  put(from,id,-n);put(to.box,id,n);return ''
 }

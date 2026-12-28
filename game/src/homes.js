@@ -99,7 +99,7 @@ export function flat(r,w,dU){
  })
  // Where one stands to use things, and where the owner is found when somebody else is being played.
  const face=(u,v,a)=>{const [x,z]=at(u,v);return {x,z,a}}
- r.spots={bed:face(far*(W/2-1.9),P+1.04),wardrobe:face(s*(B-.72),D-.95),trunk:face(far*(W/2-.62),P+1.04),stove:face(s*(W/2-.95),1.75+.62),light:face(s*(W/2-.85),1.5)}
+ r.spots={bed:face(far*(W/2-1.9),P+1.04),wardrobe:face(s*(B-.72),D-.95),trunk:face(far*(W/2-.62),P+1.04),stove:face(s*(W/2-.95),1.75+.62),light:face(s*(W/2-.85),1.5),basin:face(s*(W/2-.52),D-.80),shower:face(s*(W/2-.62),P+.62)}
  {const [a,b]=[at(s*(B-.55),P),at(s*(B+.58),P)];r.ways=[{x:a[0],z:a[1]},{x:b[0],z:b[1]}]}
  {const [x,z]=at(far*.35,P+.95);r.rest=[x,z,PI-r.f.ang]}
  r.keeper=r.rest;r.front=at(0,1.6)
@@ -131,7 +131,7 @@ export function createHomes(w){
   at(a){const r=w.roomAt(a.x,a.z);return homes.find(h=>h.r===r)||null},
   door:a=>homes.find(h=>Math.hypot(a.x-h.r.door[0],a.z-h.r.door[1])<1.7||Math.hypot(a.x-h.r.threshold[0],a.z-h.r.threshold[1])<.9),
   open(h,s=6){if(!h.want)w.door();h.want=1;h.hold=s},
-  click(){w.door()},
+  shut(h){if(h.want){h.want=0;w.door()}},click(){w.door()},
   spot:(h,a)=>Object.entries(h.r.spots).filter(([,q])=>here(a,q)<.8).sort((x,y)=>here(a,x[1])-here(a,y[1]))[0]?.[0],
   piece:(h,a)=>h.pieces.filter(p=>here(a,p)<p.P.r+.75).sort((x,y)=>here(a,x)-here(a,y))[0],
   lift(h,p){held={h,p,from:[p.u,p.v,p.t]};p.e.h=-9},
@@ -149,7 +149,7 @@ export function createHomes(w){
    if(!held)return
    const {h,p}=held,r=h.r;if(w.roomAt(a.x,a.z)!==r)return this.putBack()
    const x=a.x+sin(yaw)*.82,z=a.z-cos(yaw)*.82,[u,v]=r.f.in(x,z);p.u=(u-r.u)*-r.side;p.v=v;p.t=-yaw-r.f.ang;p.x=x;p.z=z;p.g.position.set(x,r.y+.2,z);p.g.rotation.y=-yaw
-   const walk=[r.spots.bed,r.spots.wardrobe,r.spots.trunk,r.spots.stove,{x:r.inside[0],z:r.inside[1]},...r.ways]
+   const walk=[r.spots.bed,r.spots.wardrobe,r.spots.trunk,r.spots.stove,r.spots.basin,{x:r.inside[0],z:r.inside[1]},...r.ways]
    held.ok=w.roomAt(x,z)===r&&v>.3&&!w.obstacle(x,z,p.P.r+.02)&&walk.every(q=>Math.hypot(q.x-x,q.z-z)>p.P.r+.45)
   }}
 }

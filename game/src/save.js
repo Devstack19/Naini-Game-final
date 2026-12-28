@@ -3,14 +3,14 @@ import {purse} from './wallet.js'
 export const VERSION=8,KEY='naini.save'
 export const LEADS=['ayaan','meera','kabir','arjun']
 // What belongs to one person. Everything else in the save is the town's and stays put when the player changes hands.
-export const OWN=['paise','health','items','unlocked','rating','active','player','ledger','diary','phone','rel','worn','home','ticket','bank','pending','bonds','gear','fleet','needs','skill','body','bag','kit','os']
+export const OWN=['paise','health','items','unlocked','rating','active','player','ledger','diary','phone','rel','worn','home','ticket','bank','pending','bonds','gear','fleet','needs','skill','body','bag','kit','os','daily']
 const phone=()=>({log:[],threads:{},photos:[],muted:false})
 // What is kept at home: things put away, and furniture that was moved, by its name: [along the front, into the room, turned].
 export const house=()=>({stash:{},set:{}})
 // A bank balance, money on its way, how friendships came about, what is worn, vehicles hired or owned, and what was learned at work.
 const means=()=>({bank:0,pending:[],bonds:{},gear:{},fleet:[],needs:{on:false,food:90,rest:90},skill:{}})
 // The body beyond its health, what the pack is and what is marked in it, what is ready to hand, and how the telephone is set up.
-const self=()=>({body:{},bag:{},kit:{},os:{}})
+const self=()=>({body:{},bag:{},kit:{},os:{},daily:{}})
 // The ground, tremors on or off, plots of land, the post, and everything kept on the town's computers.
 const town=()=>({land:null,tremors:false,plots:[],post:[],net:null,begun:[],dropped:[]})
 export const personal=()=>({paise:0,health:100,items:{},unlocked:[],rating:{sum:0,count:0},active:null,player:null,ledger:[],diary:[],phone:phone(),rel:{},worn:0,home:house(),ticket:null,...means(),...self()})

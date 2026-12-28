@@ -27,7 +27,7 @@ Source `tools/blender/props_home.py` and `blender/props-home.blend`, runtime `pr
 | bulkhead | 0.26 × 0.06 × 0.26 | 448 | homes.js |
 | bun | 0.08 × 0.07 × 0.08 | 224 | bag.js, goods.js, interiors.js |
 | cabinet_low | 1.42 × 0.65 × 0.48 | 1,764 | holding.js, homes.js, plots.js, site.js |
-| cake | 0.06 × 0.07 × 0.11 | 340 | interiors.js |
+| cake | 0.06 × 0.07 × 0.11 | 340 | daily.js, interiors.js |
 | cake_b | 0.07 × 0.06 × 0.11 | 564 | interiors.js |
 | cakewhole | 0.30 × 0.12 × 0.30 | 1,616 | goods.js, interiors.js |
 | camera | 0.14 × 0.10 × 0.12 | 660 | bag.js, encounters.js, game.js, homes.js, main.js, phone.js |
@@ -62,7 +62,7 @@ Source `tools/blender/props_home.py` and `blender/props-home.blend`, runtime `pr
 | glass_tea | 0.06 × 0.09 × 0.07 | 320 | interiors.js |
 | grinder | 0.19 × 0.46 × 0.27 | 654 | interiors.js |
 | guitar | 0.38 × 1.01 × 0.24 | 1,896 | homes.js |
-| helmet | 0.27 × 0.26 × 0.32 | 694 | bag.js, homes.js, kitbag.js, gfx/gear.js |
+| helmet | 0.27 × 0.26 × 0.32 | 694 | bag.js, daily.js, homes.js, kitbag.js, gfx/gear.js |
 | hob | 0.62 × 0.11 × 0.39 | 2,848 | goods.js, homes.js |
 | jar | 0.10 × 0.16 × 0.10 | 756 | civic.js, goods.js, homes.js, interiors.js, script.js |
 | kadhai | 0.54 × 0.13 × 0.48 | 680 | goods.js, homes.js |
@@ -105,7 +105,7 @@ Source `tools/blender/props_home.py` and `blender/props-home.blend`, runtime `pr
 | rug_c | 1.50 × 0.01 × 0.69 | 7,048 | homes.js |
 | sandwich | 0.12 × 0.04 × 0.11 | 200 | bag.js, interiors.js, gfx/meal.js |
 | sauce | 0.06 × 0.17 × 0.06 | 286 | goods.js |
-| shower | 0.24 × 1.07 × 0.34 | 716 | homes.js |
+| shower | 0.24 × 1.07 × 0.34 | 716 | daily.js, homes.js, main.js |
 | sink | 0.50 × 0.25 × 0.42 | 1,032 | civic.js, homes.js, interiors.js |
 | slippers | 0.25 × 0.05 × 0.29 | 648 | bag.js, homes.js, interiors.js |
 | sofa_two | 1.61 × 0.89 × 0.90 | 4,104 | goods.js |

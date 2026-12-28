@@ -32,19 +32,21 @@ export async function loadCast(stage,renderer){
  function material(f,wear){
   const m=new T.MeshStandardMaterial({map:f.map,normalMap:f.nor,roughness:.8,side:T.DoubleSide,alphaTest:.4,envMapIntensity:1}),slot=k=>{const c=wear?.[k],t=f.c.tones?.[k];if(c==null||!t)return new T.Vector4(1,1,1,0);return new T.Vector4(...new T.Color(c).toArray(),1/max(.012,t))}
   return recipe(m,'person',s=>{
-   s.uniforms.gProbe=U.gProbe;s.uniforms.hat=m.userData.hat={value:0};s.uniforms.lips={value:new T.Vector4(f.c.eye[0],f.c.eye[1]-.069*f.c.eye[1]/1.752,f.c.eye[2]-.012,f.c.eye[1]/1.752)};s.uniforms.wear={value:[slot(0),slot(1),slot(2)]}
+   s.uniforms.gProbe=U.gProbe;s.uniforms.hat=m.userData.hat={value:0};s.uniforms.soak=m.userData.soak={value:new T.Vector3()};s.uniforms.lips={value:new T.Vector4(f.c.eye[0],f.c.eye[1]-.069*f.c.eye[1]/1.752,f.c.eye[2]-.012,f.c.eye[1]/1.752)};s.uniforms.wear={value:[slot(0),slot(1),slot(2)]}
    s.vertexShader='attribute float part;varying float vPart;varying vec3 vRest;uniform vec4 lips;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
 vPart=part;vRest=(position-lips.xyz)/lips.w;
 #ifdef USE_SKINNING
 // The lower jaw hangs from a hinge by the ears: how far is kept in a spare corner of the head's matrix.
 {float jaw=getBoneMatrix(${ix.head}.)[0][3];if(jaw>.0002){vec3 q=(position-lips.xyz)/lips.w;float k=smoothstep(.003,-.005,q.y)*smoothstep(-.090,-.052,q.y)*smoothstep(.095,.040,q.z)*smoothstep(.066,.036,abs(q.x));transformed.y-=k*jaw;transformed.z+=k*jaw*.22;}}
 #endif`)
-   s.fragmentShader='varying float vPart;varying vec3 vRest;uniform float hat;uniform vec4 wear[3];float isSkin,isCloth;\n'+s.fragmentShader
+   s.fragmentShader='varying float vPart;varying vec3 vRest;uniform float hat;uniform vec3 soak;uniform vec4 wear[3];float mired_;float isSkin,isCloth;\n'+s.fragmentShader
     .replace('#include <map_fragment>',`#include <map_fragment>
  float code=floor(vPart+.5),slot=floor(code/8.),kind=code-slot*8.;isSkin=step(kind,.5);isCloth=step(.5,kind)*step(kind,2.5)+step(5.5,kind);
- if(slot>.5){vec4 w=slot<1.5?wear[0]:slot<2.5?wear[1]:wear[2];if(w.w>0.){float l=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722))*w.w;diffuseColor.rgb=mix(diffuseColor.rgb,w.rgb*min(l,2.6),saturate(diffuseColor.a*2.-1.));}}`)
+ if(slot>.5){vec4 w=slot<1.5?wear[0]:slot<2.5?wear[1]:wear[2];if(w.w>0.){float l=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722))*w.w;diffuseColor.rgb=mix(diffuseColor.rgb,w.rgb*min(l,2.6),saturate(diffuseColor.a*2.-1.));}}
+ // Rain darkens cloth, most of all on the shoulders; mud climbs from the soles.
+ diffuseColor.rgb*=1.-isCloth*soak.x*(.40+.16*smoothstep(-.9,-.2,vRest.y));float up_=vRest.y+1.683;mired_=soak.y>.01?soak.y*smoothstep(.05+.17*soak.y,.0,up_-.035*sin(vRest.x*61.+vRest.z*23.)*sin(vRest.z*47.+up_*39.)):0.;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.115,.078,.047),mired_*.88);`)
     .replace('#include <alphatest_fragment>',`if(kind==3.&&hat>.5&&vRest.y>(hat>1.5?.118-.05*smoothstep(.04,.20,vRest.z):.088)&&vRest.z>.0)discard;if(kind==3.&&diffuseColor.a<${q.taa?'.12+.62*ign(gl_FragCoord.xy,gFrame)':'.42'})discard;diffuseColor.a=1.;`)
-    .replace('#include <roughnessmap_fragment>','float roughnessFactor=kind<.5?.46:kind<1.5?.80:kind<2.5?.88:kind<3.5?.58:kind<4.5?.52:kind<5.5?.06:.92;')
+    .replace('#include <roughnessmap_fragment>','float roughnessFactor=kind<.5?.46:kind<1.5?.80:kind<2.5?.88:kind<3.5?.58:kind<4.5?.52:kind<5.5?.06:.92;roughnessFactor=mix(roughnessFactor,isSkin>.5?.27:.46,max(isSkin*max(soak.x,soak.z),isCloth*soak.x*.8));')
     .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
  {float rim=pow(1.-saturate(dot(geometryNormal,geometryViewDir)),3.);reflectedLight.indirectDiffuse*=1.+isCloth*rim*1.1;reflectedLight.directDiffuse*=1.+isCloth*rim*.5;reflectedLight.indirectDiffuse+=isSkin*rim*irradiance*diffuseColor.rgb*vec3(.20,.06,.03);}`)
   },{SKIN:'isSkin',POROUS:'.8',SNOWPROOF:'.85'})
@@ -183,7 +185,7 @@ vPart=part;vRest=(position-lips.xyz)/lips.w;
    // Eyes and head follow what matters.
    let tx=0,ty=0;if(M.look&&!shot){v4.copy(M.look);root.worldToLocal(v4).sub(P[ix.head]);const a=atan2(v4.x,-v4.z),b=atan2(v4.y,hypot(v4.x,v4.z));if(abs(a)<1.9){tx=clamp(a,-1.05,1.05);ty=clamp(b,-.5,.5)}}
    lookX=mix(lookX,tx,1-exp(-dt*5));lookY=mix(lookY,ty,1-exp(-dt*5));if(abs(lookX)+abs(lookY)>.01){twist(ix.neck_01,Y,-lookX*.4);twist(ix.head,Y,-lookX*.5);v4.set(cos(lookX),0,sin(lookX));twist(ix.head,v4,lookY*.8)}
-   if(mat.userData.hat)mat.userData.hat.value=A.hat||0;doing(dt,tel);call(A.acts.phoneOut);
+   if(mat.userData.hat){mat.userData.hat.value=A.hat||0;A.soak?mat.userData.soak.value.set(A.soak[0],A.soak[1],A.soak[2]):mat.userData.soak.value.set(0,0,0)}doing(dt,tel);call(A.acts.phoneOut);
    if(mode==='ground'&&floorAt&&A.level===0&&!M.level)plant(dt)
    flush()
   }
@@ -205,13 +207,14 @@ vPart=part;vRest=(position-lips.xyz)/lips.w;
    for(const [n,s,t,q,d] of [[L,'l',l,ql,-1],[R,'r',r,qr,1]]){v4.set(0,0,-1).applyQuaternion(q);const out=atan2(v4.x,-v4.z);qa.setFromAxisAngle(Y,clamp(out-d*.22,-.9,.9)*w*.8);const turn=qa.clone().multiply(q);reach(ix['thigh_'+s],ix['calf_'+s],n,t,V(d*.16,0,-1),1,turn);if(down[d>0?1:0])twist(ix['upperarm_'+s],Z,-d*.13*w)}
   }
   // What the day has done to a walk: a weight on the back, no breath left, a bad leg, a hill, deep snow or mud.
-  const felt={limp:0,load:0,tired:0,up:0,deep:0}
+  const felt={limp:0,load:0,tired:0,up:0,deep:0,shiver:0}
   function strain(g,dt){
    for(const k in felt)felt[k]=mix(felt[k],g[k]||0,1-exp(-dt*3));const go=min(1,speed/.9),side=g.side<0?'l':'r',low=min(P[ix.foot_l].y,P[ix.foot_r].y),swing=s=>clamp((P[ix['foot_'+s]].y-low)/.11,0,1)*go
    const l=swing('l'),r=swing('r'),hurt=(1-(side==='l'?l:r))*go*felt.limp,breath=sin(time*(3.4+felt.tired*2.2))
    if(felt.deep>.02)for(const [q,k] of [['l',l],['r',r]]){const a=felt.deep*k;twist(ix['thigh_'+q],X,.55*a);twist(ix['calf_'+q],X,-.95*a)}
    if(hurt>.01){cur.p.y-=.028*hurt;twist(ix.spine_01,Z,(side==='l'?1:-1)*.17*hurt);twist(ix.spine_01,X,-.09*hurt)}
    const bend=.04*felt.limp+.17*felt.load+.17*felt.tired+clamp(felt.up*.55,-.10,.24)*(.35+.65*go);if(abs(bend)>.004){twist(ix.spine_01,X,-bend*.55);twist(ix.spine_02,X,-bend*.45);twist(ix.neck_01,X,bend*.45)}
+   if(felt.shiver>.03){const q=felt.shiver*(.6+.4*sin(time*2.1)),j=sin(time*58)*.010*q;twist(ix.spine_02,Z,j);twist(ix.spine_02,X,-.07*felt.shiver);twist(ix.neck_01,X,-.05*felt.shiver);for(const [s,k] of [['l',1],['r',-1]]){twist(ix['clavicle_'+s],Z,k*-.09*felt.shiver);twist(ix['upperarm_'+s],Z,k*(.10*felt.shiver+sin(time*53+k)*.014*q))}}
    if(felt.tired>.03){twist(ix.spine_03,X,breath*.045*felt.tired);for(const [q,k] of [['l',-1],['r',1]])twist(ix['clavicle_'+q],Z,k*breath*.05*felt.tired)}
   }
   // Set each foot on the ground beneath it and drop the hips to reach the lower one.

@@ -449,3 +449,31 @@ def fill_momo(p):
  p.lathe(.042,-.005,-.004,[(0,0),(.018,.001),(.022,.012),(.0235,.013),(.021,.010),(.016,.004),(0,.0035)],'steel:cdd2d3',22);p.lathe(.042,.004,-.004,[(.019,0),(.008,.001),(0,.001)],'milk:b3261a/.35',18)
 @prop
 def morsel_momo(p):momo(p,0,-.004,0,.92)
+# ---- everyday things
+@prop
+def life_brush(p): # a toothbrush, held like a spoon, bristles towards the mouth
+ p.tube([(0,-.074,-.001),(.0006,-.040,.002),(0,.000,.0032),(-.0004,.034,.0018),(0,.060,.0010)],lambda t:.0050-.0022*t+.0012*sin(t*pi*3)**2,'plastic:2f8a86',12);p.box(0,.0745,.0010,.0112,.032,.0042,'plastic:f2f1ec',r=.0018,seg=3)
+ for i in range(4):
+  for j in range(9):p.cyl((i-1.5)*.0025,.0610+j*.0034,.0078,.00105,.0104,'cotton:'+('58b5c9' if i in(1,2) and 2<j<7 else 'f6f8f8'),r=0,n=7,rx=pi/2)
+ for k in range(5):p.box(0,-.050+k*.0080,-.0036,.0056,.0034,.0012,'plastic:e9f3f2',r=.0005)
+@prop
+def shop_bag(p): # a cloth bag hung from a closed hand: up is +x, ahead is +y
+ r=random.Random(5);ph=[r.random()*9 for _ in range(6)]
+ def side(a,b):
+  t=a*tau;q=abs(cos(t))**.42*(1 if cos(t)>0 else -1),abs(sin(t))**.55*(1 if sin(t)>0 else -1);full=.55+.45*sin(min(1,(1-b)*1.25)*pi/2);w=.150*(.94+.06*full);d=(.022+.060*sin(min(1,(1-b)*1.05)*pi*.62));n=.0042*(sin(t*3+ph[0]+b*7)*sin(b*9+ph[1])+.5*sin(t*7+b*13+ph[2]))
+  return (-.560+b*.340+.004*sin(t*2+ph[3])*b,q[0]*(w+n),q[1]*(d+n))
+ p.sheet(side,72,26,'cotton:d9c79c',both=True,closed=True);p.sheet(lambda a,b:(-.560-.010*sin(a*pi)*sin(b*pi),(a-.5)*.270,(b-.5)*.120),14,8,'cotton:d9c79c',both=True)
+ p.tube([side(k/72,1.0) for k in range(72)],.0030,'cotton:c4b083',6,closed=True)
+ for s in(-1,1):p.tube([(-.226,-.070,s*.021),(-.150,-.058,s*.016),(-.060,-.030,s*.008),(-.006,-.012,s*.003),(.004,.004,0),(-.006,.020,s*.003),(-.060,.036,s*.008),(-.150,.060,s*.016),(-.226,.070,s*.021)],.0056,'cotton:b99f63',8)
+ p.sheet(lambda a,b:(-.470+b*.130,(a-.5)*.150,-.0855-.004*sin(a*pi)),12,10,'cotton:2f6b62',both=True);p.box(-.200,.040,.004,.075,.050,.030,'paper:efe6d2',r=.006,rz=.2);p.cyl(-.205,-.045,0,.020,.085,'glass:b7413a',r=.004,n=20,rz=pi/2)
+@prop
+def shop_basket(p): # a wire basket on one looped handle, hung from a closed hand like the bag
+ W=.200;D=.130;top=-.170;bot=-.360;C='steel:c9cfd0'
+ ring=lambda x,w,d:[(x,cy*(w-.03)+cos(a)*.03,cz*(d-.03)+sin(a)*.03) for cy,cz,a0 in((1,1,0),(-1,1,pi/2),(-1,-1,pi),(1,-1,pi*1.5)) for a in [a0+k*pi/10 for k in range(6)]]
+ for k in range(7):t=k/6;p.tube(ring(top+(bot-top)*t,W*(1-.13*t),D*(1-.13*t)),.0036 if k==0 else .0017,C,7,closed=True)
+ for k in range(-7,8):
+  u=k/7.6;p.tube([(top,u*W,D),(bot,u*W*.87,D*.87),(bot,u*W*.87,-D*.87),(top,u*W,-D)],.0015,C,6)
+ for k in range(-4,5):
+  u=k/4.7;p.tube([(top,W,u*D),(bot,W*.87,u*D*.87),(bot,-W*.87,u*D*.87),(top,-W,u*D)],.0015,C,6)
+ p.tube([(top,-W,0),(-.120,-W*.98,0),(-.035,-W*.62,0),(-.004,-.050,0),(-.004,.050,0),(-.035,W*.62,0),(-.120,W*.98,0),(top,W,0)],.0030,C,8);p.tube([(-.003,-.055,0),(0,0,0),(-.003,.055,0)],.0110,'plastic:b5312b',14)
+ p.box(top+.001,0,D+.002,.030,.120,.003,'plastic:b5312b',r=.001)

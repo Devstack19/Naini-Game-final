@@ -1740,7 +1740,7 @@ function boardStep(dt){
   else mountUp(g)
  }
 }
-function mountUp(v){ride=v;v.userData.touched=true;shutBonnet(v);v.userData.down=v.userData.push=null;v.userData.ridden=true;heading=-v.rotation.y;avatar=point(v.position.x,v.position.z);air=vy=speed=0;clearInput()}
+function mountUp(v){ride=v;game.mounted(v);v.userData.touched=true;shutBonnet(v);v.userData.down=v.userData.push=null;v.userData.ridden=true;heading=-v.rotation.y;avatar=point(v.position.x,v.position.z);air=vy=speed=0;clearInput()}
 function stopBoard(){if(!boarding)return;const o=boarding;if(o.drag)letGo(o);boarding=null;if(player.actor)player.actor.mood.board=null;o.g.userData.body?.door(0,0);o.g.userData.body?.door(1,0)}
 // A chair, a bench or a bed: the player stays put until they stand up or walk off.
 let atDesk=null,custom=null // sitting at a computer, and the cafe whose customers are about
@@ -1782,13 +1782,13 @@ function changeRide(){
  if(!ride&&!nearby()){let i=station_();if(i>=0)return board_(i)}
  if(ride){
  if(abs(speed)>3)return toast('Slow down to exit')
- let v=ride;v.userData.ridden=false;if(live)park(v,v.position.x,v.position.z,heading);ride=null;speed=0;if(live&&player.actor&&v.userData.body&&startBoard(v,true))return clearInput();avatar=safe(avatar.x+cos(heading)*1.77,avatar.z+sin(heading)*1.77,false)
+ let v=ride;v.userData.ridden=false;if(live)park(v,v.position.x,v.position.z,heading);ride=null;speed=0;game.left(v);if(live&&player.actor&&v.userData.body&&startBoard(v,true))return clearInput();avatar=safe(avatar.x+cos(heading)*1.77,avatar.z+sin(heading)*1.77,false)
  }else{
- let v=nearby();if(!v||wet)return
+ let v=nearby();if(!v||wet)return;if(!game.enter(v))return
  if(!v.userData.integrity)return toast('Vehicle disabled. Find Kabir at the garage')
  if(live&&player.actor&&v.userData.body){if(!startBoard(v))toast('No room to open the door');return clearInput()}
  if(traffic.includes(v))return
- ride=v;v.userData.touched=true;shutBonnet(v);v.userData.down=v.userData.push=null;v.userData.ridden=true;heading=yaw=-v.rotation.y;pitch=.159;avatar=point(v.position.x,v.position.z);air=vy=speed=0
+ ride=v;v.userData.touched=true;shutBonnet(v);v.userData.down=v.userData.push=null;v.userData.ridden=true;game.mounted(v);heading=yaw=-v.rotation.y;pitch=.159;avatar=point(v.position.x,v.position.z);air=vy=speed=0
  }
  clearInput()
 }
@@ -1814,7 +1814,8 @@ function hurt(h,how='crash'){
 function bowled(vx,vz,h,clear){let v=hypot(vx,vz);hurt(h);if(health&&(!live||!throwPlayer(vx*.9,1.1+v*.16,vz*.9,min(5,v*.5))))avatar=clear()}
 // What is in the hands, and whatever they are doing. The rules are in hands.js and kitbag.js.
 let run_=0,gunOn=false,lens_=false,wielded=null,zip_=0
-const hands_=createHands({live:()=>live,actor:()=>player.actor,meals:()=>meals,make:id=>{const t=thing(id);return props?.make?.(t.m)||null},gun:on=>{gunOn=on}})
+let basket_=false
+const hands_=createHands({live:()=>live,actor:()=>player.actor,meals:()=>meals,make:(id,raw)=>props?.make?.(raw?id:thing(id).m)||null,gun:on=>{gunOn=on}})
 const armed=()=>hands_.ready&&ARMS[hands_.held]?hands_.held:null
 const mag=()=>game.bag.kit.mag[hands_.held]||0
 // Nothing goes off that is not already in the hand. The first press fetches it.
@@ -1972,7 +1973,7 @@ onkeydown=ev=>{
  if(e.code==='KeyE'&&!game.act())changeRide()
  if(e.code==='KeyF')changeRide()
  if(e.code==='KeyC'&&!outings.boating)controls?.cycle()
- if(e.code==='KeyL'&&ride)lamps_()
+ if(e.code==='KeyL')ride?lamps_():game.lock()
  if((e.code==='Comma'||e.code==='Period')&&ride)signal_(e.code==='Comma'?-1:1)
  if(e.code==='Backquote'){if(document.pointerLockElement){let s=screen;screen='';document.exitPointerLock();setTimeout(()=>screen=s,60)}else if(controls)controls.lock();else document.body.requestPointerLock?.()}
  if(e.code==='KeyN')radio.cycle()
@@ -2392,7 +2393,11 @@ const game=createGame({
  // Where the torch points: the one in the hand, or the small light on the back of the telephone.
  beam(){if(ride||!game.on)return null;const f=vec(sin(yaw),-.16-pitch*.7,-cos(yaw)).normalize(),y=floorY(avatar.x,avatar.z);if(hands_.ready&&hands_.held==='torch'){const o=player.actor?.holds?.r?.o,p=o?vec().setFromMatrixPosition(o.matrixWorld):vec(avatar.x+cos(yaw)*.2,y+1.1,avatar.z+sin(yaw)*.2);return {p:p.addScaledVector(f,.14),d:f,k:90}}
   if(game.S.os?.torch&&!wet)return {p:vec(avatar.x+sin(yaw)*.35,y+1.25,avatar.z-cos(yaw)*.35),d:f,k:30};return null},
- hands:hands_,get dark(){return night.value>.5},packOff(on){player.actor?.gear?.carried(on)},zip(){sound?.zip?sound.zip():tone(2600,.32,4200,true)},feed(p,t){const a=p.g?.actor;if(a&&meals&&!meals.of(a))meals.serve(a,t)},lay:lay_,
+ hands:hands_,get dark(){return night.value>.5},packOff(on){player.actor?.gear?.carried(on)},wash(e){if(e==='brush')return hands_.prop('life_brush','spoon');if(e==='away')return hands_.prop(null);if(e==='scrub')return tone(3400,.05,2900,true);if(e==='shower')for(let i=0;i<9;i++)later.push({t:.1+i*.16,run:()=>sound?.splash(.35)});else sound?.splash(e==='splash'?.6:.3);if(e==='splash'&&fx)fx.spray(avatar.x+sin(heading)*.25,floorY(avatar.x,avatar.z)+1.35,avatar.z-cos(heading)*.25,7,{speed:.5,up:.5,floor:floorY(avatar.x,avatar.z)})},
+ key(on){hands_.prop(on?'life_keys':null,'pinch')},basket(on){basket_=on},covered:()=>!!brolly_?.up,soft:(x,z)=>earthy(x,z)&&!roomAt(x,z),damp:()=>stage?.U.gWet.value||0,speed_:()=>ride||wet||aboard()?0:hypot(pushX,pushZ),
+ sneeze(){tone(900,.10,300,true);later.push({t:.09,run:()=>tone(2600,.16,700,true)});const f=[sin(heading),-cos(heading)],y=floorY(avatar.x,avatar.z)+1.52;if(fx)for(let i=0;i<4;i++)fx.puff(avatar.x+f[0]*(.18+i*.05),y,avatar.z+f[1]*(.18+i*.05),{vx:f[0]*1.6,vz:f[1]*1.6,tint:[.86,.88,.92],from:.03,to:.22,life:.6,alpha:.10,floor:y-1})},
+ // Two flashes and two notes from a car, one dull click from a scooter.
+ chirp(v,shut,far){v.userData.flash=clock+(shut?.9:.45);if(far){tone(shut?1320:990,.06,shut?1320:990);later.push({t:.13,run:()=>tone(shut?1320:1480,.06,shut?1320:1480)})}else tone(240,.05,180,true)},zip(){sound?.zip?sound.zip():tone(2600,.32,4200,true)},feed(p,t){const a=p.g?.actor;if(a&&meals&&!meals.of(a))meals.serve(a,t)},lay:lay_,
  // The person on their own page: the figure as it is dressed now, with what it wears and carries.
  person(id,turn){panes.delete('selfview');if(id)panes.set(id,k=>({...looksOf(game.S.who,game.S.worn),turn:turn(),gap:45,mood:{pose:'stand',cold:game.S.weather==='snow'},rig(a){a.gear||=gearFor?.(a);a.gear?.set(game.bag.look())}}))},people:()=>people_(true),
  pane(m,id='packview'){panes.delete('packview');panes.delete('kitview');portrait?.forget();if(!m||!props?.make)return;const o=turned_(m);if(o)panes.set(id,k=>({thing:o,size:o.userData.size,turn:k*.7,gap:45}))},
@@ -2445,6 +2450,7 @@ function doorstep(dt,w){
  if(!mat_){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),blot=(x,y,q)=>{const G=g.createRadialGradient(x,y,0,x,y,q);G.addColorStop(0,'rgba(255,255,255,.95)');G.addColorStop(.72,'rgba(255,255,255,.8)');G.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=G;g.fillRect(0,0,128,128)};blot(64,70,36);for(let i=0;i<16;i++){const a=i*2.4,q=26+i%5*5;blot(64+cos(a)*q,62+sin(a)*q*.8,5+i%4*3)}const map=new T.CanvasTexture(c);mat_=new T.Mesh(new T.PlaneGeometry(1.7,1.7).rotateX(-PI/2),new T.MeshStandardMaterial({color:0x0b0a09,map,transparent:true,roughness:.06,metalness:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));mat_.userData.keep=true;mat_.renderOrder=1;scene.add(mat_)}
  mat_.visible=!!r?.inside&&brought>.05;if(!mat_.visible)return;const d=r.door||r.inside;mat_.position.set(r.inside[0]*.75+d[0]*.25,floorY(r.inside[0],r.inside[1])+.008,r.inside[1]*.75+d[1]*.25);mat_.material.opacity=.62*brought
 }
+const chilly_=()=>game.on&&!roomAt(avatar.x,avatar.z)&&(game.S.weather==='snow'||game.S.hour<8.6||game.S.hour>19.5||floorY(avatar.x,avatar.z)>330)
 function footfall(wetness){
  const inside=roomAt(avatar.x,avatar.z);if(!inside){soles=min(1,wetness*1.3);return}
  if(soles<.12)return;left_=-left_;const c=cos(heading),s=sin(heading);fx.print(avatar.x+c*.1*left_,floorY(avatar.x,avatar.z),avatar.z+s*.1*left_,s,-c,soles*.34);soles*=.86
@@ -2489,7 +2495,7 @@ if(live)stage.ready.then(()=>loadCast(stage,renderer)).then(cast=>{
  }
  const habits=createHabits(),q_low=stage.q.lights<=5&&hd===false
  // What the day has done to this walk. The numbers are the same ones that decide how fast it is.
- function strained(m){const S=game.S,A=game.able(0),leg=S.body.hurts?.leg||0,G=m.gait||={};G.limp=A.limp||0;G.side=(S.body.hurts?.side||1);G.load=clamp(burden(S)/mostLoad(S),0,1);G.tired=winded?1:A.breathless?.8:clamp((26-stamina)/26,0,1);G.up=abs(speed)<.01&&run_>.3?clamp(rise_,-.6,.6):0;G.deep=stage.U.gSnow.value>.45&&!roomAt(avatar.x,avatar.z)&&roadAt(avatar.x,avatar.z).gap>.5?.8:stage.U.gWet.value>.6&&roadAt(avatar.x,avatar.z).gap>1.5?.35:0;return leg}
+ function strained(m){const S=game.S,A=game.able(0),leg=S.body.hurts?.leg||0,G=m.gait||={};G.limp=A.limp||0;G.side=(S.body.hurts?.side||1);G.load=clamp(burden(S)/mostLoad(S),0,1);G.shiver=game.daily.chill>.12&&!ride?game.daily.chill:0;G.tired=winded?1:A.breathless?.8:clamp((26-stamina)/26,0,1);G.up=abs(speed)<.01&&run_>.3?clamp(rise_,-.6,.6):0;G.deep=stage.U.gSnow.value>.45&&!roomAt(avatar.x,avatar.z)&&roadAt(avatar.x,avatar.z).gap>.5?.8:stage.U.gWet.value>.6&&roadAt(avatar.x,avatar.z).gap>1.5?.35:0;return leg}
  // The ends of the sleeves of the jacket that was cut to fit: a band of the same cloth that reaches as far as it was sewn.
  const CLOTH=new T.MeshStandardMaterial({color:0x2c3262,roughness:.95,side:T.DoubleSide})
  function sleeves(a){a.cuffs=['l','r'].map(s=>{const J=a.f.J,e=J[a.bone('lowerarm_'+s)],h=J[a.bone('hand_'+s)],d=h.clone().sub(e).normalize(),L=e.distanceTo(h),g=new T.Group(),m=new T.Mesh(new T.CylinderGeometry(.047,.044,1,14,1,true),CLOTH),hem=new T.Mesh(new T.TorusGeometry(.0455,.0045,6,16),CLOTH);hem.rotation.x=PI/2;m.castShadow=true;g.add(m,hem);a.attach(g,'lowerarm_'+s,d.clone().multiplyScalar(L),new T.Quaternion().setFromUnitVectors(up,d));return {g,m,hem}})}
@@ -2531,7 +2537,7 @@ if(live)stage.ready.then(()=>loadCast(stage,renderer)).then(cast=>{
     // Heads turn after what goes past close by.
     if(!m.look&&d<26&&(g.glance=(g.glance||0)-dt)<0){g.glance=.4;g.seen=null;for(const t of [...traffic,ride])if(t&&t.visible&&(t===ride?abs(speed):t.v||0)>3&&dist(t.position,g.position)<8){g.seen=t.position;break}}if(!m.look&&g.seen)m.look=off.copy(g.seen).setY(g.seen.y+1).clone()}
    g.wait=(g.wait||0)+dt;const every=d<30?0:d<70?1/30:1/15;if(g.wait>=every){a.update(min(.1,g.wait));g.wait=0}
-   if(g===player){trim(a);lit(a);shade(dt,a);a.gear.set(game.on?{...game.bag.look(),color:null}:{});a.gear.sway(dt,burden(game.S))}
+   if(g===player){trim(a);lit(a);shade(dt,a);a.soak=game.on?[game.daily.wet*.95,game.daily.mud,game.daily.sweat*.8]:null;hands_.bag=game.on&&!ride&&!wet&&!aboard()&&!seated?basket_?'shop_basket':game.daily.carrying?'shop_bag':null:null;a.gear.set(game.on?{...game.bag.look(),color:null}:{});a.gear.sway(dt,burden(game.S))}
   }
  })
 }).catch(e=>console.error('Cast '+e.message))
@@ -2552,7 +2558,7 @@ if(live)stage.ready.then(()=>loadRides(stage)).then(kit=>{
    if(d<best&&!ud.bike&&!ride){best=d;near_ride=g;shiny=p.copy(g.position).setY(g.position.y+1.1).clone()}
    const beam=own?beams(cab(g),on):on;if(own){const D=cab(g);b.pose(body,dt);b.lights(beam,body.brake>.08||speed<-.3?1:0,D.signal<0,D.signal>0,time)}
    else if(driven){ud.roll=(ud.roll||0)+(g.v||0)*dt;const t=clamp((g.turning||0)*.9,-.5,.5);b.pose({steer:t,spin:[ud.roll,ud.roll]},dt);b.lights(on,(g.brake||g.v<.3)&&!ud.push?1:0,g.signal<0||g.halt>0,g.signal>0||g.daze>0,time+ud.integrity)}
-   else{b.pose({steer:ud.bike?-.35:.08},0);b.lights(0,0)}
+   else{b.pose({steer:ud.bike?-.35:.08},0);const f=ud.flash>time;b.lights(0,0,f,f,f?.2:time)}
    if(driven&&beam>.1&&d<85)lit.push([own?-1:d,g,b,beam])
    if(ud.police){ // beacon, siren and the crew in their seats
     const run=beat_&&beat_.on&&law.stars>0||own&&(keys.KeyH||ud.wail),f=(time*2.6)%1;b.siren(run?(f<.5&&f%.16<.09?1:.04):0,run?(f>=.5&&f%.16<.09?1:.04):0);if(run&&d<60)sirens.push([d,g,f<.5]);if(run)wailing=max(wailing,clamp(1.15-d/150))
@@ -2601,6 +2607,11 @@ if(live)stage.ready.then(()=>loadRides(stage)).then(kit=>{
    const v=hypot(pushX,pushZ);if(wasAir>.5&&!air){const y=floorY(avatar.x,avatar.z);for(let i=0;i<4;i++)fx.puff(avatar.x,y+.05,avatar.z,{tint:snowy?[.9,.93,1]:[.5,.42,.33],from:.08,to:.7,life:.7,alpha:.22,floor:y,spread:1.2})}
    if(v>.7&&!air&&stepAt>(v>3.4?1.25/v:.78/max(1,v))){stepAt=0;footfall(wetness);sound?.step(clamp(v/7),snowy?'snow':wetness>.5?'water':earthy(avatar.x,avatar.z)?'soil':'road');if(v>3.4){const y=floorY(avatar.x,avatar.z);if(wetness>.4)fx.spray(avatar.x,y+.03,avatar.z,4,{speed:.8,up:1.1,floor:y});else if(earthy(avatar.x,avatar.z)||snowy)fx.puff(avatar.x,y+.04,avatar.z,{tint:snowy?[.9,.93,1]:[.5,.41,.31],from:.06,to:.45,life:.6,alpha:.18,floor:y,spread:.5})}}
   }
+  // Breath shows in cold air: from the player, faster after a run, and from whoever stands close by.
+  if(chilly_()&&!wet)for(const g of [player,...crew.filter(g=>g!==player&&!g.driver&&g.visible&&g.actor&&dist(g.position,eye)<11).slice(0,4)]){
+   const A=g.actor;if(!A?.world||g===player&&(ride||tumble||aboard()||!player.visible)||g!==player&&roomAt(g.position.x,g.position.z))continue
+   A.puffIn=(A.puffIn??rnd()*3)-dt;if(A.puffIn>0)continue;const quick=g===player&&(winded||hypot(pushX,pushZ)>3);A.puffIn=quick?.85:2.7+rnd()*.5;const a=g===player?heading:-g.rotation.y,s=sin(a),c=-cos(a);A.world('head',p)
+   for(let i=0;i<3;i++)fx.puff(p.x+s*(.14+i*.03),p.y+.045,p.z+c*(.14+i*.03),{vx:s*(.45+i*.12),vz:c*(.45+i*.12),vy:.05,tint:[.86,.89,.94],from:.022,to:.17+i*.03,life:quick?.8:1.25,rise:.12,alpha:quick?.13:.09,floor:p.y-1.6,spread:.05})}
   wasAir=air
   // Swimming strokes, boats and wading stir the lake.
   if(wet&&hypot(pushX,pushZ)>.3&&(wakeAt-=dt)<0){wakeAt=.16;lakeWater.splash(avatar.x+(rnd()-.5)*.9,avatar.z+(rnd()-.5)*.9,-.22-.05*hypot(pushX,pushZ),.012);if(rnd()<.3)sound?.splash(.25)}

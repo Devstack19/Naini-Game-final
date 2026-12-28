@@ -12,7 +12,7 @@ for(const id of ['ayaan','kabir','meera','arjun']){
  for(let i=0;i<=8;i++)for(let j=0;j<=8;j++){const p=r.f.out(r.u+(i/8-.5)*r.W*.98,(.01+j/8*.98)*r.D);verify(ground(...p)<r.y,id+' soil through the floor')}
  // The door is shut until it is unlocked, and nobody walks through it.
  travel(...r.door);avatar=point(...r.door);one();yaw=atan2(r.inside[0]-avatar.x,avatar.z-r.inside[1]);joy.y=1;wait(1.5);joy.y=0;verify(roomAt(avatar.x,avatar.z)!==r,id+' door holds');avatar=point(...r.door);one()
- verify(label()==='Unlock your door',id+' own door: '+label());press('KeyE');wait(.8);verify(h.swing>.9&&r.open,'door swings open');walk(r.threshold,id+' threshold');walk(r.inside,id+' inside');wait(9);walk(r.ways[0],id+' bedroom doorway');wait(9);verify(!r.open&&h.swing===0,'and falls shut behind')
+ verify(label()==='Unlock your door',id+' own door: '+label());press('KeyE');wait(2.6);verify(h.swing>.9&&r.open,'door swings open');walk(r.threshold,id+' threshold');walk(r.inside,id+' inside');wait(9);walk(r.ways[0],id+' bedroom doorway');wait(9);verify(!r.open&&h.swing===0,'and falls shut behind')
  // Tea, a meal, clothes.
  walk(q.stove,id+' stove',.4);verify(label()==='Use the stove',id+' stove: '+label());press('KeyE');pick(/tea/);verify(health>50,'tea does good');press('KeyE');pick(/Dal/);verify(S().money===460&&health>=99,'a meal '+S().money+' '+health)
  walk(r.ways[1],id+' bathroom door');walk(r.ways[0],id+' bedroom door')

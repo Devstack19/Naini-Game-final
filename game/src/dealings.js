@@ -28,7 +28,7 @@ export function createDealings(g){
  }
  // ---- gifts
  // Papers, keys, arms and rounds are nobody's present.
- const private_=k=>['firstaid','parcel','drawing','sheet','idcard','licence','housekey','sparekey'].includes(k)||['arms','ammo'].includes(thing(k).kind)
+ const private_=k=>['firstaid','parcel','drawing','sheet','idcard','licence','housekey','sparekey','vehkeys'].includes(k)||['arms','ammo'].includes(thing(k).kind)
  const canGive=id=>!!C.TASTE[id]&&!S.active&&Object.keys(S.items).some(k=>S.items[k]>0&&!private_(k))
  function hand_(id,k){if(!C.TASTE[id])return say([[id,'That is kind, but I could not.']]);const r=C.give(S,id,k);if(!r)return;if(r.no)return say([[id,r.no]]);save();w.tone(660,.2,988);say([[id,r.line]],()=>{if(r.k<2)w.toast(nameOf(id)+' will remember that',3)})}
  function gift(id,page=0){
@@ -158,7 +158,7 @@ export function createDealings(g){
  // ---- what the body carries
  function gear(id){const r=C.wear(S,id);if(r){w.toast(C.GEAR[id].name+(r==='on'?' on  ·  '+C.GEAR[id].says:' off'),3);save()}return r}
  const reset=()=>{if(shift.on)shift.stop();if(company.of)company.stop()}
- return {counter,tag,left,gift,present:hand_,shared:(id,why)=>C.remember(S,id,'shared',why,1),canGive,lot,office,invite,along,part,company,shift,tick,hours,screens,gear,boot,recover,work,rush,pictures,reset,value,worth,
+ return {counter,tag,left,gift,present:hand_,bond:id=>C.bondOf(S,id),shared:(id,why)=>C.remember(S,id,'shared',why,1),canGive,lot,office,invite,along,part,company,shift,tick,hours,screens,gear,boot,recover,work,rush,pictures,reset,value,worth,
   near:a=>shift.near(a)||boot(a),card:()=>shift.card(),fleet:()=>S.fleet,
   hello:id=>C.remember(S,id,'hello','Said hello'),kept:(id,k)=>C.remember(S,id,'met','Kept a meeting',k),missed:id=>C.remember(S,id,'missed','Missed a meeting',-1)}
 }

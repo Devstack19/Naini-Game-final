@@ -28,6 +28,9 @@ const POSE={
  crown:['h',[.110,.090,-.010],[-1,-.1,0],[-.10,.35,-.85],.25,.2,'bare'],crownup:['h',[.135,.330,-.030],[-1,-.1,0],[-.10,.35,-.85],.25,.2,'bare'],temple:['h',[.082,.048,-.075],[-.9,0,.3],[-.25,.35,-.85],.40,.55,'bare'],
  low:['p',[.262,-.020,-.075],[-1,0,.10],[-.03,-1,-.32],.86,.60,'bare'],port:['c',[.150,-.150,-.200],[-1,.10,.10],[-.42,-.42,-.80],.85,.60,'gun'],under:['c',[.020,-.290,-.440],[.20,.95,-.05],[-.75,-.05,-.55],.62,.35,'bare'],shoulderR:['c',[.090,.205,-.215],[-1,0,.05],[0,-.02,-1],.85,.60,'gun'],under2:['c',[-.075,.180,-.520],[.10,1,0],[-.62,.05,-.78],.62,.35,'bare'],
  chestcam:['c',[.070,-.060,-.255],[-1,.15,.10],[-.30,.45,-.80],.55,.40,'lens'],staffup:['h',[.250,.260,.050],[-.6,-.1,-.7],[-.10,.75,.60],.85,.70,'fist'],staffhit:['c',[-.020,.060,-.560],[-.75,-.55,.1],[-.35,-.30,-.90],.85,.70,'fist'],mag:['c',[.070,.030,-.290],[-1,0,.10],[-.30,.25,-.92],.86,.60,'bare'],magL:['c',[-.010,-.055,-.285],[-.2,.95,.1],[-.80,.25,-.50],.70,.80,'pinch'],
+ scrubA:['m',[.062,-.025,-.022],[-1,.06,.05],[-.06,.97,-.18],.62,.75,'spoon'],scrubB:['m',[.094,-.023,-.020],[-1,.06,.05],[-.06,.97,-.18],.62,.75,'spoon'],scrubC:['m',[.078,-.012,-.022],[-.97,.20,.05],[.10,.96,-.18],.62,.75,'spoon'],
+ scoop:['p',[.050,.130,-.360],[-.25,.95,.15],[-.35,-.10,-.93],.32,.2,'bare'],splash:['m',[.048,.002,-.052],[-.20,.05,.98],[-.22,.96,.05],.24,.2,'bare'],splash2:['m',[.050,.026,-.050],[-.20,.05,.98],[-.22,.96,.05],.24,.2,'bare'],
+ keyA:['p',[.110,.090,-.430],[-1,.05,.15],[-.12,.05,-.99],.66,.85,'pinch'],keyB:['p',[.110,.090,-.430],[-.15,1,.05],[-.12,.05,-.99],.66,.85,'pinch'],snz:['m',[.030,-.012,-.050],[-.25,.10,.95],[-.88,.46,.05],.55,.45,'bare'],press:['c',[.180,.060,-.420],[-.8,-.45,.1],[-.12,.15,-.98],.60,.9,'pinch'],
  bag:['p',[.285,-.060,-.015],[-1,0,0],[0,-1,-.05],.90,.70,'fist'],
 }
 export const GRIP={ // along the fingers, out of the palm, toward the thumb; then the thing's own x and y in those terms
@@ -55,6 +58,11 @@ export const ACTS={
  draw:[K(0,null),K(.28,'belt'),K(.36,'belt',null,0,'swap'),K(.62,null)],sling:[K(0,null),K(.38,'back'),K(.48,'back',null,0,'swap'),K(.95,null)],
  aid:[K(0,null),K(.5,'pocket','arm',.3),K(1.0,'wrapA','arm',.35,'take'),...[...Array(6)].map((_,i)=>K(1.25+i*.28,i%2?'wrapA':'wrapB','arm',.36)),K(3.1,'wrapA','arm',.3,'mended'),K(3.6,null)],
  reload:[K(0,null),K(.25,'mag',null,.15),K(.55,'mag','pocket',.18,'magout'),K(.85,'mag','pocket',.18),K(1.15,'mag','magL',.22),K(1.3,'mag','magL',.22,'magin'),K(1.6,null)],swing:[K(0,null),K(.24,'staffup'),K(.40,'staffhit',null,.08,'hit'),K(.55,'staffhit',null,.08),K(.95,null)],setdown:[K(0,null),K(.40,'bin',null,.25),K(.6,'bin',null,.3,'drop'),K(1.0,null)],
+ brush:[K(0,null),K(.5,'pocket',null,.10,'brush'),K(1.0,'scrubA',null,.12),...[...Array(26)].map((_,i)=>K(1.16+i*.16,i<9||i>17?i%2?'scrubA':'scrubB':i%2?'scrubC':'scrubA',null,.12,i%2?'scrub':null)),K(5.7,'scoop',null,.42,'spit'),K(6.3,'scoop',null,.46,'rinse'),K(7.0,'pocket',null,.10,'away'),K(7.5,null)],
+ washface:[K(0,null),...[0,1,2].flatMap(i=>[K(.55+i*1.35,'scoop','scoop',.44,'tap'),K(.95+i*1.35,'splash','splash',.40,'splash'),K(1.15+i*1.35,'splash2','splash2',.36),K(1.4+i*1.35,'splash','splash',.38)]),K(4.7,'rubA','rubB',.2),K(4.9,'rubB','rubA',.2),K(5.1,'rubA','rubB',.2),K(5.6,null)],
+ turnkey:[K(0,null),K(.35,'pocket',null,.08),K(.85,'keyA',null,.20,'key'),K(1.1,'keyB',null,.22,'turn'),K(1.4,'keyA',null,.18),K(1.8,'pocket',null,.05,'nokey'),K(2.2,null)],
+ remote:[K(0,null),K(.3,'pocket'),K(.65,'press',null,0,'key'),K(.85,'press',null,0,'turn'),K(1.2,'pocket',null,0,'nokey'),K(1.55,null)],
+ sneeze:[K(0,null),K(.45,null,null,-.16),K(.75,'snz',null,-.22),K(.92,'snz',null,.40,'sneeze'),K(1.35,'snz',null,.26),K(1.9,null)],
  plug:[K(0,null),K(.4,'pocket','read'),K(.95,'phonecharge','read',.3,'cable'),K(1.5,'plug',null,.25),K(1.9,'plug',null,.25,'plugged'),K(2.4,null)],
  crown:[K(0,null),K(.5,'crownup','crownup',.10,'lift'),K(1.0,'crown','crown',.16,'worn'),K(1.5,'crown','crown',.05),K(2.0,null)],shades:[K(0,null),K(.35,'pocket'),K(.9,'temple','temple',.10,'worn'),K(1.3,'temple','temple'),K(1.8,null)],watchon:[K(0,null),K(.4,'pocket','arm',.3),K(1.0,'wrapA','arm',.34,'worn'),K(1.7,'wrapB','arm',.34),K(2.2,null)],
 }
