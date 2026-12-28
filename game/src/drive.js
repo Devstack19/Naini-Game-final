@@ -19,7 +19,7 @@ export function stance(kind,x,z,h,floorY){
  const a=at(-S.track,S.front),b=at(S.track,S.front),c=at(-S.track,-S.rear),d=at(S.track,-S.rear)
  return {y:(a+b+c+d)/4,pitch:clamp(atan2((a+b-c-d)/2,S.front+S.rear),-.62,.62),roll:clamp(atan2((b+d-a-c)/2,2*S.track),-.4,.4)}
 }
-function seat(s,floorY){const q=stance(s.kind,s.x,s.z,s.h,floorY);s.y=q.y;s.pitch=q.pitch;s.roll=q.roll;s.vy=s.vp=s.vr=0;s.ground=layout(s.kind).map(([a,b])=>floorY(s.x+cos(s.h)*a+sin(s.h)*b,s.z+sin(s.h)*a-cos(s.h)*b))}
+function seat(s,floorY){const q=stance(s.kind,s.x,s.z,s.h,floorY);s.y=q.y;s.pitch=q.pitch;s.roll=q.roll;s.vy=s.vp=s.vr=0;s.rates=s.bite=null;s.ground=layout(s.kind).map(([a,b])=>floorY(s.x+cos(s.h)*a+sin(s.h)*b,s.z+sin(s.h)*a-cos(s.h)*b))}
 const grab=(a,b=9.5,c=1.45)=>sin(c*atan(b*a)) // tyre force against slip angle: rises, peaks near 9 degrees, then fades
 // env: floorY(x,z), contact(x,z,r) -> {nx,nz,depth,other,soft}
 export function drive(s,dt,input,env){
@@ -32,14 +32,15 @@ export function drive(s,dt,input,env){
  s.gas=mix(s.gas,max(0,back?-pull:pull),1-exp(-dt*9));s.brake=mix(s.brake,braking||(s.hand?.7:0),1-exp(-dt*12))
  // ---- suspension
  const c=cos(s.h),f=sin(s.h),was=s.ground,now=W.map(([a,b])=>env.floorY(s.x+c*a+f*b,s.z+f*a-c*b)),K=m*S.w*S.w/n,D=2*S.damp*S.w*m/n,rate=now.map((g,i)=>clamp((g-(was[i]??g))/dt,-4,4)),steps=4,h=dt/steps
- let loads=[0,0],touch=0
+ s.knock=0;for(let i=0;i<n;i++)s.knock=max(s.knock,abs(rate[i]-(s.rates?.[i]??rate[i])));s.rates=rate // how hard the road just struck a wheel, m/s
+ let loads=[0,0],touch=0;const held=[0,0]
  for(let k=0;k<steps;k++){
   let F=0,P=0,R=0;loads=[0,0]
   for(let i=0;i<n;i++){
    const [a,b]=W[i],squash=now[i]-(s.y+s.pitch*b+s.roll*a),rush=rate[i]-(s.vy+s.vp*b+s.vr*a);let N=squash<-.16?0:m*G/n+K*squash+D*rush;if(squash>.13)N+=K*(squash-.13)*7
    N=clamp(N,0,m*G*5/n);F+=N;P+=N*b;R+=N*a;loads[b>0?0:1]+=N;s.travel[i]=clamp(squash,-.12,.12)
   }
-  touch=F
+  touch=F;held[0]+=loads[0]/steps;held[1]+=loads[1]/steps
   s.vy+=(F/m-G)*h;s.vp+=(P/m+s.ax*S.hcg*(F>0))/S.pitch*h;if(S.track)s.vr+=(R/m+s.ay*S.hcg*(F>0))/S.roll*h
   if(!F){s.vp*=1-h*.6;s.vr*=1-h*.6}
   s.y+=s.vy*h;s.pitch+=s.vp*h;s.roll+=s.vr*h
@@ -50,7 +51,9 @@ export function drive(s,dt,input,env){
  if(deep>0){if(s.vy<-6.5&&s.air>.45)s.hits.push({power:-s.vy*.8,landing:true,nx:0,nz:0,x:s.x,z:s.z});s.y+=deep;s.vy=max(s.vy,max(0,...rate)*.25)}
  s.ground=now;s.air=touch>0?0:s.air+dt
  const mean=now.reduce((a,b)=>a+b)/n;if(s.y<mean-.35)seat(s,env.floorY)
- s.load=[loads[0]/(m*G/2),loads[1]/(m*G/2)]
+ // Rubber takes a little rolling to answer: the grip follows the load over about a tenth of a second, and is gone at once in the air.
+ if(touch){const k=1-exp(-dt*16),old=s.bite||held;loads=[mix(old[0],held[0],k),mix(old[1],held[1],k)]}
+ s.bite=loads;s.load=[loads[0]/(m*G/2),loads[1]/(m*G/2)]
  const slopeF=clamp((S.track?(now[0]+now[1]-now[2]-now[3])/2:now[0]-now[1])/base,-.65,.65),slopeR=S.track?clamp((now[1]+now[3]-now[0]-now[2])/4/S.track,-.4,.4):0
  // ---- tyres
  const vx0=s.vx,vz0=s.vz,sub=2,q=dt/sub;let slipMax=0;s.skid[0]=s.skid[1]=0

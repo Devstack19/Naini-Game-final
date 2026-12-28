@@ -40,7 +40,8 @@ import {createStage} from './gfx/stage.js'
 import {surface,finish} from './gfx/library.js'
 import {createWheel} from './wheel.js'
 import {face,faceStyle,figureOf} from './faces.js'
-import {terrainSkin,roadSkin,masonrySkin,houseSkin,relieved,upgrade} from './gfx/skins.js'
+import {createWear,KINDS} from './wear.js'
+import {terrainSkin,roadSkin,wornSkin,masonrySkin,houseSkin,relieved,upgrade} from './gfx/skins.js'
 import {createWater} from './gfx/water.js'
 import {createForest,planted} from './gfx/forest.js'
 import {loadCast} from './gfx/people.js'
@@ -207,7 +208,7 @@ function within(x,z,p){
 }
 const rope=profile(city.cable,ground)
 const tiles=new Map(),cell=(x,z)=>Math.floor(x/32)*1000+Math.floor(z/32)
-let lastEntry=null,earth_=null
+let lastEntry=null,earth_=null,wear_=null
 const unsolid=o=>{o.h=-1;for(const l of [...tiles.values()].filter(l=>l.includes(o)))l.splice(l.indexOf(o),1)},gone_=g=>{const i=crew.indexOf(g);if(i>=0)crew.splice(i,1);scene.remove(g);g.traverse(o=>{if(o.userData.private)o.geometry.dispose()})}
 // The low wall along the road in front of a building plot is drawn by src/site.js, which leaves a gap at the gate.
 const kerbs=[],plotFront=(x,z)=>data.plots.find(P=>{const dx=x-P.at[0],dz=z-P.at[1];if(dx*dx+dz*dz>400)return false;const [u,v]=frameAt(P.at,P.a).in(x,z);return u>P.u0&&u<P.u1&&v>-4&&v<1.6})
@@ -292,7 +293,9 @@ function floorY(x,z){
  if(!r)return deckAt(x,z)??streetY(x,z)
  let [u,v]=r.f.in(x,z);if(r.holds)return r.y+r.level(u,v);return v>=0?r.y+(r.level?r.level(u,v):0):mix(r.y,streetY(x,z),-v/r.stoop)
 }
-function streetY(x,z){const d=earth_?earth_.delta(x,z):0;return d?bareY(x,z)+d:bareY(x,z)}
+function streetY(x,z){const d=(earth_?earth_.delta(x,z):0)+(wear_?wear_.delta(x,z):0);return d?bareY(x,z)+d:bareY(x,z)}
+// What a tyre stands on: a patch as long as a hand, on a surface that is never quite even.
+function treadY(x,z){const y=floorY(x,z);if(!wear_)return y;const r=roadAt(x,z);if(r.gap>0||!r.segment)return y;return y+wear_.ripple(x,z,r.segment.w)}
 function bareY(x,z){
  let h=settle(ground(x,z)),r=roadAt(x,z)
  if(r.gap>=1)return h
@@ -303,8 +306,8 @@ const far=[] // merged scenery with its own viewing distance
 function chunks(m,reach){
  let all=new Map()
  return {
- at(x,z,size=384){let key=Math.floor(x/size)+':'+Math.floor(z/size);if(!all.has(key))all.set(key,{pos:[],uv:[],cols:[],faces:[],lane:[]});return all.get(key)},
- done(shadow){for(let {pos,uv,cols,faces,lane} of all.values()){let o=mesh(pos,uv,faces,m);if(lane.length)o.geometry.setAttribute('lane',new T.Float32BufferAttribute(lane,3));if(cols.length)o.geometry.setAttribute('color',new T.Float32BufferAttribute(cols,3));o.castShadow=!!shadow;o.geometry.computeBoundingSphere();far.push([o,reach])}}
+ at(x,z,size=384){let key=Math.floor(x/size)+':'+Math.floor(z/size);if(!all.has(key))all.set(key,{pos:[],uv:[],cols:[],faces:[],lane:[],wear:[]});return all.get(key)},
+ done(shadow){for(let {pos,uv,cols,faces,lane,wear} of all.values()){let o=mesh(pos,uv,faces,m);if(lane.length)o.geometry.setAttribute('lane',new T.Float32BufferAttribute(lane,3));if(wear.length)o.geometry.setAttribute('wear',new T.Float32BufferAttribute(wear,4));if(cols.length)o.geometry.setAttribute('color',new T.Float32BufferAttribute(cols,3));o.castShadow=!!shadow;o.geometry.computeBoundingSphere();far.push([o,reach])}}
  }
 }
 const skins=[],lanes=[],treads=new Map() // treads: the flat top of every stair, for feet
@@ -388,6 +391,15 @@ function roads(){
  masonry.done()
 }
 roads()
+function weather_roads(sites,clear){
+ const W=createWear({roads:city.roads,sites,clear,inLake:inside});if(live){
+ const m=chunks(relieved(wornSkin(),stage.q),330)
+ for(const o of W.list){const c=m.at(o.x,o.z,192),k=c.pos.length/3,[nu,nv]=o.h?[o.kind==='hump'?6:4,o.kind==='hump'?10:3]:o.kind==='pit'||o.kind==='cover'?[2,2]:[max(1,Math.round(o.rx)),max(1,Math.round(o.rz))],R=o.kind==='pit'?1.45:o.kind==='cover'?1.15:1
+  for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const u=(i/nu*2-1)*o.rx*R,v=(j/nv*2-1)*o.rz*R,x=o.x+u*o.c+v*o.s,z=o.z+u*o.s-v*o.c;c.pos.push(x,bareY(x,z)+.026+(o.h?W.delta(x,z):0),z);c.uv.push(u,v);c.lane.push(u,v,o.a);c.wear.push(o.rx,o.rz,o.h||o.depth,KINDS[o.kind]*8+o.seed)}
+  for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=k+j*(nu+1)+i;c.faces.push(a,a+1,a+nu+2,a,a+nu+2,a+nu+1)}}
+ m.done()}
+ wear_=W
+}
 const yard=live?relieved(roadSkin(),stage.q):null
 function paving(x,z,w,d,a=0,h=.003,m=live?yard:asphalt){
  let g=new T.PlaneGeometry(w,d);g.rotateX(-PI/2);g.rotateY(a);g.translate(x,h,z)
@@ -1518,7 +1530,16 @@ const traffic=(live?FLEET:FLEET.filter(f=>!['bike','erick','pickup'].includes(f[
 const service_=recruit(['bus',0x2f6f9a]);service_.service=true;traffic.push(service_)
 const ambulance=recruit([live?'suv':'suv',0xf6f6f2]);ambulance.service=true;traffic.push(ambulance)
 {const b=(...a)=>{const m=box(ambulance,...a);m.userData.keep=true;return m};b(0xf6f6f2,0,1.98,.35,1.36,.30,1.9);b(0xc9302a,0,2.0,.35,1.38,.09,1.92);b(0xc9302a,0,1.02,.2,1.86,.07,2.9);ambulance.lights=[-1,1].map(e=>{const m=new T.Mesh(cube,new T.MeshBasicMaterial({color:0x401010}));m.position.set(e*.34,1.9,-.62);m.scale.set(.34,.12,.2);m.userData.keep=true;ambulance.add(m);return m})}
-const roads_=createTraffic({barriers:()=>earth_?earth_.things():[],park,floorY,inside,valid,hidden,vehicleAt,halfOf,live,net:()=>game.net,avatar:()=>avatar,ride:()=>ride,speed:()=>speed,wet:()=>wet||aboard(),parked:()=>vehicles,folk:()=>crowd,grip:()=>game.grip,aside:(p,g)=>town.aside(p,g),hour:()=>game.on?game.S.hour:10,weather:()=>game.on?game.S.weather:'clear',
+weather_roads([...SCHOOLS.map(s=>s.road),[-1005,-1262],[-60,60],[-330,-930]],[])
+// What the road does to the vehicle, its tyres and whoever sits in it.
+let knockIn=0
+function knocks(dt){
+ knockIn-=dt;const k=body.knock||0;if(k<1.5||knockIn>0||abs(speed)<2.2||body.air>.2)return
+ knockIn=.11;const q=clamp((k-1)/3.2,0,1)*clamp(abs(speed)/9,.35,1.25);sound?.thump(q);if(!settings.opt.calm)shake=max(shake,q*.16);controls?.rumble(q*.35)
+ if(q>.55){const C=cond(ride);C.tyres=max(0,(C.tyres??1)-.0012*q)}
+ if(fx&&live&&(game.S.weather==='rain'||game.S.weather==='storm'))for(let i=0;i<5;i++)fx.puff(body.x+(rnd()-.5)*1.6,body.y+.1,body.z+(rnd()-.5)*1.6,{vx:body.vx*.4,vz:body.vz*.4,tint:[.42,.40,.36],from:.05,to:.5,life:.5,rise:1.1,alpha:.35})
+}
+const roads_=createTraffic({pace:(x,z)=>wear_?.pace(x,z)??null,barriers:()=>earth_?earth_.things():[],park,floorY,inside,valid,hidden,vehicleAt,halfOf,live,net:()=>game.net,avatar:()=>avatar,ride:()=>ride,speed:()=>speed,wet:()=>wet||aboard(),parked:()=>vehicles,folk:()=>crowd,grip:()=>game.grip,aside:(p,g)=>town.aside(p,g),hour:()=>game.on?game.S.hour:10,weather:()=>game.on?game.S.weather:'clear',
  horn(g,k=1){const d=dist(g.position,avatar);if(d<80)sound?.horn(g.userData.model,k*clamp(1.1-d/75),d)},shout(g){const w=drivers_.get(g);if(w)voices?.say({g:w},LINES.road[rnd()*LINES.road.length|0])}},traffic,stage?stage.q.cars:9)
 // ---- the police
 const cruisers=Array.from({length:stage?{low:2,medium:3,high:4,ultra:5,cinematic:5}[stage.q.name]:2},()=>{const g=motor(false,0xf1efe8,live?'police':'suv');g.visible=false;g.userData.police=true;return g}),fleets=[vehicles,traffic,cruisers]
@@ -2055,7 +2076,7 @@ function step(dt){
  input.gas=throttle>0||speed<0?throttle*E.pull:throttle;input.grip=grip*E.grip*(bike?game.comfort.ride:1);if(ride.userData.body?.grime)ride.userData.body.grime(C.dirt||0);input.dead||=E.dead
  let r=bike?.38:.93,away=roadAt(avatar.x,avatar.z).gap>-.3||[-1,0,1].some(s=>obstacle(avatar.x+sin(heading)*s*(bike?.67:1.27),avatar.z-cos(heading)*s*(bike?.67:1.27),r,true)?.parapet)
  strays=away?o=>o.parapet:null // from outside, a parapet lets a stray vehicle climb back onto the road
- let fast=speed;drive(body,dt,input,{floorY,contact})
+ let fast=speed;drive(body,dt,input,{floorY:treadY,contact});knocks(dt)
  {const M=SPECS[kind],force=body.gas>.02&&!input.dead?body.gas*min(M.pull*M.m,M.power/max(abs(body.u),2)):0;if(burn(C,ride.userData.model||(bike?'scooter':'taxi'),{force,speed:body.u,on:true,brake:body.brake>.02?body.brake*M.brake*M.m*.5:throttle===0?M.m*.35:0},dt)){toast('Out of '+tank(ride.userData.model).fuel+'. Phone Kabir for a can, or walk to Pahaad Fuels',5);tone(150,.4,60)}else if(C.fuel/tank(ride.userData.model).cap<.12&&!(C.warned>clock)){C.warned=clock+90;toast('Fuel is low',3);tone(880,.12,880)}}
  // Hung up on a wall or a ledge: after two seconds of trying, back onto the nearest carriageway.
  wedged=abs(throttle)>.3&&hypot(body.vx,body.vz)<.8&&(abs(body.pitch)>.42||roadAt(body.x,body.z).gap>-.3)?wedged+dt:max(0,wedged-dt*2)
@@ -2494,7 +2515,7 @@ if(live){
 if(live)for(const m of MODES){const b=document.createElement('button');b.innerHTML='<b>'+m.name+'</b><span>'+m.text+'</span>';b.onclick=()=>{audio();sessions.start(m.id)};$('modes').append(b)}
 $('modesBtn').onclick=()=>{$('modes').hidden=!$('modes').hidden;$('joinForm').hidden=$('modes').hidden};$('start').onpointerdown=()=>audio();settings.apply();settings.draw()
 if(live)stage.ready.then(()=>loadCast(stage,renderer)).then(cast=>{
- const eye=vec(),head=vec(),aimAt=vec(),near_=vec(),off=vec(),turn=new T.Quaternion();window.dev&&Object.assign(dev,{gymYard,props,cast,planner:planner_,machines:machines_})
+ const eye=vec(),head=vec(),aimAt=vec(),near_=vec(),off=vec(),turn=new T.Quaternion();window.dev&&Object.assign(dev,{wear:wear_,floorY,gymYard,props,cast,planner:planner_,machines:machines_})
  const solid=(x,z,r,y)=>{const h=y-floorY(x,z);return !!obstacle(x,z,r,false,h)},level=(x,z)=>afloat(x,z)?-.25:tread(x,z)??floorY(x,z)
  // Keep a falling body out of the cars around it: over the bonnet, against the doors or across the roof.
  const metal=garage_

@@ -5,7 +5,7 @@ const {sin,cos,min,max,abs,hypot,atan2,PI}=Math,TAU_=PI*2
 export const LEAF=1.06
 // What each of them owns, wears and has on the walls. Names of clothes go with the colour of the jacket, the thing one must own, and the figure when it is a different cut altogether.
 export const WARDROBE={
- ayaan:[['Slate jacket',null],['Olive field jacket',0x4a5236],['Maroon pullover',0x6a2530],['Navy raincoat',0x24374f],['Fitted hill jacket',0x33396e,'jacket']],
+ ayaan:[['Black T-shirt and jeans',null],['Leather jacket',null,,'hero_coat'],['Maroon T-shirt',0x6a2530],['Navy raincoat',0x24374f,,'hero_coat'],['Fitted hill jacket',0x33396e,'jacket','hero_coat'],['Gym vest',null,,'hero_vest']],
  meera:[['Rose kurta',null],['Teal kurta',0x1f6a68],['Mustard kurta',0xb0802a],['Indigo kurta',0x39427f],['Fitted hill jacket',0x33396e,'jacket']],
  arjun:[['Mountain jacket',null],['Black T-shirt and jeans',null,,'arjun_tee'],['Winter down jacket',null,,'arjun_down'],['Raincoat',null,,'arjun_rain'],['Fitted hill jacket',0x33396e,'jacket']],
  kabir:[['Work blues',null],['Brown leather jacket',0x5b3a28],['Grey fleece',0x6d7074],['Green sweater',0x35563f],['Fitted hill jacket',0x33396e,'jacket']],

@@ -326,23 +326,11 @@ def build(name):
    a=np.zeros(len(q.p),VERT);a['p']=np.round(q.p*16000);a['k']=q.code;n=q.n/np.maximum(np.linalg.norm(q.n,axis=1,keepdims=True),1e-9);a['n'][:,:3]=np.round(n*127);a['uv']=np.clip(np.round(q.uv*65535),0,65535);a['j']=q.j;a['w']=q.w;V.append(a);I.append(q.tri+o);o+=len(a)
   V=np.concatenate(V);I=np.concatenate(I).reshape(-1);vb=V.tobytes();ib=I.astype('<u2').tobytes();assert len(V)<65536;ib+=b'\0'*(-len(ib)%4);ent['lods'].append(dict(v=[len(blob),len(V)],i=[len(blob)+len(vb),int(I.size),2]));blob+=vb+ib
  print('BUILT',name,'scale %.2f'%f,'tris',[e['i'][1]//3 for e in ent['lods']],'tones',tones,flush=True);return ent,bytes(blob)
-def install(done):
- """The new figures go behind everything else, so nothing that was there moves."""
- info=castio.info();raw=bytearray(castio.blob());old=[c for c in info['cast'] if c['name'] in OUTFITS]
- if old:raw=raw[:min(l['v'][0] for c in old for l in c['lods'])]
- info['cast']=[c for c in info['cast'] if c['name'] not in OUTFITS]
- for e,b in done:
-  for l in e['lods']:l['v'][0]+=len(raw);l['i'][0]+=len(raw)
-  raw+=b;info['cast'].append(e)
- open(f'{ASSETS}/cast.bin','wb').write(raw);json.dump(info,open(f'{ASSETS}/cast.json','w'),separators=(',',':'));print('cast.bin',len(raw))
-if __name__=='__main__':
- from concurrent.futures import ProcessPoolExecutor
- with ProcessPoolExecutor(4) as pool:done=list(pool.map(build,OUTFITS))
- install(done)
- # The editable source: the four figures side by side with their bones, for Blender and for a later move to another engine.
+def editable(names,file):
+ """The figures side by side with their bones, for Blender and for a later move to another engine."""
  import bpy
  bpy.ops.wm.read_factory_settings(use_empty=True);to=lambda v:(-v[0],v[2],v[1])
- for k,n in enumerate(OUTFITS):
+ for k,n in enumerate(names):
   o,c,v,i=castio.scene(n);arm=bpy.data.armatures.new(n+'_rig');a=bpy.data.objects.new(n+'_rig',arm);bpy.context.collection.objects.link(a);bpy.context.view_layer.objects.active=a;bpy.ops.object.mode_set(mode='EDIT');E={}
   for b,j,q in zip(BONES,c['joints'],INFO['parents']):
    e=arm.edit_bones.new(b);e.head=to(j);kid=[x for x,y in enumerate(INFO['parents']) if y==IX[b]];e.tail=to(c['joints'][kid[0]]) if kid else tuple(np.array(to(j))+np.array((0,0,.03)));E[b]=e
@@ -358,4 +346,9 @@ if __name__=='__main__':
  out=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','blender');os.makedirs(out,exist_ok=True)
  for i in bpy.data.images:
   if i.filepath:i.pack()
- bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(os.path.join(out,'arjun.blend')),compress=True)
+ bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(os.path.join(out,file)),compress=True)
+if __name__=='__main__':
+ from concurrent.futures import ProcessPoolExecutor
+ with ProcessPoolExecutor(4) as pool:done=list(pool.map(build,OUTFITS))
+ castio.install(done)
+ editable(OUTFITS,'arjun.blend')

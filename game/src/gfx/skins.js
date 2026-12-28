@@ -66,7 +66,7 @@ export function roadSkin(foot=false){
  ${foot?`a.color*=.72+.5*n1;a=over(a,lib(${f(L.ground)},q),smoothstep(.45,.05,edge-n2*.35)*.8);`:`
  Surf far_=lib(${f(L.asphalt)},p*.17);a.color=mix(a.color,far_.color,away*.6);
  // Old repairs are darker rectangles, wheels polish two tracks, dust gathers at the sides.
- vec2 cell=vec2(floor(vLane.y/6.5),floor((vLane.x+20.)/1.7));float h=hash12(cell+floor(vLane.z*7.)),patch_=step(.86,h)*smoothstep(.0,.04,.5-abs(fract(vLane.y/6.5)-.5)-.12*h)*smoothstep(0.,.05,.5-abs(fract((vLane.x+20.)/1.7)-.5)-.07);
+ vec2 cell=vec2(floor(vLane.y/6.5),floor((vLane.x+20.)/1.7));float h=hash12(cell+floor(vLane.z*7.)),patch_=0.*h*smoothstep(.0,.04,.5-abs(fract(vLane.y/6.5)-.5)-.12*h)*smoothstep(0.,.05,.5-abs(fract((vLane.x+20.)/1.7)-.5)-.07);
  a.color*=mix(1.,.62,patch_)*(.80+.42*n3+.14*(n1-.5));float track=exp(-pow((abs(vLane.x-sign(vLane.x)*vLane.z*.46)-.72)*2.6,2.));a.color*=1.-.13*track*(1.-patch_);a.rough=mix(a.rough,.62,track*.35);
  float crack=smoothstep(.022,.0,abs(vnoise(p*1.1+vec2(fbm(p*2.),0.))-.5))*smoothstep(.52,.70,n3+.18*(1.-smoothstep(.0,1.4,edge)));a.color*=1.-.6*crack*(1.-away);
  a=over(a,lib(${f(L.gravel)},q),smoothstep(.62,.02,edge+(n2-.5)*.45));a.color=mix(a.color,a.color*vec3(1.16,1.06,.9),smoothstep(1.3,.1,edge)*.6);
@@ -76,6 +76,45 @@ export function roadSkin(foot=false){
  diffuseColor.rgb=a.color*mix(1.,a.ao,.7)*mix(1.,.55,puddle);roughnessFactor=a.rough;bump=a.n*(1.-puddle)*(1.-away*.7)*.9;where_=q;
  float calm=1.-smoothstep(6.,22.,dist);wave=puddle*calm>.02?(rings(p,gTime,gWet*.55)*.10+vec2(vnoise(p*7.+gTime*1.4)-.5,vnoise(p*7.-gTime*1.2+9.)-.5)*.02)*calm:vec2(0.);}`).replace('vec2 bump,wave;','vec2 bump,wave,where_;')
    .replace(NORMAL,`normal=bend(normal,-vViewPosition,where_,bump);\n${NORMAL}\nif(puddle>.01){roughnessFactor=mix(roughnessFactor,.025,puddle);normal=normalize(mix(normal,normalize(nonPerturbedNormal+(viewMatrix*vec4(wave.x,0.,wave.y,0.)).xyz),puddle));}`)
+   .replace(END,`${END}
+ {float smooth_=max(puddle,film*.55*(1.-smoothstep(.1,.6,roughnessFactor)));if(smooth_>.01){vec2 d=(normal-nonPerturbedNormal).xy*.35;vec4 r=mirrorAt(vAir,d,roughnessFactor*.9);float F=.02+.98*pow(1.-saturate(dot(geometryNormal,geometryViewDir)),5.);reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,r.rgb*F,r.a*smooth_);}}`)
+ },{POROUS:'.8'})
+}
+// Holes, repairs, cracks, iron covers and speed breakers laid over the road. `lane` = metres to the right, metres along, heading;
+// `wear` = half width, half length, depth or height, kind * 8 + seed (see wear.js, which has the same outline for the wheels).
+export function wornSkin(){
+ const m=new T.MeshStandardMaterial({roughness:.9,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6})
+ return recipe(m,'worn',s=>{
+  s.vertexShader='attribute vec3 lane;attribute vec4 wear;varying vec3 vLane;varying vec4 vWear;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvLane=lane;vWear=wear;')
+  s.fragmentShader='varying vec3 vLane;varying vec4 vWear;\n'+s.fragmentShader.replace(PARS,PARS+'\n'+LIB+MIRROR+RINGS+/* glsl */`vec2 bump,where_,tilt_,wave;float puddle,film;
+float rim(vec2 q,vec2 r,float s){vec2 e=q/r;float a=atan(e.y,e.x);return length(e)/(1.+.18*sin(2.*a+s)+.12*sin(3.*a+s*2.)+.07*sin(5.*a+s*3.))+(vnoise(q*9.+s*7.)-.5)*.20+(vnoise(q*27.+s)-.5)*.08;}
+float hole(vec2 q,vec2 r,float s,float d){float e=rim(q,r,s);return -d*smoothstep(1.,.70,e)*(.72+.40*vnoise(q*7.+s*3.)+.16*vnoise(q*31.));}
+vec2 cells_(vec2 p){vec2 id=floor(p),b=vec2(9.);for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 c=vec2(float(i),float(j)),o=c+.15+.7*hash22(id+c)-fract(p);float d=dot(o,o);if(d<b.x)b=vec2(d,b.x);else if(d<b.y)b.y=d;}return sqrt(b);}
+`).replace(ROUGH,`${ROUGH}
+ {vec2 q=vLane.xy,R=vWear.xy,ax=vec2(cos(vLane.z),sin(vLane.z)),al=vec2(ax.y,-ax.x),p=vAir.xz;float kind=floor(vWear.w/8.+.001),seed=vWear.w-kind*8.,deep=vWear.z,dist=length(vViewPosition),near_=1.-smoothstep(10.,34.,dist);
+ vec3 E=inverseTransformDirection(normalize(vViewPosition),viewMatrix),gn=normalize(vNormal);vec2 way=-vec2(dot(E.xz,ax),dot(E.xz,al))/max(E.y,.16);tilt_=vec2(0.);float open=openSky(vAir+vec3(0,.05,0)),n1=fbm(p*.35),n3=fbm(p*.05+9.);film=gWet*open;puddle=0.;Surf a=libFree(${f(L.asphalt)},p);a.color*=.80+.42*n3+.14*(n1-.5);bump=a.n*.9;where_=p;
+ if(kind<.5){ // a pothole: look down into it along the line of sight
+  float e0=rim(q,R,seed);if(e0>1.24+.3*vnoise(q*14.))discard;float level=-deep*(1.02-.80*gPool)*step(.04,gPool)-9.*step(gPool,.04);
+  if(near_>.02&&e0<1.05){float y=0.;vec2 o=q;float last=0.;for(int i=0;i<16;i++){float h=max(hole(o,R,seed,deep),level);if(h>=y-.0005){float a=last,b=y;for(int k=0;k<4;k++){float m_=(a+b)*.5;vec2 t=q-way*m_*near_;if(max(hole(t,R,seed,deep),level)>=m_)b=m_;else a=m_;}y=b;o=q-way*y*near_;break;}last=y;y-=deep/15.;o=q-way*y*near_;}q=o;}
+  float h=hole(q,R,seed,deep),e=.012,hx=hole(q+vec2(e,0.),R,seed,deep),hy=hole(q+vec2(0.,e),R,seed,deep),in_=smoothstep(.0,.45,-h/deep);vec2 w=p+ax*(q.x-vLane.x)+al*(q.y-vLane.y);
+  Surf g=libFree(${f(L.gravel)},w*1.6);float grey_=dot(g.color,vec3(.3,.59,.11));g.color=mix(mix(g.color,vec3(grey_),.72)*vec3(.80,.76,.70),vec3(.085,.072,.058)*(.7+.6*vnoise(w*5.)),.25+.35*vnoise(w*2.3+seed));float er=rim(q,R,seed);
+  a.color*=1.-.35*smoothstep(1.25,1.0,er);a.color=mix(a.color,a.color*.35,smoothstep(.10,.0,abs(er-1.02))*.8); // the broken lip
+  a=over(a,g,in_);a.color*=mix(1.,.42,smoothstep(.0,.5,-h/deep)*smoothstep(.55,1.,er));a.color*=1.-.25*in_;a.rough=mix(a.rough,.95,in_);bump=mix(bump,g.n*1.3,in_);where_=w;tilt_=vec2(hx-h,hy-h)/e*near_;
+  puddle=smoothstep(.004,.012,level-h)*open*(1.-gSnow);a.color*=mix(1.,.5,smoothstep(-.004,.012,level-h));tilt_*=1.-puddle;
+ }else if(kind<1.5){ // an old repair: fresher asphalt with a tarred seam
+  vec2 k=abs(q)-R+(vnoise(q*3.+seed)-.5)*.16+(vnoise(q*13.)-.5)*.04;float d=max(k.x,k.y);if(d>0.)discard;float age=hash12(vec2(seed,R.x));Surf b=libFree(${f(L.asphalt)},p*1.35+seed);a.color=b.color*mix(.46,.86,age)*(.86+.3*vnoise(q*2.+seed));a.rough=mix(.80,b.rough,age);bump=b.n*1.1;where_=p*1.35;
+  float seam=smoothstep(-.075,-.02,d);a.color=mix(a.color,vec3(.013),seam*mix(.9,.5,age));a.rough=mix(a.rough,.45,seam*.7);tilt_=vec2(k.x>k.y?sign(q.x):0.,k.x>k.y?0.:sign(q.y))*-.18*seam*near_;
+ }else if(kind<2.5){ // crocodile cracks where the bed has given way
+  float e=length(q/R)+(vnoise(q*2.+seed)-.5)*.5;if(e>1.)discard;vec2 c=cells_(q*6.2+seed*9.+vec2(vnoise(q*7.),vnoise(q*7.+31.))*.8+vnoise(q*31.)*.12);float line=c.y-c.x,w=(.052*(1.-e)+.012)*(.35+1.1*vnoise(q*4.+seed*3.)),k=smoothstep(w+.03,w,line);if(k<.4||vnoise(q*9.+seed*5.)<.16+.35*e)discard;a.color*=mix(.42,.16,k);a.rough=.95;tilt_=vec2(0.);if(dist>40.)discard;
+ }else if(kind<3.5||kind>4.5){ // a speed breaker, painted once
+  float w=abs(q.x)-R.x+(vnoise(q*4.)-.5)*.1;if(w>0.)discard;float stripe=kind>4.5?1.:step(.5,fract((q.x+abs(q.y)*.9*sign(q.y))/.9)),worn_=smoothstep(.30,.62,fbm(q*2.3+seed*5.)*.7+vnoise(q*11.)*.3+.10-.22*exp(-pow((abs(abs(q.x)-R.x*.46)-.74)*2.4,2.)));
+  vec3 paint=mix(vec3(.55,.52,.44),vec3(.52,.33,.035),kind>4.5?0.:stripe);a.color*=.72;if(kind>4.5||stripe>.5)a.color=mix(a.color,paint,worn_*.88);else a.color=mix(a.color,vec3(.016),worn_*.7);a.rough=mix(a.rough,.62,worn_*.6);
+ }else{ // an iron cover
+  float r=length(q);if(r>R.x*1.12)discard;float ring=smoothstep(.0,.012,abs(r-R.x*.93)-.006);vec2 g=abs(fract(q*13.)-.5);float stud=smoothstep(.30,.24,max(g.x,g.y))*step(r,R.x*.84);vec3 iron=mix(vec3(.045,.040,.036),vec3(.10,.055,.030),vnoise(q*9.+seed)*.7);
+  a.color=r>R.x?a.color*.55:iron*(.65+.7*stud)*ring;a.rough=r>R.x?.95:mix(.62,.42,stud);bump*=r>R.x?1.:.15;
+ }
+ diffuseColor.rgb=a.color*mix(1.,a.ao,.7)*mix(1.,.55,puddle);roughnessFactor=a.rough;bump*=1.-puddle;wave=puddle>.02?(rings(p,gTime,gWet*.55)*.10+vec2(vnoise(p*7.+gTime*1.4)-.5,vnoise(p*7.-gTime*1.2+9.)-.5)*.02):vec2(0.);tilt_=ax*tilt_.x+al*tilt_.y;}`)
+   .replace(NORMAL,`normal=bend(normal,-vViewPosition,where_,bump);normal=normalize(normal-(viewMatrix*vec4(tilt_.x,0.,tilt_.y,0.)).xyz);\n${NORMAL}\nif(puddle>.01){roughnessFactor=mix(roughnessFactor,.025,puddle);normal=normalize(mix(normal,normalize(nonPerturbedNormal+(viewMatrix*vec4(wave.x,0.,wave.y,0.)).xyz),puddle));}`)
    .replace(END,`${END}
  {float smooth_=max(puddle,film*.55*(1.-smoothstep(.1,.6,roughnessFactor)));if(smooth_>.01){vec2 d=(normal-nonPerturbedNormal).xy*.35;vec4 r=mirrorAt(vAir,d,roughnessFactor*.9);float F=.02+.98*pow(1.-saturate(dot(geometryNormal,geometryViewDir)),5.);reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,r.rgb*F,r.a*smooth_);}}`)
  },{POROUS:'.8'})

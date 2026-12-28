@@ -414,3 +414,22 @@ test('a set at the bar stops at the arms or at the breath, and a day teaches onl
  const {session,work,MOVES}=await import('../src/gym.js'),{body}=await import('../src/body.js'),S={who:'ayaan',day:1,needs:{on:true},body:{}};body(S);const s=session(S,'pull');for(let i=0;i<20000&&!s.done;i++)work(S,s,1/60);assert.ok(s.done&&s.reps>1&&s.reps<=s.most);S.body.stamina=8;const t=session(S,'push');for(let i=0;i<20000&&!t.done;i++)work(S,t,1/60);assert.ok(t.reps<4)
  for(const m of Object.values(MOVES))for(const k of [0,.5,1]){const p=m.pose(k);assert.equal(p.hands.length,2);assert.ok(p.hip.every(Number.isFinite))}
 })
+
+test('no shader uses a name the graphics language keeps for itself',()=>{
+ for(const f of fs.readdirSync(new URL('../src/gfx/',import.meta.url)))if(f.endsWith('.js')){
+  const t=fs.readFileSync(new URL('../src/gfx/'+f,import.meta.url),'utf8');for(const m of t.matchAll(/\b(?:float|int|bool|vec[234]|mat[34]|Surf)\s+(gl_\w*)/g))assert.fail(f+' declares '+m[1])
+ }
+})
+test('worn roads: the same every time, on the road, shallow enough to drive, and clear of the junctions',async()=>{
+ const {createWear}=await import('../src/wear.js'),city=JSON.parse(fs.readFileSync(new URL('../src/city.json',import.meta.url),'utf8')),sites=[[-426,487],[-521,120],[-1005,-1262]]
+ const A=createWear({roads:city.roads,sites}),B=createWear({roads:city.roads,sites});assert.deepEqual(A.list.map(o=>[o.kind,o.x,o.z]),B.list.map(o=>[o.kind,o.x,o.z]))
+ const n=k=>A.list.filter(o=>o.kind===k).length;assert.ok(n('pit')>500&&n('patch')>1000&&n('cracks')>300,'enough of everything');assert.ok(A.humps.length>=3,'speed breakers at the schools and the market')
+ for(const o of A.list){const d=A.delta(o.x,o.z);assert.ok(d>-.10&&d<.10,o.kind+' '+d);if(o.kind==='pit')assert.ok(d<-.02);if(o.kind==='hump')assert.ok(d>.06)}
+ const pit=A.list.find(o=>o.kind==='pit');assert.ok(A.pace(A.humps[0].x,A.humps[0].z)<4);assert.equal(A.delta(pit.x+400000,pit.z),0)
+ const C=createWear({roads:city.roads,sites,clear:[[pit.x,pit.z,12]]});assert.ok(!C.list.some(o=>Math.hypot(o.x-pit.x,o.z-pit.z)<12),'kept clear')
+})
+test('a car feels a speed breaker, stays on its wheels and keeps its grip',async()=>{
+ const {newState,place,drive}=await import('../src/drive.js'),run=(height,floor)=>{const s=newState();place(s,'car',0,0,0,6,floor);let knock=0,tilt=0;for(let i=0;i<180;i++){drive(s,1/60,{gas:.3,steer:0,hand:false,grip:1,health:1},{floorY:floor,contact:()=>null});knock=Math.max(knock,s.knock||0);tilt=Math.max(tilt,Math.abs(s.pitch))}return {knock,tilt,s}}
+ const flat=run(0,()=>0),hump=run(.085,(x,z)=>{const t=(z+8)/1.55;return Math.abs(t)<1?.085*(1-t*t):0})
+ assert.ok(flat.knock<.05,'flat '+flat.knock);assert.ok(hump.knock>.25,'hump '+hump.knock);assert.ok(hump.tilt<.3);assert.ok(Math.abs(hump.s.x)<.2,'straight on')
+})

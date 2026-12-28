@@ -150,16 +150,40 @@
   "sha256": "3d0450c7187469384f4ca0958c22475a3daf4b8788fc1b1c104aa7cdda034814"
  },
  "cast-hero-normal.webp": {
-  "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
+  "source": "MPFB 2 / MakeHuman system assets (CC0) for head, hands, jeans and shoes; body, clothes, hair and paint made for this project by tools/blender/ayaan.py",
   "licence": "CC0",
-  "bytes": 58682,
-  "sha256": "c066113d33ee7eeeea2ec85cdb21065bdc6fcb815bcf085f1e73f43d544c5cf3"
+  "bytes": 93542,
+  "sha256": "34ee0069b2acaae917eb4757f582e536a83a1e6c63911fae141d105449880da7"
  },
  "cast-hero.webp": {
-  "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
+  "source": "MPFB 2 / MakeHuman system assets (CC0) for head, hands, jeans and shoes; body, clothes, hair and paint made for this project by tools/blender/ayaan.py",
   "licence": "CC0",
-  "bytes": 327710,
-  "sha256": "cd05434a5305cc23c2e6b4a17554e1382b593e8d877d386fc55c9873ec8d097e"
+  "bytes": 242234,
+  "sha256": "bcdb07d25cc00cfabf2a48c06fd5ee12c1afb565385a29481bc3f472398ba330"
+ },
+ "cast-hero_coat-normal.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) for head, hands, jeans and shoes; body, clothes, hair and paint made for this project by tools/blender/ayaan.py",
+  "licence": "CC0",
+  "bytes": 95428,
+  "sha256": "c3337ddce19b4e7d3ff9f95bea53b79727ff1d6e0540c9479531512ed9ad7a7d"
+ },
+ "cast-hero_coat.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) for head, hands, jeans and shoes; body, clothes, hair and paint made for this project by tools/blender/ayaan.py",
+  "licence": "CC0",
+  "bytes": 250690,
+  "sha256": "25838ab337743c2cd7c4b629521c82b4878fb3906e57563ca873fca478926f27"
+ },
+ "cast-hero_vest-normal.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) for head, hands, jeans and shoes; body, clothes, hair and paint made for this project by tools/blender/ayaan.py",
+  "licence": "CC0",
+  "bytes": 84358,
+  "sha256": "66987427de060da8ad75da10bebb8ecffe1f31a22e7748d7c430aaf260933aee"
+ },
+ "cast-hero_vest.webp": {
+  "source": "MPFB 2 / MakeHuman system assets (CC0) for head, hands, jeans and shoes; body, clothes, hair and paint made for this project by tools/blender/ayaan.py",
+  "licence": "CC0",
+  "bytes": 286316,
+  "sha256": "65ba4443ee6e550a0bae45e3c9f77b20aab3315c0dca3230a89e5c925396e018"
  },
  "cast-kabir-normal.webp": {
   "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
@@ -320,14 +344,14 @@
  "cast.bin": {
   "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
   "licence": "CC0",
-  "bytes": 24471452,
-  "sha256": "d3945047ea982359ee6221ea4b3c20a3a7140ec21cff68f0e9d6047f18dec4a5"
+  "bytes": 34209748,
+  "sha256": "c420962e84bcfa532b54b8cf75a1b94f3a42fba0297e25353288d071289aa6d3"
  },
  "cast.json": {
   "source": "MPFB 2 / MakeHuman system assets (CC0) and Mesh2Motion animations (CC0). Built by tools/blender/people.py and tools/people.py",
   "licence": "CC0",
-  "bytes": 41865,
-  "sha256": "78c488d4730293baa2664994fe9e52789fbdea6916d48c0e13bad6650ae9e37e"
+  "bytes": 45154,
+  "sha256": "cc0ff6b2a4c59c24c499ac988c50b5b2ef1967797af788a5eb250eb67a9fd720"
  },
  "clouds.jpg": {
   "source": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
@@ -344,8 +368,8 @@
  "faces.webp": {
   "source": "Portraits of the project's own figures, rendered by tools/blender/faces.py. The figures come from tools/blender/cast.py and arjun.py on the MakeHuman base mesh",
   "licence": "CC0",
-  "bytes": 69618,
-  "sha256": "6c6c4278b256a18804478033307461bbee0d834b447ad8ce31bc23fb15175114"
+  "bytes": 78052,
+  "sha256": "4cf04316478132ae68ad92b3c27bffb80a24e5237d21761dc54ad4bec8c491ba"
  },
  "forest-Diffuse.jpg": {
   "source": "https://polyhaven.com/a/forest_ground_04",

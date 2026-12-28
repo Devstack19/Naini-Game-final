@@ -70,7 +70,7 @@ export function createTraffic(w,cars,size){
   for(let k=0;k<14;k++){
    let r=random()*sum,q=null;for(q of close)if(q.e.w>=g.need&&(r-=q.k)<0)break;const e=q.e;if(e.w<g.need||e.d<3||closed(e,g.need))continue
    const from=oneWay(e)||random()<.5?e.a:e.b,s=random()*e.d;begin(g,e,from,s);const p=on(g,g.s),d=dist(p,a);if(d<(fresh?16:34)||d>235||!clear(p.x,p.z,g.len*2+9,g))continue;if(!fresh&&d<175&&!w.hidden(p.x,p.z))continue
-   g.v=(fresh?.7:.9)*limit(g,e);g.face=p.a;g.visible=true;g.gone=0;g.userData.push=g.userData.down=null;g.userData.last_=null;g.bold=.88+random()*.26;g.crewed=true;g.halt=0;g.haltIn=20+random()*70;extend(g);park(g,p.x,p.z,p.a);return true
+   g.v=(fresh?.7:.9)*limit(g,e);g.face=p.a;g.visible=true;g.gone=0;g.userData.push=g.userData.down=null;g.userData.last_=null;g.bold=.88+random()*.26;g.crewed=true;g.halt=g.back=g.yield=0;g.haltIn=20+random()*70;extend(g);park(g,p.x,p.z,p.a);return true
   }
   g.visible=false;return false
  }
@@ -114,14 +114,22 @@ export function createTraffic(w,cars,size){
    for(const o of options){if(o>right||o<left||slow.some(n=>room(n,o)<tight))continue;if(!one&&o>.35&&near.some(n=>n.along<-1.6&&n.d>0&&n.d<14+g.v*3-n.along*3&&room(n,o)<.35))continue;want=o;break}
    if(want===null)want=g.o
   }
-  g.oTo=g.halt>0?left*.8:want
+  g.oTo=g.halt>0?left*.8:g.back>0||clock<g.yield?left:want
   // Stopped nose to nose with something parked, a driver shuffles over rather than wait for ever.
-  const lateral=clamp(g.oTo-g.o,-1,1)*min(.34*max(g.v,g.wait>6&&g.why?.kind==='still'?.7:0),1.3),rate=mix(g.oRate||0,lateral,1-exp(-dt*5));g.oRate=rate;g.o+=rate*dt
+  const lateral=clamp(g.oTo-g.o,-1,1)*min(.34*max(g.v,g.back>0?1.7:0,g.wait>6&&g.why?.kind==='still'?.7:0),1.3),rate=mix(g.oRate||0,lateral,1-exp(-dt*5));g.oRate=rate;g.o+=rate*dt
   // Distance to whatever is in the way.
   let gap=1e9,vLead=0,who=null;for(const n of near){if(n.t.g&&n.t.g===g.past&&clock<g.pastTill||n.t.p&&n.d<len&&abs(n.lat-g.o)<g.half*.7)continue;const front=n.d-n.t.r-len;if(n.d<0||front>reach)continue;const m=n.d<len+n.t.r*.5?-.1:g.wait>2.5?.1:n.t.kind==='walker'||n.t.kind==='you'?.32:.12;if(min(room(n,g.o),room(n,g.oTo)+.05)>=m)continue;if(n.along<-1.6&&room(n,g.o)>-.25&&n.t.kind==='car')continue;if(front<gap){gap=front;vLead=max(0,n.along);who=n.t}}
   g.queue=who?.kind==='car'
+  // On a road too narrow to pass, whoever meets you backs up to the edge and waits until you are by; those behind back up too.
+  const mine=w.ride(),onto=who?.kind==='you'&&mine,facing=onto&&cos(delta(g.face,-mine.rotation.y))<0,push=who?.g?.back>0&&gap<3
+  if(!(g.back>0)&&!g.userData.push&&(onto&&(g.wait>(facing?3:7)&&gap<9||!facing&&w.speed()<-.3&&gap<2.5)||push)){g.back=push?5:9;g.backTill=clock+9}
+  let astern=0;if(g.back>0){
+   let free=g.s-len*.62-g.P[0].c-.3;for(const n of near)if(n.d<0&&room(n,g.o)<.12)free=min(free,-n.d-n.t.r-len)
+   astern=clamp((free-.5)*1.2,0,1.7);g.back-=astern*dt;if(clock>g.backTill)g.back=0;if(!(g.back>0)){g.back=0;g.yield=clock+5;g.wait=0}
+  }
   // Corners and road width set the pace.
-  let v0=limit(g,here.e);if(abs(g.o)>.5)v0=min(v0,4.8);for(let d=2;d<4+g.v*2.2;d+=2.5){const p=on(g,min(g.s+d,g.P[g.P.length-1].c-.1),{}),q=on(g,min(g.s+d+2.5,g.P[g.P.length-1].c-.05),{}),k=abs(delta(p.a,q.a))/2.5;v0=min(v0,sqrt(1.9/max(k,1e-3)+d*2.4))}
+  let v0=limit(g,here.e);if(abs(g.o)>.5)v0=min(v0,4.8);if(w.pace)for(const d of [-1.2,0,1.2,3,5,7.5,10]){const p=on(g,min(g.s+d,g.P[g.P.length-1].c-.1),{}),q=L+g.o,v=w.pace(p.x+cos(p.a)*q,p.z+sin(p.a)*q);if(v!=null)v0=min(v0,sqrt(v*v+max(0,d)*3.4))} // eases over humps and holes
+  for(let d=2;d<4+g.v*2.2;d+=2.5){const p=on(g,min(g.s+d,g.P[g.P.length-1].c-.1),{}),q=on(g,min(g.s+d+2.5,g.P[g.P.length-1].c-.05),{}),k=abs(delta(p.a,q.a))/2.5;v0=min(v0,sqrt(1.9/max(k,1e-3)+d*2.4))}
   // One at a time through a junction, except behind the one that is already through.
   const j=g.turns.find(t=>t.s>g.s-1);g.signal=j&&j.s-g.s<26&&abs(j.turn)>.45?Math.sign(j.turn):0
   if(j&&j.s-g.s-len<12){
@@ -131,6 +139,7 @@ export function createTraffic(w,cars,size){
   }
   function stop(j){const d=j.s-5.4-len-g.s;if(d>-1.5&&d<gap){gap=max(.05,d+1.6);vLead=0;who={kind:'junction',n:j.n,g:holds.get(j.n)?.g}}}
   if(g.ending){const d=g.P[g.P.length-1].c-g.s-len-1;if(d<gap){gap=max(.05,d);vLead=0}if(d<2)g.gone=9}
+  if(g.back>0||clock<g.yield&&near.some(n=>n.t.kind==='you'&&n.d>-len&&n.d<14))v0=0
   if(g.hold!=null)v0=min(v0,sqrt(2.1*max(0,g.hold-.6))) // told to stop at a place
   // Taxis and buses pull in now and then.
   if(g.stops&&!g.keep&&g.halt<=0&&(g.haltIn-=dt)<0&&here.e.w>3&&!one&&!j){g.halt=5+random()*6;g.haltIn=50+random()*90}if(g.halt>0){g.halt-=dt;v0=g.halt>1?max(0,(g.halt-4)*1.2):v0}
@@ -148,7 +157,7 @@ export function createTraffic(w,cars,size){
   g.hornIn-=dt;if(g.hornIn<0){const you=who?.kind==='you',folk=who?.kind==='walker';if((you&&g.wait>.8||folk&&g.wait>.7||g.wait>4&&random()<.3)){w.horn(g);if(who?.p)w.aside(who.p,g);g.hornIn=you?1.6+random()*3:4+random()*7;if(you&&g.wait>3&&random()<.6)w.shout(g)}else g.hornIn=.5+random()*.8}
   if(random()<dt*.012&&abs(g.curve||0)>.05)w.horn(g,.6) // a warning before a blind bend, as everyone does up here
   // Move, turning about the wheels.
-  g.s+=g.v*dt;const wb=len*.62,f=on(g,min(g.s+wb,g.P[g.P.length-1].c-.02),{}),r=on(g,max(g.s-wb,g.P[0].c+.02),{}),shift=(p)=>({x:p.x+cos(p.a)*g.o,z:p.z+sin(p.a)*g.o}),F=shift(f),R=shift(r),aim=atan2(F.x-R.x,R.z-F.z)+atan2(rate,max(1.5,g.v))*(g.v>.4?1:0)
+  g.s+=(g.v-(g.v<.05?astern:0))*dt;const wb=len*.62,f=on(g,min(g.s+wb,g.P[g.P.length-1].c-.02),{}),r=on(g,max(g.s-wb,g.P[0].c+.02),{}),shift=(p)=>({x:p.x+cos(p.a)*g.o,z:p.z+sin(p.a)*g.o}),F=shift(f),R=shift(r),aim=atan2(F.x-R.x,R.z-F.z)+atan2(rate,max(1.5,g.v))*(g.v>.4?1:0)
   const fade=exp(-g.v*dt/4.2);g.ex*=fade;g.ez*=fade;const pull=hypot(g.ex,g.ez)>.05?atan2(-(g.ex*cos(aim)+g.ez*sin(aim)),4.2):0
   const turn=delta(g.face,aim+pull),old=g.face;g.face+=turn*(1-exp(-dt*(g.lost>0?min(5,g.v*1.3+.2):14)));if(g.lost>0)g.lost-=dt;g.curve=mix(g.curve||0,delta(old,g.face)/max(dt,1e-3)/max(1.2,g.v),1-exp(-dt*8));g.turning=clamp(g.curve*len*1.4,-.6,.6)
   const x=(F.x+R.x)/2+g.ex,z=(F.z+R.z)/2+g.ez;park(g,x,z,g.face);if(g.userData.bike){g.leaning=mix(g.leaning||0,clamp(-g.curve*g.v*g.v/9.8,-.55,.55),1-exp(-dt*6));g.rotation.z+=g.leaning}
@@ -157,7 +166,7 @@ export function createTraffic(w,cars,size){
  // Shoved off course: find the road again from wherever the slide ended.
  function rejoin(g){
   const x=g.position.x,z=g.position.z,h=-g.rotation.y,q=net().snap(x,z);if(!q||q.gap>14){g.gone=9;g.v=0;return}
-  const a=nodeAt(q.e.a),b=nodeAt(q.e.b),fwd=oneWay(q.e)||cos(delta(heading(a,b),h))>=0,from=fwd?q.e.a:q.e.b,s=(fwd?q.t:1-q.t)*q.e.d;begin(g,q.e,from,s);extend(g);const p=on(g,g.s,{});g.ex=x-p.x;g.ez=z-p.z;g.face=h;g.v=0;g.lost=6;g.wait=0
+  const a=nodeAt(q.e.a),b=nodeAt(q.e.b),fwd=oneWay(q.e)||cos(delta(heading(a,b),h))>=0,from=fwd?q.e.a:q.e.b,s=(fwd?q.t:1-q.t)*q.e.d;begin(g,q.e,from,s);extend(g);const p=on(g,g.s,{});g.ex=x-p.x;g.ez=z-p.z;g.face=h;g.v=0;g.lost=6
  }
  // A road has closed or opened: whoever had it planned turns off before it.
  let seen=0
