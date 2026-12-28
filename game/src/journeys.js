@@ -57,6 +57,21 @@ export const boatOpen=(hour,weather)=>weather==='storm'?'The boats are staying i
 export const boat=(x,z,h)=>({x,z,h,u:0,v:0,w:0,phase:0,pull:0,bump:0,far:0})
 const HULL=[[0,-1.9],[0,1.75],[.55,-.7],[-.55,-.7],[.55,.8],[-.55,.8]]
 export function fits(b,free,x=b.x,z=b.z,h=b.h){const s=sin(h),c=cos(h);return HULL.every(([p,q])=>free(x+p*c-q*s,z+p*s+q*c))}
+// ---- how the boat sits on the water
+// Height of the lake over its level: a few crossing swells, lower than a hand in a breeze and knee high in a storm.
+export function swell(x,z,t,wind){const A=.006+.042*wind*wind+.02*wind;return A*(sin(x*.9+z*.35-t*1.55)+.6*sin(x*-.42+z*1.3-t*1.9+1.7)+.35*sin(x*1.9-z*1.6-t*2.6+.4))}
+// Six floats under the hull, each pushed up by the water it is in, against the weight of whoever is aboard and where they sit.
+// load: [kg, to starboard, towards the stern]. push: turning moments in N·m as [bow up, starboard up].
+const FLOATS=[[0,-1.85],[0,1.7],[.55,-.7],[-.55,-.7],[.55,.8],[-.55,.8]],STIFF=5300,EMPTY=95
+export function afloat(f,dt,{x,z,h,t,wind=.1,load=[],push=[0,0]}){
+ f.y??=-.017;f.p??=0;f.r??=0;f.vy??=0;f.vp??=0;f.vr??=0
+ const s=sin(h),c=cos(h),n=max(1,Math.ceil(dt*60-.01)),q=min(dt,.1)/n;let kg=EMPTY,W=0,P=0,R=0;for(const [m,a,b] of load){kg+=m;W+=m*9.81;P+=m*9.81*b;R-=m*9.81*a}
+ for(let k=0;k<n;k++){
+  let Y=-W,A=P+push[0],B=R+push[1];for(const [a,b] of FLOATS){const lift=STIFF*(swell(x+a*c-b*s,z+a*s+b*c,t,wind)-(f.y+.017+a*f.r-b*f.p));Y+=lift;A-=lift*b;B+=lift*a}
+  f.vy+=(Y/kg-f.vy*7)*q;f.vp+=(A/(kg*1.5)-f.vp*5)*q;f.vr+=(B/(kg*.30)-f.vr*4.2)*q;f.y+=f.vy*q;f.p=clamp(f.p+f.vp*q,-.3,.3);f.r=clamp(f.r+f.vr*q,-.35,.35)
+ }
+ return f
+}
 // One step of rowing. gas and steer are -1..1, power is the oarsman, wind pushes along [wx,wz].
 export function row(b,dt,{gas=0,steer=0,power=1,wx=0,wz=0},free){
  const s=sin(b.h),c=cos(b.h),busy=abs(gas)>.1||abs(steer)>.1,rate=busy?2.5+.9*power:0,was=b.phase;b.phase+=rate*dt

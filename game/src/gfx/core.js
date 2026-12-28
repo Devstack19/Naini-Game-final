@@ -118,7 +118,7 @@ export function install({taps=12,lights=9}={}){
   vec4 p=gLampPos[i],q=gLampColor[i];if(q.w<=0.)continue;
   vec3 l=p.xyz-vAir;float d=length(l);if(d>q.w)continue;l/=d;
   float a=1.-pow(d/q.w,4.),cone=smoothstep(gLampDir[i].w,gLampDir[i].w+p.w,dot(-l,gLampDir[i].xyz));
-  directLight.direction=normalize((viewMatrix*vec4(l,0.)).xyz);directLight.color=q.rgb*a*a*cone*gNight/(d*d+(gLampDir[i].w>.5?9.:.35));directLight.visible=true;
+  directLight.direction=normalize((viewMatrix*vec4(l,0.)).xyz);directLight.color=q.rgb*a*a*cone*gNight/(d*d+(gLampDir[i].w>.5?26.:.35));directLight.visible=true;
   // Light thrown back up by the lit ground, so nothing beside a lamp is ever quite black.
   reflectedLight.indirectDiffuse+=directLight.color*vec3(1.,.93,.82)*(.15-.09*dot(geometryNormal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz))*BRDF_Lambert(material.diffuseColor)*3.14159*.55;
   RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
@@ -164,7 +164,12 @@ export function install({taps=12,lights=9}={}){
   float soak=.45;
   #endif
   float w=gWet*open*(.45+.55*smoothstep(-.2,.6,up.y));
-  diffuseColor.rgb*=1.-.52*soak*w;roughnessFactor=mix(roughnessFactor,min(roughnessFactor,mix(.12,.70,soak*soak)),w*.85);
+  diffuseColor.rgb*=1.-.52*soak*w;
+  #ifdef THIN
+  roughnessFactor=mix(roughnessFactor,.52,w*.8); // a wet blade is too narrow and too bent to be a mirror
+  #else
+  roughnessFactor=mix(roughnessFactor,min(roughnessFactor,mix(.12,.70,soak*soak)),w*.85);
+  #endif
   float patchy=vnoise(vAir.xz*.9)*.5+vnoise(vAir.xz*5.7)*.25+vnoise(vAir.xz*.13)*.25,lie=smoothstep(.62,.86,up.y*.75+flatUp.y*.25+(patchy-.5)*.35)*open*smoothstep(1.-gSnow,1.25-gSnow,patchy+.42)*smoothstep(0.,.10,gSnow);
   #ifdef SNOWPROOF
   lie*=1.-SNOWPROOF;

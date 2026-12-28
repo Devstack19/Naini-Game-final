@@ -66,11 +66,11 @@ def cushion_b(p): # woven checks
   c=[sum(p.V[v][k] for v in f)/len(f) for k in(0,2)];a=(int((c[0]+9)*36)%2)^(int((c[1]+9)*36)%2);p.C[i]=linear(0x26272a if a else 0xe6e0d4)
 @prop
 def bolster(p):p.lathe(0,.0,0,[(0,-.31),(.07,-.31),(.092,-.29),(.098,-.25),(.098,.25),(.092,.29),(.07,.31),(0,.31)],LIN,24,rz=pi/2);[p.lathe(e*.312,0,0,[(0,-.006),(.018,-.005),(.018,.005),(0,.006)],LIN,12,rz=pi/2) for e in(-1,1)]
-def thrown(p,m,w,d,at,cols,seed,ry=0,frames=46,stiff=2):
- V,F=grid(w,d,26,30,0,.02,random.Random(seed));V=[(x*cos(ry)+z*sin(ry)+at[0],y+at[1]+.02*sin(x*9+seed),-x*sin(ry)+z*cos(ry)+at[2]) for x,y,z in V];V=drape(V,F,cols,frames=frames,stiff=stiff,mass=.3);cloth(p,V,F,m,thick=.010)
+def thrown(p,m,w,d,at,cols,seed,ry=0,frames=46,stiff=2,tuck=0):
+ V,F=grid(w,d,26,30,0,.02,random.Random(seed));V=[(x*cos(ry)+z*sin(ry)+at[0],y+at[1]+.02*sin(x*9+seed),-x*sin(ry)+z*cos(ry)+at[2]) for x,y,z in V];V=drape(V,F,cols,frames=frames,stiff=stiff,mass=.3,pins=[i for i in range(len(V)) if i%31<tuck] or None);cloth(p,V,F,m,thick=.010)
 @prop
-def throw_sofa(p): # a knitted throw over the front edge of a seat whose top is .47 above the floor
- thrown(p,'boucle:8f9299*',.62,1.15,(0,.56,.22),[block(0,.375,.05,1.6,.19,.86,.05),block(0,.12,.05,1.6,.24,.80,.03)],5,.22)
+def throw_sofa(p): # a knitted throw tucked behind the seat cushion of sofa_lux and hanging over its front edge
+ thrown(p,'boucle:8f9299*',.62,1.10,(0,.485,.36),[block(0,.365,.09,1.6,.22,.82,.05),block(0,.185,0,1.6,.23,1.02,.03)],5,0,tuck=3)
 @prop
 def chair_boucle(p): # a round tub chair on a hidden swivel; the sitter looks to +z
  p.cyl(0,.03,0,.24,.05,BLKM,n=28);p.lathe(0,.05,0,[(0,0),(.36,0),(.41,.05),(.42,.16),(.38,.24),(0,.25)],BOU,36);p.lathe(0,.29,.05,[(0,0),(.30,0),(.345,.045),(.34,.11),(.27,.150),(0,.158)],BOU,34)
@@ -292,13 +292,13 @@ def book_lux(p):
 # ---- bedroom
 @prop
 def bed_lux(p): # 1.95 m wide, channelled headboard, duvet that has settled, four pillows, a runner. The head is at -z.
- W,L=1.9,2.12;soft(p,0,.20,.0,W+.08,.26,L+.02,'linen:6f655b*',.05,.006);feet(p,(-.8,.8),(-.9,.9),.07,BLKM)
+ W,L=1.9,2.12;soft(p,0,.20,-.03,W-.05,.26,L-.08,'linen:6f655b*',.05,.006);feet(p,(-.8,.8),(-.9,.9),.07,BLKM)
  for i in range(9):soft(p,(i-4)*.232,.70,-L/2-.02,.230,.92,.13,'linen:b9ab98*',.055,.018,n=5)
  mattress(p,W-.02,L,.32,.20);p.box(0,.425,.01,W-.09,.195,L-.10,'cotton:f4f0e8',r=.05,seg=4)
  for x,z,w,d,m,r_,rx in((-.46,-.80,.80,.46,'cotton:f6f3ec',.03,.38),(.47,-.80,.80,.46,'cotton:f6f3ec',-.04,.38),(-.43,-.60,.70,.42,'linen:8b8075',.07,.55),(.45,-.60,.70,.42,'linen:8b8075',-.05,.55)):p.pad(x,.655,z,w,.19,d,m,n=13,puff=.5,pinch=.05,ry=r_,rx=rx,flat=.3,dent=(0,.03,.022,.16),pipe=(.0035,m))
  p.pad(.02,.70,-.40,.50,.17,.32,'boucle:d8c8ae',n=10,puff=.45,rx=.62)
- quilt(p,W,L,'cotton:ece6da','',6,drop=.30,foot=.24,start=.62)
- V,F=grid(W+.72,.62,34,14,.66,.012,random.Random(3));V=[(x,y+.012*sin(x*9),z+.56) for x,y,z in V];V=drape(V,F,[block(0,.415,.01,W+.02,.25,L-.04,.07),block(0,.21,0,W+.10,.24,L,.03,1)],frames=46,stiff=6,mass=.4);cloth(p,V,F,'boucle:6a625a*',thick=.012)
+ quilt(p,W,L,'cotton:ece6da','',6,drop=.30,foot=.24,start=.62,over=[block(0,.4275,.005,W-.01,.225,L-.07,.055),block(0,.21,0,W,.20,L-.02,.01,1)]) # a little larger than the mattress, which must not come through
+ V,F=grid(W+.72,.62,34,14,.66,.012,random.Random(3));V=[(x,y+.02+.012*sin(x*9),z+.56) for x,y,z in V];V=drape(V,F,[block(0,.430,.01,W+.045,.266,L-.02,.07),block(0,.21,0,W+.10,.24,L,.03,1)],frames=46,stiff=6,mass=.4);cloth(p,V,F,'boucle:6a625a*',thick=.012)
 @prop
 def bench_bed(p): # a long soft bench for the foot of the bed, dark hoops at both ends
  soft(p,0,.27,0,1.45,.36,.46,BOU,.17,.012);[soft(p,e*.70,.27,0,.12,.40,.50,'leather:3a3029',.055,.004,n=5) for e in(-1,1)];p.box(0,.045,0,1.3,.06,.3,BLKM,r=.006)
@@ -421,7 +421,7 @@ def plant_olive(p): # a slim tree in a stone pot, 1.9 m
  p.lathe(0,0,0,[(0,0),(.17,0),(.21,.05),(.22,.34),(.20,.36),(.19,.33),(0,.32)],'clay:cdbfa9',36);r=p.rng;p.tube([(0,.32,0),(.02,.7,.01),(-.02,1.05,.02),(.02,1.35,0)],lambda t:.020-.009*t,'clay:6b5a48',8);p.ball(0,.325,0,.185,.02,.185,'clay:3a2f26',20,6)
  for i in range(17):
   a=i*2.4;y=.80+i*.045;L=.24+.20*r.random();q=[(sin(a)*L*t+.01,y+.32*t-.10*t*t,cos(a)*L*t) for t in[k/5 for k in range(6)]];p.tube(q,.0045,'clay:6b5a48',4)
-  for t in range(1,16):
-   u=t/15;j=min(4,int(u*5));f=u*5-j;c=Vector(q[j]).lerp(Vector(q[j+1]),f);b=r.random()*tau;s=.045+.02*r.random();d=Vector((sin(b),.5*r.random(),cos(b))).normalized();n=d.cross(Vector((0,1,0))).normalized();p.add([c,c+d*s*.5+n*s*.17,c+d*s,c+d*s*.5-n*s*.17],[[0,1,2,3],[3,2,1,0]],'plain:%s/1.1'%r.choice(['5f7348','6f8456','4f6440','839566']),smooth=False)
+  for t in range(1,20):
+   u=t/19;j=min(4,int(u*5));f=u*5-j;c=Vector(q[j]).lerp(Vector(q[j+1]),f);leaf(p,c.x,c.y,c.z,.075+.03*r.random(),.021,a+(-1)**t*(.5+.9*r.random()),.35+1.1*r.random(),'leather:%s/1.3'%r.choice(['66794c','7a8f5e','54693f','8b9c6e']),.5,2)
 @prop
-def pot_herbs(p):p.lathe(0,0,0,[(0,0),(.05,0),(.065,.09),(.058,.09),(.05,.07),(0,.07)],'enamel:e8e2d6/2',24);r=p.rng;[p.add([(0,.07,0),(sin(a)*.03+.008,.13+h*.4,cos(a)*.03),(sin(a)*(.05+h*.3),.10+h,cos(a)*(.05+h*.3)),(sin(a)*.03-.008,.13+h*.4,cos(a)*.03)],[[0,1,2,3],[3,2,1,0]],'plain:%s'%r.choice(['5f8a3f','76a04c','4d7536']),smooth=False) for a,h in[(r.random()*tau,.05+r.random()*.13) for _ in range(60)]]
+def pot_herbs(p):p.lathe(0,0,0,[(0,0),(.05,0),(.065,.09),(.058,.09),(.05,.07),(0,.07)],'enamel:e8e2d6/2',24);r=p.rng;[leaf(p,sin(a)*.02,.075,cos(a)*.02,.05+h,.026,a,.15+.7*r.random(),'plain:%s'%r.choice(['5f8a3f','76a04c','4d7536']),.9,3) for a,h in[(r.random()*tau,.03+r.random()*.10) for _ in range(38)]]

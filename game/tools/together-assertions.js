@@ -1,10 +1,10 @@
 // The game itself as one player, a bare client as the other, a real server between them.
-game.newGame();game.story.abandon();S_().free=true;S_().money=333;reset_(-71,-43);game.save();const mine_=localStorage['naini.save'];let left_=0;globalThis.location={reload(){left_++}};document.body.dataset??={}
+game.newGame();game.story.abandon();S_().free=true;S_().money=333;reset_(-71,-43);game.save();let mine_=null;let left_=0;globalThis.location={reload(){left_++}};document.body.dataset??={}
 const nap=ms=>new Promise(r=>setTimeout(r,ms)),{spawn:run_}=process.getBuiltinModule('child_process'),port_=5900+process.pid%90,srv_=run_(process.execPath,['tools/coop.cjs',String(port_)],{stdio:['ignore','pipe','inherit']}),url_='ws://127.0.0.1:'+port_
 // Lets real time and game time pass together.
 const live_=async(s,f)=>{const t=performance.now();let last=t;while(performance.now()-t<s*1000){await nap(16);const n=performance.now();let k=min(6,Math.round((n-last)*.06));last=n;while(k--){one();coop.update(1/60)}if(f?.())return true}return !f}
 ;(async()=>{try{
- await new Promise(r=>srv_.stdout.once('data',r));coop.open({url:url_,name:'Asha',face:'ayaan'});verify(await live_(4,()=>coop.on&&coop.state?.people),'opens an outing');verify(/^[A-Z2-9]{6}$/.test(coop.code),'has a code')
+ await new Promise(r=>srv_.stdout.once('data',r));coop.open({url:url_,name:'Asha',face:'ayaan'});verify(await live_(4,()=>coop.on&&coop.state?.people),'opens an outing');mine_=localStorage['naini.save'];verify(/^[A-Z2-9]{6}$/.test(coop.code),'has a code')
  const B={st:{},n:0,re:{}},ws=B.ws=new WebSocket(url_);await new Promise(r=>ws.onopen=r);ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.k==='in')B.id=m.id;if(m.k==='st')Object.assign(B.st,m);if(m.k==='re'&&m.n)B.re[m.n]?.(m)};B.say=o=>ws.send(JSON.stringify(o));B.ask=(k,o={})=>new Promise(r=>{const n=++B.n;B.re[n]=r;B.say({k,n,...o})});B.say({k:'join',code:coop.code,name:'Bina',face:'meera'})
  verify(await live_(3,()=>coop.figures.size===1&&coop.cars.size===2),'sees the other person and the shared cars');const f=[...coop.figures.values()][0];verify(f.g.parent===scene,'the figure is in the world')
  for(let i=0;i<20;i++){B.say({k:'move',x:-71-i*.25,z:-43,a:-PI/2,v:3});await live_(.08)}B.say({k:'move',x:-75.75,z:-43,a:-PI/2,v:0});await live_(.5);verify(abs(f.x+75.75)<.6,'the figure walks along '+f.x);const me=B.st.people.find(p=>p.id!==B.id);verify(dist(me,avatar)<1,'the other sees me')

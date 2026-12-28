@@ -16,7 +16,7 @@ function detour(to,h=.6,n=61,R=.36){
  const path=[];for(let c=best;c!==seen[c];c=seen[c])path.unshift({x:ax+(c%n-o)*h,z:az+((c/n|0)-o)*h});return path
 }
 // Steer along the same guidance the HUD arrow shows.
-function travelTo(done,label,limit=420){
+function travelTo(done,label,limit=420,onFoot=false){
  let again=false,held=-99,tries=0,jam=null,way=[],crash=ride?.userData.integrity,stuck=0,last={...avatar},back=0,mark=ticks
  while(!done()){
   verify((ticks-mark)/60<limit,label+' took too long at '+[avatar.x,avatar.z].map(Math.round))
@@ -49,13 +49,15 @@ function travelTo(done,label,limit=420){
   crash=ride?.userData.integrity
   if(ticks%60===0){if(dist(last,avatar)<.6&&(!ride||l.left>7))stuck+=ride&&ticks-held<60?.2:1;else stuck=0;last={...avatar};if(!ride&&stuck){way=detour(l.next);stuck=0;// Pressed against a car: step clear of it first.
    const v=vehicleAt(avatar.x,avatar.z,.45);if(v){const d=dist(v.position,avatar)||1;way.unshift({x:avatar.x+(avatar.x-v.position.x)/d*.9,z:avatar.z+(avatar.z-v.position.z)/d*.9})}}if(stuck>1&&back<=0){tries=jam&&dist(jam,avatar)<9?tries+1:1;jam={...avatar};back=70*min(4,tries)}}
+  // Somebody who stands where no car can reach is walked to.
+  if(ride&&onFoot&&tries>2&&l.left<16&&speed<1.2)dismount()
   if(game.talk&&!S().active?.failed)break
  }
  joy.x=joy.y=fire.x=fire.y=0
 }
 const objective=()=>S().active?.step
 const $act=()=>{let t=game.lead();return t&&t.left<2.4}
-function walkAct(label){const n=S().active?.step,id=S().active?.id;travelTo(()=>!!$act(),label);for(let i=0;i<4&&S().active?.id===id&&S().active?.step===n&&!game.talking;i++){press('KeyE');for(let k=0;k<20;k++)one()}}
+function walkAct(label){const n=S().active?.step,id=S().active?.id;travelTo(()=>!!$act(),label,420,true);for(let i=0;i<4&&S().active?.id===id&&S().active?.step===n&&!game.talking;i++){press('KeyE');for(let k=0;k<20;k++)one()}}
 function stage(label){console.log('  '+label.padEnd(34)+(ticks/60|0)+' s played  ₹'+S().money+'  hp '+(health|0))}
 function dismount(){for(let i=0;i<600&&ride;i++){joy.x=0;fire.y=speed>.4?-1:0;one();if(speed<1&&i>20)changeRide()}fire.y=0;one();verify(!ride,'can get out')}
 // The last few metres, straight to a point and round anything in the way.

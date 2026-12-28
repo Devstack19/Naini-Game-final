@@ -5,9 +5,9 @@ const {sin,cos,min,max,abs,hypot,atan2,PI}=Math
 export const LEAF=1.06
 // What each of them owns, wears and has on the walls. Names of clothes go with the colour of the jacket.
 export const WARDROBE={
- ayaan:[['Slate jacket',null],['Olive field jacket',0x4a5236],['Maroon pullover',0x6a2530],['Navy raincoat',0x24374f]],
- meera:[['Rose kurta',null],['Teal kurta',0x1f6a68],['Mustard kurta',0xb0802a],['Indigo kurta',0x39427f]],
- kabir:[['Work blues',null],['Brown leather jacket',0x5b3a28],['Grey fleece',0x6d7074],['Green sweater',0x35563f]],
+ ayaan:[['Slate jacket',null],['Olive field jacket',0x4a5236],['Maroon pullover',0x6a2530],['Navy raincoat',0x24374f],['Fitted hill jacket',0x33396e,'jacket']],
+ meera:[['Rose kurta',null],['Teal kurta',0x1f6a68],['Mustard kurta',0xb0802a],['Indigo kurta',0x39427f],['Fitted hill jacket',0x33396e,'jacket']],
+ kabir:[['Work blues',null],['Brown leather jacket',0x5b3a28],['Grey fleece',0x6d7074],['Green sweater',0x35563f],['Fitted hill jacket',0x33396e,'jacket']],
 }
 // Light pieces that one person can carry. [along the front away from the door, into the room, turned]
 export const PIECES={
@@ -51,10 +51,12 @@ export function flat(r,w,dU){
  const lu=far*(W/2-.46),lv=2.35,lt=-far*R;prop('divan',lu,0,lv,lt,{color:{ayaan:0x3f6a80,meera:0x9a4a5a,kabir:0x5a7a5c}[who]});flush(far*(W/2-.86),far*W/2,lv-.98,lv+.98,.5)
  prop(who==='meera'?'rug_a':'rug_b',far*(W/2-1.62),.014,lv);prop('table_low',far*(W/2-1.55),.014,lv);cup(far*(W/2-1.62),.424,lv-.22);prop('newspaper',far*(W/2-1.52),.424,lv+.16,.2);if(who==='meera')prop('vase',far*(W/2-1.5),.424,lv-.02);prop('slippers',far*(W/2-1.0),.02,lv+.72,lt+.3);flush(far*(W/2-1.8),far*(W/2-1.3),lv-.43,lv+.43,.4)
  for(let i=0;i<2;i++){const c=[(lu-far*.12),lv-.45+i*.9],[x,z]=at(...c);(r.seats||=[]).push({x,z,a:-r.f.ang+(far>0?-PI/2:PI/2),y:r.y})}
+ // An old laptop on the low table, open towards the divan. It is a loose thing, so the light of the room does not know it.
+ {const v=lv+.2,u=far*(W/2-1.47),[x,z]=at(u,v),[sx,sz]=at(lu-far*.12,v);r.laptop={x:sx-(sx-x)*.55,z:sz-(sz-z)*.55,r:.95,at:[x,r.y+.434,z],turn:r.f.ang+lt+PI,seat:{x:sx,z:sz,a:-r.f.ang+(far>0?-PI/2:PI/2),y:r.y},screen:{w:.306,h:.18,y:.115,z:.0066,base:[.026,-.119],tilt:-.30}}}
  {const u=far*1.5,v=P-.3;prop('cabinet_low',u,0,v,0);flush(u-.68,u+.68,v-.22,P,.66)
-  if(who==='kabir'){prop('tv_old',u+.2,.65,v);prop('radio',u-.45,.65,v+.02);}
+  if(who==='kabir'){prop('tv_old',u+.2,.65,v);r.tv={u:u+.15,y:.915,v:v-.178,t:0,w:.45,h:.33};prop('radio',u-.45,.65,v+.02);}
   else if(who==='meera'){prop('camera',u-.45,.65,v-.06,.3);prop('books',u+.4,.65,v+.02);prop('photo_0',u-.12,.65,v+.04,-.15,{k:1.3});prop('candle_jar',u+.1,.65,v-.08)}
-  else{for(const e of [-1,1])prop('speaker',u+e*.5,.65,v);prop('tv_flat',u,.65,v+.04,0,{k:.62})}}
+  else{for(const e of [-1,1])prop('speaker',u+e*.5,.65,v);prop('tv_flat',u,.65,v+.04,0,{k:.62});r.tv={u,y:.65+.365*.62,v:v+.04-.0185*.62,t:0,w:.573,h:.322}}}
  // ---- bathroom: tiles, basin, mirror, commode, a bucket and a mug
  const bu=s*(W/2-.87),tile={ayaan:'dfe8e6',meera:'e8e0d4',kabir:'d9dfd6'}[who];slab(s*(B+.05),s*(W/2-.06),-.02,.016,P+.05,D-.06,'tile:9fb0ae');for(const q of [[s*(W/2-.066),s*(W/2-.08),P+.05,D-.06],[s*(B+.05),s*(W/2-.06),D-.08,D-.066],[s*(B+.05),s*(B+.064),P+.05,D-.06]])slab(q[0],q[1],0,1.8,q[2],q[3],'tile:'+tile)
  prop('basin',bu+s*.35,0,D-.31);prop('mirror',bu+s*.35,1.5,D-.082);prop('toiletries',bu+s*.55,.86,D-.17,0,{k:.7});prop('commode',bu-s*.42,0,D-.4);flush(bu-s*.42-.2,bu-s*.42+.2,D-.7,D,.5);flush(bu+s*.35-.25,bu+s*.35+.25,D-.48,D,.9)
@@ -87,7 +89,7 @@ export function flat(r,w,dU){
  })
  // Where one stands to use things, and where the owner is found when somebody else is being played.
  const face=(u,v,a)=>{const [x,z]=at(u,v);return {x,z,a}}
- r.spots={bed:face(far*(W/2-1.9),P+1.04),wardrobe:face(s*(B-.72),D-.95),trunk:face(far*(W/2-.62),P+1.04),stove:face(s*(W/2-.95),1.75+.62)}
+ r.spots={bed:face(far*(W/2-1.9),P+1.04),wardrobe:face(s*(B-.72),D-.95),trunk:face(far*(W/2-.62),P+1.04),stove:face(s*(W/2-.95),1.75+.62),light:face(s*(W/2-.85),1.5)}
  {const [a,b]=[at(s*(B-.55),P),at(s*(B+.58),P)];r.ways=[{x:a[0],z:a[1]},{x:b[0],z:b[1]}]}
  {const [x,z]=at(far*.35,P+.95);r.rest=[x,z,PI-r.f.ang]}
  r.keeper=r.rest;r.front=at(0,1.6)
@@ -104,6 +106,7 @@ export function createHomes(w){
    const g=w.group(),[name,o]={chair:['chair_wood',{a:PI,color:0xb0553f}],table:['table_round',{k:[.55,.8,.55]}],plant:['plant_rubber',{k:.75}],lamp:['lamp_floor',{}]}[id];w.piece?.(g,name,o.color,o)
    const e=w.area(whole,P.h);h.pieces.push({id,g,e,P,u:0,v:0,t:0})
   }
+  {const q=r.laptop,g=q&&w.group();if(q){w.piece?.(g,'laptop');g.position.set(...q.at);g.rotation.y=q.turn}}
   // The leaf hangs on the wall side and opens into the room.
   const d=r.doorway,leaf=h.leaf=w.group(),[x,z]=r.f.out(d.u+r.side*.53,.12);leaf.position.set(x,r.y,z);const q=(c,X,y,Z,W,H,D,g=cube)=>part(leaf,g,c,-r.side*X,y,Z,W,H,D)
   q(wood,.52,1.03,0,1.02,2.04,.045);for(const y of [.5,1.48])for(const X of [.28,.76])q(wood+0x100c08,X,y,0,.36,y<1?.7:.86,.06);for(const Z of [-.045,.045]){q(0xc0a060,.95,1.0,Z,.03,.12,.02);q(0xc0a060,.95,1.03,Z*1.4,.022,.022,.05,sphere)}w.weld(leaf);turnLeaf(h)
@@ -118,6 +121,7 @@ export function createHomes(w){
   at(a){const r=w.roomAt(a.x,a.z);return homes.find(h=>h.r===r)||null},
   door:a=>homes.find(h=>Math.hypot(a.x-h.r.door[0],a.z-h.r.door[1])<1.7||Math.hypot(a.x-h.r.threshold[0],a.z-h.r.threshold[1])<.9),
   open(h,s=6){if(!h.want)w.door();h.want=1;h.hold=s},
+  click(){w.door()},
   spot:(h,a)=>Object.entries(h.r.spots).filter(([,q])=>here(a,q)<.8).sort((x,y)=>here(a,x[1])-here(a,y[1]))[0]?.[0],
   piece:(h,a)=>h.pieces.filter(p=>here(a,p)<p.P.r+.75).sort((x,y)=>here(a,x)-here(a,y))[0],
   lift(h,p){held={h,p,from:[p.u,p.v,p.t]};p.e.h=-9},

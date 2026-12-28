@@ -2,6 +2,7 @@
 // crumple zones drawn in the vertex shader, and the anchor points that hold a driver or rider.
 import * as T from 'three'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
+import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {paintSkin,glassSkin} from './skins.js'
 import {U,recipe} from './core.js'
@@ -16,7 +17,7 @@ function part(geo,test){
 }
 const METAL=new T.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:.25}),DARK=new T.MeshStandardMaterial({color:0x0c0d0e,roughness:.7}),UNDERSIDE=new T.MeshStandardMaterial({color:0x33383b,roughness:.9,side:T.BackSide})
 // Cut a mesh along planes. What lies inside all of them comes back first, the rest second, with clean edges.
-function cut(geo,planes){
+function cut(geo,planes,up=false){ // `up`: only what faces the sky is taken out, not the wheel arches underneath
  const names=Object.keys(geo.attributes),A=names.map(k=>geo.attributes[k]),N=A.map(a=>a.itemSize),I=geo.index,at=names.indexOf('position')
  const read=i=>A.map((a,k)=>Array.from({length:N[k]},(_,c)=>a.getComponent(i,c))),mix=(p,q,t)=>p.map((v,k)=>v.map((n,c)=>n+(q[k][c]-n)*t)),inside=[],rest=[]
  const fan=(out,poly)=>{for(let i=2;i<poly.length;i++)out.push(poly[0],poly[i-1],poly[i])}
@@ -27,7 +28,7 @@ function cut(geo,planes){
    for(let k=0;k<poly.length;k++){const n=(k+1)%poly.length;(d[k]>=0?a:b).push(poly[k]);if(d[k]>=0!==d[n]>=0){const m=mix(poly[k],poly[n],d[k]/(d[k]-d[n]));a.push(m);b.push(m)}}
    if(b.length>2)fan(rest,b);poly=a;if(poly.length<3)break
   }
-  if(poly.length>2)fan(inside,poly)
+  if(poly.length>2){const [p,q,r]=[0,1,2].map(k=>poly[k][at]),a=q.map((v,k)=>v-p[k]),b=r.map((v,k)=>v-p[k]),n=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];fan(up&&n[1]<.2*Math.hypot(...n)?rest:inside,poly)}
  }
  return [inside,rest].map(v=>{const g=new T.BufferGeometry();names.forEach((k,j)=>{const out=new Float32Array(v.length*N[j]);v.forEach((q,i)=>out.set(q[j],i*N[j]));g.setAttribute(k,new T.BufferAttribute(out,N[j]))});g.boundingSphere=geo.boundingSphere;g.boundingBox=geo.boundingBox;return g})
 }
@@ -58,11 +59,18 @@ function bay(w,from,to,top,electric){
 }
 const NAMES=['suv','taxi','sedan','bus','bike','scooter','police','erick','pickup']
 export async function loadRides(stage){
- const q=stage.q,small=q.name==='low'||q.name==='medium',loader=new GLTFLoader(),models={}
+ const q=stage.q,small=q.name==='low'||q.name==='medium',loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),models={}
+ // tools/packrides.mjs stores small whole numbers; dents, wipers and the bonnet cut want metres.
+ const plain=(o,a)=>{
+  if(a.position.array instanceof Float32Array&&a.surf.array instanceof Float32Array)return
+  const n=a.position.count,v=new T.Vector3(),P=new Float32Array(n*3),N=new Float32Array(n*3),F=new Float32Array(n*3),nm=new T.Matrix3().getNormalMatrix(o.matrixWorld)
+  for(let i=0;i<n;i++){v.fromBufferAttribute(a.position,i).applyMatrix4(o.matrixWorld).toArray(P,i*3);v.fromBufferAttribute(a.normal,i).applyMatrix3(nm).normalize().toArray(N,i*3);F[i*3]=a.surf.getX(i)/255;F[i*3+1]=a.surf.getY(i)/255;F[i*3+2]=a.surf.getZ(i)/16}
+  a.position=new T.BufferAttribute(P,3);a.normal=new T.BufferAttribute(N,3);a.surf=new T.BufferAttribute(F,3)
+ }
  await Promise.all(NAMES.map(async n=>{
-  const g=(await loader.loadAsync(`ride-${n}.glb`)).scene,m={parts:{},info:null};g.traverse(o=>{
+  const g=(await loader.loadAsync(`ride-${n}.glb`)).scene,m={parts:{},info:null};g.updateMatrixWorld(true);g.traverse(o=>{
    if(o.userData.ride)m.info=JSON.parse(o.userData.ride)
-   const k=o.isMesh&&/^(body|steer|fork|wheel\d|door\d)(paint|trim|glass)(\d)/.exec(o.name);if(k){const a=o.geometry.attributes;a.surf=a._surf||a._SURF;delete a._surf;delete a._SURF;delete a.uv;o.geometry.computeBoundingSphere();((m.parts[k[1]]??={})[k[2]]??=[])[+k[3]]=o.geometry}
+   const k=o.isMesh&&/^(body|steer|fork|wheel\d|door\d)(paint|trim|glass)(\d)/.exec(o.name);if(k){const g=new T.BufferGeometry(),a=g.attributes,{_surf,_SURF,uv,...b}=o.geometry.attributes;Object.assign(a,b,{surf:_surf||_SURF});g.setIndex(o.geometry.index);plain(o,a);g.computeBoundingBox();g.computeBoundingSphere();((m.parts[k[1]]??={})[k[2]]??=[])[+k[3]]=g} // two wheels may share one shape in the file, so each part gets its own
   });models[n]=m
   // With the doors shut a car is one body; the hinged pieces only take over while a door is moving.
   if(m.parts.door0){m.parts.shut={};for(const k of Object.keys(m.parts.body))m.parts.shut[k]=m.parts.body[k].map((g,l)=>{const j=mergeGeometries([g,m.parts.door0[k]?.[l],m.parts.door1[k]?.[l]].filter(Boolean));j.computeBoundingSphere();return j})}
@@ -83,7 +91,14 @@ export async function loadRides(stage){
   return recipe(m,'ride-trim'+dented,s=>{
    s.uniforms.lamp=u.lamp;s.uniforms.siren=u.siren;s.vertexShader='attribute vec3 surf;varying vec3 vSurf,vAt;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSurf=surf;vAt=position;')
    s.fragmentShader=HEAD+'varying vec3 vAt;\n'+s.fragmentShader.replace('#include <roughnessmap_fragment>','float rough=vSurf.x;float roughnessFactor=rough;').replace('#include <metalnessmap_fragment>',`float metalnessFactor=vSurf.y;
- float id=floor(vSurf.z+.5);{float dust=${dented?'smoothstep(.55,.12,vAt.y+vnoise(vAt.xz*7.)*.2)*.45':'.10+.16*vnoise(vAt.zy*9.)'}*step(id,.5);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.165,.125),dust);roughnessFactor=mix(roughnessFactor,.92,dust);metalnessFactor*=1.-dust;}`)
+ float id=floor(vSurf.z+.5);{float dust=${dented?'smoothstep(.55,.12,vAt.y+vnoise(vAt.xz*7.)*.2)*.45':'.10+.16*vnoise(vAt.zy*9.)'}*step(id,.5);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.165,.125),dust);roughnessFactor=mix(roughnessFactor,.92,dust);metalnessFactor*=1.-dust;}
+ // Cloth is woven and moulded plastic has a grain. Both fade out before the threads are finer than the picture.
+ float weft=0.;vec2 thread=vec2(0.);if(id>8.5){vec3 face_=abs(cross(dFdx(vAt),dFdy(vAt)));vec2 p=face_.x>max(face_.y,face_.z)?vAt.zy:face_.y>face_.z?vAt.xz:vAt.xy;
+  if(id<9.5){vec2 q=p*430.;float f=1.-smoothstep(.22,.62,max(fwidth(q.x),fwidth(q.y)));vec2 c=floor(q),e=fract(q)-.5;float over_=mod(c.x+c.y,2.);weft=(over_>.5?1.-4.*e.x*e.x:1.-4.*e.y*e.y)*f;diffuseColor.rgb*=mix(1.,.62+.62*weft*(.8+.4*hash12(c)),f)*(.96+.08*vnoise(p*90.));thread=(over_>.5?vec2(e.x,0.):vec2(0.,e.y))*f*.9;}
+  else{vec2 q=p*620.;float f=1.-smoothstep(.25,.75,max(fwidth(q.x),fwidth(q.y))),a=vnoise(q),b=vnoise(q+vec2(.35,0.)),c=vnoise(q+vec2(0.,.35));thread=vec2(b-a,c-a)*f*.75;roughnessFactor=clamp(roughnessFactor*(.92+.18*vnoise(p*21.)),.05,1.);diffuseColor.rgb*=.97+.06*vnoise(p*40.);}
+  diffuseColor.rgb*=.66;}`) // under a roof little of the sky gets in
+    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+ if(id>8.5)normal=normalize(normal+vec3(thread,0.));`)
     .replace('#include <emissivemap_fragment>',`{vec3 e=vec3(0.),d=diffuseColor.rgb;if(id==1.)e=vec3(1.,.93,.80)*lamp.x*34.;else if(id==2.)e=vec3(1.,.035,.02)*(lamp.y*1.6+lamp.z*13.);else if(id==3.)e=d.g>.5?d*(.05+2.6*lamp.x):vec3(1.,.34,.03)*lamp.w*13.;else if(id==6.)e=vec3(.35,.8,.75)*.35*lamp.x;else if(id==7.)e=vec3(1.,.03,.02)*siren.x*24.;else if(id==8.)e=vec3(.04,.16,1.)*siren.y*30.;totalEmissiveRadiance=e;}`)
    if(dented)crumple(s,u)
   },{SNOWPROOF:'.5'})
@@ -114,8 +129,8 @@ export async function loadRides(stage){
   const edges=F&&(()=>{const [W,L,A,,belt]=F,zf=-L*.93,zm=-(A+.10),zb=-(A+.035)
    // The wings are cut once for each side, so a triangle over the middle line is still cut straight.
    const wing=(e,f)=>(x,y,z)=>{const [x0,z0,x1,z1]=f;return (x0+(x1-x0)*(z-z0)/(z1-z0))-e*x}
-   const a=[W*.66,zf,W*.80,zm],b=[W*.80,zm,W*.58,zb];return [(x,y,z)=>z-zf,(x,y,z)=>zb-z,(x,y)=>y-(belt-.36),...[-1,1].flatMap(e=>[wing(e,a),wing(e,b)])]})()
-  const lifted=new WeakMap(),panel=geo=>{if(!lids.has(geo))lids.set(geo,cut(geo,edges));return lids.get(geo)}
+   const a=[W*.53,zf,W*.80,zm],b=[W*.80,zm,W*.58,zb];return [(x,y,z)=>z-zf,(x,y,z)=>zb-z,(x,y)=>y-(belt-.36),...[-1,1].flatMap(e=>[wing(e,a),wing(e,b)])]})()
+  const lifted=new WeakMap(),panel=geo=>{if(!lids.has(geo))lids.set(geo,cut(geo,edges,true));return lids.get(geo)}
   // Liner sheets hang under the paint in the trim and the glass. They go while the bonnet is up.
   const lined=geo=>{if(!lifted.has(geo))lifted.set(geo,cut(geo,[...edges.slice(0,2),(x,y)=>y-(F[4]-.6),...edges.slice(3)])[1]);return lifted.get(geo)}
   // The modelled wipers are fixed to the car. They are taken out of the trim once the moving pair is fitted.

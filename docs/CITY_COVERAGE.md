@@ -10,19 +10,19 @@ Drives were checked leg by leg between neighbouring places. Some outer legs ran 
 
 | Place | State | Position | Evidence and gaps |
 |---|---|---|---|
-| Tallital, bus stand | Tested | Mapped | Story bot plays here. Six enterable shops, bus stop, boat stand, stepped footway above the stand, drains, trade signs, seen |
-| Mallital, The Flats | Tested | Mapped | Story bot drives here. Five enterable shops and a hotel lobby nearby, seen |
-| Upper and Lower Mall Road | Tested | Mapped | Driven, seen. Six enterable shops and a hotel lobby, drains, trade signs |
+| Tallital, bus stand | Tested | Mapped | Story bot plays here. Eight enterable places, bus stand, boat stand, stepped footway above the stand, drains, trade signs, seen |
+| Mallital, The Flats | Tested | Mapped | Story bot drives here. Seventeen enterable places in and around it, seen |
+| Upper and Lower Mall Road | Tested | Mapped | Driven, seen. Ten enterable places, drains, trade signs |
 | Naini Lake and shoreline | Tested | Mapped | Shoreline check |
 | Thandi Sadak | Tested | Mapped | Walked end to end by the bot, 1,002 m, seen. 24 benches, two shelters, two stalls, bollards that stop cars |
-| Bara Bazaar | Tested | Mapped | Driven, seen. Stepped lanes, drains, trade signs, two enterable shops |
+| Bara Bazaar | Tested | Mapped | Driven, seen. Stepped lanes, drains, trade signs, enterable shops |
 | Bhotia Market | Tested | **Approximate** | Not in OpenStreetMap. Eight stalls that sell and bargain, seen |
 | Naina Devi Temple surroundings | Tested | Mapped | Original shrine model kept. Court, gate, bells, priest, flower stall and evening aarti added, seen. Shrine is not enterable |
 | Snow View | Tested | Mapped | Driven, seen. Terrace with five stalls, two telescopes, and a stair from the ropeway walked by the bot |
 | Ropeway | Tested | Mapped line | Both stations climbed and ridden both ways, 08:00 to 18:00, seen. Station design and tower heights are invented |
 | Naina Peak | Tested | Mapped | Road drive to 350 m away, then trail. Seen |
 | Tiffin Top | Implemented | Mapped | Trail only, as in reality. Seen |
-| Eco Cave Gardens | Tested | Mapped | Driven. Caves are not enterable |
+| Eco Cave Gardens | Tested | Mapped | Driven. A bot walks through six caves with invented shapes |
 | Nainital Zoo, Zoo Road | Tested | Mapped site | Driven, seen. Gate, ticket window, stepped path and nine enclosures with 26 moving animals, 10:00 to 17:00. Layout and species are invented. 187 m of access road is inferred |
 | Raj Bhavan, golf course | Tested | Mapped outline | Driven, seen |
 | High Court | Tested | **Approximate** | Driven. Not in OpenStreetMap, stands on a guessed building |
@@ -42,8 +42,8 @@ Drives were checked leg by leg between neighbouring places. Some outer legs ran 
 | Road network | Tested | 113 km drivable, one connected network. 26 of 83,564 samples blocked |
 | Graded roads, retaining walls, parapets | Tested | 0.3% of length is steeper than 30%, 12.5% steeper than 15% |
 | Terrain | Tested | 30 m elevation data, reshaped beside roads |
-| Buildings | Tested | 6,116 from real footprints. Heights and facades estimated |
-| Forest | Implemented | Mapped woodland, one tree image |
+| Buildings | Tested | 6,116 from real footprints. Heights and fronts estimated. 38 of them, 0.6%, can be entered |
+| Forest | Implemented | Mapped woodland, several kinds of tree near the player and pictures of them further off |
 | Street lights, poles, wires | Implemented | |
 | Signs | Implemented | Places, schools and districts |
 | Outer traffic, including a bus | Tested | Up to 5 vehicles near the player |
@@ -51,13 +51,24 @@ Drives were checked leg by leg between neighbouring places. Some outer legs ran 
 | Map and guidance | Tested | Covers the full world |
 | Stairs and covered drains | Tested in Mallital, Tallital and the Mall Road | 29 footway segments, none blocked. Drains are visual. Other districts not started |
 | Road markings beyond Mall Road | Not started | |
-| Shop hours | Tested | Nineteen shops open and shut by the clock, two hotels stay open. Other shopfronts are facades |
+| Shop hours | Tested | Every enterable shop and office opens and shuts by the clock, hotels stay open. Other shopfronts are modelled fronts with nothing behind the door |
 | Market stalls | Tested | 21 traders with opening hours: 8 at Bhotia Market, 2 at the temple, 2 on Thandi Sadak, 2 at the ropeway, 5 at Snow View, 2 at the zoo |
-| Daily routines for residents | Not started | |
-| Hotel and shop interiors | Tested | Twenty-one public places: 8 in Mallital and Bara Bazaar, 6 in Tallital, 7 on the Mall Road. Three have their own full layout: Shah Motor Works, Willow Cafe, and Hotel Mall Crescent with a lobby, stair, bedroom and bathroom. The other 18 are single rooms with plain goods |
+| Daily routines for residents | Tested for named people | `days` in `src/missions.json` says where each is by the hour. Unnamed passers-by only walk |
+| Interiors | Tested | 38 enterable places, listed below. Each has its own plan or its own stock, furnished with Blender models and lit by a picture worked out in Blender Cycles |
 | Petrol pump | Tested | Pahaad Fuels on the Tallital road. The place and the brand are invented |
-| Levels of detail for buildings | Not started | Distance hiding only |
+| Levels of detail for buildings | Implemented | Modelled windows, sills and shopfronts near the player, drawn fronts further off, trees and furniture thinned with distance |
 | Unreal features: Lumen, Nanite, virtual shadow maps, World Partition, Niagara, PCG | Not started | Unavailable in this engine |
+
+## Enterable places
+
+Every one is used by a bot in `node tools/check.cjs shops`, `homes`, `civic` or `trade`, and was photographed. All names are invented unless the place is a public one.
+
+| Where | Places |
+|---|---|
+| Mallital, Bara Bazaar and The Flats (17) | Boat House Club, Malli Model School, Capitol Cinema, Bisht Sweets, Deepak Candles, Kumaon Woollens, Lakeside Books, Hotel Deodar, Flats Medical Store, Pant General Store, Steps Cafe, police post, post office, bank, citizen service centre, visitor centre, Pahad Desk cyber cafe |
+| Upper and Lower Mall (10) | Naini Crest residence, Willow Cafe, Hotel Mall Crescent, Crescent Book Depot, Mall Shawl House, Lake Curios, Mall Bakers, Naini Candle House, Lake Heritage Gallery, fire station |
+| Tallital (8) | Talli Community Hospital, Stairway Bakery, Stand Dhaba, Bhowali Fruit Mart, Tallital Medicos, Station Provision Store, Shah Motor Works, Lakeview Motors |
+| Homes (3) | Ayaan by the Mall, Kabir and Meera in Tallital |
 
 ## Left out or inferred
 - Slopes away from roads, houses and the lake were reshaped by up to 9 m with a simulated water erosion (`game/tools/erode.py`). It also smooths repeated rows in the elevation extract. The ravines are plausible, not surveyed.

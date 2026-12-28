@@ -6,16 +6,19 @@ import {tank,partsOf} from './motoring.js'
 import {happening} from './calendar.js'
 import {createShift,PAY} from './shift.js'
 import {createCompany} from './company.js'
+import {createOffices} from './counters.js'
 const LEAVE={label:'Leave'},cap=s=>s[0].toUpperCase()+s.slice(1)
 export function createDealings(g){
  const {S,data,w,story,say,pay,pass,save,phone,clock,dist,where,nameOf,commit,curtain}=g,first=id=>nameOf(id).split(' ')[0]
  const earn=(n,why,party='')=>{commit(S,{id:'w'+(++S.serial),paise:Math.round(n*100),why,party});w.toast(why+'  ·  +'+inr(n),3.5);w.tone(620,.12,820)}
  const once=(key,who=true)=>{const k=key+(who?'.'+S.who:'');if(S.credit[k]===S.day)return false;S.credit[k]=S.day;return true},did=(key,who=true)=>S.credit[key+(who?'.'+S.who:'')]===S.day
+ const offices=createOffices({S,data,w,say,pay,save,clock,once,did,trade:(...a)=>g.trade(...a)})
  // ---- the counter
  const left=(p,i)=>C.shelf(S,p,i),tag=(p,i,price)=>{const n=left(p,i);return i.name+'  '+inr(price)+(n<1?'  ·  sold out':n<=2?'  ·  '+n+' left':'')}
  function counter(p){
   const o=[],back=()=>g.trade(p,'Anything else?')
-  if(p.kind==='garage')o.push({label:'Hire or buy a vehicle',run:()=>lot(p)})
+  if(p.kind==='garage'||p.kind==='showroom')o.push({label:'Hire or buy a vehicle',run:()=>lot(p)})
+  o.push(...offices.counter(p,back))
   if(p.layout==='cafe'&&S.who==='ayaan')o.push({label:S.biz?'About the cafe':'Could I buy a share in this place?',run:()=>S.biz?office(p):partner(p)})
   if(JOBS[p.kind]||p.layout==='cafe')o.push({label:'Ask about work',run:()=>work(p)})
   if(p.kind==='books'||p.kind==='gifts')o.push({label:'Show my photographs',run:()=>pictures(p)})
@@ -23,9 +26,9 @@ export function createDealings(g){
   return o
  }
  // ---- gifts
- const canGive=id=>!!C.TASTE[id]&&!S.active&&Object.keys(S.items).some(k=>S.items[k]>0&&!['firstaid','parcel','drawing'].includes(k))
+ const canGive=id=>!!C.TASTE[id]&&!S.active&&Object.keys(S.items).some(k=>S.items[k]>0&&!['firstaid','parcel','drawing','sheet'].includes(k))
  function gift(id,page=0){
-  const L=Object.keys(S.items).filter(k=>S.items[k]>0&&!['firstaid','parcel'].includes(k)),q=page*6>=L.length?0:page
+  const L=Object.keys(S.items).filter(k=>S.items[k]>0&&!['firstaid','parcel','sheet'].includes(k)),q=page*6>=L.length?0:page
   say([['you','What would '+first(id)+' like?']],null,[...L.slice(q*6,q*6+6).map(k=>({label:data.items[k]||k,run(){const r=C.give(S,id,k);if(!r)return;if(r.no)return say([[id,r.no]]);save();w.tone(660,.2,988);say([[id,r.line]],()=>{if(r.k<2)w.toast(nameOf(id)+' will remember that',3)})}})),...(L.length>6?[{label:'More',run:()=>gift(id,q+1)}]:[]),{label:'Not now'}])
  }
  // ---- hiring, buying and keeping a vehicle
@@ -97,7 +100,7 @@ export function createDealings(g){
  const SKY={fog:120,snow:180,storm:160,rain:70,cloudy:20,clear:0}
  const value=q=>60+(SKY[q.weather]||0)+(q.hour<7.5||q.hour>16.8&&q.hour<18.4?80:0)-Math.min(60,(S.credit['shot.'+q.subject]||0)*30)
  function pictures(p){
-  const L=S.phone.photos.filter(q=>!q.sold);if(!L.length)return say([[p.keeper,'Nothing new on that phone. Go out when the weather turns, that is when they sell.']],()=>g.trade(p))
+  const L=S.phone.photos.filter(q=>!q.sold&&!q.frames);if(!L.length)return say([[p.keeper,'Nothing new on that phone. Go out when the weather turns, that is when they sell.']],()=>g.trade(p))
   if(did('shots')&&S.credit['shots.n.'+S.who]>=3)return say([[p.keeper,'I have three of yours in the window already. Tomorrow.']])
   say([[p.keeper,'Let me see. Early light, fog, snow: people pay for what they slept through.']],null,[...L.slice(-6).reverse().map(q=>({label:q.subject+'  +'+inr(value(q)),run(){const n=value(q);q.sold=true;if(!did('shots'))S.credit['shots.n.'+S.who]=0;once('shots');S.credit['shots.n.'+S.who]=(S.credit['shots.n.'+S.who]||0)+1;S.credit['shot.'+q.subject]=(S.credit['shot.'+q.subject]||0)+1;S.skill.photo=(S.skill.photo||0)+1;C.owe(S,{id:'shot'+(++S.serial),paise:n*100,why:'Photograph: '+q.subject});save();say([[p.keeper,'That goes in the window tonight. '+inr(n)+' will be in your bank in the morning.']])}})),LEAVE])
  }

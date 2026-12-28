@@ -6,6 +6,8 @@ import {fileURLToPath} from 'node:url'
 const root=fileURLToPath(new URL('..',import.meta.url)),dir=root+'app/src/main/assets/',list=root+'assets.json'
 const generated=new Set(['run.js','index.html'])
 const problems=[]
+// Near, middle and far shape of every part of a vehicle: without all three the game cannot load it.
+function levels(b){const j=JSON.parse(b.subarray(20,20+b.readUInt32LE(12))),n=j.nodes.filter(q=>q.mesh!=null).map(q=>q.name);for(const k of new Set(n.map(q=>q.slice(0,-2))))for(const l of [0,1,2])if(!n.includes(k+'.'+l))throw Error('part '+k+' has no level '+l)}
 function glb(name,b){
  if(b.length<20||b.toString('latin1',0,4)!=='glTF'||b.readUInt32LE(4)!==2||b.readUInt32LE(8)!==b.length)throw Error('not a complete glTF 2 binary')
  const j=JSON.parse(b.toString('utf8',20,20+b.readUInt32LE(12))),a=j.accessors||[]
@@ -26,7 +28,7 @@ for(const name of readdirSync(dir).sort()){
  let b=readFileSync(dir+name)
  if(name.endsWith('.txt'))b=Buffer.from(b.toString('utf8').replaceAll('\r\n','\n')) // Git may check text out with Windows line ends
  now[name]={bytes:b.length,sha256:createHash('sha256').update(b).digest('hex')}
- if(name.endsWith('.glb'))try{Object.assign(now[name],glb(name,b))}catch(e){problems.push(`${name}: ${e.message}`)}
+ if(name.endsWith('.glb'))try{Object.assign(now[name],glb(name,b));if(/^ride-/.test(name))levels(b)}catch(e){problems.push(`${name}: ${e.message}`)}
 }
 let old={}
 try{old=JSON.parse(readFileSync(list,'utf8'))}catch(e){if(!process.argv.includes('--write'))problems.push('assets.json is missing or unreadable')}

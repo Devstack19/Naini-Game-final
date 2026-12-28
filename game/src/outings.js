@@ -1,5 +1,5 @@
 // The town bus and the hired boat in the world: the bus stand, stop poles, piers, the boat itself, and the player as a passenger or at the oars.
-import {line,departures,fareFor,busOpen,boatOpen,boat,row,fits,berth,WIND,HALT} from './journeys.js'
+import {line,departures,fareFor,busOpen,boatOpen,boat,row,fits,afloat,berth,WIND,HALT} from './journeys.js'
 const {sin,cos,hypot,abs,min,max,atan2,PI}=Math,turn=(a,b)=>atan2(sin(b-a),cos(b-a))
 const clock=h=>{const m=Math.floor(h*60+1e-6);return String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
 const GUST=.6 // the bearing the wind comes along, as in the weather
@@ -12,7 +12,7 @@ export function createOutings(w){
   // A ramp down from the bank, then level planks.
   const L=6.4,top=.2,bank=floorY(...at(0,-2.4));deck(...at(0,-.9),b.a,2.5,3,bank,top);deck(...at(0,L/2+.3),b.a,2.5,L-.6,top,top)
   for(let i=0;i<L/.3+8;i++){const v=-2.25+i*.3;if(v>L)break;put(0,(v<.6?bank+(top-bank)*(v+2.4)/3:top)-.03,v,2.46,.055,.275,[0x8a6a48,0x7a5c3e,0x94744f][i%3])}
-  for(const u of [-1.15,1.15])for(let v=.4;v<=L;v+=1.5){put(u,.28,v,.075,1.5,.075,0x5b4530,cyl);put(u,1.02,v,.1,.06,.1,0xd9d4c4,cyl)}
+  for(const u of [-1.15,1.15])for(let v=.4;v<=L;v+=1.5){if(w.post){const [X,Z]=at(u,v);w.post('pier_post',X,.14,Z,b.a)}else{put(u,.28,v,.075,1.5,.075,0x5b4530,cyl);put(u,1.02,v,.1,.06,.1,0xd9d4c4,cyl)}}
   for(const u of [-1.15,1.15])put(u,.6,L/2,.035,.035,L-1.2,0xc9b48a) // rope rail
   // Rails either side; the end stays open for stepping aboard.
   for(const u of [-1.28,1.28])solid(...at(u,L/2),.12,L-.2,b.a,1.1)
@@ -73,7 +73,7 @@ export function createOutings(w){
   screen.map.needsUpdate=true
  }
  // ---- state
- const S={bus:null,boat:null,eye:null};let hull=null,oars=[],mate=null,talkIn=0,said=new Set(),strokeIn=0
+ const S={bus:null,boat:null,eye:null,float:{}};let hull=null,oars=[],mate=null,talkIn=0,said=new Set(),strokeIn=0
  // ---- the timetable: two lines, each a string of stops along one way through town
  const lines=data.bus.lines.map(L=>({...L,on:L.stops.map(id=>stops.find(s=>s.id===id)),t:null})),way=L=>{const n=w.net();if(!L.t||L.rev!==n.rev){L.rev=n.rev;const t=line(n,oneWay,L.on);if(!L.base){const keep=n.edges.map(e=>e.shut);n.edges.forEach(e=>{e.shut=null});L.base=line(n,oneWay,L.on);n.edges.forEach((e,i)=>{e.shut=keep[i]})}L.cut=!t;L.round=t?max(0,t.length-L.base.length):0;L.t=t||L.base}return L.t},bound=L=>L.on[L.on.length-1].name
  const calls=(p,n=3)=>lines.flatMap(L=>{const k=L.on.indexOf(p);return k<0||k===L.on.length-1?[]:[{L,k,next:(way(L),departures(L,k,w.day(),w.hour(),w.weather(),n).map(d=>L.cut?{...d,off:true}:L.round>30?{...d,late:d.late+Math.ceil(L.round/400),due:d.due+Math.ceil(L.round/400)/60}:d))}]})
@@ -158,6 +158,8 @@ export function createOutings(w){
  }
  // ---- the boat
  function build(){
+  // Near a graphics card the boat is the Blender model; the checks keep this plain one of the same size.
+  if(w.piece){const out=new T.Group();w.piece(out,'boat_row',0xa12d23);hull=out;w.scene.add(hull);oars=[-1,1].map(s=>{const o=new T.Group(),i=new T.Group();hull.add(o);o.add(i);i.rotation.y=s>0?0:PI;o.position.set(s*.80,.47,.12);w.piece(i,'oar',0xa12d23);o.s=s;return o});hull.rotation.order='YXZ';hull.visible=false;return hull}
   const out=new T.Group(),g=new T.Group();out.add(g);const lay=(ring,mat)=>{const pos=[],idx=[],n=ring(0).length,N=18;for(let i=0;i<=N;i++)for(const p of ring(i/N*2-1))pos.push(...p);for(let i=0;i<N;i++)for(let j=0;j<n-1;j++){const a=i*n+j;idx.push(a,a+n,a+1,a+1,a+n,a+n+1)}const q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(pos,3));q.setAttribute('uv',new T.Float32BufferAttribute(pos.flatMap((_,i)=>i%3?[]:[pos[i+2],pos[i+1]+pos[i]]),2));q.setIndex(idx);q.computeVertexNormals();const m=new T.Mesh(q,mat);m.castShadow=m.receiveShadow=true;out.add(m)}
   const wide=t=>.76*Math.pow(max(0,1-Math.pow(abs(t),t<0?2.3:3.4)),.62)+.03,rise=t=>.40+.17*t*t,ring=(k,up)=>t=>{const W=wide(t)*k,y=rise(t),z=t*2.12*(k<1?.985:1),b=-.17+.12*t*t+up;return [[W,y],[W*.96,y*.5+.02],[W*.72,b+.06],[0,b],[-W*.72,b+.06],[-W*.96,y*.5+.02],[-W,y]].map(([x,Y])=>[x,Y,z])}
   const skin=(c,r=.5)=>{const m=w.mat(c).clone();m.side=T.DoubleSide;if('roughness' in m)m.roughness=r;return m};lay(ring(1,0),skin(0xa12d23));lay(ring(.93,.07),skin(0x9a6f45,.75))
@@ -177,7 +179,7 @@ export function createOutings(w){
   const h=p.h;S.boat={...boat(p.out.x,p.out.z,h),crew,from:p,paid:crew?data.lake.price.crew:data.lake.price.self,calm:true};said=new Set();talkIn=6
   if(!fits(S.boat,free))for(let k=0;k<40&&!fits(S.boat,free);k++){S.boat.x+=p.b.nx*.25;S.boat.z+=p.b.nz*.25}
   if(crew&&w.live&&!mate){mate=w.human(false,0x395268,'boatman');mate.userData.keep=true;hull.add(mate);mate.position.set(0,0,0);mate.driver=hull;hull.userData.body=true}
-  if(mate)mate.visible=crew;hull.visible=true;w.settle(h);w.splash(S.boat.x,S.boat.z,.5);g.toast(crew?'Point the way and the boatman rows. Tie up at either stand':'Forward to row, left and right to turn. Tie up at either stand',5)
+  if(mate)mate.visible=crew;hull.visible=true;S.float={vr:.55,vy:-.15};w.settle(h);w.splash(S.boat.x,S.boat.z,.5);g.toast(crew?'Point the way and the boatman rows. Tie up at either stand':'Forward to row, left and right to turn. Tie up at either stand',5)
  }
  const berthNear=()=>S.boat&&piers.find(p=>hypot(p.out.x-S.boat.x,p.out.z-S.boat.z)<6.5)
  function tie(){
@@ -192,7 +194,12 @@ export function createOutings(w){
   if(b.bump>.5){w.thud(min(1,b.bump));w.splash(b.x,b.z,.4)}
   if(kind==='storm'&&b.calm){b.calm=false;w.toast('The wind is getting up. Make for a stand, half the hire comes back',5)}
   const a=w.avatar(),was=S.was??b.h;a.x=b.x;a.z=b.z;w.look(turn(was,b.h)*.9);S.was=b.h
-  const t=w.clock(),chop=.012+wind*.05,o=oars;hull.position.set(b.x,-.04+sin(t*1.3)*chop,b.z);hull.rotation.set(sin(t*1.05)*chop*1.2-b.pull*.012,-b.h,sin(t*.83+1)*chop*1.6+b.w*.05)
+  const t=w.clock(),o=oars,F=S.float,swing=(1-(S.rest??1))*cos(b.phase)
+  // Whoever rows leans back and forth over the thwart, one oar alone lifts its side, and a turn at speed makes her heel.
+  afloat(F,dt,{x:b.x,z:b.z,h:b.h,t,wind,load:b.crew?[[72,0,-.12+swing*.16],[70,0,1.2]]:[[72,.02*sin(t*.7),-.12+swing*.16]],push:[b.pull*-26,b.w*b.u*55+i.x*b.pull*38]})
+  hull.position.set(b.x,F.y,b.z);hull.rotation.set(F.p,-b.h,F.r)
+  // Her stem parts the water and the wake spreads behind her.
+  if((S.wake=(S.wake||0)-dt)<0&&abs(b.u)>.25){S.wake=.10;const k=b.u>0?1:-1,q=min(1,abs(b.u)/2.2);w.splash(b.x+sin(b.h)*1.9*k,b.z-cos(b.h)*1.9*k,.10+.20*q);for(const e of [-1,1])w.splash(b.x-sin(b.h)*1.7*k+cos(b.h)*.45*e,b.z+cos(b.h)*1.7*k+sin(b.h)*.45*e,-.07*q)}
   // Oars: forward out of the water, back through it. They rest across the gunwale when nobody pulls.
   const rest=abs(i.z)<.1&&abs(i.x)<.1;S.rest=(S.rest??1)+((rest?1:0)-(S.rest??1))*min(1,dt*4)
   for(const q of o){const back=i.z<-.1?-1:1,one=abs(i.z)<.1?i.x*-q.s:1,k=(1-S.rest)*(one<0?-1:1),sweep=cos(b.phase)*.62*back*k,dip=sin(b.phase)*.17*(one<-.1&&abs(i.z)<.1?.6:1);q.rotation.set(0,q.s*sweep,q.s*(S.rest*.04-(1-S.rest)*(.10+dip)))}

@@ -9,11 +9,12 @@ a=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else sys.argv[1:];name,p
 bpy.ops.wm.read_factory_settings(use_empty=True);sc=bpy.context.scene;sc.unit_settings.system='METRIC'
 if part=='join':
  i=1;x=0;row=0
- while os.path.exists(f'{work}/{name}-{i}.blend'):
-  with bpy.data.libraries.load(f'{work}/{name}-{i}.blend') as (src,dst):dst.objects=list(src.objects)
+ while os.path.exists(f'{work}/{name}-{i}.blend'):i+=1
+ have=set()
+ for j in range(i-1,0,-1): # a model built again in a later part takes the place of the earlier one
+  with bpy.data.libraries.load(f'{work}/{name}-{j}.blend') as (src,dst):dst.objects=[o for o in src.objects if o not in have];have|=set(src.objects)
   for o in dst.objects:
    if o:sc.collection.objects.link(o)
-  i+=1
  m=bpy.data.materials.new('painted');m.use_nodes=True;n=m.node_tree.nodes.new('ShaderNodeVertexColor');n.layer_name='Color';m.node_tree.links.new(n.outputs[0],m.node_tree.nodes['Principled BSDF'].inputs['Base Color'])
  for i,o in enumerate(sorted([o for o in bpy.data.objects if not o.name.endswith('-glass')],key=lambda o:o.name)):
   o.location=(i%12*2.6,-(i//12)*2.8,0);o.data.materials.append(m);g=bpy.data.objects.get(o.name+'-glass')

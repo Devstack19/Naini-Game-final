@@ -41,7 +41,7 @@ export const SITES=[
 ]
 export const DISTRICTS=[['Tallital',-60,60],['Mallital',-960,-1290],['Mall Road',-300,-790],['Ayarpatta',-900,-250],['Sukha Tal',-1880,-1330],['Snow View',-260,-1740],['Stoneleigh',-640,-1560],['Raj Bhavan',-690,560],['Zoo hill',420,-120],['Durgapur',250,1300],['Hanuman Garhi',119,849],['Manora',-587,2200],['Khurpatal',-3400,850],['Sariyatal',-3200,60],['Narayan Nagar',-3000,-800],['Kailakhan',1406,451],['Pines',1597,-950],['Bhumiadhar',2950,-300],['Jeolikote',1750,3700],['Gethia',2300,2350],['Takula',-1354,1584],['Naina Peak',-2280,-2800],['Kilbury road',-1740,-3500],['Barapathar',-2350,-700]]
 export function landmarks(w){
- const {T,stamp,block,ground,roadAt,inside,obstacle,floorY,tree,sign,scene,part,grp,cube,cyl,sphere,cone,city,chance,mat}=w
+ const {T,stamp,block,ground,roadAt,inside,obstacle,floorY,tree,sign,scene,part,grp,cube,cyl,sphere,cone,city,chance,mat,piece:w_piece}=w
  const S=Object.fromEntries(SITES.map(s=>[s.id,s])),rail=0x2c4a42,stone=0x8a8173
  const rock=new T.IcosahedronGeometry(1,0)
  function nearRoad(x,z,wide=0){
@@ -74,7 +74,7 @@ export function landmarks(w){
    return true
   }
  }
- const bench=(x,z,a)=>{const y=ground(x,z);stamp(x,y+.46,z,1.7,.08,.45,0x7b5233,a);stamp(x-sin(a)*.22,y+.78,z-cos(a)*.22,1.7,.42,.07,0x7b5233,a);for(const e of [-1,1])stamp(x+cos(a)*e*.65,y+.2,z-sin(a)*e*.65,.09,.5,.4,0x333b3a,a)}
+ const bench=(x,z,a)=>{const y=ground(x,z);if(w_piece)return w_piece('bench_park',x,y,z,a);stamp(x,y+.46,z,1.7,.08,.45,0x7b5233,a);stamp(x-sin(a)*.22,y+.78,z-cos(a)*.22,1.7,.42,.07,0x7b5233,a);for(const e of [-1,1])stamp(x+cos(a)*e*.65,y+.2,z-sin(a)*e*.65,.09,.5,.4,0x333b3a,a)}
  const boulders=(x,z,r,n,k=1)=>{for(let i=0;i<n;i++){const a=i*2.4,d=r*(.45+.6*chance(x+i,z)),X=x+cos(a)*d,Z=z+sin(a)*d,s=k*(.6+chance(z,x+i));if(roadAt(X,Z).gap<s+.5)continue;stamp(X,ground(X,Z)+s*.35,Z,s*1.25,s,s,[0x8d8a80,0x77756d,0x9c9587][i%3],i,rock);if(s>.75)block(X,Z,s*1.5,s*1.5,0,'wall',s)}}
  function railing(x,z,r,from=0,to=2*PI){
   const n=round((to-from)*r/1.5);for(let i=0;i<n;i++){

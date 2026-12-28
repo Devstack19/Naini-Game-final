@@ -35,6 +35,9 @@ void main(){
  if(gMirrorOn>.5&&gMirrorPlane_()){vec4 c=gMirrorMatrix*vec4(v,1.);vec2 uv=c.xy/c.w+n*vec2(.22,.42)*clamp(18./d,.22,1.);vec2 k=smoothstep(vec2(-.06),vec2(.0),uv)*smoothstep(vec2(-.06),vec2(.0),1.-uv);float rough=clamp(length(fwidth(v.xz))*.35+w*.6,0.,3.);ref=mix(ref,min(textureLod(gMirror,clamp(uv,.002,.998),rough).rgb,vec3(20.)),k.x*k.y);}
  // Green water: the lake is deep and full of algae, with paler shallows along the wall.
  float shallow=smoothstep(.02,.5,bank);vec3 light=gSunColor*max(gSun.y,0.)*.32+gHaze*.85;vec3 body=mix(vec3(.014,.030,.024),vec3(.080,.095,.055),shallow)*light*1.25;
+ // Near the wall the bed shows through: stones and weed, bent by the ripples, fading with depth, with threads of sunlight on them.
+ if(shallow>.02&&d<90.){float deep=mix(3.2,.42,shallow*shallow);vec2 b=v.xz+ray.xz/max(-ray.y,.25)*deep*.75+n*deep*1.2;float st=vnoise(b*2.3),pebble=vnoise(b*7.1)*.6+vnoise(b*17.)*.4;vec3 bed=mix(vec3(.070,.064,.044),vec3(.135,.125,.090),smoothstep(.25,.85,pebble))*(.7+.5*st);bed=mix(bed,vec3(.030,.046,.016),smoothstep(.40,.85,vnoise(b*.8+3.)));float ca=1.-abs(vnoise(b*2.6+gTime*.35)+vnoise(b*2.2-gTime*.29+7.)-1.)*2.6;bed*=1.+.75*pow(clamp(ca,0.,1.),3.)*max(gSun.y,0.)*step(.01,gSunColor.r);
+  vec3 soak=exp(-deep*vec3(1.55,.82,1.15)*(1.+1./max(-ray.y,.25))*.7);body=mix(body,bed*light*1.15,soak*smoothstep(90.,40.,d));}
  float scatter=pow(max(dot(ray,-normalize(gSun+N*.4)),0.),4.);body+=vec3(.02,.09,.06)*gSunColor*scatter*.15;
  vec3 c=mix(body,ref,F);
  vec3 h=normalize(gSun-ray);float a2=.0016+.010*w+d*2.2e-6,nh=max(dot(N,h),0.),g=a2/(3.14159*pow(nh*nh*(a2-1.)+1.,2.));c+=gSunColor*min(g,900.)*F*.22*smoothstep(0.,.05,gSun.y);
@@ -42,6 +45,8 @@ void main(){
  float lap=smoothstep(.455,.52,bank+.05*sin(gTime*1.1+vnoise(v.xz*.6)*7.)+.06*(vnoise(v.xz*2.2+gTime*.2)-.5));float foam=lap*smoothstep(.45,.75,fbm(v.xz*9.+dir*gTime*.4))*.16*(.15+w);c=mix(c,light*.75,foam);
  gl_FragColor=vec4(throughAir(c,cameraPosition,v),1.);}`.replace('void main(){\n vec3 ray','uniform vec4 gMirrorPlane;bool gMirrorPlane_(){return gMirrorPlane.y>.9999&&abs(gMirrorPlane.w-.095)<.02;}\nvoid main(){\n vec3 ray')})
  m.userData.key='lake'
+ // From the peaks, 3 km off, the depth buffer cannot tell the surface from the bed a metre below it. Six steps settle it, and are a hair up close.
+ m.polygonOffset=true;m.polygonOffsetFactor=0;m.polygonOffsetUnits=-6
  const o=new T.Mesh(new T.ShapeGeometry(new T.Shape(shore.map(([x,z])=>new T.Vector2(x,-z)))),m);o.rotation.x=-Math.PI/2;o.position.y=-.095;o.layers.set(0);scene.add(o)
  let which=0,drops=[],cx=0,cz=0,acc=0,idle=0
  return {mesh:o,uniforms:u,level:-.095,

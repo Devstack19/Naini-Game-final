@@ -9,10 +9,15 @@ import {createPhone} from './phone.js'
 import {partsOf,PRICE,poor,pumping,tank,litres} from './motoring.js'
 import {happening} from './calendar.js'
 import {createDealings} from './dealings.js'
-import {charge,take,shelf,comfort,pace,GEAR,worn} from './commerce.js'
+import {charge,take,shelf,comfort,pace,owe,GEAR,worn} from './commerce.js'
 import {openAt} from './shops.js'
-import {HAPPEN,PHASE_TEXT,SEASON,month,dateOf,mendCost} from './earth.js'
+import {dayOfRain,HAPPEN,PHASE_TEXT,SEASON,month,dateOf,mendCost} from './earth.js'
 import {WARDROBE} from './homes.js'
+import {createCyber} from './cybercafe.js'
+import {createHoldings} from './holding.js'
+import {createThreads} from './threads.js'
+import {FIRMS} from './plots.js'
+import {SITES} from './landmarks.js'
 import {createTownlife} from './townlife.js'
 import {WEATHER,follow,daylight} from './sky.js'
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c])
@@ -86,7 +91,7 @@ export function createGame(w){
  // ---- dialogue: a list of [speaker, line], then an optional set of choices
  let social=null // the person being spoken to, while there is time for more than business
  function say(lines,then,choices){
-  if(social){const p=social,more=[...(dealings.canGive(p.id)?[{label:'I have something for you',run:()=>dealings.gift(p.id)}]:[]),...(data.contacts[p.id]?.friend&&!dealings.company.of?[{label:'Come along with me',run:()=>dealings.invite(p)}]:[])];social=null;if(more.length){const l=choices||[{label:'Goodbye',run:()=>then?.()}];choices=[...l.slice(0,-1),...more,l[l.length-1]];if(choices.length>9)choices.splice(8,choices.length-9)}}
+  if(social){const p=social,page_=cyber.D.mine(S)[0],more=[...(page_&&data.contacts[p.id]?[{label:'A page for you: '+page_.name,run(){const again=cyber.D.net(S).given?.some(q=>q.to===p.id&&q.day===S.day),h=cyber.D.hand(S,page_.id,p.id);if(!h)return;if(!again)S.rel[p.id]=(S.rel[p.id]||0)+1;save();say([[p.id,'You made this? It goes on the wall over my table, where I can see it.']])}}]:[]),...(dealings.canGive(p.id)?[{label:'I have something for you',run:()=>dealings.gift(p.id)}]:[]),...(data.contacts[p.id]?.friend&&!dealings.company.of?[{label:'Come along with me',run:()=>dealings.invite(p)}]:[])];social=null;if(more.length){const l=choices||[{label:'Goodbye',run:()=>then?.()}];choices=[...l.slice(0,-1),...more,l[l.length-1]];if(choices.length>9)choices.splice(8,choices.length-9)}}
   talk={lines,i:0,then,choices};w.clearInput();showLine()
  }
  function showLine(){
@@ -104,7 +109,7 @@ export function createGame(w){
   talk=null;$('talk').hidden=true
   if(t.choices)t.choices[i].run?.();else t.then?.()
  }
- const OFFICES={works:'Works office'},soil=()=>w.earth?.()
+ const OFFICES={works:'Works office',land:'Land office',bank:'Lake Town Bank',guests:'Guest book',wool:'Kumaon Woollens',...Object.fromEntries(Object.entries(FIRMS).map(([k,f])=>['firm_'+k,f.name])),...Object.fromEntries(data.plots.map(p=>['plot_'+p.id,p.name]))},soil=()=>w.earth?.()
  const nameOf=id=>OFFICES[id]||data.characters[id]?.name||data.leads[id]?.name||id
  // Hours that pass away from the clock's own ticking.
  function pass(h){dealings.hours(h);S.hour+=h;while(S.hour>=24){S.hour-=24;S.day++}}
@@ -217,6 +222,14 @@ export function createGame(w){
  function revive(p,hp){p.aid=false;w.revive(p,hp);S.rep.town++;w.toast('They are on their feet again',4);w.tone(523,.3,784);save()}
  const life=createTownlife({S,data,w,story,say,pay,pass,save:()=>save(),phone:{text:(...a)=>phone.text(...a)},clock:clockText,dist,where})
  const dealings=createDealings({S,data,w,story,say,pay,pass,commit,curtain:(...a)=>w.curtain(...a),save:()=>save(),phone:{text:(...a)=>phone.text(...a),show:(...a)=>phone.show(...a),draw:()=>phone.draw(),hide:()=>phone.hide(),guide(q){w.mark(q);phone.hide()}},clock:clockText,dist,where,nameOf,job:k=>{phone.hide();job(k)},shops:()=>shops,trade:(...a)=>trade(...a),trunk:(...a)=>trunk(...a),stage:{vessel:w.vessel,seat:w.seat,unseat:w.unseat}})
+ // ---- the computers of the town
+ const worths=new Map(data.stores.flatMap(s=>(s.items||[]).filter(i=>i.keep).map(i=>[i.id,i.price])))
+ const cyber=createCyber({S,data,w,$,esc,say,pay,save:()=>save(),nameOf,inr,clock:clockText,shops:()=>shops,open:s=>openAt(s,S.hour)&&!(s.kind==='school'&&S.day%7===0)&&!soil()?.closed(s.id),
+  phone:()=>({weather:()=>news.weather(),events:()=>news.events()}),contacts:()=>news.contacts(),worth:id=>worths.get(id)||0,site:id=>SITES.find(q=>q.id===id),owe:o=>owe(S,o),meet:id=>arrange(id,true),threads:()=>threads,
+  incidents(){const E=soil();return E?E.open().map(I=>{const s=E.byId[I.site];return {id:I.id,name:E.words(I),phase:PHASE_TEXT[I.phase],shut:I.shut.length>0,words:s.road+' '+I.kind,x:s.x,z:s.z}}):[]},
+  // From here to the first open place beyond what is shut, by the streets that are open.
+  round(id){const E=soil(),I=E?.open().find(i=>i.id===id);if(!I)return 'That road is open again.';const s=E.byId[I.site],a=w.avatar,far=around(s,a);if(!far)return 'There is no other way for now. '+shutFor(I)+'.';w.mark(far);return 'The way round is on your map, '+Math.round(far.d)+' m from here.'}})
+ function around(s,a){const dx=s.x-a.x,dz=s.z-a.z,d=Math.hypot(dx,dz)||1;for(const past of [60,110,180]){const at={x:s.x+dx/d*past,z:s.z+dz/d*past},p=net.route(a,at,'car');if(p&&!p.points.some(q=>Math.hypot(q[0]-s.x,q[1]-s.z)<14))return {...at,d:p.length}}return null}
  // ---- telephone
  const friends=Object.keys(data.contacts),meetings=()=>S.diary.filter(d=>d.state==='set')
  function presence(id){
@@ -256,32 +269,41 @@ export function createGame(w){
   const v=w.near(w.avatar,14,v=>!v.userData.bike||true);if(!v)return w.toast('Stand by the vehicle first')
   if(!pay(450,'Fuel brought out'))return;oddJobs.push({t:14,run(){const c=w.cond(v),t=tank(v.userData.model||'taxi');c.fuel=Math.min(t.cap,c.fuel+3000);w.toast('Three litres poured in. Enough to reach the pump',4.5);save()}});phone.text(S.who==='kabir'?'bunty':'kabir','On the way with a can. Stay with the vehicle.')
  }
- function arrange(id){
+ function arrange(id,written=false){
   // An hour passes in a minute, so there has to be time to cross the town.
   let day=S.day,hour=Math.ceil((S.hour+3.5)*2)/2;if(hour>20.5){day++;hour=10.5}else if(hour<9)hour=9.5
   S.diary.push({id:'d'+(++S.serial),who:id,place:'cafe_table',placeName:'Willow Cafe',day,hour,text:'Coffee with '+nameOf(id).split(' ')[0],state:'set'});if(S.diary.length>20)S.diary.shift()
-  talk=null;say([[id,'Willow Cafe, '+(day>S.day?'tomorrow at ':'')+clockText(hour)+'. I will take the table by the window.']],hangLater);talk.call=true;phone.text(id,'Willow Cafe, '+clockText(hour)+'. Do not be late.')
+  if(written)return save();talk=null;say([[id,'Willow Cafe, '+(day>S.day?'tomorrow at ':'')+clockText(hour)+'. I will take the table by the window.']],hangLater);talk.call=true;phone.text(id,'Willow Cafe, '+clockText(hour)+'. Do not be late.')
  }
  function keepDate(d,p){
   w.sit(where('cafe_across'));const end=()=>{w.sit(null)},n=S.rel[d.who]||0,L=data.contacts[d.who].table
   const treat=(cost,what,k)=>()=>{if(!pay(cost,what))return;d.state='met';dealings.kept(d.who,k);eat(35);pass(.75);say([[d.who,L[n%L.length]],[d.who,k>1?'That was kind of you. Next one is mine.':'Good to sit down for once.']],end);phone.text(d.who,'Good to see you today.');save()}
   void p;say([[d.who,due(d)>.4?'There you are. I nearly finished the sugar.':'Right on time. Sit, sit.']],null,[{label:'Two coffees  '+inr(120),run:treat(120,'Two coffees',1)},{label:'Coffee and apple cake  '+inr(210),run:treat(210,'Coffee and cake',2)},{label:'I cannot stay',run(){d.state='met';end()}}])
  }
- const phone=createPhone({$,S,esc,inr,clock:clockText,names:nameOf,calls,presence,
+ const news={$,S,esc,inr,clock:clockText,names:nameOf,calls,presence,
   contacts:()=>friends.filter(id=>id!==S.who&&(!data.contacts[id].only||data.contacts[id].only===S.who)&&(!data.contacts[id].after||S.done.includes(data.contacts[id].after))),
   dial:id=>calls.dial(id),answer:()=>calls.answer(),hang:()=>{talk&&(talk=null,$('talk').hidden=true);calls.hang()},
   opened(o){w.clearInput();w.phoning(o);if(o)lens=false;save()},goal:()=>story.goal()?.text||'',
   whereabouts(id){const p=people.find(p=>p.id===id);return p?.here?'Near '+w.district(p):''},
   find(id){const p=people.find(p=>p.id===id);if(p?.here){w.mark({x:p.x,z:p.z});phone.hide();w.toast('Marked '+p.name)}else w.toast('No location')},
   guide(o){const q=o.place?where(o.place):o;w.mark({x:q.x,z:q.z});phone.hide()},cancel(d){d.state='off';phone.text(d.who,'Another day, then.');castIn=0},
-  map(){phone.hide();w.screenMode('atlas')},camera(){phone.hide();lens=true;w.toast(w.touch()?'Frame it, then tap the button':'Frame it with the mouse. E takes it, P puts the phone away',4)},
+  map(){phone.hide();w.screenMode('atlas')},filming(){phone.hide();lens='clip';w.toast('Hold still, then film. Three seconds',4)},camera(){phone.hide();lens=true;w.toast(w.touch()?'Frame it, then tap the button':'Frame it with the mouse. E takes it, P puts the phone away',4)},
   replies(id){const T=S.phone.threads[id]||[],last=T[T.length-1];return !last||last.me?[]:[{label:'On my way.'},{label:'Thank you.'},{label:'Not today.'}]},reply(id,r){phone.text(id,r.label,true)},
   more:{},leads:()=>LEADS.map(id=>{const L=data.leads[id],o=id===S.who?S:S.people[id];return {id,name:L.name,role:L.role,here:id===S.who,money:o?o.paise/100:L.money,place:id===S.who?w.district(w.avatar):o?.player?w.district(o.player):w.district(where(L.home)),why:id===S.who?'':switchBar()}}),
   swap:id=>{const why=switchTo(id);if(why)w.toast(why,3.5)},
   vehicles:()=>w.owned().map(v=>{const c=w.cond(v),m=v.userData.model||(v.userData.bike?'scooter':'taxi'),bad=partsOf(m).filter(p=>poor(c,p.id)).length,f=S.fleet.find(f=>f.vid===v.userData.vid);return {mine:f?.vid,name:{ev:'Electric saloon',taxi:'Hill taxi',suv:'Hill car',sedan:'Saloon',scooter:'Scooter',bike:'Motorcycle',pickup:'Pickup',erick:'E-rickshaw',police:'Patrol car',bus:'Bus'}[m]||m,plate:c.plate,fuel:Math.round(c.fuel/tank(m).cap*100)+'% '+tank(m).fuel,state:v.userData.integrity<100?'Bodywork '+Math.ceil(v.userData.integrity)+'%':bad?bad+' part'+(bad>1?'s':'')+' worn':'In good order',away:Math.round(dist(v.position,w.avatar))+' m',x:v.position.x,z:v.position.z}}),
   events:()=>life.board(),
-  weather:()=>({now:WEATHER[S.weather].label,rows:[['Roads',sky.now.grip<.8?'Slippery, brake early':sky.now.rain>.05?'Wet':'Dry'],['Lake',['storm'].includes(S.weather)?'Boats are staying in':'Boats are out'],['Daylight','About 06:15 to 17:45']]})})
+  weather:()=>({now:WEATHER[S.weather].label,rows:[['Roads',sky.now.grip<.8?'Slippery, brake early':sky.now.rain>.05?'Wet':'Dry'],['Lake',['storm'].includes(S.weather)?'Boats are staying in':'Boats are out'],['Daylight','About 07:10 to 17:15']]})},phone=createPhone(news)
  phone.extend(dealings.screens)
+ // Land, building work and what a house of one's own is used for.
+ // The road that keeps people and post from a place, if one is shut.
+ function shutNear(at,r=700){const E=soil(),I=E?.open().find(I=>I.shut.length&&Math.hypot(E.byId[I.site].x-at[0],E.byId[I.site].z-at[1])<r);return I?{id:I.id,road:E.byId[I.site].road}:null}
+ const threads=createThreads({S,data,w,say,pay,talking:()=>!!talk,save:()=>save(),inr,owe:o=>owe(S,o),text:(...p)=>phone.text(...p),suits:()=>WARDROBE[S.who],
+  // Parcels come by van to the post office, or to the letter box of an own house.
+  shutFor(q){const h=S.plots.find(h=>h.who===q.who&&h.house),P=h&&data.plots.find(p=>p.id===h.plot),o=shops.find(p=>p.id==='post');return P&&shutNear(P.at)||(o?shutNear([o.x,o.z]):null)}})
+ const holdings=createHoldings({S,data,w,say,save:()=>save(),phone:{text:(...a)=>phone.text(...a),show:(...a)=>phone.show(...a),draw:()=>phone.draw(),hide:()=>phone.hide(),guide(q){w.mark(q);phone.hide()}},clock:clockText,dist,curtain:(...a)=>w.curtain(...a),pass,nameOf,planner:o=>w.planner(o),machine:(k,f)=>w.machine(k,f),rest,dress,cook,trunk,
+  rainOf:d=>soil()?dayOfRain(soil().L,d):0,season:d=>({summer:1.25,monsoon:.7,winter:.85}[SEASON[month(d)]]||1),shutNear,closedNear:at=>shutNear(at)?.road||''})
+ phone.extend(holdings.screens)
  // The works office: what has moved, what is shut, what is being done about it, and how the buildings are standing.
  const shutFor=I=>I.shut.length?'Closed to '+({foot:'everyone',scooter:'all vehicles',car:'cars, trucks and buses',truck:'trucks and buses',bus:'buses'}[I.shut[0]]):'Open with care',line=(label,sub,run,o={})=>({label,sub,run,...o})
  let looked=null
@@ -304,14 +326,16 @@ export function createGame(w){
  }
  function switchTo(id){
   if(id===S.who||!LEADS.includes(id))return 'Already here';const why=switchBar();if(why)return why
-  phone.hide();lens=false;w.sit(null);dealings.reset();save();const L=data.leads[id]
+  phone.hide();cyber.pahad.close();lens=false;w.sit(null);dealings.reset();save();const L=data.leads[id]
   if(!swap(S,id,{paise:L.money*100,items:{...L.items},unlocked:[...L.unlocked]}))return 'Not now'
   w.curtain(L.name.split(' ')[0].toUpperCase(),()=>{
    const at=S.player||where(night()?'home_'+id:L.home);w.arrive(at,S.player,id,S.health);if(S.active&&!story.current())S.active=null
    guide=null;ringIn=25;placePeople();w.toast(L.name+'  ·  '+L.role,3.5);save();if(S.active?.failed)events.fail(story.current(),S.active.failed)
   });return ''
  }
- // ---- photographs
+ // ---- photographs. A clip is six small pictures, half a second apart, and lives beside them.
+ let reel=null
+ function film(dt){if(!reel)return;if(!lens||talk){reel=null;return}reel.t-=dt;if(reel.t>0)return;reel.t=.5;const shot=w.snap(160);reel.frames.push(shot.img);reel.subject??=shot.subject;w.tone(900,.02,900);if(reel.frames.length<6)return;const P=S.phone.photos;P.push({subject:'Clip: '+reel.subject,img:reel.frames[0],frames:reel.frames,day:S.day,hour:+S.hour.toFixed(2),weather:S.weather,x:+w.avatar.x.toFixed(1),z:+w.avatar.z.toFixed(1),yaw:+w.yaw.toFixed(2)});if(P.length>12)P.shift();w.toast('Saved: a clip of '+reel.subject);reel=null;save()}
  function photograph(){
   const shot=w.snap(),P=S.phone.photos;P.push({subject:shot.subject,img:shot.img,day:S.day,hour:+S.hour.toFixed(2),weather:S.weather,x:+w.avatar.x.toFixed(1),z:+w.avatar.z.toFixed(1),yaw:+w.yaw.toFixed(2)});if(P.length>12)P.shift();w.tone(1500,.05,900);w.flash()
   const g=story.goal();if(g?.type==='photo'&&!S.active.failed){const s=where(g.at),f=g.face,a=f?Math.atan2(f[0]-w.avatar.x,w.avatar.z-f[1]):w.yaw,off=Math.abs(Math.atan2(Math.sin(a-w.yaw),Math.cos(a-w.yaw)));if(dist(w.avatar,s)>(g.r||14))w.toast('Too far from the place');else if(off>.6)w.toast('The subject is out of the frame');else{lens=false;story.used('photo')}}else w.toast('Saved: '+shot.subject)
@@ -347,7 +371,7 @@ export function createGame(w){
    if(i.lamp)w.light()
    if(i.pass)w.admit(i.pass)
    if(i.rest!=null){sleep(i.rest);if(p.room.bed)w.travel(...p.room.bed);save()}else save()
-  }})),...(p.haggle&&!p.asked?[{label:'Bargain',run(){p.asked=true;p.deal=Math.random()<.7;trade(p,p.deal?'For you, a little less. Do not tell the others.':'At that price I would be paying you.')}}]:[]),...(()=>{const more=p.room.stall?[]:dealings.counter(p),n=p.items.length+(p.haggle&&!p.asked?1:0)+(p.kind==='garage'&&bay(p)?1:0)+1;return n+more.length>9?[{label:'Something else',run:()=>say([[p.keeper,'What is it?']],null,[...more,{label:'Back',run:()=>trade(p,'Anything from the shelf?')}])}]:more})(),{label:'Leave',run:end}])
+  }})),...(p.haggle&&!p.asked?[{label:'Bargain',run(){p.asked=true;p.deal=Math.random()<.7;trade(p,p.deal?'For you, a little less. Do not tell the others.':'At that price I would be paying you.')}}]:[]),...(()=>{const more=[...threads.atShop(p,()=>trade(p,'Anything else?')),...cyber.atShop(p,()=>trade(p,'Anything else?')),...p.room.stall?[]:dealings.counter(p)],n=p.items.length+(p.haggle&&!p.asked?1:0)+(p.kind==='garage'&&bay(p)?1:0)+1;return n+more.length>9?[{label:'Something else',run:()=>say([[p.keeper,'What is it?']],null,[...more,{label:'Back',run:()=>trade(p,'Anything from the shelf?')}])}]:more})(),{label:'Leave',run:end}])
  }
  // Shutters follow the clock, but never close on a customer.
  function hours(){
@@ -374,7 +398,7 @@ export function createGame(w){
   if(q)return q.ok?{label:'Put the '+q.p.P.name+' down',run(){const d=H.drop();if(d){S.home.set[d.p.id]=[d.p.u,d.p.v,Math.atan2(Math.sin(d.p.t),Math.cos(d.p.t))].map(v=>+v.toFixed(3));save()}}}:{label:'No room here  ·  put it back',run:()=>H.putBack()}
   const h=H.at(a),d=H.door(a);if(d&&!d.want)return h?{label:'Open the door',run:()=>H.open(d)}:d.id===S.who?{label:'Unlock your door',run:()=>H.open(d)}:{label:'Knock at '+d.name,run:()=>knock(d)}
   if(!h||h.id!==S.who)return null
-  const at=H.spot(h,a);if(at)return {bed:{label:'Lie down',run:rest},wardrobe:{label:'Open the wardrobe',run:dress},trunk:{label:'Open the trunk',run:()=>trunk()},stove:{label:'Use the stove',run:cook}}[at]
+  const at=H.spot(h,a);if(at)return {bed:{label:'Lie down',run:rest},wardrobe:{label:'Open the wardrobe',run:dress},trunk:{label:'Open the trunk',run:()=>trunk()},stove:{label:'Use the stove',run:cook},light:{label:h.r.dark?'Lights on':'Lights off',run(){h.r.dark=!h.r.dark;w.homes.click()}}}[at]
   const p=H.piece(h,a);return p?{label:'Move the '+p.P.name,run:()=>H.lift(h,p)}:null
  }
  function knock(h){
@@ -388,10 +412,10 @@ export function createGame(w){
  }
  function nap(hour){w.curtain(data.leads[S.who].name.split(' ')[0].toUpperCase(),()=>{sleep(hour);placePeople()})}
  function dress(){
-  const L=WARDROBE[S.who];say([['you','What will it be today?']],null,[...L.map(([name],i)=>({label:name+(i===S.worn?'  ·  wearing it':''),run(){if(i===S.worn)return;S.worn=i;w.figure(S.who,i);pass(.1);w.toast(name+' on');save()}})),{label:'Close it'}])
+  const L=WARDROBE[S.who];say([['you','What will it be today?']],null,[...L.map(([name,,own],i)=>own&&!S.items[own]?null:({label:name+(i===S.worn?'  ·  wearing it':''),run(){if(i===S.worn)return;S.worn=i;w.figure(S.who,i);pass(.1);w.toast(name+' on');save()}})).filter(Boolean),{label:'Close it'}])
  }
  function trunk(box=S.home.stash,name='trunk',page=0,into=null){
-  const bag=S.items,names=o=>Object.keys(o).filter(k=>o[k]>0),move=(from,to,id)=>{from[id]--;if(!from[id])delete from[id];to[id]=(to[id]||0)+1;save()},label=(o,id)=>(data.items[id]||id)+(o[id]>1?'  ×'+o[id]:'')
+  const bag=S.items,names=o=>Object.keys(o).filter(k=>o[k]>0&&k!=='sheet'),move=(from,to,id)=>{from[id]--;if(!from[id])delete from[id];to[id]=(to[id]||0)+1;save()},label=(o,id)=>(data.items[id]||id)+(o[id]>1?'  ×'+o[id]:'')
   if(!into){
    const n=names(box).reduce((t,k)=>t+box[k],0);return say([['you',n?'There '+(n>1?'are '+n+' things':'is one thing')+' in the '+name+'.':'The '+name+' is empty.']],null,[...(names(bag).length?[{label:'Put something away',run(){if(S.active)return w.toast('You may need what you carry until the job is done');trunk(box,name,0,'in')}}]:[]),...(n?[{label:'Take something out',run:()=>trunk(box,name,0,'out')}]:[]),{label:'Close the lid'}])
   }
@@ -406,17 +430,19 @@ export function createGame(w){
  // What a place in the world may ask of the game.
  const hand=()=>({toast:w.toast,tone:w.tone,busy:!!S.active,wanted:w.wanted(),hour:S.hour,weather:S.weather,pay,say,board:w.board,scope:w.scope,sit:w.sit,day:S.day,get ticket(){return S.ticket},set ticket(t){S.ticket=t;save()},refund(n,why){commit(S,{paise:Math.round(n*100),why});save()},pass(h){pass(h);w.heal(8);save()},x:w.avatar.x,z:w.avatar.z,photos:S.phone.photos,give(id){S.items[id]=(S.items[id]||0)+1;save()},credit(id,n=1){S.rep.town+=n;S.credit[id]=S.day;save()},get shown(){return S.credit.shown},set shown(d){S.credit.shown=d;save()}})
  function reach(){
-  if(!on||talk||phone.open)return null
-  if(lens)return {label:'Take the photo',run:photograph}
+  if(!on||talk||phone.open||cyber.pahad.open||w.drafting())return null
+  if(lens==='clip')return reel?null:{label:'Film a clip',run(){reel={t:0,frames:[]}}};if(lens)return {label:'Take the photo',run:photograph}
   if(w.ride||w.wet)return null
   const out=w.outing(hand());if(out!==undefined&&out?.d===undefined)return out
   const a=w.avatar,g=story.goal()
-  if(w.seated)return {label:'Stand up',run:()=>w.sit(null)}
+  if(w.seated)return cyber.atLap()||{label:'Stand up',run:()=>w.sit(null)}
   const own=household(a);if(own)return own
+  const plot_=holdings.near(a);if(plot_)return plot_
   const deal=dealings.near(a);if(deal)return deal
   if(fuelling&&dist(a,fuelling.v.position)<7)return {label:'Stop the pump  ·  '+litres(fuelling.p.given).toFixed(2)+' L  ·  '+inr(fuelling.p.paise/100),run:settle}
   if(g?.type==='use'&&dist(a,where(g.at))<2.8)return {label:g.label,run:()=>story.used('use')}
   const by=life.near(a);if(by)return by
+  const desk_=w.ride?null:threads.near(a)||cyber.near(a);if(desk_)return desk_
   const dig=soil()?.near(a);if(dig)return dig
   const hurt=w.fallen();if(hurt&&!hurt.aid)return {label:'Help them',run:()=>help(hurt)}
   const first=opening();if(first&&dist(a,where('arrival'))<2.6)return {label:'Start the story: '+first.title,run:()=>start(first)}
@@ -477,7 +503,7 @@ export function createGame(w){
   if(!on||visiting)return
   if(fuelling)return settle() // settling pays and then saves
   const a=w.anchor()||w.avatar // out on the water or in the bus, the game resumes at the landing or the next stop
-  S.player={x:a.x,z:a.z,yaw:w.yaw,kind:w.kind(),slot:w.slot(),vid:w.vid()};S.health=w.health;S.folk=w.folk()
+  S.player={x:a.x,z:a.z,up:w.sites().at?.storey||0,yaw:w.yaw,kind:w.kind(),slot:w.slot(),vid:w.vid()};S.health=w.health;S.folk=w.folk()
   S.vehicles=w.garage();S.land=soil()?.pack()??S.land;store(storage,S)
  }
  const existing=load(storage)
@@ -513,7 +539,7 @@ export function createGame(w){
  const real=()=>{if(!on)existing?resume():freeRoam();S.needs.on=true;w.screenMode('hud');save()}
  function resume(){
   Object.assign(S,existing);on=true;soil()?.hydrate();sky.set(S.weather)
-  w.figure(S.who);w.setGarage(S.vehicles);if(S.player)w.travel(S.player.x,S.player.z);else S.player={...where(data.leads[S.who].home),yaw:0};w.look(S.player.yaw);w.setHealth(S.health||100)
+  w.figure(S.who);w.setGarage(S.vehicles);if(S.player){w.upstairs(S.player);w.travel(S.player.x,S.player.z)}else S.player={...where(data.leads[S.who].home),yaw:0};w.look(S.player.yaw);w.setHealth(S.health||100)
   if(S.player.kind)w.remount(S.player.slot,S.player.kind,S.player)
   if(S.active&&!story.current())S.active=null
   placePeople();w.setFolk(S.folk);w.screenMode('hud')
@@ -547,7 +573,7 @@ export function createGame(w){
    story.tick({x:a.x,z:a.z,kind:w.kind(),speed:w.speed,hit:hits},dt,where);hits=0
    if(w.ride&&!w.ride.userData.integrity&&story.goal()?.vehicle===w.kind())story.fail('The vehicle is wrecked')
   }
-  if(!talk)soil()?.tick(dt,a);dealings.tick(dt,a);calls.tick(dt);if(calls.call?.state==='incoming'&&(calls.call.beat=(calls.call.beat??0)-dt)<0){calls.call.beat=2.4;w.tone(784,.18,784);w.tone(988,.4,988);w.buzz()}
+  if(!talk)soil()?.tick(dt,a);dealings.tick(dt,a);cyber.tick(dt);threads.tick(dt);film(dt);if(!visiting)holdings.tick(dt);calls.tick(dt);if(calls.call?.state==='incoming'&&(calls.call.beat=(calls.call.beat??0)-dt)<0){calls.call.beat=2.4;w.tone(784,.18,784);w.tone(988,.4,988);w.buzz()}
   if(fuelling){const f=fuelling;f.p.tick(dt);if(f.p.done||dist(a,f.v.position)>7.5||Math.hypot(f.v.position.x-f.x,f.v.position.z-f.z)>.3)settle()}
   for(let i=oddJobs.length-1;i>=0;i--)if((oddJobs[i].t-=dt)<=0)oddJobs.splice(i,1)[0].run()
   if(!S.active&&!talk&&!phone.open&&!calls.busy&&!w.wanted()&&!w.ride&&(ringIn-=dt)<0){ringIn=200;const m=story.available().find(m=>m.caller&&presence(m.caller).answer);if(m)calls.ring(m.caller,{offer:m,missed:m.missed})}
@@ -573,7 +599,7 @@ export function createGame(w){
  }
  function ringUp(){if(calls.call?.state==='incoming'){phone.show('call');calls.answer()}else phone.show()}
  // The player collapsed (`hurt`) or asked to be put back at Tallital.
- function down(hurt=false){calls.interrupt();lens=false;phone.hide();if(on&&hurt)life.admitted()
+ function down(hurt=false){calls.interrupt();cyber.pahad.close();lens=false;phone.hide();if(on&&hurt)life.admitted()
   if(on&&S.active&&!S.active.failed)story.fail('You were hurt')
  }
  function hud(){
@@ -599,15 +625,15 @@ export function createGame(w){
  if(storage['naini.resume']&&existing){delete storage['naini.resume'];queueMicrotask(()=>resume())}
  return {
   S,story,net,sky,where,people,shops,reach,data,pay,tick,hud,act,next,lead,markers,journal,menu,newGame,freeRoam,resume,save,down,arrest,job,say,retry,
-  visit,real,radioClock:h=>clockText(h??S.hour),radioNews:()=>{const b=happeningNow();return b},world:w,target,phone,calls,life,dealings,get comfort(){const c=comfort(S,S.weather);return on?{tire:c.tire/pace(S),ride:sky.now.grip<.9?c.ridewet:1}:{tire:1,ride:1}},saved(t){if(t)S.rep.town++;save()},switchTo,whereIs,inspect,settle,openSlot,slots,revive,presence,
+  visit,real,radioClock:h=>clockText(h??S.hour),radioNews:()=>{const b=happeningNow();return b},world:w,target,phone,calls,life,dealings,cyber,holdings,threads,get comfort(){const c=comfort(S,S.weather);return on?{tire:c.tire/pace(S),ride:sky.now.grip<.9?c.ridewet:1}:{tire:1,ride:1}},saved(t){if(t)S.rep.town++;save()},switchTo,whereIs,inspect,settle,openSlot,slots,revive,presence,
   get fuelling(){return fuelling},get lens(){return lens},set lens(v){lens=v},
   hit(n){hits+=n},
-  key(code){if(!talk){if(phone.key(code))return true;if(code==='KeyP'&&on){if(lens)lens=false;else ringUp();return true}return false}if(/^Digit[1-9]$/.test(code))next(+code[5]-1);else if(['KeyE','Enter','Space'].includes(code))next();return true},
+  key(code){if(cyber.pahad.open)return true;if(!talk){if(phone.key(code))return true;if(code==='KeyP'&&on){if(lens)lens=false;else ringUp();return true}return false}if(/^Digit[1-9]$/.test(code))next(+code[5]-1);else if(['KeyE','Enter','Space'].includes(code))next();return true},
   notify(I,s,phase){if(!on||visiting)return;const E=soil();if(phase==='tremor')return phone.text('works','A tremor was felt. Roads and walls are being looked at. Take care near steep banks.');const t={open:E.words(I)+'. '+shutFor(I)+'.',supplied:'Materials have reached '+s.road+'. The crew starts on the '+HAPPEN[I.kind].name.toLowerCase()+'.',done:s.road+' is open again. The new surface will need a season to darken.',reported:I.by==='resident'?'A resident has reported the '+HAPPEN[I.kind].name.toLowerCase()+' on '+s.road+'.':'Thank you. The '+HAPPEN[I.kind].name.toLowerCase()+' on '+s.road+' is in our book as '+I.id+'.'}[phase];if(t&&I.notes!==phase){I.notes=phase;phone.text('works',t[0].toUpperCase()+t.slice(1))}},
   photo(subject){const shot=w.snap(),P=S.phone.photos;P.push({subject,img:shot.img,day:S.day,hour:+S.hour.toFixed(2),weather:S.weather,x:+w.avatar.x.toFixed(1),z:+w.avatar.z.toFixed(1),yaw:+w.yaw.toFixed(2)});if(P.length>12)P.shift();w.tone(1500,.05,900);w.flash();save()},
   pass,commit,
   refund(n,why){commit(S,{paise:Math.round(n*100),why});save()},
-  get on(){return on},get talking(){return !!talk||phone.open},get talk(){return talk},get grip(){return on?sky.now.grip:1},get rain(){return on?sky.now.rain:0},
+  get on(){return on},get talking(){return !!talk||phone.open||cyber.pahad.open||w.drafting()},get talk(){return talk},get grip(){return on?sky.now.grip:1},get rain(){return on?sky.now.rain:0},
   get quiet(){return on&&(sky.now.rain>.3||S.hour<6.5||S.hour>21.5)},get locked(){return on&&!!S.active}
  }
 }

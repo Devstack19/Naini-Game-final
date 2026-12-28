@@ -56,7 +56,7 @@ export function createClimate({scene,sun,hemi,sky,cam,q},WEATHER){
    // Haze takes its colour from the scattered light near the horizon.
    if(abs(hour-wasHour)>.02||clock-last>1){last=clock;wasHour=hour;const l=hypot(s[0],s[2])||1,a=skylight([-s[0]/l,.05,-s[2]/l],s),b=skylight([s[2]/l,.05,-s[0]/l],s),c=skylight([s[0]/l,.05,s[2]/l],s);skyNow=a.map((x,i)=>[x*.5+b[i]*.5,max(0,c[i]-b[i])])}
    const grey=(.2126*skyNow[0][0]+.7152*skyNow[1][0]+.0722*skyNow[2][0]),over=smooth(.45,.95,n.cover),lum=mix(1,.62-.34*n.dark,over)
-   U.gHaze.value.set(...[0,1,2].map(i=>mix(skyNow[i][0],grey*[.95,1,1.07][i],over*.9)*lum+[.0062,.0084,.0138][i]*night*(1+.5*over)+[.062,.072,.108][i]*dusk+flash*flash*[.5,.55,.7][i]*n.storm))
+   U.gHaze.value.set(...[0,1,2].map(i=>mix(skyNow[i][0],grey*[.95,1,1.07][i],over*.9)*lum+[.0062,.0084,.0138][i]*night*(1+.5*over)+[.050,.082,.112][i]*dusk+flash*flash*[.5,.55,.7][i]*n.storm))
    U.gGlow.value.set(...[0,1,2].map(i=>skyNow[i][1]*shade*(1-over)))
    sky.u.ground.value.set(...[.115,.105,.08].map((c,i)=>c*(U.gSunColor.value.getComponent(i)*max(dir.y,0)*.32+U.gHaze.value.getComponent(i)*.8)))
    if(n.lie>.2)sky.u.ground.value.lerp(new T.Vector3(.55,.6,.68).multiplyScalar(U.gSunColor.value.y*max(dir.y,0)*.32+U.gHaze.value.y*.8),n.lie*.6)

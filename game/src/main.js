@@ -42,8 +42,11 @@ import {createOutings} from './outings.js'
 import {createGround} from './ground.js'
 import {nearest as nearestRoad} from './journeys.js'
 import {createHomes,WARDROBE} from './homes.js'
-import {createProps} from './gfx/props.js'
+import {createProps,hasProp} from './gfx/props.js'
+import {createFacades} from './gfx/facades.js'
 import {createSwing} from './residence.js'
+import {createTelly} from './gfx/telly.js'
+import {createDeskview,typing} from './gfx/deskview.js'
 import {createRoomLight} from './gfx/roomlight.js'
 import {createCivic,BEDS} from './civic.js'
 import {createCinema} from './cinema.js'
@@ -55,6 +58,11 @@ import {drive,place,newState,stance,slide,SPECS} from './drive.js'
 const $=id=>document.getElementById(id),{sin,cos,hypot,PI,abs,min,max,sqrt,atan2}=Math,TAU=PI*2,clamp=(x,a=0,b=1)=>max(a,min(b,x))
 import city from './city.json'
 import footprints from './buildings.json'
+import {createSites,frame as frameAt} from './site.js'
+import {createPlanner} from './planner.js'
+import {createMachines} from './machines.js'
+import {MACHINES} from './plots.js'
+import {inr} from './wallet.js'
 city.cable=ropeline(city.cable)
 let hd=localStorage.hd!=='0'
 let seed=2771
@@ -183,6 +191,9 @@ function within(x,z,p){
 const rope=profile(city.cable,ground)
 const tiles=new Map(),cell=(x,z)=>Math.floor(x/32)*1000+Math.floor(z/32)
 let lastEntry=null,earth_=null
+const unsolid=o=>{o.h=-1;for(const l of [...tiles.values()].filter(l=>l.includes(o)))l.splice(l.indexOf(o),1)},gone_=g=>{const i=crew.indexOf(g);if(i>=0)crew.splice(i,1);scene.remove(g);g.traverse(o=>{if(o.userData.private)o.geometry.dispose()})}
+// The low wall along the road in front of a building plot is drawn by src/site.js, which leaves a gap at the gate.
+const kerbs=[],plotFront=(x,z)=>data.plots.find(P=>{const dx=x-P.at[0],dz=z-P.at[1];if(dx*dx+dz*dz>400)return false;const [u,v]=frameAt(P.at,P.a).in(x,z);return u>P.u0&&u<P.u1&&v>-4&&v<1.6})
 function indexPoly(p,type='wall',h=9){
  let x=p.map(t=>t[0]),z=p.map(t=>t[1]),entry={p,type,h};lastEntry=entry
  for(let i=Math.floor((min(...x)-4)/32);i<=Math.floor((max(...x)+4)/32);i++)
@@ -241,11 +252,12 @@ function shelf(e,t){
 const settle=h=>h>-.25?max(0,h+.16):h>-1?mix(0,-.84,(-.25-h)/.75):h+.16
 // The shore band sits level with the lake. Ground beyond it may fall away below lake level.
 // Everything with a room of its own: the shops, and the homes of the three people one can play.
+const shown_=[] // vehicles that stand in a showroom, made once the vehicle builder is ready
 const PREMISES=[...data.stores,...data.homes]
 const rooms=[],roomCells=new Set(),markRoom=(x,z)=>roomCells.add(cell(x,z))
 function roomAt(x,z,step=0){ // the shop room at a point, optionally with its doorstep
  if(!roomCells.has(cell(x,z)))return null
- for(let r of rooms){let [u,v]=r.f.in(x,z);if(abs(u-r.u)<=r.W/2&&v>=-step*r.stoop&&v<=r.D)return r}
+ for(let r of rooms){let [u,v]=r.f.in(x,z);if(r.holds){if(r.holds(u,v))return r;continue}if(abs(u-r.u)<=r.W/2&&v>=-step*r.stoop&&v<=r.D)return r}
  return null
 }
 // Raised platforms, terraces and stepped paths: sloping rectangles that carry whoever is on them.
@@ -261,7 +273,7 @@ function deckAt(x,z){
 function floorY(x,z){
  let r=roomAt(x,z,1)
  if(!r)return deckAt(x,z)??streetY(x,z)
- let [u,v]=r.f.in(x,z);return v>=0?r.y+(r.level?r.level(u,v):0):mix(r.y,streetY(x,z),-v/r.stoop)
+ let [u,v]=r.f.in(x,z);if(r.holds)return r.y+r.level(u,v);return v>=0?r.y+(r.level?r.level(u,v):0):mix(r.y,streetY(x,z),-v/r.stoop)
 }
 function streetY(x,z){const d=earth_?earth_.delta(x,z):0;return d?bareY(x,z)+d:bareY(x,z)}
 function bareY(x,z){
@@ -314,7 +326,8 @@ function roads(){
  let prev=k===0?line[j-2]:k===n?line[j+1]:null
  if(prev){
  let u=k===0?a[0]-prev[0]:prev[0]-b[0],v=k===0?a[1]-prev[1]:prev[1]-b[1]
- let m=clamp((u*dz-v*dx)/max(.01,hypot(u,v)*len+u*dx+v*dz),-1.45,1.45)
+ // The two strips share the line that halves the bend, so their edges meet.
+ let m=clamp((v*dx-u*dz)/max(.01,hypot(u,v)*len+u*dx+v*dz),-1.45,1.45)
  x+=side*w*m*dx/len;z+=side*w*m*dz/len
  }
  let h=ground(x,z),y=h>-.25?max(foot?-.048:-.013,h+.18):settle(h)+.02
@@ -341,11 +354,12 @@ function roads(){
  let i=c.pos.length/3,l=hypot(A[0]-B[0],A[1]-B[1]);c.pos.push(A[0],yA,A[1],B[0],yB,B[1],B[0],YB,B[1],A[0],YA,A[1])
  c.uv.push(0,yA*.4,l*.4,yB*.4,l*.4,YB*.4,0,YA*.4);for(let j=0;j<4;j++)c.cols.push(...shade);c.faces.push(i,i+1,i+2,i,i+2,i+3)
  }
- let P=[p[0]+ox*.62,p[2]+oz*.62],Q=[q[0]+ox*.62,q[2]+oz*.62],I=[p[0]+ox*.34,p[2]+oz*.34],J=[q[0]+ox*.34,q[2]+oz*.34],rise=open?.72:0,stone=[1.25,1.17,1.03]
+ let P=[p[0]+ox*.62,p[2]+oz*.62],Q=[q[0]+ox*.62,q[2]+oz*.62],I=[p[0]+ox*.34,p[2]+oz*.34],J=[q[0]+ox*.34,q[2]+oz*.34],own=open&&plotFront(mx-ox*.5,mz-oz*.5),rise=open&&!own?.72:0,stone=[1.25,1.17,1.03]
  quad(P,Q,gp-1.2,gq-1.2,p[1]+rise,q[1]+rise,stone)
+ if(own)kerbs.push({id:own.id,a:[(I[0]+P[0])/2,(I[1]+P[1])/2,p[1]],b:[(J[0]+Q[0])/2,(J[1]+Q[1])/2,q[1]],dark:!((j*7+k)%2)})
  if(open){
  let paint=(j*7+k)%2?[1.7,1.64,1.45]:[.42,.42,.42]
- quad(I,J,p[1]-.1,q[1]-.1,p[1]+rise,q[1]+rise,paint)
+ if(!own)quad(I,J,p[1]-.1,q[1]-.1,p[1]+rise,q[1]+rise,paint)
  let i=c.pos.length/3;c.pos.push(I[0],p[1]+rise,I[1],J[0],q[1]+rise,J[1],Q[0],q[1]+rise,Q[1],P[0],p[1]+rise,P[1]);c.uv.push(0,0,1,0,1,.1,0,.1);for(let j=0;j<4;j++)c.cols.push(...paint);c.faces.push(i,i+1,i+2,i,i+2,i+3)
  indexPoly([[(I[0]+P[0])/2,(I[1]+P[1])/2],[(J[0]+Q[0])/2,(J[1]+Q[1])/2]],'curb',.72);lastEntry.parapet=true
  }else{let i=c.pos.length/3;c.pos.push(I[0],p[1],I[1],J[0],q[1],J[1],Q[0],q[1],Q[1],P[0],p[1],P[1]);c.uv.push(0,0,1,0,1,.1,0,.1);for(let j=0;j<4;j++)c.cols.push(...stone);c.faces.push(i,i+1,i+2,i,i+2,i+3)}
@@ -455,6 +469,7 @@ function terraces(p,x,z){
  }
  return list
 }
+const joinery={walls:[],shops:[],tanks:[],more:[]} // for gfx/facades.js: where the modelled windows, doors and shop fronts go
 const built=new Map(),density=(x,z)=>built.get(Math.floor(x/96)+':'+Math.floor(z/96))||0
 function architecture(){
  let groups=new Map()
@@ -504,7 +519,7 @@ function architecture(){
  if(quarter)for(let k=0;k<9&&p.some((q,i)=>{let b=p[(i+1)%p.length],n=Math.ceil(hypot(q[0]-b[0],q[1]-b[1]));for(let j=0;j<n;j++){let X=mix(q[0],b[0],j/n),Z=mix(q[1],b[1],j/n);if(lanes.some(l=>edgeDist(X,Z,l[0],l[1])<.8))return true}});k++)for(let q of p){q[0]=mix(q[0],x,.05);q[1]=mix(q[1],z,.05)}
  if(onRoad(p))continue
  let floors=1+Math.floor(rnd()*2.9)+(hypot(x+470,z+640)<800?1:0),ys=p.map(v=>ground(...v)),bottom=min(...ys)-1,top=max(...ys)+floors*3.14
- let col=new T.Color(pick(live?[0xe6ddcb,0xd8c9a6,0xcfc6b4,0xe9dcb8,0xd9b98a,0xb98d68,0x9fb9ad,0xd3937c,0xdfb3a4,0xb9c79c,0xd9b061,0xa9c2cf,0xc9a27e,0xe3d3b0,0xb7685a,0x86a9b8,0xe8e2d6,0xc7b07f]:[0xebe1cf,0xc2b7a3,0xe4dcd3,0xd3cbb9,0xf1e4c9,0xb5997a,0xafbdb7,0xd9a28a,0xf3e5da,0xd6d7bf,0xdbba86]))
+ let col=new T.Color(pick(live?[0xe6ddcb,0xd8c9a6,0xcfc6b4,0xe9dcb8,0xd9b98a,0xb98d68,0x9fb9ad,0xd3937c,0xdfb3a4,0xb9c79c,0xd9b061,0xa9c2cf,0xc9a27e,0xe3d3b0,0xb7685a,0x86a9b8,0xe8e2d6,0xc7b07f]:[0xebe1cf,0xc2b7a3,0xe4dcd3,0xd3cbb9,0xf1e4c9,0xb5997a,0xafbdb7,0xd9a28a,0xf3e5da,0xd6d7bf,0xdbba86]));if(live){const H={};col.getHSL(H);col.setHSL(H.h,H.s*.68,H.l*.94)} // limewash fades in the hill sun
  if(site){floors=site.floors;top=max(...ys)+floors*3.14;col.set(site.wall)}
  // Houses under the ropeway stay low enough for the cabins to pass.
  let limit=rope.ceiling(p,within);if(top>limit){floors=max(1,min(floors,Math.floor((limit-max(...ys))/3.14)));top=max(...ys)+floors*3.14}
@@ -512,12 +527,12 @@ function architecture(){
  if(top>limit+.5)continue // stands in the path of the cabins even at one storey
  let cell=Math.floor(x/96)+':'+Math.floor(z/96);built.set(cell,(built.get(cell)||0)+1)
  let key=Math.floor(x/256)*500+Math.floor(z/256)
- if(!groups.has(key))groups.set(key,{pos:[],uv:[],cols:[],faces:[],house:[]})
- let {pos,uv,cols,faces,house}=groups.get(key),bay=2.93,part=0,ident=chance(x,z,9),foot=max(...ys)
- function vertex(v,y,u,t,c,light=1){pos.push(v[0],y,v[1]);uv.push(u,t);if(live)light=1;cols.push(c.r*light,c.g*light,c.b*light);house.push(ident,foot,bay,part)}
+ if(!groups.has(key))groups.set(key,{pos:[],uv:[],cols:[],faces:[],house:[],plot:[]})
+ let {pos,uv,cols,faces,house,plot}=groups.get(key),bay=2.93,part=0,ident=chance(x,z,9),foot=max(...ys),line=foot,rise_=0,door=-9
+ function vertex(v,y,u,t,c,light=1){pos.push(v[0],y,v[1]);uv.push(u,t);if(live)light=1;cols.push(c.r*light,c.g*light,c.b*light);house.push(ident,line+(part?0:rise_*u),bay,part);plot.push(line,rise_,door)}
  const whole=p,middle=[x,z],shopHere=quarter&&p.some((_,i)=>{let f=frontage(p[i],p[(i+1)%p.length]);return PREMISES.some(s=>hypot(f.x-s.at[0],f.z-s.at[1])<3)})
  const steps=!site&&!shopHere&&terraces(p,x,z)
- let shopEdge=-1,mine=[],tallest=top
+ let shopEdge=-1,mine=[],tallest=top,entry=-1
  for(const strip of steps||[{p,cut:null}]){
  let p=strip.p,cut=strip.cut,x=middle[0],z=middle[1],area=0
  part=0
@@ -535,9 +550,12 @@ function architecture(){
  for(let i=0;i<=8;i++)for(let j=0;j<=8;j++)markRoom(...f.out(r.u+(i/8-.5)*r.W,-r.stoop+j/8*(r.D+r.stoop)))}
  top=max(top,y+max(...mine.map(r=>heightOf(r.store)))+.9)
  }
+ // The front door is on the side nearest a road or footway.
+ if(live&&entry<0&&!mine.length){let best=Infinity;for(let i=0;i<p.length;i++){if(cut&&cut[i]===1)continue;const a=p[i],b=p[(i+1)%p.length];if(hypot(a[0]-b[0],a[1]-b[1])<3)continue;const g=roadAt((a[0]+b[0])/2,(a[1]+b[1])/2).gap;if(g<best||entry<0){best=g;entry=i}}}else entry=-2
  for(let i=0;i<p.length;i++){
  if(cut&&cut[i]===1)continue // hidden inside the terrace above
  let a=p[i],b=p[(i+1)%p.length],len=hypot(a[0]-b[0],a[1]-b[1]),n=max(1,Math.round(len/2.93)),j=pos.length/3,lift=8+Math.floor(rnd()*13),o=live?lift+1-((foot-bottom)/3.14)%1:lift,t=o+(top-bottom)/3.14;bay=len/n
+ if(live){const ux=(a[1]-b[1])/len*.5,uz=(b[0]-a[0])/len*.5,g=t=>ground(mix(a[0],b[0],t)+ux,mix(a[1],b[1],t)+uz),g0=g(0),g1=g(1),up=max(0,g(.5)-(g0+g1)/2);line=g0+up;rise_=(g1-g0)/n;door=i===entry?Math.floor(chance(x,z,11)*n):-9}
  if(i===shopEdge){
  // The street wall is built around the open shop fronts.
  let f=mine[0].f,at=-len/2,panel=(u0,u1,y0,y1)=>{let j=pos.length/3,q=v=>(v/len+.5)*n,r=y=>o+(y-bottom)/3.14;for(let [u,y] of [[u0,y0],[u1,y0],[u1,y1],[u0,y1]])vertex(f.out(u,0),y,q(u),r(y),col,y===bottom?.53:1);faces.push(j,j+1,j+2,j,j+2,j+3)}
@@ -549,6 +567,9 @@ function architecture(){
  }
  let mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2,ang=atan2(a[1]-b[1],b[0]-a[0])
  let market=BAZAARS.some(([u,v,R])=>hypot(mx-u,mz-v)<R),base=ground(mx,mz)
+ const note=live?{a,b,len,n,o,bottom,top,seed:ident,ga:line,gk:rise_,door,free:roadAt(mx+sin(ang)*1.3,mz+cos(ang)*1.3).gap>.4,pipe:i===(entry<0?0:(entry+1)%p.length)&&len>2}:null
+ if(note){if(door>=0){const t=(door+.5)/n,X=mix(a[0],b[0],t)+sin(ang)*.7,Z=mix(a[1],b[1],t)+cos(ang)*.7;note.sill=max(ground(X,Z),floorY(X,Z))+.30}
+  if(i===shopEdge)note.holes=mine.map(r=>[len/2+r.u-r.W/2,len/2+r.u+r.W/2,r.y+HEIGHT+.6]);joinery.walls.push(note)}
  if(len>3&&roadAt(mx,mz).gap<10&&(market||hypot(mx+440,mz+610)<1450)){
  if(len>(market?3:5)&&roadAt(mx,mz).gap<6.5&&(market||base<1.2&&hypot(mx+465,mz+600)<798)){
  if(base<1.2)base=0
@@ -556,12 +577,15 @@ function architecture(){
  else if(quarter)fronts.push({quarter,x:mx,z:mz,ang,len,base})
  let face=(d,y,w,h,D,c,tilt=0)=>stamp(mx+sin(ang)*d,base+y,mz+cos(ang)*d,w,h,D,c,ang,cube,tilt)
  if(i!==shopEdge)face(.04,1.25,len-.26,2.58,.14,0x223333)
+ if(note&&i!==shopEdge)note.shut=true
  let burgundy=pick([0x3b584c,0x803a32,0x263b48,0xa3774e])
  face(.24,2.75,len-.08,.69,.43,burgundy)
  // No awning where a raised lane or stair passes at that height.
- let tip=[mx+sin(ang)*1.4,mz+cos(ang)*1.4];if(roadAt(...tip).gap>.2||floorY(...tip)<base+.3)face(.76,2.41,len,.084,1.5,burgundy,.19)
- if(i!==shopEdge)for(let i=.18;i<len;i+=1.7)stamp(a[0]+i*cos(ang)+.2*sin(ang),base+1.24,a[1]-i*sin(ang)+.2*cos(ang),.087,2.5,.078,0x99735b,ang)
+ let tip=[mx+sin(ang)*1.4,mz+cos(ang)*1.4];const awning=roadAt(...tip).gap>.2||floorY(...tip)<base+.3;if(awning)face(.76,2.41,len,.084,1.5,burgundy,.19)
+ if(live)joinery.shops.push({x:mx,z:mz,ang,len,base,shut:i!==shopEdge,awning,color:burgundy})
+ if(i!==shopEdge)for(let i=.18,step=live?len/max(1,Math.round(len/2.6)):1.7;i<len+.2;i+=step)stamp(a[0]+i*cos(ang)+.2*sin(ang),base+1.24,a[1]-i*sin(ang)+.2*cos(ang),.087,2.5,.078,0x99735b,ang)
  }
+ if(note)note.gallery=true
  for(let f=0;f<floors;f++){
  let y=top-f*3.14
  stamp(mx,y,mz,len+.24,.16,.91,f?0xcfc3ab:roof,ang)
@@ -576,20 +600,20 @@ function architecture(){
  let q=l0>=l1?p:[p[1],p[2],p[3],p[0]],out=q.map(([a,b])=>{let d=hypot(a-x,b-z);return [a+(a-x)/d*.62,b+(b-z)/d*.62]}),e=top-.12,rise=small*(site?.42:.24+.16*chance(x,z,1))
  let m1=[(q[1][0]+q[2][0])/2,(q[1][1]+q[2][1])/2],m2=[(q[3][0]+q[0][0])/2,(q[3][1]+q[0][1])/2],in1=small/max(l0,l1)*.42*(chance(x,z,2)>.5)
  let r1=[mix(m1[0],m2[0],in1),mix(m1[1],m2[1],in1)],r2=[mix(m2[0],m1[0],in1),mix(m2[1],m1[1],in1)]
- part=1
+ part=1;line=foot;rise_=0
  function slope(...v){let j=pos.length/3;v.forEach(([t,y],i)=>vertex(t,y,(l0>=l1?1:1)*(i===1||i===2?max(l0,l1):0)*.26,-1200,roof,i>1?1.06:.93));for(let i=2;i<v.length;i++)faces.push(j,j+i,j+i-1)}
  slope([out[0],e],[out[1],e],[r1,e+rise],[r2,e+rise]);slope([out[2],e],[out[3],e],[r2,e+rise],[r1,e+rise]);slope([out[1],e],[out[2],e],[r1,e+rise]);slope([out[3],e],[out[0],e],[r2,e+rise])
  }else if(live&&p.length>4&&p.length<13&&abs(area)>70&&abs(area)<1500&&top+3.2<limit&&chance(x,z,6)>.22&&p.every((a,i)=>{let b=p[(i+1)%p.length];return (a[0]-x)*(b[1]-z)-(b[0]-x)*(a[1]-z)<-.5})){
  // Any other outline that can be seen whole from its middle gets hipped tin sheets round a short ridge.
- part=1;const e=top-.12,span=Math.sqrt(abs(area)/2),rise=min(3.1,span*(.20+.12*chance(x,z,1))),keep=.16+.2*chance(x,z,2),eave=p.map(([a,b])=>{let d=hypot(a-x,b-z);return [a+(a-x)/d*.6,b+(b-z)/d*.6]}),peak=p.map(([a,b])=>[mix(x,a,keep),mix(z,b,keep)])
+ part=1;line=foot;rise_=0;const e=top-.12,span=Math.sqrt(abs(area)/2),rise=min(3.1,span*(.20+.12*chance(x,z,1))),keep=.16+.2*chance(x,z,2),eave=p.map(([a,b])=>{let d=hypot(a-x,b-z);return [a+(a-x)/d*.6,b+(b-z)/d*.6]}),peak=p.map(([a,b])=>[mix(x,a,keep),mix(z,b,keep)])
  for(let i=0;i<p.length;i++){const k=(i+1)%p.length,j=pos.length/3,w=hypot(eave[i][0]-eave[k][0],eave[i][1]-eave[k][1]);vertex(eave[i],e,0,-1200,roof);vertex(eave[k],e,w*.26,-1200,roof);vertex(peak[k],e+rise,w*.2,-1199,roof);vertex(peak[i],e+rise,w*.06,-1199,roof);faces.push(j,j+2,j+1,j,j+3,j+2)}
  const j=pos.length/3;for(const v of peak)vertex(v,e+rise,v[0]*.26,-1200,roof);for(const tri of T.ShapeUtils.triangulateShape(peak.map(a=>new T.Vector2(...a)),[]))faces.push(j+tri[2],j+tri[1],j+tri[0])
  }else{
- part=2;let j=pos.length/3
+ part=2;line=foot;rise_=0;let j=pos.length/3
  for(let v of p)vertex(v,top,v[0]*.26,-1200+v[1]*.26,roof)
  for(let tri of T.ShapeUtils.triangulateShape(p.map(a=>new T.Vector2(...a)),[]))faces.push(j+tri[2],j+tri[1],j+tri[0])
  if(abs(area)>90&&within(x,z,p)&&chance(x,z,3)>.35){
- stamp(x,top+.85,z,.66,1.5,.66,chance(x,z,4)>.3?0x15181a:0xd8dbd6,0,cyl);stamp(x,top+1.66,z,.27,.16,.27,0x15181a,0,cyl)
+ joinery.tanks.push([x,top,z,chance(x,z,4)*6]);stamp(x,top+.85,z,.66,1.5,.66,chance(x,z,4)>.3?0x15181a:0xd8dbd6,0,cyl);stamp(x,top+1.66,z,.27,.16,.27,0x15181a,0,cyl)
  if(chance(x,z,5)>.5)stamp(x+1.7,top+.4,z,1,.8,.42,0xd9dad2)
  }
  }
@@ -598,8 +622,8 @@ function architecture(){
  if(mine.length)for(let q of solids(whole,mine[0].f,mine))indexPoly(q,'wall',top-ground(x,z));else indexPoly(whole,'wall',steps?top:top-ground(x,z))
  count++
  }
- for(let {pos,uv,faces,cols,house} of groups.values()){
- let o=mesh(pos,uv,faces,walls);if(live)o.geometry.setAttribute('house',new T.Float32BufferAttribute(house,4));o.geometry.setAttribute('color',new T.Float32BufferAttribute(cols,3));o.castShadow=true;o.geometry.computeBoundingSphere();far.push([o,2100])
+ for(let {pos,uv,faces,cols,house,plot} of groups.values()){
+ let o=mesh(pos,uv,faces,walls);if(live){o.geometry.setAttribute('house',new T.Float32BufferAttribute(house,4));o.geometry.setAttribute('plot',new T.Float32BufferAttribute(plot,3))}o.geometry.setAttribute('color',new T.Float32BufferAttribute(cols,3));o.castShadow=true;o.geometry.computeBoundingSphere();far.push([o,2100])
  }
  console.log('Mapped buildings '+count)
 }
@@ -622,8 +646,12 @@ function lakeside(){
  if(i===3)continue
  x+=2.1
  piece(x,1.77,-4.06,3.55,3.48,.1,0x2c3f46)
- for(let k=-1;k<=1;k++){piece(x+k*1.1,1.48,-4.14,.069,2.95,.14,0x563d31);piece(x+k*1.13,5.19,-4.04,.977,1.57,.12,0x30444a)}
- for(let y of [.17,2.97,4.33,6.07])piece(x,y,-4.13,3.57,.13,.17,0x5a433a)
+ if(live){
+ // Stocked fronts by day, shutters by night, and shuttered windows on the balcony above.
+ const [X,Z]=local(x,-4.02);joinery.shops.push({x:X,z:Z,ang:a+PI,len:3.42,base:.13,shut:true});piece(x,3.16,-4.14,3.5,.36,.1,0x5a433a)
+ for(let k=-1;k<=1;k++){const [wx,wz]=local(x+k*1.13,-4.0);joinery.more.push(['win_bns',wx,4.42,wz,a+PI,{k:.78,color:0x4a5f52,near:60,reach:200}]);piece(x+k*1.13,5.0,-4.012,.92,1.12,.03,0x1d2a30);for(const e of [-1,1])piece(x+k*1.13+e*.36,5.0,-4.03,.18,1.10,.02,[0xc9b48a,0x9a5a4a,0x8fa3a0][k+1]);piece(x+k*1.13,5.0,-4.04,.03,1.12,.03,0x4a5f52);piece(x+k*1.13,5.18,-4.04,.92,.03,.03,0x4a5f52)}
+ }else for(let k=-1;k<=1;k++){piece(x+k*1.1,1.48,-4.14,.069,2.95,.14,0x563d31);piece(x+k*1.13,5.19,-4.04,.977,1.57,.12,0x30444a)}
+ for(let y of live?[4.33,6.07]:[.17,2.97,4.33,6.07])piece(x,y,-4.13,3.57,.13,.17,0x5a433a)
  let [mx,mz]=local(x,-4.38)
  sign(['SARAS MART','सरोवर क्राफ्ट','ORGANIC UTTARAKHAND','उत्तराखण्ड परिवहन निगम','TALLITAL','नैनीताल'][i+3],mx,mz,a+PI,'#70372b',3.48,3.22);if(live){const u=-sin(a)*.85,v=-cos(a)*.85;stamp(mx+u,3.62,mz+v,.5,.07,.16,0xffebbc,a);lamps.push([mx+u*1.6,3.5,mz+v*1.6,.22])}
  for(let k=-5;k<=5;k++)piece(x+k*.36,4.73,-4.72,.041,.85,.046,0x2c3531)
@@ -674,6 +702,13 @@ function mallital(){
  piece(0,h,side*d/2,w+1.2,.32,1.5,0xece4d6)
  for(let i=-w/2+1.5;i<w/2;i+=2.8){
  if(hall&&side===(hall.store.back?1:-1)&&abs(i-along(hall))<hall.W/2+.9)continue
+ if(live){
+ const [X,Z]=at(i,side*(d/2+.01)),f=a+(side<0?PI:0);joinery.more.push(['win_awt',X,.95,Z,f,{k:1.32,sx:.88,color:club?0x24554a:0x5a3a2c,near:70,reach:240}])
+ if(!club){const [x1,z1]=at(i,side*(d/2+.01));joinery.more.push(['win_ant',x1,5.7,z1,f,{k:.95,sx:1.3,color:0x5a3a2c,near:70,reach:240}])}
+ // Panes, drawn curtains and glazing bars inside the modelled frames.
+ const pane=(y,W,H,cloth)=>{piece(i,y,side*(d/2+.01),W,H,.03,0x1d2a30);for(const e of [-1,1])for(let j=0;j<3;j++)piece(i+e*(W/2-.07-j*.10),y,side*(d/2+.022+(j%2)*.006),.10,H-.06,.02,j%2?cloth:cloth-0x0c0c0c);for(const q of [-1,1])piece(i+q*W/6,y,side*(d/2+.035),.035,H,.03,club?0x24554a:0x5a3a2c);for(const q of [-.18,.2])piece(i,y+q*H,side*(d/2+.035),W,.035,.03,club?0x24554a:0x5a3a2c)}
+ pane(2.40,1.86,2.86,club?0xc9b48a:0x8f3a38);if(!club)pane(6.74,1.52,2.04,0xb9a888)
+ continue}
  piece(i,2.48,side*(d/2+.05),1.95,3.24,.19,0x293837)
  for(let j=-1;j<2;j++)piece(i+j*.68,2.48,side*(d/2+.19),.079,3.28,.076,0xeee3cb)
  piece(i,3.42,side*(d/2+.18),2,.077,.1,0xf1ede2)
@@ -796,14 +831,17 @@ const pane=(()=>{const c=document.createElement('canvas');c.width=256;c.height=1
  g.lineWidth=5;for(let i=0;i<16;i++){g.strokeStyle='rgba(226,228,220,'+(.03+chance(i,3,1)*.05)+')';g.beginPath();g.arc(chance(i,1,2)*256,90+chance(i,2,3)*70,24+chance(i,5,4)*50,3.6,5.4);g.stroke()}
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;return new T.MeshStandardMaterial({map,transparent:true,opacity:.75,roughness:.12,metalness:0,depthWrite:false,side:T.DoubleSide})})()
 const glass=(x,y,z,w,h,ang)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),pane);m.position.set(x,y,z);m.rotation.y=ang;m.renderOrder=3;scene.add(m);m.name='shop glass'}
-const props=live?createProps({renderer,scene,q:stage.q}):null,roomLight=live?createRoomLight(stage.q):null
+const props=live?createProps({renderer,scene,q:stage.q}):null,roomLight=live?createRoomLight(stage.q):null,telly=live?createTelly(scene):null,screens=live?createDeskview({scene,human:(...a)=>human(...a),style:()=>[...document.styleSheets].flatMap(s=>[...s.cssRules]).filter(r=>/#desk/.test(r.cssText)||r.type===5).map(r=>r.cssText.replace(/&/g,'&amp;').replace(/</g,'&lt;')).join('')}):null,town_=live?createFacades({scene,props,q:stage.q,...joinery}):null,piece_=town_&&((n,x,y,z,a,o)=>town_.add(n,x,y,z,a,o))
 // Things in rooms that move by themselves: ceiling fans, the hands of clocks, the swing.
+const HOT={cup:.09,glass_tea:.11,pan_tea:.12,kettle:.22},steamers=[];let wisp=0
 const moving=[],hung=[],moves=(name,x,y,z,a)=>{const g=grp();g.position.set(x,y,z);g.rotation.order='YXZ';g.rotation.y=a;g.visible=false;if(name)props?.piece(g,name);const m={g,x,z,a,name};moving.push(m);return m}
 const fit_=(name,x,y,z,a=0,o)=>{const d={fan:['fan_head','fan_blades',.345],fan_lux:['fan_lux_head','fan_lux_blades',.26]}[name];if(d){props.place(d[0],x,y,z,a,o);moves(d[1],x,y-d[2],z,a).spin=2.6+chance(x,z,5)*1.6;return}
- props.place(name,x,y,z,a,o);if(name==='clock'){moves('clock_hour',x,y,z,a).hand=12;moves('clock_minute',x,y,z,a).hand=1}}
+ props.place(name,x,y,z,a,o);if(HOT[name])steamers.push([x,y+HOT[name],z]);if(name==='clock'){moves('clock_hour',x,y,z,a).hand=12;moves('clock_minute',x,y,z,a).hand=1}}
 function moveAbout(dt,hour){for(const m of moving){const near=(m.x-avatar.x)**2+(m.z-avatar.z)**2<784;m.g.visible=near;if(!near)continue;if(m.spin)m.g.rotation.y+=m.spin*dt*2;else if(m.hand)m.g.rotation.z=-hour%m.hand/m.hand*PI*2}
  for(const s of hung){const on=seated?.swing&&hypot(seated.x-s.at[0],seated.z-s.at[1])<1.2;if(on&&!s.on)s.shove(-.42);s.on=on;if(hypot(s.at[0]-avatar.x,s.at[1]-avatar.z)<40)s.step(dt,on?clamp((keys.KeyW||0)-(keys.KeyS||0)+(joy.y||0),-1,1):0,on?1:0)}}
-for(let r of rooms){const fit=()=>furnish(r,{prop:props&&fit_,swing:o=>{const m=moves('swing_lux',o.at[0],o.y,o.at[1],o.a),v=createSwing({...o,group:m.g});hung.push(v);return v},slab:props&&((...p)=>props.slab(...p)),glass,stamp(...a){(r.boxes||=[]).push(a);stamp(...a)},cyl,sphere,pine,oak,bead,chance,fine:(r,run)=>aside_(...r.f.out(r.u,r.D/2),34,run),sign:board,bright:c=>new T.Color(c).multiplyScalar(1.45),lamp:(x,y,z,k=1)=>{lamps.push([x,y,z,k,r.store.id]);(r.lights||=[]).push([x,y,z,k])},beam:o=>(r.beams||=[]).push(o),
+for(const m of piece_?joinery.more:[])piece_(...m)
+for(const [x,y,z,a] of piece_?joinery.tanks:[])piece_('tank_black',x,y,z,a,{near:70,reach:70})
+for(let r of rooms){const fit=()=>furnish(r,{prop:props&&fit_,fronted:town_&&((x,z,y,ang,len)=>town_.front({x,z,ang,len,base:y,shut:true})),swing:o=>{const m=moves('swing_lux',o.at[0],o.y,o.at[1],o.a),v=createSwing({...o,group:m.g});hung.push(v);return v},display:(...q)=>{if(live)shown_.push(q)},slab:props&&((...p)=>props.slab(...p)),glass,stamp(...a){(r.boxes||=[]).push(a);stamp(...a)},cyl,sphere,pine,oak,bead,chance,fine:(r,run)=>aside_(...r.f.out(r.u,r.D/2),34,run),sign:board,bright:c=>new T.Color(c).multiplyScalar(1.45),lamp:(x,y,z,k=1)=>{lamps.push([x,y,z,k,r.store.id]);(r.lights||=[]).push([x,y,z,k])},beam:o=>(r.beams||=[]).push(o),
  solid(p,h,type='wall'){indexPoly(p,type,h);return lastEntry},
  shutter(x,y,z,w,h,a){
  let parts=[[0,0,0,w,h,.05],[0,-h/2+.1,.06,.5,.05,.05]];for(let i=0;i<14;i++)parts.push([0,(i/13-.5)*(h-.12),.035,w-.04,.06,.05])
@@ -813,13 +851,15 @@ if(live)stage.ready.then(()=>props.load()).catch(e=>console.error(e))
 streetLife()
 const solid=(x,z,w,d,a,h)=>(block(x,z,w,d,a,'wall',h),lastEntry)
 const pumps=forecourt({stamp,solid,sign:board,lamp:(...p)=>lamps.push(p),roadAt,floorY,cyl})
-const front=lakefront({T,stamp,block,ground,floorY,roadAt,inside,obstacle,sign:board,scene,mat,cube,cyl,sphere,cone:pine,rock:oak,chance,city,traders:data.stalls,lamp:(...p)=>lamps.push(p),
+const front=lakefront({piece:piece_,model:n=>hasProp(n),T,stamp,block,ground,floorY,roadAt,inside,obstacle,sign:board,scene,mat,cube,cyl,sphere,cone:pine,rock:oak,chance,city,traders:data.stalls,lamp:(...p)=>lamps.push(p),
  solid})
 const upland=hill({T,stamp,solid,ground,floorY,roadAt,obstacle,sign:board,scene,mat,cube,cyl,sphere,cone:pine,rock:oak,chance,traders:data.stalls,stall:front.stall,deck,deckAt,rope,line:city.cable,lamp:(...p)=>lamps.push(p)})
-const cableway=landmarks({rope,T,stamp,block,ground,roadAt,inside,obstacle,within,floorY,tree,sign:board,scene,mat,part,grp,cube,cyl,sphere,cone:pine,details,city,chance,BAZAARS})
-const grounds=estate({T,stamp,solid,ground,floorY,roadAt,obstacle,within,sign:board,scene,mat,cube,cyl,sphere,cone:pine,rock:oak,chance,traders:data.stalls,stall:front.stall,deck,deckAt,course:city.golf,$,lamp:(...p)=>lamps.push(p)})
+const cableway=landmarks({rope,piece:piece_,model:n=>hasProp(n),T,stamp,block,ground,roadAt,inside,obstacle,within,floorY,tree,sign:board,scene,mat,part,grp,cube,cyl,sphere,cone:pine,details,city,chance,BAZAARS})
+const grounds=estate({piece:piece_,model:n=>hasProp(n),T,stamp,solid,ground,floorY,roadAt,obstacle,within,sign:board,scene,mat,cube,cyl,sphere,cone:pine,rock:oak,chance,traders:data.stalls,stall:front.stall,deck,deckAt,course:city.golf,$,lamp:(...p)=>lamps.push(p)})
+// Land one can buy and build on.
+const sites_=createSites({T,scene,live,plots:data.plots,kerbs,cube,sphere,cyl,stuff,sign:(...p)=>{const o=board(...p);details.push(o);return o},streetY,floorY,solid,unsolid,rooms,markRoom,roomOf:(x,z)=>roomAt(x,z),lamps,props,roomLight,modelled:(...p)=>modelled(...p),human:(...p)=>human(...p),gone:g=>gone_(g),holding:id=>game?.on?game.S.plots.find(h=>h.plot===id):null,get avatar(){return avatar},get eye(){return cam.position}})
 // Service bus and hire boats. The world they need is only read once the game is running.
-const outings=createOutings({T,data,lamp:(...p)=>lamps.push(p),day:()=>game?.S.day??1,hour:()=>game?.S.hour??9,free:()=>game.on&&!ride&&!wet&&!game.S.active&&!law.stars,stamp,cyl,sphere,solid,deck,floorY,inside,shore:geo.lake,scene,mat,box,weld:g=>weld(g),human,live,sign:board,verge,hidden,
+const outings=createOutings({T,data,post:piece_,piece:props&&((...p)=>props.piece(...p)),lamp:(...p)=>lamps.push(p),day:()=>game?.S.day??1,hour:()=>game?.S.hour??9,free:()=>game.on&&!ride&&!wet&&!game.S.active&&!law.stars,stamp,cyl,sphere,solid,deck,floorY,inside,shore:geo.lake,scene,mat,box,weld:g=>weld(g),human,live,sign:board,verge,hidden,
  oneWay:e=>roads_.oneWay(e),net:()=>game.net,get roads(){return roads_},get service(){return service_},get crowd(){return stage?.q.name==='low'?2:4},
  avatar:()=>avatar,input:()=>oar_,clock:()=>clock,weather:()=>game.on?game.S.weather:'clear',stamina:()=>winded?0:stamina,tire(d){stamina=clamp(stamina+d,0,100);if(!stamina)winded=true;else if(stamina>30)winded=false},
  look(d){yaw+=d},settle(h){yaw=heading=h;pitch=.1;pushX=pushZ=air=vy=aim=0;wet=false;clearInput()},
@@ -837,7 +877,7 @@ const woods=city.woods.map(p=>({p,x0:min(...p.map(v=>v[0])),x1:max(...p.map(v=>v
 const wooded=(x,z)=>woods.some(w=>x>w.x0&&x<w.x1&&z>w.z0&&z<w.z1&&within(x,z,w.p))
 for(let i=0;i<(hd?118000:52000);i++){
  let x=-3920+rnd()*6940,z=-4130+rnd()*8600,h=ground(x,z)
- if(abs(h)<1||rnd()>.74&&!wooded(x,z)||roadAt(x,z).gap<2.6||obstacle(x,z,2)||SITES.some(t=>hypot(x-t.x,z-t.z)<(t.open||0))||upland.keep(x,z)||grounds.keep(x,z)||rnd()>.06&&within(x,z,city.golf))continue
+ if(abs(h)<1||rnd()>.74&&!wooded(x,z)||roadAt(x,z).gap<2.6||obstacle(x,z,2)||SITES.some(t=>hypot(x-t.x,z-t.z)<(t.open||0))||upland.keep(x,z)||grounds.keep(x,z)||sites_.keep(x,z)||rnd()>.06&&within(x,z,city.golf))continue
  tree(x,h-.6,z,1.21+rnd()*1.53,true)
  block(x,z,.45,.45,0,'tree')
 }
@@ -900,16 +940,18 @@ for(let i=0;i<geo.lake.length-1;i++){
  stamp(X,-.04,Z,.37,.21,l/n+.04,0xb7ad97,a)
  if(gap)continue
  indexPoly([[mix(x,u,k/n),mix(z,v,k/n)],[mix(x,u,(k+1)/n),mix(z,v,(k+1)/n)]],'curb',1.12)
- for(let y of [.25,.94,1.06])stamp(X,y,Z,.065,.066,l/n+.02,0x225447,a)
- for(let j=-2;j<=2;j++)stamp(X+sin(a)*j*l/n/5,.53,Z+cos(a)*j*l/n/5,.04,1,.04,0x24554b,a)
+ if(town_)town_.add('rail_lake',X,0,Z,a+PI/2,{sx:l/n/3,near:30,reach:420})
+ if(!live)for(let y of [.25,.94,1.06])stamp(X,y,Z,.065,.066,l/n+.02,0x225447,a)
+ if(!live)for(let j=-2;j<=2;j++)stamp(X+sin(a)*j*l/n/5,.53,Z+cos(a)*j*l/n/5,.04,1,.04,0x24554b,a)
  if(k%8===1){
- stamp(X,1.91,Z,.066,3.82,.066,0x1b332f,0,cyl);stamp(X,3.99,Z,.22,.46,.22,0xffebbc);lamps.push([X,3.99,Z]);stamp(X,4.32,Z,.31,.24,.31,0x183533,0,pine)
+ lamps.push([X,3.99,Z]);if(town_)town_.add('lamp_lake',X,.02,Z,a,{near:40,reach:900});else{stamp(X,1.91,Z,.066,3.82,.066,0x1b332f,0,cyl);stamp(X,3.99,Z,.22,.46,.22,0xffebbc);stamp(X,4.32,Z,.31,.24,.31,0x183533,0,pine)}
  }
  }
 }
 for(const m of outings.moored.slice(0,outings.piers.length*3))boat(m.x,m.z,m.a)
 function boat(x,z,a){
  let color=pick([0xa12d23,0x1b597c,0xd89b35,0x3e5c45])
+ if(town_)return town_.add('boat_row',x,-.03,z,a,{color,near:40,reach:900,bob:true})
  for(let side of [-1,1])for(let j=-4;j<=4;j++){
  let d=.66-.027*j*j,v=j*.566,ang=a+atan2(-.054*j*side,.566)
  let X=x+cos(a)*d*side+sin(a)*v,Z=z-sin(a)*d*side+cos(a)*v
@@ -940,7 +982,7 @@ if(live){
  const scatter=(x,z,kind,v)=>{
   if(!valid(x,z)||inside(x,z)||hypot(x-hub.x,z-hub.z)<52||hypot(x+80,z+36)<34||within(x,z,stadium)||x>-1003&&x<-980&&z>-1080&&z<-1074)return null
   const gap=roadAt(x,z).gap,wood=cover(x,z,0),town=cover(x,z,1),lawn=cover(x,z,2),big=kind==='shrub'||kind==='rock'
-  if(gap<(big?1.1:.12)||obstacle(x,z,big?.7:.12)||deckAt(x,z)!=null||roomAt(x,z,1)||upland.keep(x,z)||grounds.keep(x,z))return null
+  if(gap<(big?1.1:.12)||obstacle(x,z,big?.7:.12)||deckAt(x,z)!=null||roomAt(x,z,1)||upland.keep(x,z)||grounds.keep(x,z)||sites_.keep(x,z))return null
   const y=ground(x,z);if(abs(y)<1&&gap>14)return null
   const nx=(ground(x-.6,z)-ground(x+.6,z))/1.2,nz=(ground(x,z-.6)-ground(x,z+.6))/1.2,steep=hypot(nx,nz)
   if(kind==='grass'){if(v<.25+wood*.42+town*.45||steep>1.3)return null;return {y:y-.02,nx:nx*.5,nz:nz*.5,k:lawn>.4?.42:1}}
@@ -959,7 +1001,7 @@ if(live){
    if(r>share*(far_<1700?1:far_<2600?.62:.4))continue
    const wood=cover(x,z,0),town=cover(x,z,1),grove_=.5+.5*sin(x*.013+sin(z*.009)*2)*sin(z*.011+sin(x*.008)*2)
    if(chance(gx,gz,23)>(wood>.35?.97:.58+.42*grove_)*(1-town*.6)||cover(x,z,2)>.25)continue
-   const h=ground(x,z);if(abs(h)<1.2||!valid(x,z)||roadAt(x,z).gap<2.9||obstacle(x,z,2.1)||deckAt(x,z)!=null||SITES.some(t=>hypot(x-t.x,z-t.z)<(t.open||0)+4)||upland.keep(x,z)||grounds.keep(x,z)||roomAt(x,z,2))continue
+   const h=ground(x,z);if(abs(h)<1.2||!valid(x,z)||roadAt(x,z).gap<2.9||obstacle(x,z,2.1)||deckAt(x,z)!=null||SITES.some(t=>hypot(x-t.x,z-t.z)<(t.open||0)+4)||upland.keep(x,z)||grounds.keep(x,z)||sites_.keep(x,z)||roomAt(x,z,2))continue
    if(hypot(ground(x+2,z)-ground(x-2,z),ground(x,z+2)-ground(x,z-2))>6.5)continue
    plantTree(x,h-.4,z,1.05+chance(gx,gz,24)*1.35,chance(gx,gz,25)*PI);plantTrunk(x,z)
   }
@@ -1002,6 +1044,7 @@ const civic=createCivic(public_),pictures=createCinema(public_),events=createEve
 // With a graphics context a modelled vehicle fills the group once it has loaded; the simple one below is for the bots.
 const HALVES={suv:[.915,2],taxi:[.85,1.85],sedan:[.89,2.05],bike:[.38,1.03],scooter:[.36,.92],bus:[1.18,4.2],police:[.915,2.05],erick:[.54,1.3],pickup:[.77,1.94],ev:[.89,2.05]},garage_=[];let rides=null,made_=0
 function modelled(model,color){let g=grp();Object.assign(g.userData,{bike:model==='bike'||model==='scooter',integrity:100,model,color,half:HALVES[model]});garage_.push(g);return g}
+for(const [m,c,x,y,z,a] of shown_){const g=modelled(m,c);g.position.set(x,y,z);g.rotation.y=a;g.userData.shown=true}
 function motor(bike,color,model){
  model??=bike?made_%2?'scooter':'bike':['suv','sedan','taxi','suv','sedan'][made_%5];made_++
  if(live)return modelled(model,model==='taxi'&&color===0xe3dfce?0xd2d0c8:color)
@@ -1213,6 +1256,7 @@ function drawMap(big=false){
  gradient.addColorStop(max(0,end-.12),'#172b2e00');gradient.addColorStop(end,'#172b2e');gradient.addColorStop(1,'#101f24')
  c.fillStyle=gradient;c.fillRect(0,0,W,H)
  }
+ if(game.on&&k>.5)for(const o of game.holdings.outlines()){const s=sites_.byId[o.plot];c.fillStyle=o.mine?'#d9a441':'#8d8f86';c.beginPath();for(const r of o.rooms){[[r.u,r.v],[r.u+r.w,r.v],[r.u+r.w,r.v+r.d],[r.u,r.v+r.d]].forEach(([u,v],i)=>{const [x,z]=s.f.out(u,v);c[i?'lineTo':'moveTo'](X(x),Y(z))});c.closePath()}c.fill()}
  let dot=(x,z,r,color)=>{c.beginPath();c.arc(X(x),Y(z),r,0,TAU);c.fillStyle=color;c.fill()}
  function label(t,x,y,size,color,angle=0){
  c.save();c.translate(x,y);c.rotate(angle);c.textAlign='center';c.textBaseline='middle';c.font='600 '+size+'px sans-serif';c.strokeStyle='#122128ca';c.lineWidth=size*.25;c.lineJoin='round';c.strokeText(t,0,0);c.fillStyle=color;c.fillText(t,0,0);c.restore()
@@ -1338,7 +1382,7 @@ const cond=v=>v.userData.c??=condition(v.userData.vid??='s'+(++street),v.userDat
 for(let [i,s] of [146,390,730,1060,1320,1512,1655,1912,2270,2670,3130,3340].entries()){
  let isBike=i%2===0||forest(s),p=null
  // Park on the verge, clear of the traffic lane. Try nearby bays when a wall is in the way.
- for(let k=0;k<30&&!p;k++){let q=at(s+k*2,wide(s)+(isBike?.1:.4)),r=isBike?.5:.98;if(![-1.8,0,1.8].some(t=>{let x=q.x+sin(q.a)*t,z=q.z-cos(q.a)*t;return inside(x,z)||obstacle(x,z,r,true)}))p=q}
+ for(let k=0;k<30&&!p;k++){let q=at(s+k*2,wide(s)+(isBike?.62:.4)),r=isBike?.5:.98;if(![-1.8,0,1.8].some(t=>{let x=q.x+sin(q.a)*t,z=q.z-cos(q.a)*t;return inside(x,z)||obstacle(x,z,r,true)}))p=q}
  if(!p)continue
  let v=motor(isBike,pick([0xeae9dc,0x395268,0x8a3e31,0xadaba4]))
  park(v,p.x,p.z,p.a);vehicles.push(v)
@@ -1400,7 +1444,7 @@ const ambulance=recruit([live?'suv':'suv',0xf6f6f2]);ambulance.service=true;traf
 const roads_=createTraffic({barriers:()=>earth_?earth_.things():[],park,floorY,inside,valid,hidden,vehicleAt,halfOf,live,net:()=>game.net,avatar:()=>avatar,ride:()=>ride,speed:()=>speed,wet:()=>wet||aboard(),parked:()=>vehicles,folk:()=>crowd,grip:()=>game.grip,aside:(p,g)=>town.aside(p,g),hour:()=>game.on?game.S.hour:10,weather:()=>game.on?game.S.weather:'clear',
  horn(g,k=1){const d=dist(g.position,avatar);if(d<80)sound?.horn(g.userData.model,k*clamp(1.1-d/75),d)},shout(g){const w=drivers_.get(g);if(w)voices?.say({g:w},LINES.road[rnd()*LINES.road.length|0])}},traffic,stage?stage.q.cars:9)
 // ---- the police
-const cruisers=Array.from({length:stage?{low:2,medium:3,high:4,ultra:5}[stage.q.name]:2},()=>{const g=motor(false,0xf1efe8,live?'police':'suv');g.visible=false;g.userData.police=true;return g}),fleets=[vehicles,traffic,cruisers]
+const cruisers=Array.from({length:stage?{low:2,medium:3,high:4,ultra:5,cinematic:5}[stage.q.name]:2},()=>{const g=motor(false,0xf1efe8,live?'police':'suv');g.visible=false;g.userData.police=true;return g}),fleets=[vehicles,traffic,cruisers]
 // The nearest place to stand beside the carriageway, so nobody on duty holds up the road.
 function verge(x,z){
  const h=floorY(x,z);for(let r=0;r<11;r+=.5)for(let i=0;i<(r?20:1);i++){const a=x+r*cos(i*TAU/20),b=z+r*sin(i*TAU/20),q=roadAt(a,b);if((q.segment?.w<2||q.gap>.55)&&valid(a,b)&&!inside(a,b)&&!roomAt(a,b)&&!obstacle(a,b,.42)&&abs(floorY(a,b)-h)<1.2)return {x:a,z:b}}
@@ -1416,7 +1460,7 @@ const law=createPolice({town,floorY,obstacle,roomAt,safe,hidden,vehicleAt,human:
  baton(p){p.g.actor?.play('cross',{rate:1.2});const at=clock;later.push({t:.32,run(){if(dist(p,avatar)<1.9&&!p.rag&&health>0){hurt(7);pushX+=sin(p.h)*2.4;pushZ-=cos(p.h)*2.4;player.actor?.play('hit',{part:true});tone(120,.08,70,true)}}});void at},
  crunch(c,h){if(dist(c.s,avatar)<60){burst(h.x,c.g.position.y+.5,h.z,0xffad43,8,.04);sound?.crash(clamp(h.power*.06,.1,.8)*clamp(1.2-dist(c.s,avatar)/60));dent(c.g,h.power*1.2,-Math.sign(h.along||1),[h.x,c.g.position.y+.5,h.z],h.nx,h.nz)}
   if(h.other?.v===ride&&ride&&h.power>2.5){dent(ride,h.power*1.5,1,[h.x,ride.position.y+.5,h.z],-h.nx,-h.nz);hurt(min(20,h.power*1.1));shake=max(shake,min(1,h.power/10))}},
- busted:n=>arrest(n)},{officers:stage?{low:4,medium:6,high:8,ultra:10}[stage.q.name]:4,cars:cruisers.length})
+ busted:n=>arrest(n)},{officers:stage?{low:4,medium:6,high:8,ultra:10,cinematic:10}[stage.q.name]:4,cars:cruisers.length})
 // Things that happen a moment from now.
 const later=[]
 function arrest(n){
@@ -1501,7 +1545,7 @@ function safe(x,z,allowWater=true){
 }
 function travel(x,z){
  law.reset()
- stopBoard();sit(null);getUp(true);rising=0;if(ride)ride.userData.ridden=false;ride=null;cable=cableway.ride=null;outings.reset();if(player.actor)player.actor.mood.board=null;scope=0;gondola.visible=false;speed=vy=air=0;avatar=safe(x,z);waypoint=null;{const r=roomAt(x,z);if(r?.store.layout&&openAt(r.store,game.S.hour)&&!obstacle(x,z,.3)){avatar={x,z};r.gate(true)}};wet=afloat(avatar.x,avatar.z);pitch=.125
+ stopBoard();sit(null);getUp(true);rising=0;if(ride)ride.userData.ridden=false;ride=null;cable=cableway.ride=null;outings.reset();if(player.actor)player.actor.mood.board=null;scope=0;gondola.visible=false;speed=vy=air=0;avatar=safe(x,z);waypoint=null;{const r=roomAt(x,z);if(r?.store.layout&&(r.plot||openAt(r.store,game.S.hour))&&!obstacle(x,z,.3)){avatar={x,z};r.gate?.(true)}};wet=afloat(avatar.x,avatar.z);pitch=.125
  if(dist(avatar,hub)>160)yaw=atan2(-460-avatar.x,avatar.z+620)
  heading=yaw;town.reset();roads_.reset()
 }
@@ -1633,6 +1677,9 @@ function boardStep(dt){
 function mountUp(v){ride=v;v.userData.touched=true;shutBonnet(v);v.userData.down=v.userData.push=null;v.userData.ridden=true;heading=-v.rotation.y;avatar=point(v.position.x,v.position.z);air=vy=speed=0;clearInput()}
 function stopBoard(){if(!boarding)return;const o=boarding;if(o.drag)letGo(o);boarding=null;if(player.actor)player.actor.mood.board=null;o.g.userData.body?.door(0,0);o.g.userData.body?.door(1,0)}
 // A chair, a bench or a bed: the player stays put until they stand up or walk off.
+let atDesk=null,custom=null // sitting at a computer, and the cafe whose customers are about
+function glassAt(a){if(a.sit){const r=rooms.find(r=>r.store.id==='cyber'),t=r?.terminals.find(t=>t.n===a.sit.seat);if(!t)return null;const [x,z]=r.f.out(r.u+t.screen.u,t.screen.v),q=r.f.ang+t.screen.t;return {p:[x-cos(q)*.02,r.y+t.screen.y,z+sin(q)*.02],turn:q,w:t.screen.w,h:t.screen.h}}
+ const L=a.role==='home'&&rooms.find(r=>r.store.home===game.S.who)?.laptop;if(!L)return null;const q=L.turn;return {p:[L.at[0]-sin(q)*.1475,L.at[1]+.1395,L.at[2]-cos(q)*.1475],turn:q,tilt:-.30,w:.306,h:.18}}
 let seated=null,inRoom_=0 // how far the eye has got used to a room
 function sit(q){
  if(seated&&player.actor)player.actor.mood.sit=false
@@ -1645,12 +1692,12 @@ function figure(id,suit=game?.S.worn||0){const look=id==='ayaan'?'hero':id,wear=
 const seatOf=key=>{const m=/^(cafe|hotel|home)_(\w+)$/.exec(key),r=m&&rooms.find(r=>m[1]==='home'?r.store.home===m[2]:r.store.layout===m[1]);if(r&&m[1]==='home')return {x:r.rest[0],z:r.rest[1],a:r.rest[2],y:r.y,stay:true};if(!r||!r[m[2]])return null;const [x,z]=r[m[2]],s=r.seats?.find(s=>hypot(s.x-x,s.z-z)<.1);return {x,z,...(s?{a:s.a,y:s.y,sit:true}:null)}}
 const nearest=p=>SITES.find(t=>hypot(t.x-p.x,t.z-p.z)<(t.near||45))?.name||(dist(p,hub)<140?'Tallital':DISTRICTS.reduce((m,d)=>hypot(d[1]-p.x,d[2]-p.z)<hypot(m[1]-p.x,m[2]-p.z)?d:m)[0])
 // What the phone's camera sees, named, with a small copy of the picture.
-function snap(){
+function snap(W=256){
  const off=q=>abs(delta(yaw,atan2(q.x-avatar.x,avatar.z-q.z))),who=crowd.filter(n=>n.on&&dist(n,avatar)<10&&off(n)<.3).length
  let subject=SITES.filter(t=>dist(t,avatar)<420&&off(t)<.34&&dist(t,avatar)>4).sort((a,b)=>dist(a,avatar)-dist(b,avatar))[0]?.name
  if(!subject)for(let t=6;t<160&&!subject;t+=6)if(inside(avatar.x+sin(yaw)*t,avatar.z-cos(yaw)*t))subject='The lake from '+nearest(avatar);else if(obstacle(avatar.x+sin(yaw)*t,avatar.z-cos(yaw)*t,.3))break
  subject??=nearest(avatar);if(who)subject=(who>1?'People near ':'Somebody near ')+subject.replace(/^The lake from /,'')
- let img=null;if(live)try{render();const c=document.createElement('canvas');c.width=256;c.height=144;c.getContext('2d').drawImage(renderer.domElement,0,0,256,144);img=c.toDataURL('image/jpeg',.72)}catch(e){console.log('Photo '+e.message)}
+ let img=null;if(live)try{render();const c=document.createElement('canvas');const H=Math.round(W*9/16);c.width=W;c.height=H;c.getContext('2d').drawImage(renderer.domElement,0,0,W,H);img=c.toDataURL('image/jpeg',.72)}catch(e){console.log('Photo '+e.message)}
  return {subject,img}
 }
 // The bonnet of a car standing still: where to stand, and the lid itself.
@@ -1779,8 +1826,8 @@ function stick(e,t){
 }
 $('hud').onpointerdown=e=>{
  audio();if(e.pointerType==='touch')desk(false)
- if(e.target.closest('button,#mini,#talk'))return
- if(game.talking)return game.act()
+ if(e.target.closest('button,#mini,#talk,#desk'))return
+ if(game.talking){game.act();return} // a handler that hands back false would cancel the click
  if(controls&&e.pointerType==='mouse'){desk(true);if(!document.pointerLockElement)controls.lock();return}
  let el=e.target.closest('.pad'),kind=el?.id||'view'
  if(Object.values(touch).some(t=>t.kind===kind))return
@@ -1971,6 +2018,7 @@ function step(dt){
  front.update(dt,avatar,game.on?game.S.hour:12,tone)
  upland.update(dt,avatar,game.on?game.S.hour:12,game.on?game.S.weather:'clear',sun.intensity,toast,game.on)
  grounds.update(dt,avatar,{hour:game.on?game.S.hour:12,yaw,busy:game.locked,ride,moving:hypot(dx,dz)>.1,playing:game.on,toast,tone,player})
+ if(game.on)sites_.tick(dt,{day:game.S.day,hour:game.S.hour,weather:game.S.weather,night:night.value})
  if(scope>0){scope-=dt;if(abs(dx)+abs(dz)>.1||ride)scope=0;yaw+=delta(yaw,bearing)*min(1,dt*5)}
  for(let e of pool)if(e.life>0){
  e.life-=dt;e.obj.position.addScaledVector(e.v,dt);e.v.y-=e.gravity*dt
@@ -2010,7 +2058,7 @@ function render(){
  if(abs(fov-cam.fov)>.002){cam.fov=fov;cam.updateProjectionMatrix()}
  if(scope>0){player.visible=false;cam.position.set(a.x+sin(bearing)*.5,alt+1.72,a.z-cos(bearing)*.5);cam.rotation.set(tilt,-yaw,0)}
  if(game.lens&&!ride){player.visible=false;cam.position.set(a.x+sin(yaw)*.22,alt+1.56,a.z-cos(yaw)*.22);cam.rotation.set(-pitch,-yaw,0)}
- {const s=screen==='start'?opening():carried&&screen==='hud'?chase():orbit_&&screen==='hud'?circle():sessions?.shot(screen==='hud'?frameTime:0,filmInput());shot=s;if(s){cam.position.set(...s.p);cam.rotation.set(s.pitch,-s.yaw,0);if(abs(cam.fov-s.fov)>.01){cam.fov=s.fov;cam.updateProjectionMatrix()}}if(stage){stage.iris=s?.iris||0;stage.focus=s?.focus||10;inRoom_+=((roomLight?.on&&!ride&&roomAt(cam.position.x,cam.position.z)?1:0)-inRoom_)*min(1,frameTime*3);stage.exposure=(s?.ev||1)*(1+.5*inRoom_)}}
+ {const s=screen==='start'?opening():glass_&&screen==='hud'?reflected():carried&&screen==='hud'?chase():orbit_&&screen==='hud'?circle():sessions?.shot(screen==='hud'?frameTime:0,filmInput());shot=s;if(s){cam.position.set(...s.p);cam.rotation.set(s.pitch,-s.yaw,0);if(abs(cam.fov-s.fov)>.01){cam.fov=s.fov;cam.updateProjectionMatrix()}}if(stage){stage.iris=s?.iris||0;stage.focus=s?.focus||10;inRoom_+=((roomLight?.on&&!ride&&roomAt(cam.position.x,cam.position.z)?1:0)-inRoom_)*min(1,frameTime*3);stage.exposure=(s?.ev||1)*(1+.5*inRoom_)}}
  if(told_>0&&(told_-=frameTime)<=0)$('captions').hidden=true
  if(flashed>0)flashed-=frameTime
  skyDome.position.copy(cam.position)
@@ -2049,7 +2097,7 @@ function render(){
  const shore=near(a),lakeNear=hypot(shore.x-x,shore.z-z)<420||wet,damp=stage.U.gPool.value>.03&&stage.q.mirror
  stage.mirrorPlane=damp&&!wet&&hypot(shore.x-x,shore.z-z)>9?{normal:slopeAt(a.x+sin(yaw)*3,a.z-cos(yaw)*3),point:vec(a.x,floorY(a.x,a.z)+.02,a.z)}:lakeNear?{normal:up,point:vec(0,-.095,0)}:null
  // Indoors the floor is the mirror, and the room itself is what polished things reflect.
- roomLight.update(props.rooms,cam.position,{lit:id=>lampsOn(id),dt:frameTime});const indoors=roomLight.on&&!ride?roomAt(cam.position.x,cam.position.z):null;stage.climate.room=roomLight.on?roomLight.room.box.id:null
+ town_.update(player.position,game?.S.hour??9,clock);if(game?.S)telly.update(rooms,player.position,game.S,clock);screens.update(frameTime);if(custom)screens.people(custom);roomLight.update(props.rooms,cam.position,{lit:id=>lampsOn(id),dt:frameTime});const indoors=roomLight.on&&!ride?roomAt(cam.position.x,cam.position.z):null;stage.climate.room=roomLight.on?roomLight.room.box.id:null
  if(indoors&&stage.q.mirror)stage.mirrorPlane={normal:up,point:vec(cam.position.x,floorY(a.x,a.z)+.012,cam.position.z)}
  {const F=stage.U.gFeet.value;let i=0;if(indoors){for(const g of [player,...crew.filter(g=>g!==player&&!g.driver&&g.visible&&g.parent?.visible&&dist(g.position,a)<9)]){if(i>5)break;F[i++].set(g.position.x,floorY(g.position.x,g.position.z),g.position.z,1)}}for(;i<6;i++)F[i].w=0}
  stage.probeAt=ride?vec(a.x,alt+1.1,a.z):indoors?vec(...(([x,z])=>[x,indoors.y+(floorY(a.x,a.z)-indoors.y)+1.35,z])(indoors.f.out(indoors.u,indoors.D/2))):shiny;stage.hidden=ride?[ride,player]:[near_ride,player]
@@ -2068,6 +2116,9 @@ let carried=null
 function chase(){const v=carried,a=-v.rotation.y+(yaw-heading)*.6,x=v.position.x-sin(a)*6.4,z=v.position.z+cos(a)*6.4;return {p:[x,max(floorY(x,z)+.6,v.position.y+2.5),z],yaw:a,pitch:-.2,fov:58}}
 // High enough that no roof stands between the camera and the place, all the way round.
 function above(o){for(;o.h<48;o.h+=3){let ok=true;for(let i=0;i<20&&ok;i++){const a=i/20*TAU;for(let k=1;k>.45&&ok;k-=.13){const x=o.x+sin(a)*o.r*k,z=o.z-cos(a)*o.r*k,top=max(floorY(o.x+sin(a)*o.r,o.z-cos(a)*o.r)+7,o.y+o.h),y=o.y+4+(top-o.y-4)*k;ok=!obstacle(x,z,1.5,false,y-floorY(x,z)-1)&&y>floorY(x,z)+1.5}}if(ok)break}return o}
+// Out of the mirror, looking back at whoever stands before it.
+let glass_=null,cuff_=null,caller_=null,brolly_=null
+function reflected(){const a=atan2(avatar.x-glass_.eye[0],glass_.eye[1]-avatar.z);return {p:[glass_.eye[0]-sin(a)*.0,glass_.y-.12,glass_.eye[1]],yaw:a,pitch:-.13,fov:64}}
 function circle(){orbit_.t+=settings.opt.calm?0:frameTime;const a=orbit_.a+orbit_.t*.06,r=orbit_.r,x=orbit_.x+sin(a)*r,z=orbit_.z-cos(a)*r,y=max(floorY(x,z)+7,orbit_.y+orbit_.h);return {p:[x,y,z],yaw:a+PI,pitch:-atan2(y-orbit_.y-4,r),fov:46}}
 function filmInput(){const k=filmKeys,o={x:(k.KeyD||0)-(k.KeyA||0)+joy.x,y:(k.KeyW||0)-(k.KeyS||0)+joy.y,up:(k.Space||0)-(k.ControlLeft||0),fast:k.ShiftLeft,yaw:filmLook.x,pitch:filmLook.y};if(filming())joy.x=joy.y=0;filmLook.x=filmLook.y=0;return o}
 const slopeAt=(x,z)=>vec((floorY(x-1,z)-floorY(x+1,z))/2,1,(floorY(x,z-1)-floorY(x,z+1))/2).normalize()
@@ -2101,11 +2152,12 @@ function frame(t){
  }
 }
 heading=yaw
+const planner_=createPlanner({$,live,esc:s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),inr,opened(on){if(on)document.exitPointerLock?.()}}),machines_=createMachines({$,live,machines:MACHINES,tone:(...a)=>tone(...a)})
 const game=createGame({
  T,scene,cam,sun,hemi,stage,dome:skyDome,water,canopy,asphalt,night,lamps,hd,$,storage:localStorage,roads:city.roads,places:[...city.places.filter(p=>!SITES.some(s=>hypot(s.x-p[1],s.z-p[2])<45)),...SITES.map(s=>[s.name,s.x,s.z])],
  blocked:(x,z)=>!!obstacle(x,z,.95,true)||inside(x,z),
  prop(parts){let g=grp();for(let [c,...p] of parts)box(g,c,...p);weld(g);g.visible=false;return g},
- rooms,roomAt,stalls:[...front.stalls,...outings.stalls],BEDS,uses:[...rooms.flatMap(r=>(r.store.layout==='cinema'?[]:r.seats||[]).map(q=>({...q,r:.8,label:'Sit down',run:g=>g.sit(q)}))),...grounds.uses,...front.uses,...upland.uses,...outings.uses,...civic.uses],light:front.light,admit:what=>what==='golf'?grounds.links.start():upland.admit(),round:grounds.links.card,board:board_,scope(a,t){scope=8;bearing=a;tilt=t}, earth:()=>earth_,guide:q=>{waypoint=q;toast('Marked on the map')},human,park,safe,verge,floorY,toast,tone,travel,screenMode,clearInput,restore,player,
+ rooms,roomAt,stalls:[...front.stalls,...outings.stalls],BEDS,uses:[...rooms.flatMap(r=>(r.store.layout==='cinema'?[]:r.seats||[]).map(q=>({...q,r:.8,label:'Sit down',run:g=>g.sit(q)}))),...grounds.uses,...front.uses,...upland.uses,...outings.uses,...civic.uses],light:front.light,admit:what=>what==='golf'?grounds.links.start():upland.admit(),round:grounds.links.card,board:board_,scope(a,t){scope=8;bearing=a;tilt=t}, earth:()=>earth_,sites:()=>sites_,planner:o=>planner_.open(o),machine:(k,f)=>machines_.play(k,f),drafting:()=>planner_.on||machines_.on,guide:q=>{waypoint=q;toast('Marked on the map')},human,park,safe,verge,floorY,toast,tone,travel,screenMode,clearInput,restore,player,
  kind:()=>ride?ride.userData.bike?'bike':'car':null,slot:()=>vehicles.indexOf(ride),vid:()=>ride?.userData.vid,
  closest(kind){let best=null,d=1e9;for(let v of vehicles)if(!!v.userData.bike===(kind==='bike')&&v.userData.integrity>0&&dist(v.position,avatar)<d){best=v;d=dist(v.position,avatar)}return best},
  supply(i){repair(i);{const v=vehicles[i],c=cond(v),t=tank(v.userData.model);c.fuel=max(c.fuel,t.cap*.3)}if(i)park(vehicles[1],-68.1,-42.26,1.62);else park(vehicles[0],-74.7,-42.15,-1.5)},
@@ -2131,10 +2183,22 @@ const game=createGame({
  garage:()=>vehicles.filter((v,i)=>i<2||v.userData.touched).map((v,i)=>[v,i<2||v.userData.kept?0:1,i]).sort((a,b)=>a[1]-b[1]||a[2]-b[2]).slice(0,18).map(([v])=>({...(v.userData.kept?{kept:1}:null),id:v.userData.vid,x:v.position.x,z:v.position.z,a:-v.rotation.y,ok:v.userData.integrity,c:cond(v),...(v.userData.vid[0]==='s'?{made:[!!v.userData.bike,v.userData.color??0x8b989c,v.userData.model]}:null)})),
  homes,civic,pictures,events,rescue,counter:(g,p)=>outings.counter(g,p),outing:g=>outings.reach(g),anchor:()=>outings.anchor(),sit,get seated(){return seated},spot:seatOf,figure,snap,district:nearest,nose:noseOf,mark:q=>{waypoint=q},touch:()=>live&&document.body.className!=='desk',buzz:()=>{controls?.rumble(.25);try{live&&navigator.vibrate?.(180)}catch{}},
  flash(){$('hit').style.opacity=0;flashed=.16},wanted:()=>law.stars>0,unwell:()=>stun>0||tumble||rising>0||aboard()||!!boarding||wet,owned:()=>vehicles.filter((v,i)=>i<2||v.userData.touched),
+ // The computers: what the glass in the room shows, who sits at the others, and where printed sheets hang.
+ desk:(p,back)=>game.cyber.counter(p,back),desktone(k){const q={click:[1250,.03,1100],key:[1700+400*Math.random(),.018,1500],print:[180,.5,210],scan:[320,.7,520],won:[660,.3,990]}[k];if(q)tone(...q)},
+ monitor:a=>screens?.mirror(a,a&&glassAt(a)),typing(on,low){if(player.actor)player.actor.mood.board=on?typing(true,low):null;atDesk=on?{low}:null},
+ posters:l=>screens?.posters(l,id=>{const r=rooms.find(r=>r.store.id===id);if(!r)return null;const q=r.bill||{u:r.u+r.W/2-.42,v:-.06},[x,z]=r.f.out(q.u,q.v);return {p:[x,r.y+1.62,z],turn:r.f.ang}}),
+ // The tailor: how far the sleeves reach, the view out of her glass, and whoever has come in to ask.
+ cuff(cm){cuff_=cm??null},glass(G){glass_=G||null;if(live)renderer.domElement.style.transform=G?'scaleX(-1)':'';if(G){avatar={x:G.at[0],z:G.at[1]};heading=yaw=atan2(G.eye[0]-avatar.x,avatar.z-G.eye[1]);pushX=pushZ=0}},
+ caller(store,id){const r=store&&rooms.find(r=>r.store.id===store),b=r&&(r.bill||{u:r.u+r.W/2-.42});if(!r||!r.open){if(caller_)caller_.visible=false;return null}
+  if(!caller_){caller_=human(false,0x7b3f52,'caller');caller_.userData.keep=true;scene.add(caller_)}
+  const u=max(r.u-r.W/2+.9,min(r.u+r.W/2-.9,b.u+(b.u>r.u?-.5:.5)));let at=null;for(const v of [1.05,1.35,1.7,2.1]){const [x,z]=r.f.out(u,v);if(!obstacle(x,z,.26)){at=[x,z];break}}if(!at)at=r.f.out(r.u,1.3);caller_.visible=true;caller_.position.set(at[0],r.y,at[1]);caller_.rotation.y=-atan2(r.door[0]-at[0],at[1]-r.door[1]);caller_.pose(0,.03,false,false,false);return {x:at[0],z:at[1]}},
+ customers(l,r){if(screens&&r&&(l||custom)){screens.customers(l,r);custom=l?r:null}},
  phoning(o){if(o)document.exitPointerLock?.()},reload:()=>location.reload(),
  fallen:()=>crowd.find(n=>n.on&&n.hp<=0&&n.rag&&!n.role&&dist(n,avatar)<2.4),revive(p,hp){p.hp=hp;p.rest=.3},
  curtain(name,run){$('curtain').textContent=name;$('curtain').className='on';later.push({t:.85,run},{t:1.6,run(){$('curtain').className=''}})},
- arrive(at,p,id,hp){figure(id);travel(at.x,at.z);health=hp||100;if(p?.kind)this.remount(p.slot,p.kind,p);else if(p)heading=yaw=p.yaw||0},
+ // Somebody who was upstairs in a house of their own comes back upstairs.
+ upstairs(p){avatar=point(p.x,p.z);sites_.tick(0,{day:game.S.day,hour:game.S.hour,weather:game.S.weather,night:0});const s=sites_.at||sites_.own.find(s=>s.room&&hypot(s.P.at[0]-p.x,s.P.at[1]-p.z)<20);if(s)sites_.enter(s.id,p.up||0)},
+ arrive(at,p,id,hp){figure(id);if(p)this.upstairs(p);travel(at.x,at.z);health=hp||100;if(p?.kind)this.remount(p.slot,p.kind,p);else if(p)heading=yaw=p.yaw||0},
  cond,bonnetAt,openBonnet,shutBonnet,service,get lifted(){return lifted},pumps,PUMP,near:(p,r,ok=()=>true)=>vehicles.filter(v=>v.visible&&ok(v)&&dist(v.position,p)<r).sort((a,b)=>dist(a.position,p)-dist(b.position,p))[0]||null,
  setGarage(list){list.forEach((v,i)=>{
   let g=vehicles.find(g=>g.userData.vid===(v.id??'v'+i));if(!g&&v.made){g=motor(...v.made);g.userData.model??=v.made[2];g.userData.color??=v.made[1];g.userData.vid=v.id;street=max(street,+v.id.slice(1));vehicles.push(g)}if(!g)return
@@ -2160,8 +2224,13 @@ const sessions=createSessions({$,esc:s=>String(s).replace(/[&<>"]/g,c=>({'&':'&a
  record(){try{const bits=[],r=new MediaRecorder(renderer.domElement.captureStream(30),{videoBitsPerSecond:12e6});r.ondataavailable=e=>bits.push(e.data);r.onstop=()=>save_('nainital-'+Date.now()+'.webm',URL.createObjectURL(new Blob(bits,{type:'video/webm'})));r.start();return r}catch(e){toast('This device cannot record film');return null}}})
 const radio=createRadio({time:()=>clock,say:toast,news:()=>[game.sky.now.label+' over the lake at '+game.radioClock()+'.',...game.radioNews()]})
 const atlas=createAtlas({$,places:SITES.map(s=>[s.name,s.x,s.z]).concat(city.places),shops:()=>game.shops,S:game.S,from:()=>avatar,net:()=>game.net,clock:h=>game.radioClock(h),esc:s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),
- extra:()=>[...outings.stops.map(s=>({name:s.name+' bus stop',kind:'Bus stop',tags:'bus transit',x:s.pole.x,z:s.pole.z})),...outings.piers.map(p=>({name:p.name+' boats',kind:'Boat stand',x:p.end.x,z:p.end.z})),...homes.homes.filter(h=>h.who===game.S.who).map(h=>({name:'Home',kind:'Your home',x:h.r.door[0],z:h.r.door[1]})),...game.dealings.fleet().map(f=>[f,game.world.byId(f.vid)]).filter(q=>q[1]).map(([f,v])=>({name:f.name,kind:'Your vehicle',x:v.position.x,z:v.position.z})),...game.people.filter(p=>p.here).map(p=>({name:p.name,kind:'Person',x:p.x,z:p.z}))],
+ extra:()=>[...game.holdings.marks(),...outings.stops.map(s=>({name:s.name+' bus stop',kind:'Bus stop',tags:'bus transit',x:s.pole.x,z:s.pole.z})),...outings.piers.map(p=>({name:p.name+' boats',kind:'Boat stand',x:p.end.x,z:p.end.z})),...homes.homes.filter(h=>h.who===game.S.who).map(h=>({name:'Home',kind:'Your home',x:h.r.door[0],z:h.r.door[1]})),...game.dealings.fleet().map(f=>[f,game.world.byId(f.vid)]).filter(q=>q[1]).map(([f,v])=>({name:f.name,kind:'Your vehicle',x:v.position.x,z:v.position.z})),...game.people.filter(p=>p.here).map(p=>({name:p.name,kind:'Person',x:p.x,z:p.z}))],
  go(o){selected={x:o.x,z:o.z,name:o.name};mx=o.x;mz=o.z;zoom=max(zoom,5);$('pin').hidden=false;pinned();drawMap(true)}})
+let soles=0,left_=1 // how wet the shoes still are
+function footfall(wetness){
+ const inside=roomAt(avatar.x,avatar.z);if(!inside){soles=min(1,wetness*1.3);return}
+ if(soles<.12)return;left_=-left_;const c=cos(heading),s=sin(heading);fx.print(avatar.x+c*.1*left_,floorY(avatar.x,avatar.z),avatar.z+s*.1*left_,s,-c,soles*.34);soles*=.86
+}
 function pinned(){if(!selected)return;$('star').textContent=atlas.pinned(selected)>=0?'Forget':'Save';$('trip').textContent=(selected.name?selected.name+' · ':'')+atlas.trip(selected)}
 $('star').onclick=()=>{if(!selected)return;const t=roadAt(selected.x,selected.z).name||'Marked place';toast(atlas.pin(selected,selected.name||t)?'Saved on the map':'Forgotten');pinned();drawMap(true)}
 // ---- together, and through a headset
@@ -2179,7 +2248,7 @@ if(live){
 if(live)for(const m of MODES){const b=document.createElement('button');b.innerHTML='<b>'+m.name+'</b><span>'+m.text+'</span>';b.onclick=()=>{audio();sessions.start(m.id)};$('modes').append(b)}
 $('modesBtn').onclick=()=>{$('modes').hidden=!$('modes').hidden;$('joinForm').hidden=$('modes').hidden};$('start').onpointerdown=()=>audio();settings.apply();settings.draw()
 if(live)stage.ready.then(()=>loadCast(stage,renderer)).then(cast=>{
- const eye=vec(),head=vec(),aimAt=vec(),near_=vec(),off=vec(),turn=new T.Quaternion();window.dev&&(dev.cast=cast)
+ const eye=vec(),head=vec(),aimAt=vec(),near_=vec(),off=vec(),turn=new T.Quaternion();window.dev&&Object.assign(dev,{cast,planner:planner_,machines:machines_})
  const solid=(x,z,r,y)=>{const h=y-floorY(x,z);return !!obstacle(x,z,r,false,h)},level=(x,z)=>afloat(x,z)?-.25:tread(x,z)??floorY(x,z)
  // Keep a falling body out of the cars around it: over the bonnet, against the doors or across the roof.
  const metal=garage_
@@ -2197,7 +2266,23 @@ if(live)stage.ready.then(()=>loadCast(stage,renderer)).then(cast=>{
   if(!g.who&&g!==player)a.root.scale.setScalar((g.child?.80:.95)+.10*chance(g.serial,7,3))
   for(const o of [...g.children])if(o!==a.root&&o!==gun)o.visible=false
   g.actor=a;g.pose=(phase,run,bike,aiming,swim)=>{a.mood.aim=aiming;a.mood.swim=swim}
-  if(g===player){a.mood.own=true;sidearm=pistol();gun.clear();gun.add(sidearm.g);muzzle=sidearm.flash;a.attach(gun,'hand_r',SEAT.off,SEAT.rot)}
+  if(g===player){a.mood.own=true;sidearm=pistol();gun.clear();gun.add(sidearm.g);muzzle=sidearm.flash;a.attach(gun,'hand_r',SEAT.off,SEAT.rot);sleeves(a)}
+ }
+ // The ends of the sleeves of the jacket that was cut to fit: a band of the same cloth that reaches as far as it was sewn.
+ const CLOTH=new T.MeshStandardMaterial({color:0x2c3262,roughness:.95,side:T.DoubleSide})
+ function sleeves(a){a.cuffs=['l','r'].map(s=>{const J=a.f.J,e=J[a.bone('lowerarm_'+s)],h=J[a.bone('hand_'+s)],d=h.clone().sub(e).normalize(),L=e.distanceTo(h),g=new T.Group(),m=new T.Mesh(new T.CylinderGeometry(.047,.044,1,14,1,true),CLOTH),hem=new T.Mesh(new T.TorusGeometry(.0455,.0045,6,16),CLOTH);hem.rotation.x=PI/2;m.castShadow=true;g.add(m,hem);a.attach(g,'lowerarm_'+s,d.clone().multiplyScalar(L),new T.Quaternion().setFromUnitVectors(up,d));return {g,m,hem}})}
+ function trim(a){const reach=cuff_??game.S.net?.people[game.S.who]?.fit,on=reach!=null&&WARDROBE[game.S.who]?.[game.S.worn]?.[2]==='jacket';for(const c of a.cuffs||[]){c.g.visible=on&&a.level!==2;if(!on||c.cm===reach)continue;c.cm=reach;const end=reach/100,len=.07+end;c.m.scale.y=len;c.m.position.y=end-len/2;c.hem.position.y=end}}
+ // An umbrella: up in the rain, shaken and folded at the door.
+ const brolly=(()=>{const g=new T.Group(),black=new T.MeshStandardMaterial({color:0x15181d,roughness:.7,side:T.DoubleSide,flatShading:true}),rod=new T.MeshStandardMaterial({color:0x6b6f73,roughness:.35,metalness:.8}),wood=new T.MeshStandardMaterial({color:0x5b3a22,roughness:.5}),open=new T.Group(),shut=new T.Mesh(new T.ConeGeometry(.045,.62,10,1,true),black),R=.56,cap=new T.SphereGeometry(1,8,5,0,PI*2,0,1.02)
+  const P=cap.attributes.position,top=Math.cos(1.02),wide=sin(1.02);for(let i=0;i<P.count;i++){const x=P.getX(i)/wide,z=P.getZ(i)/wide,y=(P.getY(i)-top)/(1-top),r=hypot(x,z);P.setXYZ(i,x*R,y*.20-(r>.98?.0:0),z*R)}cap.computeVertexNormals();const c=new T.Mesh(cap,black);c.castShadow=true;open.add(c)
+  for(let i=0;i<8;i++){const a=i/8*PI*2+PI/2,r=new T.Mesh(new T.CylinderGeometry(.0022,.0022,.40,4),rod);r.position.set(sin(a)*.18,.045,cos(a)*.18);r.rotation.set(0,a,0);r.rotateX(PI/2-.42);open.add(r)}
+  open.position.y=.74;const s=new T.Mesh(new T.CylinderGeometry(.005,.005,1.04,6),rod);s.position.y=.44;const tip=new T.Mesh(new T.ConeGeometry(.007,.06,6),rod);tip.position.y=.98;const hook=new T.Mesh(new T.TorusGeometry(.035,.010,8,14,PI),wood);hook.position.set(.035,-.13,0);hook.rotation.z=PI;const grip=new T.Mesh(new T.CylinderGeometry(.011,.011,.15,8),wood);grip.position.y=-.06
+  shut.position.y=.42;shut.rotation.x=PI;g.add(open,shut,s,tip,hook,grip);g.visible=false;scene.add(g);return {g,open,shut,up:false,k:0,was:false}})();brolly_=brolly
+ function shade(dt,a){
+  const wet_=['rain','storm'].includes(game.S.weather),out=!roomAt(avatar.x,avatar.z)&&!aboard(),want=game.on&&game.S.items?.umbrella>0&&wet_&&out&&!ride&&!wet&&!tumble&&!game.lens&&!game.phone.open&&!game.calls.busy&&aim<=0&&screen==='hud'
+  if(brolly.was&&!want&&wet_&&!out&&!ride){brolly.fold=1.4;toast('Umbrella shaken and folded',2)}brolly.was=want;brolly.up=want;brolly.fold=max(0,(brolly.fold||0)-dt);brolly.k+=((want?1:0)-brolly.k)*min(1,dt*7)
+  const g=brolly.g;g.visible=player.visible&&(brolly.k>.05||brolly.fold>0);if(!g.visible)return
+  a.world('hand_l',g.position);const lean_=want?.10:0;g.rotation.set(want?-lean_*cos(yaw):0,-yaw,want?lean_*sin(yaw)*.3:PI*.96,'YXZ');if(want)g.rotation.set(-.06,-yaw,-.18,'YXZ');brolly.open.visible=want;brolly.shut.visible=!want;brolly.open.scale.set(mix(.25,1,brolly.k),1,mix(.25,1,brolly.k))
  }
  stage.hooks.push(dt=>{
   let made=0;cam.getWorldPosition(eye);cam.getWorldDirection(aimAt);if(player.actor)player.actor.world('head',head)
@@ -2208,12 +2293,13 @@ if(live)stage.ready.then(()=>loadCast(stage,renderer)).then(cast=>{
    if(g.driver&&!g.driver.userData.body)continue
    if(!g.actor){if(made>1)continue;made++;join(g)}
    const a=g.actor,m=a.mood;a.lod(g===player?d*.4:d,q_)
-   if(g===player){m.air=air;m.vy=vy;m.aimPitch=-pitch;m.talk=false;m.pose=game.calls.busy?'phone':game.phone.open?'text':null;m.hands=game.lens?'photo':null;m.look=ride||stun||game.phone.open?null:near_.copy(eye).addScaledVector(aimAt,30);m.still=false}
+   if(g===player){m.air=air;m.vy=vy;if(atDesk&&!m.board)m.board=typing(true,atDesk.low);m.aimPitch=-pitch;m.talk=false;m.pose=game.calls.busy?'phone':game.phone.open?'text':null;m.hands=game.lens?'photo':glass_?'fit':brolly_?.up?'brolly':null;m.look=ride||stun||game.phone.open?null:near_.copy(eye).addScaledVector(aimAt,30);m.still=false}
    else if(g.driver){m.still=true;m.look=null;if(g.board)m.board=g.board}else{const p=m.person;m.talk=g===speaker||!!p?.talking;m.look=p?.look?p.look===avatar?head:off.set(p.look.x,g.position.y+1.55,p.look.z).clone():d<9&&dist(g.position,avatar)<3.4&&player.visible?head:null;m.cold=game.S.weather==='snow'}
    g.wait=(g.wait||0)+dt;const every=d<30?0:d<70?1/30:1/15;if(g.wait>=every){a.update(min(.1,g.wait));g.wait=0}
+   if(g===player){trim(a);shade(dt,a)}
   }
  })
-}).catch(e=>console.log('Cast '+e.message))
+}).catch(e=>console.error('Cast '+e.message))
 const voices=live?createVoices(cam,$('hud')):null
 // Vehicles: fit each model when it is first near, then drive its wheels, lamps and passengers from the simulation.
 let shiny=null,near_ride=null,wailing=0,aroundIn=0;const about={}
@@ -2226,7 +2312,7 @@ if(live)stage.ready.then(()=>loadRides(stage)).then(kit=>{
  stage.hooks.push(dt=>{
   cam.getWorldPosition(eye);const on=lampOn(),time=clock,sirens=[];wailing=0;lit.length=0;shiny=null;near_ride=null;let best=9
   for(const g of garage_){
-   const ud=g.userData,d=eye.distanceTo(g.position);if(!ud.body){if(d<210&&g.visible)kit.fit(g);else continue}
+   const ud=g.userData,d=eye.distanceTo(g.position);if(ud.shown)g.visible=d<40;if(!ud.body){if(d<210&&g.visible)kit.fit(g);else continue}
    if(!g.visible)continue;const b=ud.body,own=g===ride;if(ud.lidTo!=null){ud.lid=clamp((ud.lid||0)+(ud.lidTo?1:-1)*dt*1.5,0,1);b.bonnet(ud.lid);if(!ud.lid&&!ud.lidTo)ud.lidTo=null}const beat_=!own&&cruisers.includes(g)?law.car(g):null,driven=own||traffic.includes(g)||!!beat_?.crew;b.lod(d,q_);if(d<60&&!ud.bike)b.wipe(driven&&game.rain>.04?time*(game.rain>.5?5.4:3.1)+(ud.phase_??=rnd()*6):null,dt)
    if(d<best&&!ud.bike&&!ride){best=d;near_ride=g;shiny=p.copy(g.position).setY(g.position.y+1.1).clone()}
    if(own){b.pose(body,dt);b.lights(on,body.brake>.08||speed<-.3?1:0)}
@@ -2241,7 +2327,7 @@ if(live)stage.ready.then(()=>loadRides(stage)).then(kit=>{
    const w=drivers.get(g);if(w){w.visible=d<75&&!ud.push;if(ud.push&&ud.bike&&!ud.spilt&&w.actor){ud.spilt=true;spill(g,w)}else if(!ud.push&&!ud.down)ud.spilt=false;if(w.actor&&!w.actor.mood.board)w.actor.mood.ride=b.seatFor(w.pose_??={stoop:ud.model==='bike'?.20:.06,brake:0,gas:0,lean:0,stand:0})}
   }
   // Headlamps light the road; the nearest vehicles come first.
-  lit.sort((a,b)=>a[0]-b[0]);stage.climate.carried=lit.slice(0,stage.q.lights>5?4:1).map(([,g,b])=>{const l=b.info.lamps[0],x=g.userData.bike?0:l[0]*.0;p.set(x,l[1],l[2]-.15).applyQuaternion(g.quaternion).add(g.position);fwd.set(0,-.13,-1).normalize().applyQuaternion(g.quaternion);return {p:[p.x,p.y,p.z],d:[fwd.x,fwd.y,fwd.z],color:[1,.92,.78],power:(g.userData.bike?190:330)*on,range:g.userData.bike?34:46,cone:.80,soft:.17}})
+  lit.sort((a,b)=>a[0]-b[0]);stage.climate.carried=lit.slice(0,stage.q.lights>5?4:1).map(([,g,b])=>{const l=b.info.lamps[0],x=g.userData.bike?0:l[0]*.0;p.set(x,l[1],l[2]-.15).applyQuaternion(g.quaternion).add(g.position);fwd.set(0,-.13,-1).normalize().applyQuaternion(g.quaternion);return {p:[p.x,p.y,p.z],d:[fwd.x,fwd.y,fwd.z],color:[1,.92,.78],power:(g.userData.bike?95:165)*on,range:g.userData.bike?34:46,cone:.80,soft:.17}})
   // The beacon sweeps the street around it.
   if(sirens.length&&stage.q.lights>5){const [,g,red]=sirens.sort((a,b)=>a[0]-b[0])[0];p.set(0,2.3,0).applyQuaternion(g.quaternion).add(g.position);const a=clock*9;stage.climate.carried=[{p:[p.x,p.y,p.z],d:[cos(a)*.8,-.5,sin(a)*.8],color:red?[1,.06,.04]:[.08,.2,1],power:90+240*on,range:26,cone:.25,soft:.5},...stage.climate.extra.slice(0,3)]}
   if(player.actor){
@@ -2253,6 +2339,7 @@ if(live)stage.ready.then(()=>loadRides(stage)).then(kit=>{
  function spill(g,w){const u=g.userData.push,n=town.folk.find(n=>!n.on)||town.folk.filter(n=>!n.rag&&!n.role&&hidden(n.x,n.z))[0];if(!n)return;Object.assign(n,{hp:100,plan:[],lead:null,mates:0,panic:0,role:null,sit:null});town.put(n,g.position.x,g.position.z,-g.rotation.y);if(n.g.actor)n.g.actor.stop();town.strike(n,u.vx*.8,u.vz*.8,40,2,2)}
  // Tyre marks and smoke, exhaust, dust, spray and breath.
  function effects(dt){
+  if((wisp+=dt)>.4){wisp=0;for(const [x,y,z] of steamers)if(abs(x-eye.x)<5&&abs(z-eye.z)<5&&abs(y-eye.y)<3)fx.puff(x,y,z,{tint:[.8,.82,.85],from:.012,to:.07,life:1.5,rise:.11,alpha:.10,spread:.02,wind:.05,floor:y-1})}
   puffAt+=dt;stepAt+=dt;const cold=game.on?(game.S.hour<10||game.S.hour>17):true,wetness=stage.U.gWet.value,snowy=stage.U.gSnow.value>.4
   if(ride?.userData.body){
    const b=ride.userData.body,i=b.info,c=cos(heading),s=sin(heading),two=ride.userData.bike;let k=0
@@ -2276,7 +2363,7 @@ if(live)stage.ready.then(()=>loadRides(stage)).then(kit=>{
   // Feet: dust or splashes when running, and a puff on landing.
   if(!ride&&!wet&&!aboard()&&!tumble){
    const v=hypot(pushX,pushZ);if(wasAir>.5&&!air){const y=floorY(avatar.x,avatar.z);for(let i=0;i<4;i++)fx.puff(avatar.x,y+.05,avatar.z,{tint:snowy?[.9,.93,1]:[.5,.42,.33],from:.08,to:.7,life:.7,alpha:.22,floor:y,spread:1.2})}
-   if(v>.7&&!air&&stepAt>(v>3.4?1.25/v:.78/max(1,v))){stepAt=0;sound?.step(clamp(v/7),snowy?'snow':wetness>.5?'water':earthy(avatar.x,avatar.z)?'soil':'road');if(v>3.4){const y=floorY(avatar.x,avatar.z);if(wetness>.4)fx.spray(avatar.x,y+.03,avatar.z,4,{speed:.8,up:1.1,floor:y});else if(earthy(avatar.x,avatar.z)||snowy)fx.puff(avatar.x,y+.04,avatar.z,{tint:snowy?[.9,.93,1]:[.5,.41,.31],from:.06,to:.45,life:.6,alpha:.18,floor:y,spread:.5})}}
+   if(v>.7&&!air&&stepAt>(v>3.4?1.25/v:.78/max(1,v))){stepAt=0;footfall(wetness);sound?.step(clamp(v/7),snowy?'snow':wetness>.5?'water':earthy(avatar.x,avatar.z)?'soil':'road');if(v>3.4){const y=floorY(avatar.x,avatar.z);if(wetness>.4)fx.spray(avatar.x,y+.03,avatar.z,4,{speed:.8,up:1.1,floor:y});else if(earthy(avatar.x,avatar.z)||snowy)fx.puff(avatar.x,y+.04,avatar.z,{tint:snowy?[.9,.93,1]:[.5,.41,.31],from:.06,to:.45,life:.6,alpha:.18,floor:y,spread:.5})}}
   }
   wasAir=air
   // Swimming strokes, boats and wading stir the lake.
@@ -2285,13 +2372,15 @@ if(live)stage.ready.then(()=>loadRides(stage)).then(kit=>{
   hot.length=0;const warm=(x,y,z,k,w,h)=>{const d=hypot(x-eye.x,y-eye.y,z-eye.z);if(d<13&&d>.8)hot.push([d,x,y,z,k*(1-d/13),w,h])}
   if(ride?.userData.body?.info.exhaust&&!tumble){p.set(...ride.userData.body.info.exhaust).applyQuaternion(ride.quaternion).add(ride.position);warm(p.x,p.y+.16,p.z,.55,.16,.22)}
   for(const g of garage_)if(g.visible&&g.userData.integrity<45&&!g.userData.bike){const a=-g.rotation.y;warm(g.position.x+sin(a)*1.5,g.position.y+1.35,g.position.z-cos(a)*1.5,1,.6,.5)}
-  for(const s of front.stalls)if(s.open&&['momos','tea','corn'].includes(s.store.kind))warm(s.lamp[0],s.lamp[1]-.75,s.lamp[2],.8,.42,.42)
+  for(const s of front.stalls)if(s.open&&['momos','tea','corn'].includes(s.store.kind)){warm(s.lamp[0],s.lamp[1]-.75,s.lamp[2],.8,.42,.42)
+   // Steam from the pots, smoke from the coals. A cold day shows more of it.
+   const d=hypot(s.lamp[0]-eye.x,s.lamp[2]-eye.z);if(d<16&&rnd()<dt*(cold?9:6)){const e=s.store.kind==='momos'?(rnd()<.5?-.85:.05):-.75,a=s.face,corn=s.store.kind==='corn';fx.puff(s.lamp[0]+cos(a)*e,s.lamp[1]-(corn?1.0:.55),s.lamp[2]-sin(a)*e,{tint:corn?[.5,.5,.52]:[.92,.94,1],from:.05,to:.42,life:1.7,drag:1.2,rise:.34,alpha:corn?.10:.2,spread:.12,floor:s.lamp[1]-1.4,wind:.5})}}
   hot.sort((a,b)=>a[0]-b[0]);const H=stage.pipe.uniforms;for(let i=0;i<4;i++){const h=hot[i],v=H.heat.value[i];v.w=0;if(!h)continue;p.set(h[1],h[2],h[3]).project(cam);if(p.z>1||abs(p.x)>1.3||abs(p.y)>1.3)continue;const f=cam.projectionMatrix.elements;v.set(p.x*.5+.5,p.y*.5+.5,0,h[4]);H.heatSize.value[i].set(h[5]*f[0]/h[0]*.5,h[6]*f[5]/h[0]*.5)}
   if(cold&&player.actor&&!ride&&!wet){const every=sprint?.9:winded?1.1:3.2;if(clock%every<dt){player.actor.world('head',p);const f=heading;fx.puff(p.x+sin(f)*.14,p.y+.02,p.z-cos(f)*.14,{vx:pushX+sin(f)*.55,vz:pushZ-cos(f)*.55,vy:.05,tint:[.9,.93,1],from:.03,to:.34,life:1.1,drag:2.4,rise:.12,alpha:.16,spread:.08,floor:p.y-2})}}
   fx.update(stage.climate.state)
  }
-}).catch(e=>console.log('Vehicles '+e.message+' '+(e.stack||'').split('\n')[1]))
-const q_=stage?{low:.45,medium:.7,high:1.1,ultra:1.6}[stage.q.name]:1
+}).catch(e=>console.error('Vehicles '+e.message+' '+(e.stack||'').split('\n')[1]))
+const q_=stage?{low:.45,medium:.7,high:1.1,ultra:1.6,cinematic:2}[stage.q.name]:1
 upland.populate({human,park})
 grounds.populate({human,park})
 if(live)dress(scene)
@@ -2299,9 +2388,9 @@ $('loading').hidden=true
 { // the ground that changes, once the town is standing
  const lines_=data.bus.stops.map(s=>nearestRoad(game.net,{x:s.at[0],z:s.at[1]},3)?.e).filter(Boolean),legs_=[...new Set(outings.lines.flatMap(L=>outings.way(L)?.legs.map(l=>l.e)||[]))].filter(e=>!lines_.includes(e)),told=JSON.stringify(data.missions),spots=Object.values(data.places||{}).filter(p=>Array.isArray(p))
  earth_=createGround({T,S:game.S,net:game.net,live,scene,floorY,survey:(x,z)=>ground(x,z),inLake:inside,near:[hub,{x:-941,z:-1090}],must:()=>legs_,
-  avoid:q=>lines_.includes(q.e)||PREMISES.some(s=>hypot(s.at[0]-q.x,s.at[1]-q.z)<34)||hypot(q.x-hub.x,q.z-hub.z)<120||decks.has(cell(q.x,q.z)),
-  skins:()=>[...landTiles,...skins],solid:(...p)=>solid(...p),unsolid:o=>{o.h=-1;const k=[...tiles.values()].filter(l=>l.includes(o));for(const l of k)l.splice(l.indexOf(o),1)},
-  cars:()=>[...traffic,...vehicles,...cruisers],get avatar(){return avatar},human:(...p)=>human(...p),gone(g){scene.remove(g);g.traverse(o=>{if(o.userData.private)o.geometry.dispose()})},toast,
+  avoid:q=>lines_.includes(q.e)||data.plots.some(p=>hypot(p.at[0]-q.x,p.at[1]-q.z)<30)||PREMISES.some(s=>hypot(s.at[0]-q.x,s.at[1]-q.z)<34)||hypot(q.x-hub.x,q.z-hub.z)<120||decks.has(cell(q.x,q.z)),
+  skins:()=>[...landTiles,...skins],solid:(...p)=>solid(...p),unsolid,
+  cars:()=>[...traffic,...vehicles,...cruisers],get avatar(){return avatar},human:(...p)=>human(...p),gone:g=>gone_(g),toast,
   rumble(){sound?.crash(.5);shake=max(shake,.35)},dust:(p,n)=>{if(fx&&!settings.opt.noflash)for(let i=0;i<4;i++)fx.puff(p.x+(rnd()-.5)*5,floorY(p.x,p.z)+.4,p.z+(rnd()-.5)*5,{tint:[.42,.36,.28],from:.5,to:3.2,life:2.6,rise:.6,alpha:.35})},
   shaken(k){if(!settings.opt.calm)shake=max(shake,k*1.1);if(k>.12&&rnd()<.05){sound?.door?.(.4);controls?.rumble(k*.4)}},quakes:()=>!!game.S.tremors,
   places:()=>rooms.map(r=>({id:r.store.id,x:r.door[0],z:r.door[1],safe:!!r.store.home||told.includes('"'+r.store.id+'"')||['clinic','hospital','willow','school'].includes(r.store.id)||r.store.kind==='bus'})),

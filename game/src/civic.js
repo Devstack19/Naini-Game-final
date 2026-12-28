@@ -7,7 +7,7 @@ export const STOREY=3.1
 const LIFT={x0:1.7,x1:3.5,v0:7.6,v1:9.5,x:2.6},STAIR={x0:4.1,v0:4.4,v1:9.5}
 const steel=0xb4babb,white=0xf1f1ec,dark=0x26292b,teal=0x4f8a86
 // Room helpers with X counted from the middle towards the side where the street door is.
-function sided(r,w,dU,base){
+export function sided(r,w,dU,base){
  const k=kit(r,w,base),s=Math.sign(dU)||1
  return {s,k,prop:(n,X,y,v,t=0,o)=>k.prop(n,s*X,y,v,s*t,o),slab:(a,b,y0,y1,v0,v1,m)=>k.slab(s*a,s*b,y0,y1,v0,v1,m),print:(n,X,y,v,W,h,side=0)=>k.print(n,s*X,y,v,W,h,s*side),p:(X,y,v,W,h,d,c,g,t=0,tilt)=>k.put(s*X,y,v,W,h,d,c,g,s*t,tilt),solid:(a,b,c,d,h)=>k.solid(min(s*a,s*b),max(s*a,s*b),c,d,h),at:(X,v)=>r.f.out(r.u+s*X,v),
   word(t,X,v,y,W,c,turn=0){const [x,z]=r.f.out(r.u+s*X,v);w.sign(t,x,z,r.f.ang+turn,c,W,r.y+y)},lamp(X,v,y,q=.3){const [x,z]=r.f.out(r.u+s*X,v);(r.lamps||=[]).push([x,r.y+y,z]);w.lamp(x,r.y+y,z,q)}}
@@ -33,6 +33,10 @@ export function hospital(r,w,dU,door){
  // ---- floors and dados
  w.fine(r,()=>{
  slab(-h+.06,h-.06,-.02,.012,.12,L.v0-.06,'marble:cfd6d0/1.2');up.slab(-h+.06,L.x0-.09,-.02,.012,L.v0,D-.06,'marble:c3cec9/1.2');up.slab(L.x0-.09,h-.06,-.02,.012,L.v1,D-.06,'marble:c3cec9/1.2')
+ // Ceilings, and the walls round the consulting room and the lift, so that they take the baked light too.
+ {const white='plain:eceee9/1.5',paint='plain:e6ebe3/1.4',tile='tile:a9c6c0',two=(q,a,b,v0,v1)=>{q.slab(a,b,1.2,H-.02,v0,v1,paint);q.slab(a,b,0,1.2,v0,v1,tile)}
+  slab(-h+.06,S.x0,H-.022,H-.013,.2,L.v0-.06,white);slab(S.x0,h-.06,H-.022,H-.013,.2,S.v0-.05,white);up.slab(-h+.06,S.x0,H-.05,H-.042,L.v0+.06,D-.06,white);up.slab(S.x0,h-.06,H-.05,H-.042,S.v0+.05,D-.06,white)
+  two(q,-1.449,-1.442,S.v0-.05,L.v0-.07);two(q,-1.7,-1.449,S.v0-.058,S.v0-.052);slab(-2.6,-1.7,2.07,H-.02,S.v0-.058,S.v0-.052,paint);two(q,L.x1,S.x0,L.v0-.072,L.v0-.062);two(up,-h+.06,L.x0,L.v0+.062,L.v0+.070)}
  // Paint above, a tiled dado below and a rail where trolleys would knock the wall.
  const e0=.066,lined=(q,a,b,v0,v1,X,side)=>{q.slab(X,X-side*.006,1.2,H,v0,v1,'plain:e6ebe3/1.4');q.slab(X,X-side*.012,0,1.2,v0,v1,'tile:a9c6c0');q.slab(X,X-side*.04,.84,.98,v0,v1,'plastic:5f8f8c/2');void a;void b}
  for(const e of [-1,1]){lined(q,0,0,.24,e>0?S.v0-.05:L.v0-.06,e*(h-e0),e);lined(up,0,0,e>0?L.v1:L.v0+.06,D-.06,e*(h-e0),e)}
@@ -86,13 +90,14 @@ export function school(r,w,dU,door){
  // Cream wash above a painted dado, on every wall of the three rooms.
  const wash=(a,c,v0,v1)=>{slab(a,c,1.1,H,v0,v1,'plain:ebe2c8/1.4');slab(a,c,0,1.1,v0,v1,'enamel:5f7f6a/5');slab(a,c,1.08,1.12,v0-(v1-v0<.02?.006:0),v1+(v1-v0<.02?.006:0),'teak:6a4a2f')}
  for(const e of [-1,1])wash(e*(h-.066),e*(h-.074),.24,D-.06);wash(cx-.075,cx-.067,b,7.52);wash(cx+.067,cx+.075,b,7.52);wash(cx+.067,cx+.075,11.13,D-.06);wash(-h+.06,cx-.06,b+.067,b+.075);wash(-h+.06,cx,b-.075,b-.067);wash(-h+.06,cx-.06,m-.075,m-.067);wash(-h+.06,cx-.06,m+.067,m+.075);wash(-h+.06,h-.06,D-.075,D-.067)
+ slab(-h+.06,h-.06,H-.056,H-.046,.2,D-.06,'plain:eceade/1.5')
  for(const v of [7.55,8.85,9.8,11.1])slab(cx-.09,cx+.09,0,2.1,v-.035,v+.035,'teak:6a4a2f')
  // ---- hall: cups, the bell, the notice board, umbrellas
  for(const X of [-4.45,-3.35]){prop('cabinet_glass',X,0,b-.3,0,{k:[.99,1,.95]});for(const [j,y] of [.117,.673,1.193].entries())for(let i=0;i<3;i++)prop(j===0?'books':(i+j)%2?'trophy_b':'trophy',X-.32+i*.32,y,b-.3,.2*i,j===0?{k:.72}:{k:j===2?1:1.12})}
  slab(-1.95,.75,.98,2.12,b-.095,b-.07,'pine:b98d57');for(let i=0;i<8;i++)print([5,4,7,9,15,12,2,8][i],-1.62+(i%5)*.52,1.82-(i/5|0)*.52,b-.092,.36,.44);prop('bell_school',1.9,2.0,b-.07)
  for(let i=0;i<4;i++)prop('umbrella',h-.2,0,1.6+i*.13,-R,{rz:.08});prop('extinguisher',h-.07,1.35,2.5,-R)
  // ---- classroom: the board, the platform, nine double desks, a clock, maps and pictures
- slab(X0-(WX-1.4)/2,X0+(WX-1.4)/2,0,.16,b+.2,b+1.5,'teak:8a6038/1.3');prop('blackboard',X0,1.6,b+.075,0,{k:[q.s,1,1]})
+ slab(X0-(WX-1.4)/2,X0+(WX-1.4)/2,0,.16,b+.2,b+1.5,'teak:8a6038/1.3');prop('blackboard',X0,1.6,b+.077,PI)
  prop('desk_teacher',1.75,.16,b+1.0,0,{k:[.86,1,.85]});prop('globe_school',2.08,.92,b+1.0,.4);prop('book_stack',1.5,.92,b+.95);prop('newspaper',1.78,.92,b+1.05,.1,{k:.7})
  for(const v of ROWS)for(const X of COLS){prop('desk_school',X,0,v-.2,0);const n=v*7+X*3|0;prop('book_stack',X-.34,.69,v-.42,.1,{k:.75});prop(n%2?'books':'newspaper',X+.3,.69,v-.42,0,{k:.42});if(n%3)prop('satchel_'+'abcd'[n%4],X+.35,.0,v-.18,.3,{k:.8})}
  print(9,-h+.075,1.75,4.6,1.4,1.0,-1);for(let i=0;i<3;i++)print([0,2,11][i],-h+.075,1.75,6.0+i*.62,.5,.5,-1);prop('clock',X0,2.3,m-.08);for(let i=0;i<6;i++)print([10,1,3,11,0,2][i],X0-2.4+i*.95,1.6,m-.08,.6,.46)

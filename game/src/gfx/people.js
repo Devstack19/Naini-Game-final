@@ -5,7 +5,7 @@ import * as T from 'three'
 import {U,recipe} from './core.js'
 const {sin,cos,abs,min,max,hypot,PI,atan2,floor,sqrt,exp,acos}=Math,clamp=(v,a,b)=>max(a,min(b,v)),mix=(a,b,t)=>a+(b-a)*t,smooth=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)}
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),Q=()=>new T.Quaternion(),X=V(1,0,0),Y=V(0,1,0),Z=V(0,0,1),fly=new Set()
-const NAMED={dev:'dev',meera:'meera',kabir:'kabir',leela:'leela',tara:'tara',guest:'visitor',hero:'hero',police:'police',policewoman:'policewoman',boatman:'boatman',singh:'singh',lhamo:'lhamo',ayaan:'hero',kamla:'aunt',bunty:'youth',govind:'porter',nandini:'nisha',imran:'boatman',priya:'didi'},WOMEN=new Set(['meera','leela','tara','aunt','lhamo','nisha','didi','policewoman'])
+const NAMED={dev:'dev',meera:'meera',kabir:'kabir',leela:'leela',tara:'tara',guest:'visitor',hero:'hero',police:'police',policewoman:'policewoman',boatman:'boatman',singh:'singh',lhamo:'lhamo',ayaan:'hero',kamla:'aunt',bunty:'youth',govind:'porter',nandini:'nisha',imran:'boatman',priya:'didi',caller:'aunt'},WOMEN=new Set(['meera','leela','tara','aunt','lhamo','nisha','didi','policewoman'])
 // Who fills the streets, and the winter wool, down and cotton they may be wearing: outer, second and leg colours.
 const STREET=['nisha','elder','rohan','aunt','boatman','didi','visitor','singh','youth','leela','porter','tara','lhamo','rohan','didi','visitor','kabir','nisha','dev','aunt','youth','meera'],HOLD=new Set(['police','policewoman','hero'])
 const COAT=[0x23303f,0x5a2326,0x2f4a40,0x6b5836,0x37394f,0x7a4a30,0x2c2c2e,0x6e2f48,0x2a5564,0x8c8474,0x3f4a2c,0x9a5a2a,0x4c2b4e,0x1f4f6e],SILK=[0x8a2434,0x1f5a66,0x6a3b86,0xb0702a,0x2f6b45,0xa83a62,0x2c3f86,0x93502e,0x5b6a2a,0x7c2050],WOOL=[0x5b2a2c,0x6b5a2e,0x3d3f5e,0x4b4a48,0x74304a,0xa89a80,0x2f4a44,0x8a6a4a,0x2b2f38],LEGS=[0x2c3e5a,0x3b4f6c,0x23262c,0x4a4a4c,0x55493a,0x2a3340,0x6a6252],PALE=[0xd8ccb0,0xe6e0d4,0xc9b48a,0xb9c0b4,0xd9b7a8]
@@ -19,7 +19,7 @@ export async function loadCast(stage,renderer){
  for(const [k,c] of Object.entries(info.clips))c.data=new Int16Array(raw,c.o,c.n*(3+N*3)),c.name=k
  function texture(url,srgb){
   const t=new T.Texture();t.flipY=false;if(srgb)t.colorSpace=T.SRGBColorSpace;t.anisotropy=small?2:8;t.image={width:1,height:1,data:null}
-  fetch(url).then(r=>r.blob()).then(b=>createImageBitmap(b,{colorSpaceConversion:'none',premultiplyAlpha:'none',...(small?{resizeWidth:srgb?1024:512,resizeHeight:srgb?1024:512,resizeQuality:'high'}:{})})).then(i=>{t.image=i;t.needsUpdate=true});return t
+  fetch(url).then(r=>r.blob()).then(b=>createImageBitmap(b,{colorSpaceConversion:'none',premultiplyAlpha:'none',...(small?{resizeWidth:srgb?1024:512,resizeHeight:srgb?1024:512,resizeQuality:'high'}:{})})).then(i=>{t.image=i;t.needsUpdate=true;t.userData.ready=true},e=>{t.userData.ready=true;console.error('picture '+url,e)});return t
  }
  function mesh(l){
   const [o,n]=l.v,g=new T.BufferGeometry(),p=new Float32Array(n*3),nn=new Int8Array(n*4),uv=new Uint16Array(n*2),j=new Uint8Array(n*4),w=new Uint8Array(n*4),part=new Float32Array(n)
@@ -84,7 +84,7 @@ export async function loadCast(stage,renderer){
    stop(fd=.2){if(shot){snap(fd);shot=null}},
    attach(o,bone,off,rot){o.matrixAutoUpdate=false;root.add(o);held.push({o,b:ix[bone],m:new T.Matrix4().compose(off,rot||Q(),one)})},
    world(n,out=V()){return root.localToWorld(out.copy(P[ix[n]]))},
-   lod(d,scale=1){const k=d<13*scale?0:d<38*scale?1:2;for(let i=0;i<3;i++)lods[i].visible=i===k;A.level=k},
+   lod(d,scale=1){const k=d<13*scale?0:d<38*scale?1:2;for(let i=0;i<3;i++)lods[i].visible=i===k&&!!f.map.userData.ready;A.level=k}, // nobody walks about unpainted while the picture loads,
    hide(){for(const m of lods)m.visible=false},
    update,fall,rise,joints:P
   }
@@ -204,7 +204,7 @@ export async function loadCast(stage,renderer){
   }
   // Hands raised at gunpoint, over the head in fear, or holding a phone up for a picture.
   function hands(kind,w){
-   const h=P[ix.head].clone(),q=W[0];for(const [s,k] of [['l',-1],['r',1]]){const t=kind==='up'?V(k*.27,.17,-.10):kind==='cover'?V(k*.09,.12,.03):V(k*.05,-.05,-.36),pole=kind==='photo'?V(k*.7,-.8,.1):V(k,kind==='up'?-.35:.15,-.25);reach(ix['upperarm_'+s],ix['lowerarm_'+s],ix['hand_'+s],t.applyQuaternion(kind==='photo'?q:W[ix.head]).add(h),pole.applyQuaternion(q),w)}
+   const h=P[ix.head].clone(),q=W[0];for(const [s,k] of [['l',-1],['r',1]]){if(kind==='brolly'&&s==='r')continue;const t=kind==='brolly'?V(-.13,-.40,-.24):kind==='fit'?V(k*.36,-.17,-.22):kind==='up'?V(k*.27,.17,-.10):kind==='cover'?V(k*.09,.12,.03):V(k*.05,-.05,-.36),pole=kind==='photo'||kind==='brolly'||kind==='fit'?V(k*.5,-.9,.2):V(k,kind==='up'?-.35:.15,-.25);reach(ix['upperarm_'+s],ix['lowerarm_'+s],ix['hand_'+s],t.applyQuaternion(kind==='photo'?q:W[ix.head]).add(h),pole.applyQuaternion(q),w)}
   }
   function flush(){
    for(let n=0;n<N;n++){v1.copy(f.J[n]).applyQuaternion(W[n]);v2.copy(P[n]).sub(v1);m4.compose(v2,W[n],one).toArray(matrices,n*16)}sk.boneTexture.needsUpdate=true

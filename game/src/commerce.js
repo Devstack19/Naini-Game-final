@@ -47,14 +47,14 @@ export function give(S,id,item){
 }
 // ---- what clothing and tools do while they are carried on the body
 export const GEAR={
- boots:{name:'Canvas hill boots',spot:'feet',says:'You tire less on the hills'},gloves:{name:'Wool gloves',spot:'hands',says:'Steadier on two wheels in the wet'},
+ jacket:{name:'Fitted hill jacket',spot:'body',says:'Warm in the snow'},boots:{name:'Canvas hill boots',spot:'feet',says:'You tire less on the hills'},gloves:{name:'Wool gloves',spot:'hands',says:'Steadier on two wheels in the wet'},
  sweater:{name:'Hill sweater',spot:'body',says:'Warm in the snow'},shawl:{name:'Handwoven shawl',spot:'body',says:'Warm in the snow'},muffler:{name:'Striped muffler',spot:'neck',says:'Warm in the snow'},stole:{name:'Striped stole',spot:'neck',says:'Warm in the snow'},
  cap:{name:'Wool cap',spot:'head',says:'Warm in the snow'},peakcap:{name:'Pom-pom cap',spot:'head',says:'Warm in the snow'},earmuffs:{name:'Woollen ear warmers',spot:'head',says:'Warm in the snow'},golfcap:{name:'Links cap',spot:'head',says:'Keeps the sun off'},socks:{name:'Thick wool socks',spot:'feet2',says:'You tire less on the hills'}
 }
 export function wear(S,id){const G=GEAR[id];if(!G||!(S.items[id]>0))return false;if(S.gear[G.spot]===id){delete S.gear[G.spot];return 'off'}S.gear[G.spot]=id;return 'on'}
 // Only things still carried count: what was given away or sold is no longer worn.
 export const worn=S=>Object.entries(S.gear).filter(([,id])=>S.items[id]>0).map(([,id])=>id)
-export function comfort(S,weather){const w=worn(S),hill=w.includes('boots')?.22:0,sock=w.includes('socks')?.08:0,warm=w.filter(id=>/snow/.test(GEAR[id].says)).length,cold=weather==='snow'?max(0,.45-warm*.18):weather==='storm'||weather==='rain'?max(0,.12-warm*.06):0;return {tire:1-hill-sock+cold,ridewet:w.includes('gloves')?1.05:1,warm,cold}}
+export function comfort(S,weather){const w=worn(S),hill=w.includes('boots')?.22:0,sock=w.includes('socks')?.08:0,warm=w.filter(id=>/snow/.test(GEAR[id].says)).length,cold=weather==='snow'?max(0,.45-warm*.18):weather==='storm'||weather==='rain'?max(0,(S.items.umbrella>0?.04:.12)-warm*.06):0;return {tire:1-hill-sock+cold,ridewet:w.includes('gloves')?1.05:1,warm,cold}}
 // ---- the bank. A second balance with its own receipts, and money that is on its way.
 export function transfer(S,rupees){ // above nought puts cash into the bank, below takes it out
  const p=round(rupees*100);if(!Number.isSafeInteger(p)||!p)return false;if(p>0&&S.paise<p||p<0&&S.bank<-p)return false

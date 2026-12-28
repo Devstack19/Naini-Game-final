@@ -9,12 +9,18 @@ import {fresh,parse,load,store,swap,keep,peek,KEY} from '../src/save.js'
 import {commit,inr} from '../src/wallet.js'
 import {condition,burn,effect,pumping,tank,PARTS,service,estimate} from '../src/motoring.js'
 import {createCalls} from '../src/calls.js'
-import {line,departures,running,slotAt,fareFor,busOpen,boatOpen,boat,row,fits} from '../src/journeys.js'
+import {line,departures,running,slotAt,fareFor,busOpen,boatOpen,boat,row,fits,afloat,swell} from '../src/journeys.js'
 import {createLift} from '../src/lift.js'
 import {admit,discharge} from '../src/rescue.js'
 import {EVENTS,happening,ahead,whereabouts,bustle} from '../src/calendar.js'
 import {MEET,today,waiting,settle,news} from '../src/encounters.js'
 import {showing,SHOWS} from '../src/cinema.js'
+import * as D from '../src/desk.js'
+import {run as runCode,EXAMPLES,LIMITS} from '../src/script.js'
+import * as P from '../src/puzzles.js'
+import {svg,TEMPLATES} from '../src/studio.js'
+import * as L from '../src/plots.js'
+import {start as startMachine,step as stepMachine} from '../src/machines.js'
 const read=f=>JSON.parse(fs.readFileSync(new URL('../src/'+f,import.meta.url)))
 const data=read('missions.json'),city=read('city.json'),net=network(city.roads)
 const types=['goto','course','talk','use','buy','enter','exit','call','photo','fuel','inspect','mend'],vehicles=['car','bike','foot']
@@ -146,7 +152,7 @@ test('shops: data, hours and cut-outs',()=>{
  for(const s of data.stalls)assert.ok(['market','temple','walk','ropeA','ropeB','snow','zoo','golf'].includes(s.place))
  for(const s of [...data.stores,...data.stalls]){
   assert.ok(s.name&&s.sign&&s.keeper&&s.hello&&s.bye&&(s.place||s.at.every(Number.isFinite)),s.id);assert.ok(s.opens>=0&&s.closes<=24&&s.opens<s.closes,s.id)
-  assert.ok((s.items.length||s.kind==='school')&&s.items.length<9)
+  assert.ok((s.items.length||['school','police','bank','service','cyber','fire','showroom'].includes(s.kind))&&s.items.length<9)
   for(const i of s.items){assert.ok(i.price>0);assert.equal([i.heal!=null,!!i.keep,i.rest!=null,!!i.lamp,!!i.pass].filter(Boolean).length,1,i.id+' needs one effect');if(i.keep)assert.ok(data.items[i.id],i.id+' has no name')}
  }
  const day={opens:9,closes:21},late={opens:18,closes:2},always={opens:0,closes:24}
@@ -160,7 +166,7 @@ test('no undeclared names in the game code',async()=>{
  const {buildSync}=await import('esbuild'),root=new URL('../src/',import.meta.url),names=new Set()
  for(const f of fs.readdirSync(root,{recursive:true}))if(String(f).endsWith('.js'))for(const [n] of fs.readFileSync(new URL(String(f).replaceAll('\\','/'),root),'utf8').matchAll(/(?<![\w$])[A-Za-z_$][\w$]*/g))names.add(n)
  const words='await break case catch class const continue debugger default delete do else enum export extends false finally for function if implements import in instanceof interface let new null package private protected public return static super switch this throw true try typeof var void while with yield async of get set arguments eval'.split(' ')
- const known='Blob MediaRecorder SpeechSynthesisUtterance URL WebSocket DataView Proxy createImageBitmap dev Array ArrayBuffer Audio AudioContext Boolean Date Error Float64Array Int32Array Float32Array GainNode Image Infinity Int16Array Int8Array JSON Map Math NaN Number Object Promise RegExp Set String Symbol Uint16Array Uint32Array Uint8Array Uint8ClampedArray WeakMap WeakSet addEventListener atob cancelAnimationFrame clearInterval clearTimeout console devicePixelRatio document fetch globalThis innerHeight innerWidth isFinite isNaN localStorage location navigator onblur onkeydown onkeyup onmousemove onresize onpointermove parseFloat parseInt performance queueMicrotask requestAnimationFrame screen setInterval setTimeout structuredClone undefined webkitAudioContext window matchMedia'.split(' ')
+ const known='XMLSerializer decodeURIComponent encodeURIComponent Blob MediaRecorder SpeechSynthesisUtterance URL WebSocket DataView Proxy createImageBitmap dev Array ArrayBuffer Audio AudioContext Boolean Date Error Float64Array Int32Array Float32Array GainNode Image Infinity Int16Array Int8Array JSON Map Math NaN Number Object Promise RegExp Set String Symbol Uint16Array Uint32Array Uint8Array Uint8ClampedArray WeakMap WeakSet addEventListener atob cancelAnimationFrame clearInterval clearTimeout console devicePixelRatio document fetch globalThis innerHeight innerWidth isFinite isNaN localStorage location navigator onblur onkeydown onkeyup onmousemove onresize onpointermove parseFloat parseInt performance queueMicrotask requestAnimationFrame screen setInterval setTimeout structuredClone undefined webkitAudioContext window matchMedia'.split(' ')
  const define={};for(const n of names)if(!words.includes(n)&&!known.includes(n))define[n]='missing__'+n
  const out=buildSync({entryPoints:['src/main.js'],absWorkingDir:new URL('..',import.meta.url).pathname.replace(/^\/(\w:)/,'$1'),bundle:true,write:false,format:'iife',external:['three','three/*'],define,logLevel:'error'}).outputFiles[0].text
  assert.deepEqual([...new Set([...out.matchAll(/missing__([\w$]+)/g)].map(m=>m[1]))].sort(),[])
@@ -249,4 +255,80 @@ test('version 6 saves open with quiet ground, no plots and an empty post',()=>{
  const s=parse(JSON.stringify(old));assert.equal(s.save_version,7);assert.deepEqual([s.land,s.tremors,s.plots,s.post,s.net],[null,false,[],[],null]);assert.deepEqual([s.paise,s.day,s.who,s.done.length],[1200,4,'meera',1])
  // A write that fails leaves the earlier text readable.
  const box={};assert.ok(store(box,s));const good=box[KEY];const full=new Proxy(box,{set(){throw new Error('full')}});const said=console.error;console.error=()=>{};assert.equal(store(full,{...s,day:5}),false);console.error=said;assert.equal(box[KEY],good);assert.equal(load(box).day,4)
+})
+test('the hired boat floats on the waves and answers to weight',()=>{
+ const run=(o,secs=12,from={})=>{const f={...from};for(let k=0;k<secs*60;k++)afloat(f,1/60,{x:0,z:0,h:.4,t:0,wind:0,...o,...(o.moving?{t:k/60}:{})});return f}
+ const flat={t:0},empty=run(flat),one=run({load:[[72,0,-.12]]}),stern=run({load:[[72,0,1.2]]}),side=run({load:[[72,.4,0]]}),two=run({load:[[72,0,-.12],[70,0,1.2]]})
+ assert.ok(one.y<empty.y-.015&&two.y<one.y-.015&&two.y>-.12,'she sinks a little with each person')
+ assert.ok(stern.p>empty.p+.01&&stern.p<.06,'weight aft lifts the bow');assert.ok(side.r<empty.r-.02&&side.r>-.12,'weight to starboard puts that side down')
+ const storm={};let up=0,lean=0;for(let k=0;k<3600;k++){afloat(storm,1/60,{x:3,z:4,h:1,t:k/60,wind:1,load:[[72,0,-.12]]});up=Math.max(up,Math.abs(storm.y));lean=Math.max(lean,Math.abs(storm.r));assert.ok(Number.isFinite(storm.y+storm.p+storm.r))}
+ assert.ok(up>.05&&up<.35&&lean>.02&&lean<.34,'a storm tosses her about without turning her over: '+up+' '+lean)
+ const slow={};afloat(slow,.5,{x:0,z:0,h:0,t:0});assert.ok(Math.abs(slow.y)<.2,'a long frame does no harm');assert.ok(Math.abs(swell(1,2,3,0))<.02)
+})
+
+// ---- Pahad Desk
+const town=(o={})=>{const S=fresh();S.hour=10.02;S.day=3;S.paise=200000;return Object.assign(S,o)},freeSeat=(S,h=1)=>{for(let n=1;n<=8;n++){const r=D.book(S,{seat:n,from:D.now(S),hours:h});if(r.ok)return r.ok}for(S.hour=8;S.hour<21;S.hour+=1)for(let n=1;n<=8;n++){const r=D.book(S,{seat:n,from:D.now(S),hours:h});if(r.ok)return r.ok}}
+test('files keep their id, their place and their limits',()=>{
+ const S=town(),a=D.make(S,'ayaan',{name:'List',data:{text:'one'}}).ok,b=D.make(S,'ayaan',{name:'list',data:{text:'two'}}).ok;assert.equal(b.name,'list (2)')
+ const f=D.make(S,'ayaan',{name:'Trip',kind:'folder',in:'papers'}).ok;assert.ok(D.move(S,'ayaan',a.id,f.id).ok);assert.ok(D.move(S,'ayaan',f.id,f.id).no,'a folder does not go into itself');assert.equal(a.id,D.person(S,'ayaan').files[a.id].id)
+ const c=D.duplicate(S,'ayaan',f.id).ok;assert.equal(D.inside(D.person(S,'ayaan'),c.id).length,1,'a copied folder brings what is in it');D.write(S,'ayaan',a.id,{text:'changed'});assert.equal(D.inside(D.person(S,'ayaan'),c.id)[0].data.text,'one','a copy is its own')
+ D.trash(S,'ayaan',f.id);assert.equal(D.find(D.person(S,'ayaan'),'list').some(q=>q.id===a.id),false);D.restore(S,'ayaan',f.id);assert.ok(D.find(D.person(S,'ayaan'),'list').some(q=>q.id===a.id));D.trash(S,'ayaan',f.id);D.empty(S,'ayaan');assert.equal(D.person(S,'ayaan').files[a.id],undefined)
+ assert.ok(D.make(S,'ayaan',{name:'big',data:'x'.repeat(D.CAP.bytes)}).no);let r;for(let i=0;i<200;i++)r=D.make(S,'ayaan',{name:'n'+i,data:1});assert.ok(r.no);assert.ok(D.trash(S,'ayaan','pictures').no)
+})
+test('a terminal is paid for once and never shared',()=>{
+ const S=town(),was=S.paise,s=freeSeat(S);assert.ok(s);assert.equal(was-S.paise,3000);assert.ok(D.book(S,{seat:s.seat,from:s.from,hours:1}).no);assert.ok(D.book(S,{seat:4,from:D.now(S),hours:1}).no,'four is broken')
+ assert.ok(D.sitDown(S,s.id).ok);S.who='meera';assert.ok(D.sitDown(S,s.id).no,'only who booked it');S.who='ayaan';S.hour=(s.until%24)+.01;let over=0;D.tick(S,.1,{worth:()=>0,over:()=>over++});D.tick(S,.1,{worth:()=>0,over:()=>over++});assert.equal(over,1);assert.equal(s.state,'over')
+ const T=town(),g=(()=>{for(let n=1;n<=8;n++){const r=D.book(T,{seat:n,from:D.now(T),hours:.5,asGuest:true});if(r.ok)return r.ok}})();if(g){D.sitDown(T,g.id);D.make(T,g.as,{name:'secret',data:1});D.leave(T,g.id);assert.equal(D.net(T).people[g.as],undefined,'a guest leaves nothing')}
+})
+test('a page is charged once, waits for paper, and is only ever in one place',()=>{
+ const S=town(),doc=TEMPLATES.poster(),was=S.paise;D.net(S).shop.paper=1;const j=D.print(S,'ayaan',{name:'Poster',doc,copies:2,colour:true}).ok;let seen=[];const go=n=>{for(let i=0;i<n;i++){const r=D.printer(S,1);if(r)seen.push(r.what)}};go(20);assert.deepEqual(seen,['page','empty']);assert.equal(S.paise,was,'nothing is owed before it is done')
+ assert.ok(D.refill(S,'paper').ok);const paid=S.paise;go(20);assert.equal(j.state,'tray');assert.equal(paid-S.paise,3000);assert.ok(D.cancel(S,j.id).no);D.collect(S);D.collect(S);assert.equal(D.mine(S).length,2);assert.equal(S.items.sheet,2)
+ const h=D.mine(S)[0];D.hang(S,h.id,'wool');assert.ok(D.hang(S,h.id,'cafe').no);assert.equal(S.items.sheet,1);assert.equal(D.onWall(S,'wool').id,h.id);S.who='meera';assert.equal(D.mine(S).length,0,'sheets are not shared');S.who='ayaan';D.unhang(S,'wool');assert.equal(D.mine(S).length,2)
+ const k=D.print(S,'ayaan',{name:'x',doc}).ok,m=S.paise;D.cancel(S,k.id);go(9);assert.equal(S.paise,m);assert.equal(k.state,'off')
+})
+test('an order takes real stock, is paid once and comes back whole when called off',()=>{
+ const S=town(),c=D.catalogue(S,data.stores).find(q=>q.stock===1||q.stock>1),was=S.paise,o=D.order(S,data.stores,c.key,{ship:'post'}).ok;assert.ok(o);assert.equal(D.catalogue(S,data.stores).find(q=>q.key===c.key).stock,c.stock-1);assert.equal(was-S.paise,(c.price+D.POSTAGE)*100);assert.equal(S.post.filter(q=>q.order===o.id).length,1)
+ assert.ok(D.callOff(S,o.id).ok);assert.ok(D.callOff(S,o.id).no);assert.equal(S.paise,was);assert.equal(S.post.length,0);assert.equal(D.catalogue(S,data.stores).find(q=>q.key===c.key).stock,c.stock)
+ const p=D.order(S,data.stores,c.key).ok;assert.equal(D.pickup(S,p.store).length,1);assert.equal(D.pickup(S,p.store).length,0);assert.equal(S.items[p.item],1)
+ S.paise=100;assert.ok(D.order(S,data.stores,c.key).no)
+})
+test('the attendant sees seats and pages, never what is on them',()=>{const S=town();D.make(S,'ayaan',{name:'private words',data:{text:'secret'}});D.print(S,'ayaan',{name:'private words',doc:TEMPLATES.poster()});const t=JSON.stringify(D.board(S));assert.ok(!/private|secret|ayaan/.test(t),t);assert.equal(D.board(S).seats.length,8)})
+test('the little language runs, stops and explains itself',()=>{
+ for(const e of EXAMPLES){const r=runCode(e.src);assert.equal(r.error,null,e.name+' '+JSON.stringify(r.error))}
+ assert.match(runCode('repeat 99999 { repeat 99999 { say(1) } }').error.text,/./);assert.ok(runCode('let a = 1\nrepeat 99999 { a = a + 1 }').steps<=LIMITS.steps+1)
+ for(const bad of ['say(process)','constructor("x")','say(__proto__)','window','fetch("a")','say("a"','let','repeat','1/0 {','toString()'])assert.ok(runCode(bad).error,bad);assert.equal(runCode('say(2 + 3 * 4)').lines[0],'14');assert.equal(runCode('say(1)\nsay(nope)').error.line,2)
+})
+test('every morning and every order in the two games can be won',()=>{
+ for(let l=1;l<=12;l++){const L=P.ridge(l);let s=P.ridgeBegin(L);for(const to of P.ridgeAnswer(L)){s=P.ridgeGo(L,s,to);assert.ok(s)}assert.equal(P.ridgeState(L,s),'won','ridge '+l);assert.equal(s.t,L.par);const M=P.loom(l);assert.ok(P.loomWon(M,M.answer),'loom '+l);assert.ok(M.answer.length<=M.passes);assert.ok(!P.loomWon(M,[]))}
+})
+test('a design cannot carry anything but a drawing',()=>{const t=svg({size:'poster',bg:'"><script>x</script>',els:[{t:'text',x:0,y:0,w:100,h:20,s:12,c:'red" onload="x',text:'<img src=x onerror=1>'},{t:'photo',img:'https://example.com/a.png',x:0,y:0,w:9,h:9},{t:'icon',i:'"><b>',x:0,y:0,w:9,h:9,c:'#000000'}]});assert.ok(!/<script|<img|onload="|example\.com|<b>/.test(t),t)})
+test('people, orders and sheets come back from a save',()=>{const S=town();D.make(S,'ayaan',{name:'keep me',data:{text:'x'}});D.print(S,'ayaan',{name:'p',doc:TEMPLATES.menu()});for(let i=0;i<9;i++)D.printer(S,1);D.collect(S);D.hang(S,D.mine(S)[0].id,'wool');const box={};store(box,S);const T=load(box);assert.ok(Object.values(T.net.people.ayaan.files).some(f=>f.name==='keep me'));assert.equal(D.onWall(T,'wool').name,'p')})
+
+// ---- land and houses
+const pattern=(k,p)=>L.settleOn(L.STARTERS[k](p),p),dry={weather:()=>'clear',pay:()=>true}
+test('every pattern stands on every plot, and no furniture shuts anybody in',()=>{
+ for(const p of data.plots)for(const k in L.STARTERS){const q=pattern(k,p);assert.deepEqual(L.faults(q,p),[],p.id+' '+k);const F=L.furnish(q).out;assert.ok(F.length>4,p.id+' '+k+' '+F.length)
+  for(const o of F)for(const s of q.stairs)if(o.level===s.level||o.level===s.level+1)assert.equal(L.onFlight(s,o.u,o.v,0),null,o.name+' on the stairs of '+p.id+' '+k)}
+})
+test('a plan nobody could use is refused with the place that is wrong',()=>{
+ const p=data.plots[0],q=pattern('stay',p),bad=(f,re)=>{const c=L.clone(q);f(c);const F=L.faults(c,p);assert.ok(F.some(x=>re.test(x.text)),re+' in '+JSON.stringify(F));assert.ok(F.every(x=>x.at.every(Number.isFinite)))}
+ bad(c=>{c.levels[0].doors=c.levels[0].doors.slice(0,1)},/./);bad(c=>{c.stairs=[]},/stairs|upstairs|get/i);bad(c=>{c.levels[0].rooms[0].d+=30},/./);bad(c=>{c.levels[0].rooms[1].u=c.levels[0].rooms[0].u;c.levels[0].rooms[1].v=c.levels[0].rooms[0].v},/./)
+})
+test('every job is finished, by every firm and yard, and every nail is accounted for',()=>{
+ let n=0;for(const p of data.plots)for(const k in L.STARTERS)for(const firm in L.FIRMS)for(const yard in L.YARDS){const paid={},q=pattern(k,p),job=L.begin(q,p,{firm,yard,day:2,hour:9,id:'t'+n++,owner:'ayaan'}),ctx={weather:d=>d%5===0?'rain':'clear',shut:(d,h)=>d===7&&h<12,pay:(id,rs)=>{assert.ok(!paid[id],'paid twice '+id);paid[id]=rs;return true}}
+  L.catchUp(job,200,9,ctx);assert.equal(job.state,'ready',p.id+' '+k+' '+firm+' '+yard+' stops at '+JSON.stringify(L.openStages(job,'clear').map(o=>[o.s.id,o.why])))
+  for(const m in job.stock){const s=job.stock[m];assert.ok(Math.abs(s.delivered-s.used-s.damaged+s.reclaimed)<.02,m+' '+JSON.stringify(s));assert.ok(Math.abs(s.returned-s.damaged)<.01)}
+  assert.equal(Object.values(paid).reduce((a,b)=>a+b,0),job.wages)}
+ assert.equal(n,data.plots.length*3*Object.keys(L.FIRMS).length*Object.keys(L.YARDS).length)
+})
+test('looking in once or every hour gives the same building site',()=>{
+ const p=data.plots[1],a=L.begin(pattern('cottage',p),p,{firm:'bisht',yard:'bhimtal',day:1,hour:8,id:'x',owner:'meera'}),b=L.clone(a);L.catchUp(a,14,16,dry);for(let d=1;d<=14;d++)for(let h=d===1?8:0;h<24&&(d<14||h<=16);h++)L.catchUp(b,d,h,dry);assert.deepEqual(a.stages,b.stages);assert.equal(a.wages,b.wages)
+ const c=L.clone(b);L.catchUp(b,14,16,dry);assert.deepEqual(b,c,'nothing happens twice in one hour')
+})
+test('without money the site waits, and calling it off pays back what never came',()=>{
+ const p=data.plots[0],job=L.begin(pattern('shop',p),p,{firm:'himgiri',yard:'haldwani',day:1,hour:9,id:'y',owner:'ayaan'});L.catchUp(job,9,16,{...dry,pay:()=>false});assert.equal(job.wages,0);assert.equal(L.progress(job),0);const all=job.quote.goods+job.deposit,r=L.callOff(job);assert.ok(r.total>all*.4&&r.total<=all,r.total+' of '+all)
+})
+test('the machines on a site can be worked well and badly, and they always end',()=>{
+ for(const k in L.MACHINES){for(const hold of [()=>false,()=>true,m=>m.x<.5,m=>m.x<-.0]){const m=startMachine(k);for(let i=0;i<60*40&&!m.done;i++)stepMachine(m,1/60,hold(m));assert.ok(m.done||k==='truck'||k==='mixer',k+' never ends');assert.ok(m.score>=0&&m.score<=1)}}
+ const m=startMachine('mixer');let full=false;for(let i=0;i<6000&&!m.done;i++){full||=m.x>.65;stepMachine(m,1/60,!full)}assert.ok(m.score>.8,'mixer '+m.score)
 })
