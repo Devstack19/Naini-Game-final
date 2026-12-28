@@ -70,7 +70,7 @@ export async function loadRides(stage){
  await Promise.all(NAMES.map(async n=>{
   const g=(await loader.loadAsync(`ride-${n}.glb`)).scene,m={parts:{},info:null};g.updateMatrixWorld(true);g.traverse(o=>{
    if(o.userData.ride)m.info=JSON.parse(o.userData.ride)
-   const k=o.isMesh&&/^(body|steer|fork|wheel\d|door\d)(paint|trim|glass)(\d)/.exec(o.name);if(k){const a=o.geometry.attributes;a.surf=a._surf||a._SURF;delete a._surf;delete a._SURF;delete a.uv;plain(o,a);o.geometry.computeBoundingBox();o.geometry.computeBoundingSphere();((m.parts[k[1]]??={})[k[2]]??=[])[+k[3]]=o.geometry}
+   const k=o.isMesh&&/^(body|steer|fork|wheel\d|door\d)(paint|trim|glass)(\d)/.exec(o.name);if(k){const g=new T.BufferGeometry(),a=g.attributes,{_surf,_SURF,uv,...b}=o.geometry.attributes;Object.assign(a,b,{surf:_surf||_SURF});g.setIndex(o.geometry.index);plain(o,a);g.computeBoundingBox();g.computeBoundingSphere();((m.parts[k[1]]??={})[k[2]]??=[])[+k[3]]=g} // two wheels may share one shape in the file, so each part gets its own
   });models[n]=m
   // With the doors shut a car is one body; the hinged pieces only take over while a door is moving.
   if(m.parts.door0){m.parts.shut={};for(const k of Object.keys(m.parts.body))m.parts.shut[k]=m.parts.body[k].map((g,l)=>{const j=mergeGeometries([g,m.parts.door0[k]?.[l],m.parts.door1[k]?.[l]].filter(Boolean));j.computeBoundingSphere();return j})}

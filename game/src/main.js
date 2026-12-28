@@ -2258,7 +2258,7 @@ if(live)stage.ready.then(()=>loadCast(stage,renderer)).then(cast=>{
    g.wait=(g.wait||0)+dt;const every=d<30?0:d<70?1/30:1/15;if(g.wait>=every){a.update(min(.1,g.wait));g.wait=0}
   }
  })
-}).catch(e=>console.log('Cast '+e.message))
+}).catch(e=>console.error('Cast '+e.message))
 const voices=live?createVoices(cam,$('hud')):null
 // Vehicles: fit each model when it is first near, then drive its wheels, lamps and passengers from the simulation.
 let shiny=null,near_ride=null,wailing=0,aroundIn=0;const about={}
@@ -2338,7 +2338,7 @@ if(live)stage.ready.then(()=>loadRides(stage)).then(kit=>{
   if(cold&&player.actor&&!ride&&!wet){const every=sprint?.9:winded?1.1:3.2;if(clock%every<dt){player.actor.world('head',p);const f=heading;fx.puff(p.x+sin(f)*.14,p.y+.02,p.z-cos(f)*.14,{vx:pushX+sin(f)*.55,vz:pushZ-cos(f)*.55,vy:.05,tint:[.9,.93,1],from:.03,to:.34,life:1.1,drag:2.4,rise:.12,alpha:.16,spread:.08,floor:p.y-2})}}
   fx.update(stage.climate.state)
  }
-}).catch(e=>console.log('Vehicles '+e.message+' '+(e.stack||'').split('\n')[1]))
+}).catch(e=>console.error('Vehicles '+e.message+' '+(e.stack||'').split('\n')[1]))
 const q_=stage?{low:.45,medium:.7,high:1.1,ultra:1.6,cinematic:2}[stage.q.name]:1
 upland.populate({human,park})
 grounds.populate({human,park})

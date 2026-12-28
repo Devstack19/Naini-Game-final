@@ -470,20 +470,20 @@
  "light-crest-a.jpg": {
   "source": "Light of the room crest, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
   "licence": "Original project work",
-  "bytes": 352859,
-  "sha256": "77996ceb8259e9eb7e0c3d14c76b28eb951211331c789eb7755a20a1a556be8a"
+  "bytes": 343990,
+  "sha256": "b7b1d9a067a3d6188a67547108c14ca701a7f02d1b21f8223f2c6d235ba3f4b8"
  },
  "light-crest-b.jpg": {
   "source": "Light of the room crest, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
   "licence": "Original project work",
-  "bytes": 381633,
-  "sha256": "21bbfc0adfd1b142bda7febc7e33560ec9b1f014fb25e53e13b2996964453006"
+  "bytes": 376430,
+  "sha256": "1fa93339620a533eddd7ebc018f7c996a74174af2949ae59b7188865611219f3"
  },
  "light-crest.bin": {
   "source": "Light of the room crest, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
   "licence": "Original project work",
   "bytes": 339264,
-  "sha256": "1677dea4bede7623454d51a630ef3575de403f9f3923ab4603720fce8fe6b3d4"
+  "sha256": "8a984831cf6990716f4a3a7f42872f5b2ff269e6bd3b23fcb8e82ffeca2a3713"
  },
  "light-cyber-a.jpg": {
   "source": "Light of the room cyber, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
@@ -1155,101 +1155,101 @@
  "ride-bike.glb": {
   "source": "Made for this project, tools/blender/vehicles.py",
   "licence": "Project original",
-  "bytes": 200176,
-  "sha256": "390b1a553b2cee6e05410e9e78b02efcda8fa7c46125b7c489f88c45aedde9cd",
-  "nodes": 7,
-  "meshes": 6,
+  "bytes": 283860,
+  "sha256": "362d0038a57a7e389670a494a535f9aad24e2152b3b4b3d8fff60b11a40fc0ae",
+  "nodes": 19,
+  "meshes": 18,
   "materials": 2,
   "textures": 0,
-  "triangles": 30192
+  "triangles": 38758
  },
  "ride-bus.glb": {
   "source": "Made for this project, tools/blender/vehicles.py",
   "licence": "Project original",
-  "bytes": 703124,
-  "sha256": "ca8c0f159e25e092dc3f8d0a7ac863728886f2bcff7dda317edc3cd9a9cfa38a",
-  "nodes": 9,
-  "meshes": 8,
+  "bytes": 960032,
+  "sha256": "949b97f70dcf2d858703ef009456268d8f0914e3665b4211628cef68b13123ad",
+  "nodes": 25,
+  "meshes": 24,
   "materials": 3,
   "textures": 0,
-  "triangles": 120430
+  "triangles": 155108
  },
  "ride-erick.glb": {
   "source": "Made for this project, tools/blender/vehicles.py",
   "licence": "Project original",
-  "bytes": 220252,
-  "sha256": "59fe414688f184c9a40a4b5960b112ba6b0f99e6345be0396409da7fa2e44e5b",
-  "nodes": 8,
-  "meshes": 7,
+  "bytes": 314128,
+  "sha256": "1bef6c8a745d23b79ff3f9edb1530a0736201ff5248adfcb63a1c6378d4ac689",
+  "nodes": 22,
+  "meshes": 21,
   "materials": 3,
   "textures": 0,
-  "triangles": 34018
+  "triangles": 43825
  },
  "ride-pickup.glb": {
   "source": "Made for this project, tools/blender/vehicles.py",
   "licence": "Project original",
-  "bytes": 257764,
-  "sha256": "a1def1ed912c1de21c7dd1a38913e027c087eb1d17ba940d2a5d04be85b8bd8c",
-  "nodes": 9,
-  "meshes": 8,
+  "bytes": 363648,
+  "sha256": "0a6242d2aa61a75567acc8dc56e5e97d4eae68874ea058d65392a6461e3735d8",
+  "nodes": 25,
+  "meshes": 24,
   "materials": 3,
   "textures": 0,
-  "triangles": 52342
+  "triangles": 67386
  },
  "ride-police.glb": {
   "source": "Made for this project, tools/blender/vehicles.py",
   "licence": "Project original",
-  "bytes": 741092,
-  "sha256": "f9d2d7f2e780aa3d676af16c4da90f9616bf950df8619cceb5200aaee458d07f",
-  "nodes": 13,
-  "meshes": 12,
+  "bytes": 1030996,
+  "sha256": "6fa82618afbb1f3d1d154e7bc7e2f267ee3073e0f84414fda2fe6a55da3ba39a",
+  "nodes": 37,
+  "meshes": 36,
   "materials": 3,
   "textures": 0,
-  "triangles": 126015
+  "triangles": 162416
  },
  "ride-scooter.glb": {
   "source": "Made for this project, tools/blender/vehicles.py",
   "licence": "Project original",
-  "bytes": 183632,
-  "sha256": "76568706f0a578212057c8cef17a09c8c2ad9895b3b0656e41e5de9541e370e3",
-  "nodes": 7,
-  "meshes": 6,
+  "bytes": 262236,
+  "sha256": "870892cea877961ca9a673ac8b809f88942f4d9d8c903e9892ea789be23dcd40",
+  "nodes": 19,
+  "meshes": 18,
   "materials": 2,
   "textures": 0,
-  "triangles": 29276
+  "triangles": 37685
  },
  "ride-sedan.glb": {
   "source": "Made for this project, tools/blender/vehicles.py",
   "licence": "Project original",
-  "bytes": 671208,
-  "sha256": "68bf6c1f7f51ae15ceddf1f28e3dc5c6614e25a2e61c448de08a9aa17b73584b",
-  "nodes": 13,
-  "meshes": 12,
+  "bytes": 936104,
+  "sha256": "a17811b1a60d3d3c8e52e855e5f80897915e2b08f37e31151c31125091484533",
+  "nodes": 37,
+  "meshes": 36,
   "materials": 3,
   "textures": 0,
-  "triangles": 114285
+  "triangles": 147216
  },
  "ride-suv.glb": {
   "source": "Made for this project, tools/blender/vehicles.py",
   "licence": "Project original",
-  "bytes": 712232,
-  "sha256": "2d1a83eab3f4e9132c34b082cda62fd68150dd0a1d87d71af6e02ceecbe1df65",
-  "nodes": 13,
-  "meshes": 12,
+  "bytes": 991012,
+  "sha256": "e5b00bde5eb21443d1ea22a889c0256cdbebea9de0ba9e416a99842a410fc042",
+  "nodes": 37,
+  "meshes": 36,
   "materials": 3,
   "textures": 0,
-  "triangles": 120970
+  "triangles": 155929
  },
  "ride-taxi.glb": {
   "source": "Made for this project, tools/blender/vehicles.py",
   "licence": "Project original",
-  "bytes": 677296,
-  "sha256": "a90af1ad7deb408e5b68176760384ac5b914c07455dbaf1d4f486f5442680db0",
-  "nodes": 13,
-  "meshes": 12,
+  "bytes": 943228,
+  "sha256": "d8baa0bd970a3d926774c81dc3a3f6fe0832c68d35469ed2146c93ef70586596",
+  "nodes": 37,
+  "meshes": 36,
   "materials": 3,
   "textures": 0,
-  "triangles": 114502
+  "triangles": 147512
  },
  "stand.glb": {
   "source": "Exported from ../Tallital.blend by tools/upgrade.py",

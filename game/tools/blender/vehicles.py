@@ -617,7 +617,8 @@ def finish(name,info):
  if os.path.exists(b):os.replace(b,b+'1') # the last version stays beside it
  for o in made:o.hide_viewport=o.hide_render=not o.name.endswith('.0')
  bpy.ops.wm.save_as_mainfile(filepath=b,compress=True,copy=True)
- for o in made:o.hide_viewport=o.hide_render=False
+ for o in made:o.hide_viewport=o.hide_render=False;o.select_set(True) # hiding an object also deselects it
+ e.select_set(True);assert all(o.select_get() for o in made)
  bpy.ops.export_scene.gltf(filepath=os.path.join(OUT,f'ride-{name}.glb'),export_format='GLB',use_selection=True,export_apply=True,export_attributes=True,export_extras=True,export_vertex_color='ACTIVE',export_all_vertex_colors=False,export_materials='EXPORT',export_animations=False,export_yup=True)
  print('BUILT',name,os.path.getsize(os.path.join(OUT,f'ride-{name}.glb'))//1024,'kB');return made
 def preview(name,made,info,folder,tint):
