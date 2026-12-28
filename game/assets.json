@@ -578,20 +578,20 @@
  "light-crest-a.jpg": {
   "source": "Light of the room crest, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
   "licence": "Original project work",
-  "bytes": 343990,
-  "sha256": "b7b1d9a067a3d6188a67547108c14ca701a7f02d1b21f8223f2c6d235ba3f4b8"
+  "bytes": 340788,
+  "sha256": "bc6e357244968e1574a37e56a130f33282b9d05b39bba5e9fe30e9000f29b842"
  },
  "light-crest-b.jpg": {
   "source": "Light of the room crest, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
   "licence": "Original project work",
-  "bytes": 376430,
-  "sha256": "1fa93339620a533eddd7ebc018f7c996a74174af2949ae59b7188865611219f3"
+  "bytes": 374098,
+  "sha256": "d8e6c40543b680f78f4c7a7460a89764606f1685cae448f248ef5177fa0cf171"
  },
  "light-crest.bin": {
   "source": "Light of the room crest, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
   "licence": "Original project work",
   "bytes": 339264,
-  "sha256": "8a984831cf6990716f4a3a7f42872f5b2ff269e6bd3b23fcb8e82ffeca2a3713"
+  "sha256": "c503bf38b23690fb85dca9c00c5fe4ca94d31e30256e436824382066993028d3"
  },
  "light-cyber-a.jpg": {
   "source": "Light of the room cyber, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
@@ -866,20 +866,20 @@
  "light-m_hotel-a.jpg": {
   "source": "Light of the room m_hotel, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
   "licence": "Original project work",
-  "bytes": 308250,
-  "sha256": "9db7d673fbf5203349d7fbcedb33fb0793bf15c31256c2419a21e26e55b2b0d9"
+  "bytes": 304746,
+  "sha256": "fc17df2a34a64df6bc07ae4cd4db7f5ec7b11a3e416159b352610e8e037676fc"
  },
  "light-m_hotel-b.jpg": {
   "source": "Light of the room m_hotel, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
   "licence": "Original project work",
-  "bytes": 305575,
-  "sha256": "efaa69f75e21df9d26e53396779c5cacb4c4ab2e4394e5bfa8a0aa50ce36847c"
+  "bytes": 304448,
+  "sha256": "5a85ed597ea16593e3c9e88ce36ace071e4787180786b0dc6d0817cabe97c6c7"
  },
  "light-m_hotel.bin": {
   "source": "Light of the room m_hotel, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
   "licence": "Original project work",
   "bytes": 181440,
-  "sha256": "b575f913541a3e848303e40e7ad7cd6daaba4e15a4b7564bfa3b8a49f898d35a"
+  "sha256": "1465553f732e712d356955029ce985f565b230b3a3d2a1c81331abcb577fcfc7"
  },
  "light-m_wool-a.jpg": {
   "source": "Light of the room m_wool, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
