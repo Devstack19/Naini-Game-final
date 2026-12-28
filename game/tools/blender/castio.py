@@ -19,3 +19,17 @@ def scene(name,l=0,tex=True):
   # Only hair is cut out by the picture's alpha.
   a=N.nodes.new('ShaderNodeAttribute');a.attribute_name='part';M=N.nodes.new('ShaderNodeMath');M.operation='MODULO';M.inputs[1].default_value=8;C=N.nodes.new('ShaderNodeMath');C.operation='COMPARE';C.inputs[1].default_value=3;C.inputs[2].default_value=.2;X=N.nodes.new('ShaderNodeMix');X.inputs['A'].default_value=1;N.links.new(a.outputs['Fac'],M.inputs[0]);N.links.new(M.outputs[0],C.inputs[0]);N.links.new(C.outputs[0],X.inputs['Factor']);N.links.new(t.outputs['Alpha'],X.inputs['B']);N.links.new(X.outputs['Result'],b.inputs['Alpha'])
  return o,c,v,i
+def install(done):
+ """Puts the figures into cast.bin. The space of a figure that is replaced is closed up, and everything behind it moves along."""
+ I=info();raw=blob();out=bytearray();names={e['name']:(e,b) for e,b in done};cast=[]
+ for c in I['cast']+[e for e,_ in done if e['name'] not in{c['name'] for c in I['cast']}]:
+  if c['name'] in names:
+   c,b=names[c['name']]
+   for l in c['lods']:l['v'][0]+=len(out);l['i'][0]+=len(out)
+   out+=b
+  else:
+   for l in c['lods']:
+    for k,n in(('v',24*l['v'][1]),('i',l['i'][1]*l['i'][2])):a=l[k][0];l[k][0]=len(out);out+=raw[a:a+n];out+=b'\0'*(-len(out)%4)
+  cast.append(c)
+ for c in I['clips'].values():n=2*c['n']*(3+3*len(I['bones']));a=c['o'];c['o']=len(out);out+=raw[a:a+n];out+=b'\0'*(-len(out)%4)
+ I['cast']=cast;open(f'{ASSETS}/cast.bin','wb').write(out);json.dump(I,open(f'{ASSETS}/cast.json','w'),separators=(',',':'));print('cast.bin',len(raw),'->',len(out))
