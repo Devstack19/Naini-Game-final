@@ -1403,7 +1403,7 @@ for(let [i,s] of SITES.filter(s=>s.star&&s.id!=='ropeA').entries()){
 vehicles.forEach((v,i)=>v.userData.vid='v'+i)
 // ---- the people of the town
 const SIZE=stage?stage.q.people:16,seats=[...grounds.seats,...front.seats],swift=[]
-const town=createLife({floorY,roadAt,obstacle,inside,roomAt,valid,near,at,wide,human:()=>human(),park,fall,vehicleAt,density,hidden,seats,fronts,
+const town=createLife({driveway:(x,z)=>hypot(x-PUMP.x,z-PUMP.z)<9,floorY,roadAt,obstacle,inside,roomAt,valid,near,at,wide,human:()=>human(),park,fall,vehicleAt,density,hidden,seats,fronts,
  net:()=>game.net,avatar:()=>avatar,ride:()=>ride,hour:()=>game.on?game.S.hour:10,weather:()=>game.on?game.S.weather:'clear',
  market:(x,z)=>events.crowd(x,z)||BAZAARS.some(([u,v,R])=>hypot(x-u,z-v)<R),sight:p=>SITES.some(s=>s.star&&dist(s,p)<90),moving:()=>swift,shops:()=>counters??=openShops(),act,
  bustle:(p,lake)=>bustle(lake?'lake':BAZAARS.some(([u,v,R])=>hypot(p.x-u,p.z-v)<R)?'market':'street',game.on?game.S.hour:10,game.on?game.S.day:1),draw:p=>events.draw(p),
@@ -2010,7 +2010,7 @@ function step(dt){
   if(g.v>3)for(const n of crowd)if(n.on&&!n.rag&&!n.indoor&&n.hp>0&&hits(n,.05)){town.strike(n,q*g.v*.7,-c*g.v*.7,g.v*6,2,1+g.v*.1);g.v*=.5}
  }
  swift.length=0
- if(ride&&abs(speed)>2)swift.push({x:avatar.x,z:avatar.z,ux:sin(heading)*Math.sign(speed),uz:-cos(heading)*Math.sign(speed),speed:abs(speed)})
+ if(ride&&abs(speed)>.5)swift.push({x:avatar.x,z:avatar.z,ux:sin(heading)*Math.sign(speed),uz:-cos(heading)*Math.sign(speed),speed:abs(speed)})
  for(const g of [...traffic,...cruisers])if(g.visible&&g.v>2.6&&dist(g.position,avatar)<70)swift.push({x:g.position.x,z:g.position.z,ux:sin(-g.rotation.y),uz:-cos(-g.rotation.y),speed:g.v})
  for(let i=later.length-1;i>=0;i--)if((later[i].t-=dt)<=0)later.splice(i,1)[0].run()
  law.update(dt)

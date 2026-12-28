@@ -101,7 +101,7 @@ Resume with: read this file, `git log`, then `node tools/check.cjs tour` in `gam
 | 12.04, 12.05 Bonnet and engine | Verified | Opens at the nose on foot, strut, parts, readings. Seen on the taxi and the SUV |
 | 12.01 to 12.03, 12.08, 12.10 | Partial | Nine vehicles rebuilt in Blender with full cabins, recessed lamps and real window openings. Passengers sit in the bus. No boot, and nobody is seen climbing aboard |
 | 12.09 Motorcycle | Done, seen | Engine with fins, spoked wheels, levers, rubber and chrome of its own |
-| 12.06 | Verified | Electric car with battery, regeneration and its own parts, played in `trade` and `day` |
+| 12.06 | Verified | Electric car with battery, regeneration and its own parts, hired and driven in `check.cjs trade` |
 | 13.04 Fuel use | Verified | Speed, load and slope burn fuel. Empty means no drive |
 | 13.05 Pump | Verified | Pay for a volume, an amount or a full tank. One payment, one receipt. No flap or side rule |
 | 13.06 Damage and repair | Partial | Oil, coolant, battery, belt, washer and tyres per vehicle, with a price for each, at the bonnet or at Shah Motor Works. No towing |

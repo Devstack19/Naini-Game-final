@@ -163,12 +163,14 @@ export function createTraffic(w,cars,size){
  let seen=0
  function replan(){for(const g of cars){if(!g.visible||!g.P||g.keep)continue;const here=on(g,g.s,{}).e,k=g.P.findIndex(p=>p.c>g.s+g.len+2&&p.e!==here&&closed(p.e,g.need));if(k<3)continue
   const bad=g.P[k].e;g.P.length=k;const e=g.P[k-1].e,n=[e.a,e.b].find(n=>n===bad.a||n===bad.b);if(n==null){g.gone=9;continue}g.edge=e;g.from=far(e,n);g.done=max(1,min(g.done,k-1));g.turns=g.turns.filter(t=>t.s<g.P[k-1].c);g.plan=null;g.ending=false}}
+ // Nobody stays parked where earth has come down: whoever stood between the two barriers is gone while the dust is up.
+ function clearSlide(){const t=w.barriers?.()||[];for(let i=0;i+1<t.length;i+=2){const m={x:(t[i].x+t[i+1].x)/2,z:(t[i].z+t[i+1].z)/2},R=dist(t[i],t[i+1])/2;for(const g of cars)if(g.visible&&!g.keep&&!(g.v>1)&&dist(g.position,m)<R)leave(g)}}
  function update(dt){
   clock+=dt;closeIn-=dt;spawnIn-=dt;const a=me();if(!net())return
   if(net().rev!==seen){seen=net().rev;replan()}
   if(!was||dist(was,a)>90){survey(a);let n=wanted(a);for(const g of cars)if(g.visible&&!g.keep&&dist(g.position,a)>150)leave(g);let c=cars.filter(g=>g.visible).length;for(const g of mixed())if(!g.visible&&c<n&&enter(g,true))c++}
   was={x:a.x,z:a.z};survey(a);gather()
-  if(spawnIn<=0){spawnIn=.35;const n=wanted(a);let c=0;for(const g of cars)if(g.visible)c++;if(c<n){const g=pick(cars.filter(g=>!g.visible&&!g.service));if(g)enter(g)}
+  if(spawnIn<=0){spawnIn=.35;clearSlide();const n=wanted(a);let c=0;for(const g of cars)if(g.visible)c++;if(c<n){const g=pick(cars.filter(g=>!g.visible&&!g.service));if(g)enter(g)}
    for(const g of cars){if(!g.visible||g.keep)continue;const d=dist(g.position,a);if(d>290||(d>240||g.gone>5||g.wait>14||c>n+2&&d>90)&&w.hidden(g.position.x,g.position.z)&&d>30)leave(g)}}
   for(const g of cars){if(!g.visible)continue;if(g.userData.push){g.shoved=true;continue}if(g.shoved){g.shoved=false;g.daze=1.2+random()*1.6;rejoin(g);continue}if(g.daze>0){g.daze-=dt;g.v=0;g.brake=true;continue}if(g.crewed===false||!g.P){g.v=0;continue}go(g,dt)}
  }
