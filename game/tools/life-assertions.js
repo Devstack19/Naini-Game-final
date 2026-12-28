@@ -112,6 +112,11 @@ part_('self',()=>{
  // On the Flats the feet stand on the field.
  for(const [x,z] of [[-934,-1218],[-946,-1210],[-922,-1240],[-960,-1190]])verify(abs(streetY(x,z))<.06,'level field at '+x+','+z+': '+streetY(x,z).toFixed(2))
 })
+part_('water',()=>{
+ // Not while swimming, and it goes away on falling in.
+ {const g=game,key=c=>{onkeydown({code:c,preventDefault(){}});onkeyup({code:c,preventDefault(){}})};reset_(-600,-700);for(let i=0;i<90;i++)one();verify(wet,'afloat');key('KeyP');for(let i=0;i<60;i++)one();verify(!g.phone.open,'stays dry');g.phone.show();for(let i=0;i<60;i++)one();verify(!g.phone.open,'put away in the water')}
+ reset_(-71,-43)
+})
 part_('cab',()=>{
  const g=game,key=(code,up)=>(up?onkeyup:onkeydown)({code,preventDefault(){}});reset_(-60,-20);const v=vehicles.find(v=>v.userData.model==='taxi'&&!v.userData.bike)||vehicles.find(v=>!v.userData.bike);avatar=point(v.position.x+2.2,v.position.z);one();key('KeyF');for(let i=0;i<400&&!ride;i++)one();verify(ride,'at the wheel');const D=cab(ride)
  verify(!D.belt,'no belt yet');for(let i=0;i<130;i++)one();verify(D.belt,'strapped in');const d=dash_();verify(d.gear==='N'&&d.kmh<1&&d.fuel>0&&d.body>0,'standing');key('Period');verify(D.signal===1&&dash_().signal===1);key('Period');verify(!D.signal,'off again');key('KeyL');verify(dash_().beam>.5,'lamps by day');key('KeyL');verify(dash_().beam===0,'and none');key('KeyL')

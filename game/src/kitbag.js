@@ -145,7 +145,7 @@ export function createKitbag(g){
  // ---- the ring of things ready to hand
  function ring(){
   const L=B.choices(S,N),hand=H.meal?mealOf:K().hand;return {kind:'kit',here:max(0,L.findIndex(c=>c.id===(hand||'none'))),
-   items:L.map(c=>({...c,icon:ICON[c.slot]||ICON[{tool:'tool',medic:'medic',food:c.thing?.drink?'drink':'food'}[c.slot]]||ICON.own,off:false})),
+   items:L.map(c=>({...c,icon:c.slot==='food'&&c.thing?.drink?ICON.drink:ICON[c.slot]||ICON[{tool:'tool',medic:'medic',food:c.thing?.drink?'drink':'food'}[c.slot]]||ICON.own,off:false})),
    pick:c=>c.id==='none'?away():c.id===K().hand?null:use(c.id),quick(c){if(c.id==='none')return;K().quick=K().quick===c.id?'':c.id;save()},
    detail(c){const a=B.ARMS[c.id],t=c.thing;w.pane?.(t?.m||null,'kitview');return (t?'<canvas id="kitview" width="240" height="150"></canvas>':'')+'<h2>'+esc(c.name)+'</h2>'+(t?'<p>'+(a?.mag?(K().mag[c.id]||0)+' / '+a.mag+(a.ammo?'  ·  '+(S.items[a.ammo]||0)+' in the pack':''):t.eat||t.drink||t.use==='aid'?'× '+S.items[c.id]:'')+'</p><p>'+t.kg+' kg'+(a||t.kind==='tool'?'  ·  condition '+round(B.condition(S,c.id)*100)+'%':'')+(K().quick===c.id?'  ·  on G':'')+'</p>':'<p>'+(K().hand==='none'?'Nothing in hand':'Put it away')+'</p>')}}
  }

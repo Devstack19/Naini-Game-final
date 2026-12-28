@@ -48,8 +48,8 @@ body[data-fly='1'] #hud>:not(#toast){opacity:0!important;pointer-events:none!imp
 @keyframes wheelIn{from{opacity:0;transform:scale(.96)}}
 #wheel .ring{position:relative;width:min(84vh,96vw);height:min(84vh,96vw)}
 #wheel svg{position:absolute;inset:0;width:100%;height:100%}
-#wheel path{fill:#16262ccc;stroke:#e9dfc422;stroke-width:.4;transition:fill .12s}
-#wheel path.here{fill:#24403fcc}#wheel path.on{fill:#d9a441}#wheel path.off{fill:#1118;stroke:#fff1}
+#wheel .ring>svg path{fill:#16262ccc;stroke:#e9dfc422;stroke-width:.4;transition:fill .12s}
+#wheel .ring>svg path.here{fill:#24403fcc}#wheel .ring>svg path.on{fill:#d9a441}#wheel .ring>svg path.off{fill:#1118;stroke:#fff1}
 #wheel button{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:.6vh;border:0;background:none;color:inherit;font:600 2.1vh/1.1 inherit;padding:0;max-width:20vh;text-align:center;cursor:pointer}
 #wheel button .face{width:13vh;height:13vh;box-shadow:0 0 0 .35vh #f3eee244;transition:transform .14s,box-shadow .14s}
 #wheel button.on .face{transform:scale(1.1);box-shadow:0 0 0 .5vh #fff}#wheel button.on{color:#1c1407}#wheel button.off{opacity:.45}

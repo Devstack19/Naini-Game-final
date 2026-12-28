@@ -661,7 +661,7 @@ export function createGame(w){
    story.tick({x:a.x,z:a.z,kind:w.kind(),speed:w.speed,hit:hits},dt,where);hits=0
    if(w.ride&&!w.ride.userData.integrity&&story.goal()?.vehicle===w.kind())story.fail('The vehicle is wrecked')
   }
-  if(!talk)soil()?.tick(dt,a);dealings.tick(dt,a);cyber.tick(dt);bag.tick(dt);wishes(dt);threads.tick(dt);lore.tick(dt,a);film(dt);{const r=w.roomAt(a.x,a.z);daily.tick(dt,{rain:sky.now.rain,inside:!!r,ride:!!w.ride,lake:!!w.wet&&!w.vessel(),cover:w.covered?.()?1:bag.isOn('raincoat')?.8:0,sun:!night()&&S.weather==='clear',walk:w.speed_?.()>.4,run:w.speed_?.()>3?1:0,soft:w.soft?.(a.x,a.z),damp:w.damp?.()||0,air:r?20:S.weather==='snow'?-2:S.weather==='storm'?8:S.weather==='rain'?11:night()?7:S.hour<9?10:15,phone:phone.open,busy:phone.open||calls.busy||bag.open})}if(!visiting)holdings.tick(dt);handset.tick(dt,!S.active&&!talk&&!calls.busy&&!visiting&&!w.wanted());calls.tick(dt);if(calls.call?.state==='incoming'&&(calls.call.beat=(calls.call.beat??0)-dt)<0){calls.call.beat=2.4;w.tone(784,.18,784);w.tone(988,.4,988);w.buzz()}
+  if(!talk)soil()?.tick(dt,a);dealings.tick(dt,a);cyber.tick(dt);bag.tick(dt);if(phone.open&&w.wet&&!w.ride)phone.hide();wishes(dt);threads.tick(dt);lore.tick(dt,a);film(dt);{const r=w.roomAt(a.x,a.z);daily.tick(dt,{rain:sky.now.rain,inside:!!r,ride:!!w.ride,lake:!!w.wet&&!w.vessel(),cover:w.covered?.()?1:bag.isOn('raincoat')?.8:0,sun:!night()&&S.weather==='clear',walk:w.speed_?.()>.4,run:w.speed_?.()>3?1:0,soft:w.soft?.(a.x,a.z),damp:w.damp?.()||0,air:r?20:S.weather==='snow'?-2:S.weather==='storm'?8:S.weather==='rain'?11:night()?7:S.hour<9?10:15,phone:phone.open,busy:phone.open||calls.busy||bag.open})}if(!visiting)holdings.tick(dt);handset.tick(dt,!S.active&&!talk&&!calls.busy&&!visiting&&!w.wanted());calls.tick(dt);if(calls.call?.state==='incoming'&&(calls.call.beat=(calls.call.beat??0)-dt)<0){calls.call.beat=2.4;w.tone(784,.18,784);w.tone(988,.4,988);w.buzz()}
   if(fuelling){const f=fuelling;f.p.tick(dt);if(f.p.done||dist(a,f.v.position)>7.5||Math.hypot(f.v.position.x-f.x,f.v.position.z-f.z)>.3)settle()}
   for(let i=oddJobs.length-1;i>=0;i--)if((oddJobs[i].t-=dt)<=0)oddJobs.splice(i,1)[0].run()
   if(!S.active&&!talk&&!phone.open&&!calls.busy&&!w.wanted()&&!w.ride&&handset.alive()&&(ringIn-=dt)<0){ringIn=200;const m=story.available().find(m=>m.caller&&presence(m.caller).answer);if(m)calls.ring(m.caller,{offer:m,missed:m.missed})}
@@ -685,7 +685,7 @@ export function createGame(w){
   }
   sky.update(S.hour,S.weather,dt,w.player.position,w.ride,w.heading,w.roomAt(a.x,a.z)?.lamp,w.beam?.())
  }
- function ringUp(){if(calls.call?.state==='incoming'){phone.show('call');calls.answer()}else phone.show()}
+ function ringUp(){if(w.wet&&!w.ride&&!phone.open)return w.toast('Not with wet hands. Get out of the water first',2.5);if(calls.call?.state==='incoming'){phone.show('call');calls.answer()}else phone.show()}
  // The player collapsed (`hurt`) or asked to be put back at Tallital.
  function down(hurt=false){calls.interrupt();cyber.pahad.close();lens=false;phone.hide();if(on&&hurt)life.admitted()
   if(on&&S.active&&!S.active.failed)story.fail('You were hurt')

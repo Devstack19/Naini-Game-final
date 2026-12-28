@@ -18,7 +18,7 @@ Every requirement of the "NAINI-GAME master upgrade" brief, by its own number. A
 1. **Construction and renovation** (BUILD-01 to 09). Working, `check.cjs build`. What is missing for each id is in `docs/expansion.json`.
 2. **Computers of the cyber cafe** (DESK-01 to 15). Working, `check.cjs desk`. What is still missing for each id is in `docs/expansion.json`. The text of DESK-15 was cut off in the owner's message.
 3. **Stories that join them** (WORLD-01 to 05). Working, `check.cjs threads`. The record is `docs/expansion.json`.
-4. **Brief 5**: fourth character, Naini Phone, backpack, body and HUD. See `docs/LIFE.md`.
+4. **Brief 5** (fourth character, Naini Phone, backpack, body and HUD). Working, `check.cjs life` and `check.cjs person`. What is missing is at the end of `docs/LIFE.md`.
 5. **23.01 to 23.04, 24.11** Frame times, memory and a 30 minute session on a real PC and a real phone. Needs the owner's machine.
 6. **Unreal Engine**: set aside until the owner is back at their desktop. The `.blend` files are in `game/blender/`.
 
