@@ -1,6 +1,6 @@
 // Versioned local save. Add a migration for every change of shape, never edit old ones.
 import {purse} from './wallet.js'
-export const VERSION=8,KEY='naini.save'
+export const VERSION=9,KEY='naini.save'
 export const LEADS=['ayaan','meera','kabir','arjun']
 // What belongs to one person. Everything else in the save is the town's and stays put when the player changes hands.
 export const OWN=['paise','health','items','unlocked','rating','active','player','ledger','diary','phone','rel','worn','home','ticket','bank','pending','bonds','gear','fleet','needs','skill','body','bag','kit','os','daily']
@@ -14,7 +14,7 @@ const self=()=>({body:{},bag:{},kit:{},os:{},daily:{}})
 // The ground, tremors on or off, plots of land, the post, and everything kept on the town's computers.
 const town=()=>({land:null,tremors:false,plots:[],post:[],net:null,begun:[],dropped:[]})
 export const personal=()=>({paise:0,health:100,items:{},unlocked:[],rating:{sum:0,count:0},active:null,player:null,ledger:[],diary:[],phone:phone(),rel:{},worn:0,home:house(),ticket:null,...means(),...self()})
-export const fresh=()=>purse({save_version:VERSION,...personal(),who:'ayaan',people:{},rep:{town:0,districts:{}},done:[],day:1,hour:9,weather:'clear',found:[],vehicles:[],stock:{},folk:[],hurt:{},played:0,free:false,serial:0,seen:[],record:{arrests:0,fines:0},patients:[],incident:null,met:{},credit:{},biz:null,lease:null,...town()})
+export const fresh=()=>purse({save_version:VERSION,...personal(),who:'ayaan',people:{},rep:{town:0,districts:{}},done:[],day:1,hour:9,weather:'clear',found:[],vehicles:[],stock:{},folk:[],hurt:{},played:0,free:false,looks:{},serial:0,seen:[],record:{arrests:0,fines:0},patients:[],incident:null,met:{},credit:{},biz:null,lease:null,...town()})
 const migrations={
  // 2: free roam, the people nearby and the police record
  1:s=>({...s,save_version:2,free:false,folk:[],record:{arrests:0,fines:0}}),
@@ -30,6 +30,8 @@ const migrations={
  6:s=>({...s,...town(),save_version:7}),
  // 8: a fourth person to play, a body with more to it than health, a pack, things ready to hand and the telephone's own settings
  7:s=>({...s,...self(),begun:[],dropped:[],save_version:8,people:Object.fromEntries(Object.entries(s.people||{}).map(([id,o])=>[id,{...o,...self()}]))}),
+ // 9: colours of clothes and hair, for each of the four
+ 8:s=>({...s,looks:{},save_version:9}),
 }
 export function parse(text){
  let s=JSON.parse(text)
@@ -38,7 +40,7 @@ export function parse(text){
  while(s.save_version<VERSION)s=migrations[s.save_version](s)
  const base=fresh()
  s=purse({...base,...s,rep:{...base.rep,...s.rep},rating:{...base.rating,...s.rating},record:{...base.record,...s.record},phone:{...base.phone,...s.phone},home:{...base.home,...s.home}})
- if(!Number.isSafeInteger(s.paise)||s.paise<0||!Number.isFinite(s.hour)||!Array.isArray(s.done)||!LEADS.includes(s.who))throw new Error('damaged save')
+ if(!Number.isSafeInteger(s.paise)||s.paise<0||!Number.isFinite(s.hour)||!Array.isArray(s.done)||!LEADS.includes(s.who)||!s.looks||typeof s.looks!=='object')throw new Error('damaged save')
  return s
 }
 const read=(storage,key)=>{const text=storage[key];if(!text)return null;try{return parse(text)}catch{return null}}

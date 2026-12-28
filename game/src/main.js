@@ -58,6 +58,8 @@ import {createOutings} from './outings.js'
 import {createGround} from './ground.js'
 import {nearest as nearestRoad} from './journeys.js'
 import {createHomes,WARDROBE} from './homes.js'
+import {wearOf,sameWear} from './looks.js'
+import {createFront} from './front.js'
 import {createProps,hasProp} from './gfx/props.js'
 import {createFacades} from './gfx/facades.js'
 import {createSwing} from './residence.js'
@@ -1834,7 +1836,7 @@ function sit(q){
  seated={...q,from:seated?.from||{...avatar}};avatar={x:q.x,z:q.z};heading=q.a;yaw=q.a;pitch=.05;air=vy=pushX=pushZ=0;if(player.actor)player.actor.mood.sit=true
 }
 // Swap the figure the player moves. The pistol is attached again when the new body is ready.
-function figure(id,suit=game?.S.worn||0){const look=WARDROBE[id]?.[suit]?.[3]||(id==='ayaan'?'hero':id),wear=WARDROBE[id]?.[suit]?.[1]??null;if(player.who===look&&player.suit===wear)return;player.suit=wear;const a=player.actor;if(a){a.stop();a.hide();a.root.removeFromParent();player.actor=null;gun.removeFromParent();gun.matrixAutoUpdate=true;player.add(gun)}player.who=look}
+function figure(id,suit=game?.S.worn||0){const look=WARDROBE[id]?.[suit]?.[3]||(id==='ayaan'?'hero':id),wear=wearOf(id,suit,game?.looks?.raw(id));if(player.who===look&&sameWear(player.suit,wear))return;player.suit=wear;const a=player.actor;if(a){a.stop();a.hide();a.root.removeFromParent();player.actor=null;gun.removeFromParent();gun.matrixAutoUpdate=true;player.add(gun)}player.who=look}
 const seatOf=key=>{const m=/^(cafe|hotel|home)_(\w+)$/.exec(key),r=m&&rooms.find(r=>m[1]==='home'?r.store.home===m[2]:r.store.layout===m[1]);if(r&&m[1]==='home')return {x:r.rest[0],z:r.rest[1],a:r.rest[2],y:r.y,stay:true};if(!r||!r[m[2]])return null;const [x,z]=r[m[2]],s=r.seats?.find(s=>hypot(s.x-x,s.z-z)<.1);return {x,z,...(s?{a:s.a,y:s.y,sit:true}:null)}}
 const nearest=p=>SITES.find(t=>hypot(t.x-p.x,t.z-p.z)<(t.near||45))?.name||(dist(p,hub)<140?'Tallital':DISTRICTS.reduce((m,d)=>hypot(d[1]-p.x,d[2]-p.z)<hypot(m[1]-p.x,m[2]-p.z)?d:m)[0])
 // What the phone's camera sees, named, with a small copy of the picture.
@@ -1960,9 +1962,9 @@ function screenMode(id){
  screen=id;clearInput()
  for(let name of ['hud','atlas','pause','journal','start'])$(name).hidden=id!==name
  if(id!=='hud'){document.exitPointerLock?.();game.save()}
- if(id==='journal')game.journal();if(id==='pause'){game.slots();settings.draw()}if(id!=='atlas')atlas?.clear()
+ if(id==='journal')game.journal();if(id==='pause')game.slots();if(id!=='atlas')atlas?.clear()
  if(id==='atlas'){mx=-460;mz=-690;zoom=1.75;selected=waypoint;$('pin').hidden=!selected;pinned();drawMap(true)}
- if(vol)vol.gain.value=rainGain.gain.value=0;sound?.update(.016,{quiet:true})
+ if(vol)vol.gain.value=rainGain.gain.value=0;sound?.update(.016,{quiet:true});porch.shown(id)
 }
 window.pauseGame=(force=false)=>{if(!force&&screen==='hud'&&game.phone.open)return game.phone.back();if(!force&&screen==='hud'&&game.bag.open)return game.bag.hide();if(!force&&screen==='hud'&&game.self.open)return game.self.hide();if(!force&&screen==='hud'&&game.lens)return game.lens=false;if(screen!=='start')screenMode(force||screen==='hud'?'pause':'hud')}
 $('menu').onclick=()=>screenMode('pause')
@@ -1973,8 +1975,12 @@ $('volume').oninput=e=>{prefs.volume=localStorage.volume=+e.target.value;if(mast
 $('look').oninput=e=>{prefs.look=localStorage.look=+e.target.value}
 $('invert').onchange=e=>{prefs.invert=e.target.checked;localStorage.invert=prefs.invert?'1':'0'}
 $('mini').onclick=$('openMap').onclick=()=>screenMode('atlas')
+const porch=createFront({$,live,data,settings,esc:s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]),tone:(...a)=>tone(...a),audio:()=>audio(),toast:(...a)=>toast(...a),looks:{of:id=>game.looks.of(id),has:(...a)=>game.looks.has(...a),set:(...a)=>game.looks.set(...a)},
+ saved:()=>game.savedGame(),about:()=>game.about(),kept:()=>game.keeps(),keep:()=>game.spare(),who:()=>game.S.who,slots:()=>game.slots(),newGame:()=>game.newGame(),freeRoam:o=>game.freeRoam(o),resume:()=>game.resume(),resumeGame:()=>screenMode('hud'),face:(id,suit)=>faceStyle(id,suit),
+ figure(id,get){panes.delete('castview');if(id)panes.set(id,k=>{const {who,turn,near}=get(),q=game.looks.of(who);return {...looksOf(who,q.suit),turn,near:!!near,away:!near,gap:33,...(near?{}:{frame:{fov:24,from:[0,1.02,-5.05],at:[0,.90,0]}}),mood:near?{}:{pose:'stand'}}})}})
+$('toTitle')&&($('toTitle').onclick=()=>{game.save();delete localStorage['naini.resume'];sessionStorage['naini.quick']='1';location.reload()})
 const wheel=createWheel({$,tone:(...a)=>tone(...a)})
-const controls=live?createControls({$,keys:new Proxy({},{get:(_,k)=>keys[k],set:(_,k,v)=>{keys[k]=v;return true}}),joy,fire,prefs,stage,desk:on=>desk(on),wheel,ring:k=>{if(k==='people')people_();else kit_();return wheel.on},playing:()=>screen==='hud',riding:()=>!!ride,talking:()=>game.talking,act:()=>game.act(),phone:game_=>game.phone,pack:()=>game.bag,jump,hoot,reload:loadAmmo,enter:()=>changeRide(),mode:id=>screenMode(id),save:()=>game.save(),look(dx,dy){yaw+=dx*prefs.look;pitch=clamp(pitch+dy*prefs.look*(prefs.invert?-1:1),-.54,.68);lookTimer=1.6}}):null
+const controls=live?createControls({$,keys:new Proxy({},{get:(_,k)=>keys[k],set:(_,k,v)=>{keys[k]=v;return true}}),joy,fire,prefs,stage,desk:on=>desk(on),wheel,ring:k=>{if(k==='people')people_();else kit_();return wheel.on},playing:()=>screen==='hud',riding:()=>!!ride,talking:()=>game.talking,act:()=>game.act(),phone:game_=>game.phone,front:()=>porch,pack:()=>game.bag,jump,hoot,reload:loadAmmo,enter:()=>changeRide(),mode:id=>screenMode(id),save:()=>game.save(),look(dx,dy){yaw+=dx*prefs.look;pitch=clamp(pitch+dy*prefs.look*(prefs.invert?-1:1),-.54,.68);lookTimer=1.6}}):null
 $('whoBtn').onclick=()=>people_(true);$('kitBtn').onclick=()=>kit_(true);$('packBtn').onclick=()=>game.bag.show()
 $('reset').onclick=()=>{restore();screenMode('hud');game.down()}
 $('enter').onclick=changeRide;$('sigL').onclick=()=>ride&&signal_(-1);$('sigR').onclick=()=>ride&&signal_(1);$('lampBtn').onclick=()=>ride&&lamps_();$('info').onclick=loadAmmo
@@ -2033,6 +2039,7 @@ document.onmousemove=e=>{
 document.onpointerlockchange=()=>{touch={};if(controls)controls.mouse.fire=controls.mouse.aim=0;if(!document.pointerLockElement&&screen==='hud'&&!game.talking)screenMode('pause')}
 onkeydown=ev=>{
  if(settings.catch(ev.code))return ev.preventDefault?.()
+ if(porch.key(ev))return
  const e={code:settings.keys.read(ev.code),repeat:ev.repeat,preventDefault:()=>ev.preventDefault?.()};if(!e.code)return
  if(coop?.on&&screen==='hud'&&!e.repeat&&/^Digit[1-9]$/.test(e.code)&&!game.talking&&!game.phone.open)return coop.key(+e.code[5]-1)
  if(sessions?.mode&&screen==='hud'&&!e.repeat){if(/^Digit[1-9]$/.test(e.code)&&!game.talking&&!game.phone.open){const r=sessions.rows[+e.code[5]-1];if(r?.run){r.run();sessions.draw()}return}if(e.code==='KeyH'&&sessions.mode==='film')return sessions.hide()}
@@ -2319,15 +2326,16 @@ function render(){
 let frameTime=1/60
 // Pictures on the page that are drawn by the game: the other end of a video call, and whatever a panel asks for by its canvas.
 let portrait=null,meals=null,gearFor=null
-const panes=new Map(),SCENES=live?Object.assign(new Image(),{src:'gram.webp'}):null,HEADS=live?Object.assign(new Image(),{src:'faces.webp'}):null,soft_=live?Object.assign(document.createElement('canvas'),{width:27,height:36}):null
+const thumbs=new Map(),wants_=[],thumb_=live?Object.assign(document.createElement('canvas'),{width:128,height:112}):null,panes=new Map(),SCENES=live?Object.assign(new Image(),{src:'gram.webp'}):null,HEADS=live?Object.assign(new Image(),{src:'faces.webp'}):null,soft_=live?Object.assign(document.createElement('canvas'),{width:27,height:36}):null
 const behind=n=>(g,W,H)=>{if(!SCENES.complete||!SCENES.width)return;const s=SCENES.width/COLS_,b=soft_.getContext('2d');b.drawImage(SCENES,n%COLS_*s+s*.125,Math.floor(n/COLS_)*s,s*.75,s,0,0,27,36);g.imageSmoothingQuality='high';g.drawImage(soft_,0,0,W,H)}
-const looksOf=(id,suit)=>{const L=WARDROBE[id]?.[suit];return {name:figureOf(id,suit),tint:L?.[1]??null}}
+const looksOf=(id,suit)=>({name:figureOf(id,suit),tint:WARDROBE[id]?wearOf(id,suit,game.looks.raw(id)):null})
 function pages(){
  if(!portrait)return;const c=game.calls.call
  if(c?.video&&c.state==='connected'&&game.phone.open){const S=game.S,rain=['rain','storm'].includes(S.weather),dark=S.hour<6||S.hour>18.6,home=S.hour>20.5||S.hour<7,at={kabir:'garage',meera:'mallital',savitri:'cafe-window',arjun:'mountains',leela:'temple',tara:'shop-sweets',ayaan:'cafe-window'}[c.who]||'bazaar',n=PICS.indexOf(home?'cafe-window':dark?'night':rain&&at!=='garage'&&at!=='cafe-window'?'tallital-rain':at),suit=S.people?.[c.who]?.worn||0
   portrait.draw($('facecam'),{...looksOf(c.who,suit),near:true,sway:sin(clock*.9)*.006,turn:sin(clock*.31)*.07,away:clock%9<1.1,gap:c.weak?700:80,mood:{talk:clock%7<4.4,cold:S.weather==='snow'},back:behind(n),front(g,W,H){
    if(dark){g.fillStyle='#0a122244';g.fillRect(0,0,W,H)}if(c.weak){const b=soft_.getContext('2d');b.drawImage(g.canvas,0,0,27,36);g.imageSmoothingEnabled=false;g.drawImage(soft_,0,0,W,H);g.imageSmoothingEnabled=true;return}
    const i=SHEET_.names.indexOf(figureOf(S.who,S.worn));if(i>=0&&HEADS.complete&&HEADS.width){const q=HEADS.width/SHEET_.cols;g.save();g.beginPath();g.roundRect?g.roundRect(W-74,H-96,64,86,9):g.rect(W-74,H-96,64,86);g.clip();g.drawImage(HEADS,i%SHEET_.cols*q+q*.13,Math.floor(i/SHEET_.cols)*q,q*.74,q,W-74,H-96,64,86);g.restore()}}})}
+ if(wants_.length&&!$('pack')?.hidden){const m=wants_[0],o=turned_(m),c=thumb_;if(!o){wants_.shift();thumbs.set(m,'')}else{portrait.forget();if(portrait.draw(c,{thing:o,size:o.userData.size*1.04,turn:-.6,gap:0})){wants_.shift();const u=c.toDataURL();thumbs.set(m,u);for(const e of $('pack').querySelectorAll('[data-m="'+m+'"]')){e.style.backgroundImage='url('+u+')';e.innerHTML=''}}portrait.forget()}}
  for(const [id,of] of panes){const cv=$(id);if(cv&&cv.offsetParent)portrait.draw(cv,of(clock))}
 }
 // Lamps burn while a shop is open and in a home from dusk, or whenever somebody has switched them on.
@@ -2412,15 +2420,17 @@ function between(k){
  render()
  avatar.x=x;avatar.z=z;yaw=y;for(const [o,a,b,c,...q] of held){o.position.set(a,b,c);o.quaternion.set(...q)}
 }
-let tempo=1
+let tempo=1,booting=live&&!localStorage['naini.resume']?1:0
+if(booting)setTimeout(()=>porch.ready(),30000) // the menu comes up even if a picture never arrives
 function frame(t){
  requestAnimationFrame(frame)
  let dt=min(.12,(t-last)/1000);last=t;frameTime=dt;if(stage&&screen==='hud')stage.pace(dt*1000)
  controls?.poll(dt)
+ if(booting&&rides&&portrait&&++booting>4){booting=0;porch.ready()}
  if(vr.on)return
  sessions?.update(dt);if(coop.on&&screen!=='start')coop.update(dt);if(screen==='hud')radio.update(dt,{ac,out:buses.radio,can:game.on&&!game.talking&&!game.calls.busy})
  if(filming()&&sessions.film.still&&screen==='hud'){render();return}
- if(screen!=='hud'){if(screen==='start'){acc=min(acc+dt,.05);while(acc>=1/60){clock+=1/60;roads_.update(1/60);town.update(1/60);acc-=1/60}render()}return}
+ if(screen!=='hud'){if(screen==='pause')pages();if(screen==='start'){if(!game.on)game.tick(dt);acc=min(acc+dt,.05);while(acc>=1/60){clock+=1/60;roads_.update(1/60);town.update(1/60);acc-=1/60}render()}return}
  // Time runs thin while somebody is being chosen and while the view is in the air.
  const want=wheel.on?.18:flight?(flight.t<flight.up?.35:1):1;tempo+=(want-tempo)*min(1,dt*9);if(flight){soar(dt)}
  acc+=dt*tempo
@@ -2488,7 +2498,9 @@ const game=createGame({
  // Two flashes and two notes from a car, one dull click from a scooter.
  chirp(v,shut,far){v.userData.flash=clock+(shut?.9:.45);if(far){tone(shut?1320:990,.06,shut?1320:990);later.push({t:.13,run:()=>tone(shut?1320:1480,.06,shut?1320:1480)})}else tone(240,.05,180,true)},zip(){sound?.zip?sound.zip():tone(2600,.32,4200,true)},feed(p,t){const a=p.g?.actor;if(a&&meals&&!meals.of(a))meals.serve(a,t)},lay:lay_,
  // The person on their own page: the figure as it is dressed now, with what it wears and carries.
+ preview:()=>porch.preview,redress(id){for(const g of crew)if(g.who===id&&g!==player&&g.actor){g.actor.stop();g.actor.hide();g.actor.root.removeFromParent();g.actor=null}},
  person(id,turn){panes.delete('selfview');if(id)panes.set(id,k=>({...looksOf(game.S.who,game.S.worn),turn:turn(),gap:45,mood:{pose:'stand',cold:game.S.weather==='snow'},rig(a){a.gear||=gearFor?.(a);a.gear?.set(game.bag.look())}}))},people:()=>people_(true),
+ picture(m){if(!live)return '';const u=thumbs.get(m);if(u===undefined&&!wants_.includes(m))wants_.push(m);return u||''},
  pane(m,id='packview'){panes.delete('packview');panes.delete('kitview');portrait?.forget();if(!m||!props?.make)return;const o=turned_(m);if(o)panes.set(id,k=>({thing:o,size:o.userData.size,turn:k*.7,gap:45}))},
  fallen:()=>crowd.find(n=>n.on&&n.hp<=0&&n.rag&&!n.role&&dist(n,avatar)<2.4),revive(p,hp){p.hp=hp;p.rest=.3},
  curtain(name,run){$('curtain').textContent=name;$('curtain').className='on';later.push({t:.85,run},{t:1.6,run(){$('curtain').className=''}})},
@@ -2559,8 +2571,8 @@ if(live){
  for(const id of ['where','who','code','face'])$(id).onkeydown=$(id).onkeyup=e=>e.stopPropagation();vr.able().then(ok=>{if(!ok)return;const b=document.createElement('button');b.innerHTML='<b>Look round in VR</b><span>For a headset. Not yet tried on a real one.</span>';b.onclick=()=>{audio();sessions.start('tour');vr.start().catch(e=>toast('The headset did not start: '+e.message,5))};$('modes').append(b)})
 }
 if(live)for(const m of MODES){const b=document.createElement('button');b.innerHTML='<b>'+m.name+'</b><span>'+m.text+'</span>';b.onclick=()=>{audio();sessions.start(m.id)};$('modes').append(b)}
-$('modesBtn').onclick=()=>{$('modes').hidden=!$('modes').hidden;$('joinForm').hidden=$('modes').hidden};$('start').onpointerdown=()=>audio();settings.apply();settings.draw()
-if(live)stage.ready.then(()=>loadCast(stage,renderer)).then(cast=>{
+$('start').onpointerdown=()=>audio();settings.apply();settings.draw()
+if(live)stage.ready.then(()=>{porch.step(.62);return loadCast(stage,renderer)}).then(cast=>{porch.step(.84)
  const eye=vec(),head=vec(),aimAt=vec(),near_=vec(),off=vec(),turn=new T.Quaternion();window.dev&&Object.assign(dev,{wear:wear_,floorY,gymYard,props,cast,planner:planner_,machines:machines_})
  const solid=(x,z,r,y)=>{const h=y-floorY(x,z);return !!obstacle(x,z,r,false,h)},level=(x,z)=>afloat(x,z)?-.25:tread(x,z)??floorY(x,z)
  // Keep a falling body out of the cars around it: over the bonnet, against the doors or across the roof.
@@ -2576,7 +2588,7 @@ if(live)stage.ready.then(()=>loadCast(stage,renderer)).then(cast=>{
  }
  cast.make=props.make;portrait=createPortrait(renderer,cast);meals=createMeals({make:props.make,scene});gearFor=createGear({make:props.make,names:cast.names});if(window.dev)Object.assign(dev,{portrait,meals,thing,gearFor})
  function join(g){
-  const who=cast.NAMED[g.who]||cast.STREET[g.serial%cast.STREET.length],a=cast.actor(g,who,g===player?player.suit??null:null,{floorAt:level,hits:solid,shove,serial:g.who?0:g.serial+1})
+  const who=cast.NAMED[g.who]||cast.STREET[g.serial%cast.STREET.length],a=cast.actor(g,who,g===player?player.suit??null:WARDROBE[g.who]?wearOf(g.who,0,game.looks.raw(g.who)):null,{floorAt:level,hits:solid,shove,serial:g.who?0:g.serial+1})
   if(!g.who&&g!==player)a.root.scale.setScalar((g.child?.80:.95)+.10*chance(g.serial,7,3))
   for(const o of [...g.children])if(o!==a.root&&o!==gun)o.visible=false
   g.actor=a;g.pose=(phase,run,bike,aiming,swim)=>{a.mood.aim=aiming;a.mood.swim=swim}
@@ -2749,7 +2761,7 @@ const q_=stage?{low:.45,medium:.7,high:1.1,ultra:1.6,cinematic:2}[stage.q.name]:
 upland.populate({human,park})
 grounds.populate({human,park})
 if(live)dress(scene)
-$('loading').hidden=true
+if(live)porch.step(.4);else $('loading').hidden=true
 { // the ground that changes, once the town is standing
  const lines_=data.bus.stops.map(s=>nearestRoad(game.net,{x:s.at[0],z:s.at[1]},3)?.e).filter(Boolean),legs_=[...new Set(outings.lines.flatMap(L=>outings.way(L)?.legs.map(l=>l.e)||[]))].filter(e=>!lines_.includes(e)),told=JSON.stringify(data.missions),spots=Object.values(data.places||{}).filter(p=>Array.isArray(p))
  earth_=createGround({T,S:game.S,net:game.net,live,scene,floorY,survey:(x,z)=>ground(x,z),inLake:inside,near:[hub,{x:-941,z:-1090}],must:()=>legs_,
@@ -2765,3 +2777,4 @@ $('loading').hidden=true
 }
 requestAnimationFrame(frame)
 game.menu()
+if(live&&localStorage['naini.resume'])porch.ready()

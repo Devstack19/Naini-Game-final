@@ -18,6 +18,7 @@ import {LOT,charge,take,shelf,comfort,pace,owe,GEAR,worn,holdOf,stage as closene
 import {openAt} from './shops.js'
 import {dayOfRain,HAPPEN,PHASE_TEXT,SEASON,month,dateOf,mendCost} from './earth.js'
 import {WARDROBE} from './homes.js'
+import {restyle} from './looks.js'
 import {load as burden,pack as packOf,begin,NEW,thing,fits,HOLD,served} from './bag.js'
 import {createKitbag,SAYS} from './kitbag.js'
 import {createDaily,receipt,daily as today_} from './daily.js'
@@ -583,23 +584,38 @@ export function createGame(w){
  const existing=load(storage)
  album.ready.then(ok=>{if(!ok)return;if(existing)album.hydrate(existing);album.hydrate(S);if(phone.open)phone.draw();album.tidy(Object.keys(storage).filter(k=>k.startsWith(KEY)).map(k=>storage[k]))})
  function menu(){
-  $('continue2').hidden=!existing;for(const b of ['continue2','freeRoam','newGame'])$(b).className=(existing?'continue2':'freeRoam')===b?'main':''
   slots()
-  if(existing){const m=data.missions.find(m=>m.id===existing.active?.id);$('savedAt').textContent=[m?m.title:existing.free?'Free roam':'Between missions',clockText(existing.hour),data.leads[existing.who].name.split(' ')[0]+(existing.recovered?' (recovered copy)':''),inr(existing.money)].join('  ·  ')}
+  if(existing){const [name,what,when]=kept_();$('savedAt').innerHTML='<b>'+esc(name)+'</b>, '+esc(what)+'. '+esc(when)}
   w.screenMode('start')
  }
+ const kept_=()=>{const s=existing,m=data.missions.find(m=>m.id===s.active?.id);return [data.leads[s.who].name,m?m.title:s.free?'open world':'between missions','Day '+s.day+', '+clockText(s.hour)+', '+inr(s.money)+(s.recovered?' (recovered copy)':'')]}
+ // ---- how each of the four looks. Before a game is open the changes go into the saved one, and into the next new one.
+ const taste=()=>{try{return JSON.parse(storage['naini.looks'])||{}}catch{return {}}},plain=(id,i)=>WARDROBE[id][i]&&!WARDROBE[id][i][2]?i:0
+ const looks={
+  raw:id=>{const s=on?S:existing;return (s?s.looks:taste())[id]},
+  of(id){const s=on?S:existing,L=looks.raw(id)||{},o=s&&(id===s.who?s:s.people[id]),suit=o?o.worn||0:plain(id,L.worn||0);return {suit,colours:L.suits?.[suit]||[null,null,null],hair:L.hair??null}},
+  has(id,item){const s=on?S:existing,o=s&&(id===s.who?s:s.people[id]);return !!(o?o.items:data.leads[id].items)?.[item]},
+  set(id,v){
+   const s=on?S:existing,o=s&&(id===s.who?s:s.people[id]),suit=v&&'suit'in v?v.suit:looks.of(id).suit,t=taste()
+   for(const L of s?[s.looks,t]:[t]){if(v)(L[id]||={}).worn=suit;restyle(L,id,v)}
+   if(v&&o)o.worn=suit;storage['naini.looks']=JSON.stringify(t)
+   if(on){if(id===S.who)w.figure(S.who,S.worn);w.redress?.(id);save()}else if(existing)store(storage,existing,album.pack)
+  }}
+ const styled=()=>{const t=taste();return {looks:t,worn:plain('ayaan',t.ayaan?.worn||0)}}
+ // Puts the saved game into the first empty slot, before a new one takes its place.
+ function spare(){const n=SLOTS.find(n=>!storage[slotKey(n)]);if(!n||!storage[KEY])return false;try{storage[slotKey(n)]=storage[KEY];return !!peek(storage,n)}catch{return false}}
  // Slots kept by hand. Loading one starts the page again, so nothing of the old town is left standing.
  function slots(){
   const label=n=>{const s=peek(storage,n);return s?data.leads[s.who].name.split(' ')[0]+', day '+s.day+', '+clockText(s.hour)+', '+inr(s.money):'Empty'}
   $('keepSlots').innerHTML=SLOTS.map(n=>'<button data-keep="'+n+'"><b>Save '+n+'</b><span>'+esc(label(n))+'</span></button>').join('')
-  const any=SLOTS.filter(n=>storage[slotKey(n)]);for(const id of ['openSlots','openSlots2'])$(id).innerHTML=any.map(n=>'<button data-open="'+n+'"><b>Load '+n+'</b><span>'+esc(peek(storage,n)?label(n):'Cannot be read')+'</span></button>').join('')
+  const any=SLOTS.filter(n=>storage[slotKey(n)]);$('openSlots').innerHTML=any.map(n=>'<button data-open="'+n+'"><b>Load '+n+'</b><span>'+esc(peek(storage,n)?label(n):'Cannot be read')+'</span></button>').join('')
  }
  $('keepSlots').onclick=e=>{const n=+e.target.closest('button')?.dataset.keep;if(!n||!on)return;save();w.toast(keep(storage,n,S,album.pack)?'Saved in slot '+n:'There was no room to save');slots()}
- $('openSlots').onclick=$('openSlots2').onclick=e=>{const n=+e.target.closest('button')?.dataset.open;if(n)openSlot(n)}
+ $('openSlots').onclick=e=>{const n=+e.target.closest('button')?.dataset.open;if(n)openSlot(n)}
  function openSlot(n){if(!peek(storage,n))return false;if(storage[KEY])storage[KEY+'.previous']=storage[KEY];on=false;storage[KEY]=storage[slotKey(n)];storage['naini.resume']='1';w.reload();return true}
  function newGame(){
   if(storage[KEY])storage[KEY+'.previous']=storage[KEY]
-  Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,fresh())
+  Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,fresh(),styled())
   on=true;soil()?.hydrate();w.figure(S.who);w.restore();belongings();begin(S);bag.reset();sky.set('clear');placePeople();start(data.missions[0]);w.screenMode('hud')
  }
  // What some people bring into the story with them. A vehicle stands at its owner's door from the first day, once and never again.
@@ -614,16 +630,16 @@ export function createGame(w){
    }
   }
  }
- const person=id=>{const L=data.leads[id];return {...personal(),paise:(L.money-(L.bank||0))*100,bank:(L.bank||0)*100,items:{...L.items},unlocked:[...L.unlocked]}}
+ const person=id=>{const L=data.leads[id];return {...personal(),paise:(L.money-(L.bank||0))*100,bank:(L.bank||0)*100,items:{...L.items},unlocked:[...L.unlocked],worn:plain(id,S.looks?.[id]?.worn||0)}}
  // Straight into the town. The story can be started later from the bus stand or the journal.
- function freeRoam(){
+ function freeRoam({who='ayaan',hour=10,weather='clear'}={}){
   if(storage[KEY])storage[KEY+'.previous']=storage[KEY]
-  Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,fresh(),{free:true,money:500,hour:10,unlocked:['rest','taxi','parcel']})
-  on=true;soil()?.hydrate();w.figure(S.who);w.restore();belongings();begin(S);bag.reset();sky.set('clear');placePeople();w.screenMode('hud');w.toast('Free roam. The story waits at the bus stand',4);save()
+  Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,fresh(),styled(),{free:true,money:500,hour,weather,unlocked:['rest','taxi','parcel']});if(who!=='ayaan'){swap(S,who,person(who));S.unlocked=[...new Set([...S.unlocked,'rest','taxi','parcel'])]}
+  on=true;soil()?.hydrate();w.figure(S.who);w.restore();belongings();begin(S);bag.reset();sky.set(weather);placePeople();w.screenMode('hud');w.toast('Free roam. The story waits at the bus stand',4);save()
  }
  // A visit: a clean town to look at, drive in or film. The game in hand is saved first, and nothing is written from here on.
  let visiting=false
- function visit(){const had=on;if(had)save();if(had||existing)storage['naini.resume']=had?'1':'';if(!storage['naini.resume'])delete storage['naini.resume'];visiting=true;Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,fresh(),{free:true,money:5000,hour:10,unlocked:['rest']});on=true;soil()?.hydrate();w.figure(S.who);w.restore();belongings();begin(S);bag.reset();sky.set('clear');placePeople();w.screenMode('hud')}
+ function visit(){const had=on;if(had)save();if(had||existing)storage['naini.resume']=had?'1':'';if(!storage['naini.resume'])delete storage['naini.resume'];visiting=true;Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,fresh(),styled(),{free:true,money:5000,hour:10,unlocked:['rest']});on=true;soil()?.hydrate();w.figure(S.who);w.restore();belongings();begin(S);bag.reset();sky.set('clear');placePeople();w.screenMode('hud')}
  const real=()=>{if(!on)existing?resume():freeRoam();S.needs.on=true;w.screenMode('hud');save()}
  function resume(){
   Object.assign(S,existing);on=true;soil()?.hydrate();sky.set(S.weather)
@@ -650,10 +666,10 @@ export function createGame(w){
  }
  $('choices').onclick=e=>{const b=e.target.closest('button');if(b)next(+b.dataset.i)}
  $('act').onclick=act;$('phoneBtn').onclick=()=>phone.open?phone.hide():ringUp()
- $('newGame').onclick=newGame;$('freeRoam').onclick=freeRoam;$('continue2').onclick=resume
+ $('continue2').onclick=resume
  // ---- per-step and per-frame work
  function tick(dt){
-  if(!on){sky.update(9.6,'clear',dt,w.player.position,null,0);return}
+  if(!on){const p=w.preview?.();sky.update(p?.hour??9.6,p?.sky||'clear',dt,w.player.position,null,0);return}
   const a=w.avatar;S.played+=dt
   if(!talk){
    pass(dt/60)
@@ -712,7 +728,7 @@ export function createGame(w){
  const a0=()=>w.avatar
  if(storage['naini.resume']&&existing){delete storage['naini.resume'];queueMicrotask(()=>resume())}
  return {
-  S,story,net,sky,where,people,shops,reach,data,pay,tick,hud,act,next,lead,markers,journal,menu,newGame,freeRoam,resume,save,down,arrest,job,say,retry,
+  S,story,net,sky,where,people,shops,reach,data,pay,tick,hud,act,next,lead,markers,journal,menu,looks,spare,savedGame:()=>existing,about:()=>existing?'You have a game with '+kept_()[0].split(' ')[0]+', '+kept_()[2].toLowerCase()+'.':'',keeps:()=>SLOTS.some(n=>storage[slotKey(n)]),newGame,freeRoam,resume,save,down,arrest,job,say,retry,
   visit,real,radioClock:h=>clockText(h??S.hour),radioNews:()=>{const b=happeningNow();return b},world:w,target,phone,handset,calls,life,dealings,cyber,holdings,threads,lore,get comfort(){const c=comfort(S,S.weather);return on?{tire:c.tire/pace(S),ride:(sky.now.grip<.9?c.ridewet:1)*able(S).grip}:{tire:1,ride:1}},able:(slope=0)=>able(S,{load:burden(S),slope}),phone_:news,struck:(n,how)=>on?bruise(S,n,how):n,saved(t){if(t)S.rep.town++;save()},switchTo,whereIs,inspect,settle,openSlot,slots,revive,presence,
   get fuelling(){return fuelling},get lens(){return lens},set lens(v){lens=v},
   hit(n){hits+=n},

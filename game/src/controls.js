@@ -39,7 +39,7 @@ export function createControls(h){
    if(hit(10)&&h.riding())h.hoot()
    if(hit(0)&&!h.riding())h.talking()?h.act():h.jump()
    if(hit(1)&&h.talking())h.act();if(hit(2)&&!h.act())h.reload();if(hit(3))h.enter();if(hit(11))zoom(ZOOMS[(ZOOMS.findIndex(z=>z>prefs.zoom+.01)+3)%3]);if(hit(8))h.mode('atlas');if(hit(9))h.mode('pause')
-  }else if(hit(9)||hit(1))h.mode('hud');was=b
+  }else if(h.front().up)h.front().pad(hit);else if(hit(9)||hit(1))h.mode('hud');was=b
  }
  function letGo(){held=false;joy.x=joy.y=fire.x=fire.y=0;keys.hand=keys.sprint=mouse.fire=mouse.aim=0}
  const rumble=k=>{try{pad?.vibrationActuator?.playEffect?.('dual-rumble',{duration:120+k*260,strongMagnitude:min(1,k),weakMagnitude:min(1,k*.6)})?.catch?.(()=>{})}catch{}}
