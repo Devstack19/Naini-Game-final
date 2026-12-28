@@ -490,7 +490,8 @@ function onRoad(p){
 // A house mapped across a footway stands beside it instead: it moves square to the path, the shorter way, by as little as clears it.
 // One too large to move is cut back to the bigger side of the path.
 // DRAWS lists the random draws each of them, and the house with Arjun's flat, took before it was changed, so every other house stays as it was.
-const DRAWS={172:18,316:31,558:24,651:9,688:18,1109:13,1464:29,2210:11,3338:9,5801:7}
+// The rest stand by hill roads that were levelled later, where a shop front came or went with the height of the road.
+const DRAWS={172:18,201:14,226:21,293:38,316:31,460:18,558:24,564:10,606:12,651:9,688:18,720:16,792:20,1109:13,1353:12,1462:13,1464:29,1601:9,1920:10,2066:16,2210:11,2425:12,3338:9,5617:7,5620:9,5801:7,5984:11}
 let owed=null
 function beside(p){
  const shut=q=>{for(let i=0;i<q.length;i++){const a=q[i],b=q[(i+1)%q.length],n=Math.ceil(hypot(a[0]-b[0],a[1]-b[1])/.7);for(let k=0;k<n;k++){const r=roadAt(mix(a[0],b[0],k/n),mix(a[1],b[1],k/n)),e=r.segment;if(r.gap<-.6&&e.w<2&&hypot(e.a[0]-e.b[0],e.a[1]-e.b[1])>.5)return e}}return null}
