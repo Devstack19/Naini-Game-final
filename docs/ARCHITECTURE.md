@@ -32,6 +32,7 @@
 | `coop.js`, `vr.js` | Playing together through `tools/coop.cjs`, and the headset view |
 | `sky.js` | Clock, sun and moon, weather, rain, lamps, headlights, grip |
 | `terrain.js`, `lake.js` | Ground and water shape. `erosion.json` adds the ravines cut by `tools/erode.py` |
+| Map drawing (`sheet`, `drawMini`, `drawMap` in `main.js`) | One hill map with tinted relief, height lines and roads by class, cut from the elevation and street data. The round small map turns with the view, the big one adds names, and both darken at night. Colours and fonts (Khand and Mukta, OFL) are set at the end of the style in `index.html` |
 | `wear.js` | Potholes, repairs, cracks, iron covers and speed breakers: one list that shapes the ground under the wheels and is drawn by `wornSkin` in `gfx/skins.js` |
 | `drive.js` | Vehicle physics: engine, brakes, tyre grip, weight shift, lean, crashes |
 | `controls.js` | Mouse, gamepad, camera distance, graphics menu, sprint and handbrake |

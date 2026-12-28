@@ -55,7 +55,7 @@ export function createControls(h){
  const hudMode=$('hudmode');hudMode.value=localStorage.hudmode||'full';document.body.dataset.hud=hudMode.value;hudMode.onchange=()=>{document.body.dataset.hud=localStorage.hudmode=hudMode.value}
  const size=$('hudsize'),grow=()=>$('hud')?.style.setProperty?.('--k',size.value);if(size){size.value=localStorage.hudsize||1;grow();size.oninput=()=>{localStorage.hudsize=size.value;grow()}}
  const big=$('bigtext');big.checked=localStorage.bigtext==='1';document.body.dataset.big=big.checked?'1':'';big.onchange=()=>{localStorage.bigtext=big.checked?'1':'0';document.body.dataset.big=big.checked?'1':''}
- $('full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.({navigationUI:'hide'}).catch(()=>{})}
+ $('wholeScreen').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.({navigationUI:'hide'}).catch(()=>{})}
  let count=0,since=performance.now();const meter=$('fps'),box=$('showfps');box.checked=localStorage.fps==='1';meter.hidden=!box.checked;box.onchange=()=>{localStorage.fps=box.checked?'1':'0';meter.hidden=!box.checked}
  function tick(){count++;const t=performance.now();if(t-since>500){if(!meter.hidden){const c=stage.renderer.domElement;meter.textContent=Math.round(count*1000/(t-since))+' fps · '+q.label+' · '+c.width+'×'+c.height}count=0;since=t}}
  if(matchMedia('(hover:hover) and (pointer:fine)').matches)h.desk(true)

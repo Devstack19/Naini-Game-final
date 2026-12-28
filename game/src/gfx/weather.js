@@ -19,7 +19,7 @@ export const SKIES={
 }
 export function createClimate({scene,sun,hemi,sky,cam,q},WEATHER){
  const n={...SKIES.clear,wet:0,pool:0,lie:0},now={cloud:0,fog:.001,rain:0,snow:0,grip:1,kind:'clear',flash:0,elevation:.3,night:0}
- let lamps=[],near=[],pick=0,strike=6,flash=0,bolt=0,drift=0,clock=0,last=-9,wasHour=-9,sheltered=0,skyNow=[.5,.6,.8],thunder=null,extra=[]
+ let shared=null,lamps=[],near=[],pick=0,strike=6,flash=0,bolt=0,drift=0,clock=0,last=-9,wasHour=-9,sheltered=0,skyNow=[.5,.6,.8],thunder=null,extra=[]
  hemi.intensity=0;hemi.visible=false
  // Glow around every lamp, bright enough to bloom.
  const size=64,px=new Uint8Array(size*size*4);for(let i=0;i<size*size;i++){const r=hypot(i%size-31.5,(i/size|0)-31.5)/31.5;px.set([255,255,255,255*max(0,1-r)**2.6],i*4)}
@@ -35,6 +35,7 @@ export function createClimate({scene,sun,hemi,sky,cam,q},WEATHER){
  }
  const api={
   now,state:n,room:null,
+  set night(v){shared=v},
   set lamps(l){lamps=l;if(glow){scene.remove(glow);glow.geometry.dispose()}glow=new T.Points(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(l.filter(v=>!v[4]).flatMap(v=>v.slice(0,3)),3)),glowMat);glow.layers.set(SMALL);glow.frustumCulled=false;scene.add(glow)},
   set thunder(f){thunder=f},
   // Lights carried by vehicles, replaced each frame: {p:[x,y,z],d:[x,y,z],color,power,range,cone}
@@ -45,7 +46,7 @@ export function createClimate({scene,sun,hemi,sky,cam,q},WEATHER){
    for(const p in g)n[p]=mix(n[p],g[p],k);for(const p of ['cloud','fog','rain','grip'])now[p]=mix(now[p],w[p],1-exp(-dt*.35));now.snow=n.snow
    n.wet=clamp(n.wet+dt*(n.rain>.08?.05*n.rain+.02:-.006));n.pool=clamp(n.pool+dt*(n.rain>.3?.016*n.rain:-.004));n.lie=clamp(n.lie+dt*(n.snow>.2?.010*n.snow:-.0022-(n.rain>.2?.02:0)))
    const s=solar(hour),e=s[1],night=smooth(.03,-.18,e),dusk=smooth(-.24,-.02,e)*(1-smooth(-.01,.09,e)),day=1-night,shade=1-smooth(.35,.95,n.cover)*.94
-   sky.u.sun.value.set(...s);sky.u.night.value=night;sky.u.cover.value=n.cover;sky.u.dark.value=n.dark;sky.u.storm.value=n.storm
+   sky.u.sun.value.set(...s);sky.u.night.value=night;if(shared)shared.value=smooth(.14,-.12,e)+(n.cover>.8?.25*day:0);sky.u.cover.value=n.cover;sky.u.dark.value=n.dark;sky.u.storm.value=n.storm
    drift+=dt*(6+26*n.wind);sky.u.flow.value.set(drift,drift*.45)
    const tint=sunlight(max(e,-.03)),up=smooth(-.045,.02,e),moon=night*smooth(-.1,-.2,e)
    sky.u.sunTint.value.set(...tint.map(c=>c*up))
