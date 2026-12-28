@@ -25,9 +25,9 @@ function travelTo(done,label,limit=420,onFoot=false){
   if(!ride&&(game.target()?.note||again&&game.story.goal()?.type==='enter')&&vehicles.slice(0,2).includes(nearby())&&ticks%30===0)changeRide()
   let l=game.lead(ride?7:16);if(!l){joy.x=joy.y=fire.x=fire.y=0;one();continue}
   // Keep to the left lane, as the traffic does.
- let aim=l.next,q=ride&&l.left>25?1.35:0,dir=atan2(aim.x-avatar.x,avatar.z-aim.z)
+ let aim=l.next,wide=roadAt(avatar.x,avatar.z).segment?.w??3,keep=min(1.35,max(.5,wide-1.35)),q=ride&&l.left>25?keep:0,dir=atan2(aim.x-avatar.x,avatar.z-aim.z)
  // Pass anything solid in the lane, as a driver would.
- if(q){let far=min(13,hypot(aim.x-avatar.x,aim.z-avatar.z)+3),clear=o=>{for(let t=2.6;t<far;t+=1.1){let k=min(1,t/6),a=avatar.x+sin(dir)*t-cos(dir)*o*k,b=avatar.z-cos(dir)*t-sin(dir)*o*k;let v=vehicleAt(a,b,1,ride);if(obstacle(a,b,1.05,true)||inside(a,b)||vehicles.includes(v)||t<9&&crowd.some(n=>n.on&&n.hp>0&&!n.rag&&hypot(n.x-a,n.z-b)<1.3))return false}return true};q=[1.35,.5,-.5,-1.6,2.4,-2.8].find(clear)??1.35}
+ if(q){let far=min(13,hypot(aim.x-avatar.x,aim.z-avatar.z)+3),clear=o=>{for(let t=2.6;t<far;t+=1.1){let k=min(1,t/6),a=avatar.x+sin(dir)*t-cos(dir)*o*k,b=avatar.z-cos(dir)*t-sin(dir)*o*k;let v=vehicleAt(a,b,1,ride);if(obstacle(a,b,1.05,true)||inside(a,b)||vehicles.includes(v)||t<9&&crowd.some(n=>n.on&&n.hp>0&&!n.rag&&hypot(n.x-a,n.z-b)<1.3))return false}return true};q=[keep,.5,-.5,-1.6,2.4,-2.8].filter(o=>wide>2.5||abs(o)<wide-.9).find(clear)??keep}
  let want=atan2(aim.x-cos(dir)*q-avatar.x,avatar.z-aim.z+sin(dir)*q)
   if(ride){
    // Read the road ahead: a bend of radius r can be taken at sqrt(grip * r), and braking has to start before it.
