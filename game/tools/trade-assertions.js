@@ -5,7 +5,7 @@ const friend=id=>{const p=game.people.find(p=>p.id===id);return p}
 part_('shelf',()=>{
  const s=shop('t_kirana'),i=s.items.find(i=>i.keep);enter(s);const have=Com.shelf(S_(),s,i),had=S_().items[i.id]||0;verify(have>=2&&have<9,'a plausible shelf '+have)
  for(let n=0;n<have;n++){open_(s);pick(new RegExp('^'+i.name))}hush();verify(Com.shelf(S_(),s,i)===0&&S_().items[i.id]===have+had,'the shelf is empty');open_(s);verify(opts().some(l=>/sold out/.test(l)),'marked sold out');const m=S_().paise;pick(new RegExp('^'+i.name));verify(/last of it/.test(game.talk.lines[0][1])&&S_().paise===m,'nothing taken, nothing paid');hush()
- open_(s);pick(/Sell something/);pick(new RegExp('^'+i.name));verify(S_().paise===m+Com.fetches(i.price)*100&&S_().items[i.id]===have+had-1&&Com.shelf(S_(),s,i)===1,'sold back once');hush()
+ open_(s);(end(),game.talk.choices.some(c=>/Sell something/.test(c.label))||pick(/Something else/),pick(/Sell something/));pick(new RegExp('^'+i.name));verify(S_().paise===m+Com.fetches(i.price)*100&&S_().items[i.id]===have+had-1&&Com.shelf(S_(),s,i)===1,'sold back once');hush()
  S_().day++;verify(Com.shelf(S_(),s,i)>=2,'restocked the next day');S_().day--
  S_().items.boots=1;D_.gear('boots');verify(game.comfort.tire<.8,'boots save breath');delete S_().items.boots;verify(game.comfort.tire===1,'given away, no longer worn')
  S_().bank=100000;S_().paise=1000;open_(s);pick(new RegExp('^'+i.name));verify(S_().bank===100000-i.price*100&&S_().paise===1000&&S_().ledger.at(-1).bank,'paid from the bank when the pocket is short');hush();S_().money=9000

@@ -1,0 +1,16 @@
+// What each person wants for themselves, apart from any job. Progress is read from what they have really done.
+import {body} from './body.js'
+import {stage} from './commerce.js'
+const {round,max,min}=Math,rs=v=>'₹'+round(v).toLocaleString('en-IN'),km=m=>(m/1000).toFixed(1)+' km'
+const near=S=>Object.keys(S.bonds).filter(id=>stage(S,id)>=2).length,saved=S=>(S.paise+(S.bank||0))/100,shots=(S,f)=>S.phone.photos.filter(p=>!p.frames&&!p.from&&f(p)).length
+// id, the wish, how far (S, high) , how much, who writes when it is done and what they say.
+export const GOALS={
+ ayaan:[['ties','Three people here who would open the door at midnight',near,3,'nandini','You came for one night. Count the people who would miss you now.'],['walk','Know the town with your feet',S=>body(S).walked+body(S).ran,20000,'dev','I drive this town. You have walked it. Different thing.',km],['fund','Put something by for the cafe',saved,25000,'nandini','That is a new oven and a dry roof. Your uncle would have pretended not to be proud.',rs]],
+ meera:[['weather','Six pictures nobody else would go out for',S=>shots(S,p=>['rain','storm','mist','fog','snow'].includes(p.weather)),6,'priya','These have weather in them. I am clearing the front window.'],['dawn','Eight before the shops open',S=>shots(S,p=>p.hour>=4.5&&p.hour<8),8,'kamla','So that is where you go. It is beautiful. Eat something first.'],['swim','Swim the width of the boat club',S=>body(S).swam,300,'tara','I timed you from the terrace. Do not tell your mother.',m=>round(m)+' m']],
+ kabir:[['road','Forty kilometres without a breakdown',S=>body(S).drove,40000,'dev','Forty kilometres and it still ticks over like a watch. Drive mine next.',km],['two','Two machines with your name on the papers',S=>S.fleet.filter(f=>f.kind==='own').length,2,'bunty','Two! Can I wash the second one? I will not touch anything.'],['bay','Money for a second lift in the garage',saved,45000,'bunty','A second lift. We could do two jobs badly at once!',rs]],
+ arjun:[['high','Five pictures from above the last houses',(S,high)=>shots(S,p=>high(p)),5,'savitri','I put them up beside the calendar. Is that our ridge?'],['climb','Climb Naina Peak twice over',S=>body(S).climbed,1200,'savitri','Your knees are not your father’s yet. Come home and I will still rub them with oil.',m=>round(m)+' m'],['arms','Eight pull-ups without coming off the bar',S=>body(S).best?.pull||0,8,'kabir','Eight! I hung there once and heard something click. It was me.'],['roof','A new roof for your mother before the snow',saved,40000,'savitri','Forty sheets of tin, and not a bucket on the floor. You were always a good boy.',rs]]}
+export function goals(S,high=()=>false){
+ const kept=(S.daily.goals||={});return (GOALS[S.who]||[]).map(([id,name,at,of,who,line,say])=>{const k=kept[id]||={best:0,day:null};if(k.day==null)k.best=max(k.best,at(S,high)||0);const f=say||(v=>String(Math.floor(v)));return {id,name,of,who,line,best:k.best,done:k.day!=null,part:min(1,k.best/of),text:k.day!=null?'Done':f(min(k.best,of))+' of '+f(of)}})
+}
+// The ones just reached. Each is told once.
+export function reached(S,high){const out=[];for(const g of goals(S,high))if(!g.done&&g.best>=g.of){S.daily.goals[g.id].day=S.day;out.push(g)}return out}

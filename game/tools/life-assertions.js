@@ -149,6 +149,10 @@ part_('gym',()=>{
  for(let i=0;i<14;i++){stamina=100;gymYard.uses[0].run();run_(60*40)}verify(b.strength-st<once*9,'a day teaches only so much');b.hurts={arm:40};gymYard.uses[0].run();verify(!effort,'not with a bad arm');b.hurts={}
  stamina=100;const m=gymYard.uses[2];reset_(m.x,m.z);run_(10);g.reach().run();pick(/Push/);run_(120);verify(effort&&effort.reps>0);joy.y=1;run_(5);joy.y=0;verify(!effort,'walking off ends it');stamina=100
 })
+part_('goals',()=>{
+ const g=game;if(S().active)g.story.abandon();reset_(-70,-45);S().hour=12;run_(200);while(g.talk)g.next();const k=S().body.best||={},r0=S().rel;verify(g.self.show(),'the page opens');const W=g.self.record().wants;verify(W.length>=3&&W.every(w=>w.of>0&&w.text),'wants');g.self.hide()
+ const before=S().rep.town;S().body.walked=30000;S().paise=9000000;run_(260);const now=g.self.record().wants;verify(now.filter(w=>w.done).length>=(S().who==='ayaan'?2:1),'reached: '+now.map(w=>w.text));const rep=S().rep.town;verify(rep>before);S().paise=1000;run_(260);verify(g.self.record().wants.filter(w=>w.done).length===now.filter(w=>w.done).length&&S().rep.town===rep,'told once, and kept')
+})
 part_('plans',()=>{
  const g=game,H=g.handset,rows=id=>g.phone.phone_?0:H.plans(id),go_=(id,re)=>{const r=H.plans(id).find(r=>re.test(r.name));verify(r,'no plan '+re);r.run();return S().diary[S().diary.length-1]},set=()=>S().diary.filter(d=>d.state==='set').length
  if(S().active)g.story.abandon();g.phone.hide();reset_(-70,-45);S().diary.length=0;S().weather='clear';S().hour=10;S().rel.kabir=0;delete S().bonds.kabir;run_(90)
