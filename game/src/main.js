@@ -253,7 +253,7 @@ const settle=h=>h>-.25?max(0,h+.16):h>-1?mix(0,-.84,(-.25-h)/.75):h+.16
 // The shore band sits level with the lake. Ground beyond it may fall away below lake level.
 // Everything with a room of its own: the shops, and the homes of the three people one can play.
 const shown_=[] // vehicles that stand in a showroom, made once the vehicle builder is ready
-const PREMISES=[...data.stores,...data.homes]
+const houses_=[],PREMISES=[...data.stores,...data.homes]
 const rooms=[],roomCells=new Set(),markRoom=(x,z)=>roomCells.add(cell(x,z))
 function roomAt(x,z,step=0){ // the shop room at a point, optionally with its doorstep
  if(!roomCells.has(cell(x,z)))return null
@@ -526,6 +526,7 @@ function architecture(){
  let roof=new T.Color(pick(live?[0x8c2f26,0x7a2a24,0xa8402c,0x6f7a7a,0x2f5a48,0x3b6b58,0x94442f,0x5d6f7c,0x34566f,0x9a4a35,0x2d4f44,0x7f8a8c,0x86392e]:[0x7d3631,0x6c342d,0xa34634,0x6a7371,0x45584d,0x52665a,0x905343,0x948477,0x4f5958]));if(site)roof.set(site.roof)
  if(top>limit+.5)continue // stands in the path of the cabins even at one storey
  let cell=Math.floor(x/96)+':'+Math.floor(z/96);built.set(cell,(built.get(cell)||0)+1)
+ houses_.push([footprints.indexOf(fp),x,z,floors,site?.id||'']) // for the register
  let key=Math.floor(x/256)*500+Math.floor(z/256)
  if(!groups.has(key))groups.set(key,{pos:[],uv:[],cols:[],faces:[],house:[],plot:[]})
  let {pos,uv,cols,faces,house,plot}=groups.get(key),bay=2.93,part=0,ident=chance(x,z,9),foot=max(...ys),line=foot,rise_=0,door=-9
@@ -864,6 +865,8 @@ const outings=createOutings({T,data,post:piece_,piece:props&&((...p)=>props.piec
  avatar:()=>avatar,input:()=>oar_,clock:()=>clock,weather:()=>game.on?game.S.weather:'clear',stamina:()=>winded?0:stamina,tire(d){stamina=clamp(stamina+d,0,100);if(!stamina)winded=true;else if(stamina>30)winded=false},
  look(d){yaw+=d},settle(h){yaw=heading=h;pitch=.1;pushX=pushZ=air=vy=aim=0;wet=false;clearInput()},
  land(p,h){avatar=point(p.x,p.z);yaw=heading=h;pitch=.125;pushX=pushZ=air=vy=0;wet=afloat(p.x,p.z);if(player.actor)player.actor.mood.board=null},
+ // Somebody gets down: off the step, clear of the door, and away along the pavement like anybody else.
+ getOff(G){const n=town.folk.find(n=>!n.on&&!n.post&&!n.role&&!n.ward);if(!n)return null;const h=G.face,c=cos(h),s=sin(h),out=(u,v)=>({x:G.position.x+c*u-s*v,z:G.position.z+s*u+c*v}),q=out(-1.75,-3.12);if(!valid(q.x,q.z)||obstacle(q.x,q.z,.3))return null;const a=verge(...Object.values(out(-3.4,-4.6)));Object.assign(n,{hp:100,plan:[],lead:null,mates:0,panic:0,sit:null,errand:12});town.put(n,q.x,q.z,h-PI/2);n.lift=live?.55:0;if(a&&dist(a,q)<9)n.plan=[{x:a.x,z:a.z}];return n},
  toast,refund:(n,why)=>game.refund(n,why),door(){sound?.door?.(1)},sound(k){sound?.splash(k)},thud(k){sound?.crash(.12*k);shake=max(shake,.25*k);controls?.rumble(.2*k)},splash(x,z,k){if(live)lakeWater.splash(x,z,-.5*k,.02)},
  curtain(name,run){$('curtain').textContent=name;$('curtain').className='on';later.push({t:.85,run},{t:1.6,run(){$('curtain').className=''}})}})
 const oar_={x:0,z:0,sprint:false},aboard=()=>!!cable||outings.aboard,afloat=(x,z)=>inside(x,z)&&deckAt(x,z)==null
@@ -1982,6 +1985,7 @@ function step(dt){
  if(run&&rnd()<.22)burst(avatar.x,.01,avatar.z,0xa6cdd3,1,.032)
  }else{vy-=dt*12;air=max(0,air+dt*vy);if(!air){if(vy<-11){let v=-vy;hurt((v-9)*7);if(health&&v>12.5)throwPlayer(pushX,.5,pushZ,1)}vy=0}}
  phase+=dt*(wet?3.6:10.6)*max(run,.15)
+ {const p=game.talk?.with;if(p&&run<.1&&aim<=0&&!seated&&dist(p,avatar)>.3)heading+=delta(heading,atan2(p.x-avatar.x,avatar.z-p.z))*min(1,dt*7)}
  if(run>.1||aim>0)heading+=delta(heading,aim>0?yaw:yaw+atan2(dx,dz))*dt*14
  }
  game.tick(dt)
@@ -2058,7 +2062,7 @@ function render(){
  if(abs(fov-cam.fov)>.002){cam.fov=fov;cam.updateProjectionMatrix()}
  if(scope>0){player.visible=false;cam.position.set(a.x+sin(bearing)*.5,alt+1.72,a.z-cos(bearing)*.5);cam.rotation.set(tilt,-yaw,0)}
  if(game.lens&&!ride){player.visible=false;cam.position.set(a.x+sin(yaw)*.22,alt+1.56,a.z-cos(yaw)*.22);cam.rotation.set(-pitch,-yaw,0)}
- {const s=screen==='start'?opening():glass_&&screen==='hud'?reflected():carried&&screen==='hud'?chase():orbit_&&screen==='hud'?circle():sessions?.shot(screen==='hud'?frameTime:0,filmInput());shot=s;if(s){cam.position.set(...s.p);cam.rotation.set(s.pitch,-s.yaw,0);if(abs(cam.fov-s.fov)>.01){cam.fov=s.fov;cam.updateProjectionMatrix()}}if(stage){stage.iris=s?.iris||0;stage.focus=s?.focus||10;inRoom_+=((roomLight?.on&&!ride&&roomAt(cam.position.x,cam.position.z)?1:0)-inRoom_)*min(1,frameTime*3);stage.exposure=(s?.ev||1)*(1+.5*inRoom_)}}
+ {const s=screen==='start'?opening():glass_&&screen==='hud'?reflected():screen==='hud'&&staged()?staged():carried&&screen==='hud'?chase():orbit_&&screen==='hud'?circle():sessions?.shot(screen==='hud'?frameTime:0,filmInput());shot=s;if(s){cam.position.set(...s.p);cam.rotation.set(s.pitch,-s.yaw,0);if(abs(cam.fov-s.fov)>.01){cam.fov=s.fov;cam.updateProjectionMatrix()}}if(stage){stage.iris=s?.iris||0;stage.focus=s?.focus||10;inRoom_+=((roomLight?.on&&!ride&&roomAt(cam.position.x,cam.position.z)?1:0)-inRoom_)*min(1,frameTime*3);stage.exposure=(s?.ev||1)*(1+.5*inRoom_)}}
  if(told_>0&&(told_-=frameTime)<=0)$('captions').hidden=true
  if(flashed>0)flashed-=frameTime
  skyDome.position.copy(cam.position)
@@ -2116,6 +2120,15 @@ let carried=null
 function chase(){const v=carried,a=-v.rotation.y+(yaw-heading)*.6,x=v.position.x-sin(a)*6.4,z=v.position.z+cos(a)*6.4;return {p:[x,max(floorY(x,z)+.6,v.position.y+2.5),z],yaw:a,pitch:-.2,fov:58}}
 // High enough that no roof stands between the camera and the place, all the way round.
 function above(o){for(;o.h<48;o.h+=3){let ok=true;for(let i=0;i<20&&ok;i++){const a=i/20*TAU;for(let k=1;k>.45&&ok;k-=.13){const x=o.x+sin(a)*o.r*k,z=o.z-cos(a)*o.r*k,top=max(floorY(o.x+sin(a)*o.r,o.z-cos(a)*o.r)+7,o.y+o.h),y=o.y+4+(top-o.y-4)*k;ok=!obstacle(x,z,1.5,false,y-floorY(x,z)-1)&&y>floorY(x,z)+1.5}}if(ok)break}return o}
+// Two people talking: over a shoulder, on the one who speaks, a different size with every line. The old view stays when walls leave no room.
+let scene_=null
+function staged(){
+ const t=game.talk,p=t?.with;if(!p||settings.opt.calm||ride||wet||aboard()||seated||t.call){scene_=null;return null}
+ const line=t.lines[t.i],mine=line[0]==='you',key=t.i;if(scene_?.t!==t)scene_={t,key:-1,at:0,q:null};if(scene_.key!==key){scene_.key=key;scene_.at=clock;scene_.q=null
+  const A=mine?p:avatar,B=mine?avatar:p,a=atan2(B.x-A.x,A.z-B.z),d=hypot(B.x-A.x,B.z-A.z),wide=t.i===0||t.choices&&t.i===t.lines.length-1&&t.lines.length>2,y0=floorY(A.x,A.z),y1=floorY(B.x,B.z)
+  if(d>.5)for(const s of mine?[-1,1]:[1,-1]){const back=wide?1.25:.80,side=wide?.80:.52,x=A.x-sin(a)*back+cos(a)*side*s,z=A.z+cos(a)*back+sin(a)*side*s,r=roomAt(x,z,.2);if(obstacle(x,z,.22)||!!r!==!!roomAt(avatar.x,avatar.z))continue;const y=max(y0,floorY(x,z))+1.62,ty=y1+(wide?1.0:1.22),tx=B.x-sin(a)*0,h=hypot(tx-x,B.z-z);scene_.q={p:[x,y,z],yaw:atan2(tx-x,z-B.z)-s*(wide?.10:.06),pitch:Math.atan2(ty-y,h),fov:wide?46:34,side:s};break}}
+ if(!scene_.q)return null;const k=min(1,(clock-scene_.at)/7);return {...scene_.q,fov:scene_.q.fov*(1-.05*k)}
+}
 // Out of the mirror, looking back at whoever stands before it.
 let glass_=null,cuff_=null,caller_=null,brolly_=null
 function reflected(){const a=atan2(avatar.x-glass_.eye[0],glass_.eye[1]-avatar.z);return {p:[glass_.eye[0]-sin(a)*.0,glass_.y-.12,glass_.eye[1]],yaw:a,pitch:-.13,fov:64}}
@@ -2188,6 +2201,8 @@ const game=createGame({
  monitor:a=>screens?.mirror(a,a&&glassAt(a)),typing(on,low){if(player.actor)player.actor.mood.board=on?typing(true,low):null;atDesk=on?{low}:null},
  posters:l=>screens?.posters(l,id=>{const r=rooms.find(r=>r.store.id===id);if(!r)return null;const q=r.bill||{u:r.u+r.W/2-.42,v:-.06},[x,z]=r.f.out(q.u,q.v);return {p:[x,r.y+1.62,z],turn:r.f.ang}}),
  // The tailor: how far the sleeves reach, the view out of her glass, and whoever has come in to ask.
+ // A quiet place at the side of the way, turned to the road, and always the same one.
+ live,marks:SITES,wall:(...q)=>solid(...q),nook(x0,z0,r){for(let d=0;d<40;d+=1)for(let i=0;i<max(1,d*3);i++){const t=i/max(1,d*3)*TAU,x=x0+cos(t)*d,z=z0+sin(t)*d,R=roadAt(x,z);if(R.gap<.5+r||inside(x,z)||roomAt(x,z)||obstacle(x,z,r+.35))continue;let a=0,best=1e9;for(let k=0;k<24;k++){const b=k/24*TAU,g=roadAt(x+sin(b)*3,z+cos(b)*3).gap;if(g<best&&!obstacle(x+sin(b)*1.2,z+cos(b)*1.2,.3)){best=g;a=b}}return {x,z,a}}return {x:x0,z:z0,a:0}},
  cuff(cm){cuff_=cm??null},glass(G){glass_=G||null;if(live)renderer.domElement.style.transform=G?'scaleX(-1)':'';if(G){avatar={x:G.at[0],z:G.at[1]};heading=yaw=atan2(G.eye[0]-avatar.x,avatar.z-G.eye[1]);pushX=pushZ=0}},
  caller(store,id){const r=store&&rooms.find(r=>r.store.id===store),b=r&&(r.bill||{u:r.u+r.W/2-.42});if(!r||!r.open){if(caller_)caller_.visible=false;return null}
   if(!caller_){caller_=human(false,0x7b3f52,'caller');caller_.userData.keep=true;scene.add(caller_)}
@@ -2227,6 +2242,20 @@ const atlas=createAtlas({$,places:SITES.map(s=>[s.name,s.x,s.z]).concat(city.pla
  extra:()=>[...game.holdings.marks(),...outings.stops.map(s=>({name:s.name+' bus stop',kind:'Bus stop',tags:'bus transit',x:s.pole.x,z:s.pole.z})),...outings.piers.map(p=>({name:p.name+' boats',kind:'Boat stand',x:p.end.x,z:p.end.z})),...homes.homes.filter(h=>h.who===game.S.who).map(h=>({name:'Home',kind:'Your home',x:h.r.door[0],z:h.r.door[1]})),...game.dealings.fleet().map(f=>[f,game.world.byId(f.vid)]).filter(q=>q[1]).map(([f,v])=>({name:f.name,kind:'Your vehicle',x:v.position.x,z:v.position.z})),...game.people.filter(p=>p.here).map(p=>({name:p.name,kind:'Person',x:p.x,z:p.z}))],
  go(o){selected={x:o.x,z:o.z,name:o.name};mx=o.x;mz=o.z;zoom=max(zoom,5);$('pin').hidden=false;pinned();drawMap(true)}})
 let soles=0,left_=1 // how wet the shoes still are
+// On a wet road every wheel presses the water away: two darker bands behind whatever passes close by, and behind the bus.
+const bands=new Set()
+function wetWays(w,snow){
+ const on=w>.3&&snow<.3,near=on?[...traffic.filter(g=>g.visible&&!g.userData.push&&g.v>.4),...(ride&&!ride.userData.bike&&abs(speed)>.4?[ride]:[])].map(g=>[hypot(g.position.x-cam.position.x,g.position.z-cam.position.z),g]).filter(q=>q[0]<32).sort((a,b)=>a[0]-b[0]).slice(0,4):[],now=new Set()
+ for(const [,g] of near){const i=g.userData.body?.info;if(!i||i.kind==='bike')continue;const a=-g.rotation.y,c=cos(a),s=sin(a);for(const [k,W] of i.wheels.entries()){if(W.at[2]<0)continue;const x=g.position.x+c*W.at[0]-s*W.at[2],z=g.position.z+s*W.at[0]+c*W.at[2],id='w'+g.id+k;now.add(id);fx.skid(id,x,floorY(x,z),z,c,s,i.kind==='bus'?.13:.09,.24*min(1,w))}}
+ for(const id of bands)if(!now.has(id))fx.skid(id,0,0,0,0,0,0,0);bands.clear();for(const id of now)bands.add(id)
+}
+// Rain is carried in on shoes. The boards inside the door stay dark and shining until it dries.
+let mat_=null,brought=0
+function doorstep(dt,w){
+ const r=roomAt(avatar.x,avatar.z)||rooms.filter(r=>r.inside&&!r.y).map(r=>[hypot(r.inside[0]-cam.position.x,r.inside[1]-cam.position.z),r]).sort((a,b)=>a[0]-b[0]).find(q=>q[0]<14)?.[1];brought+=clamp(w-brought,-dt/90,dt/12)
+ if(!mat_){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),blot=(x,y,q)=>{const G=g.createRadialGradient(x,y,0,x,y,q);G.addColorStop(0,'rgba(255,255,255,.95)');G.addColorStop(.72,'rgba(255,255,255,.8)');G.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=G;g.fillRect(0,0,128,128)};blot(64,70,36);for(let i=0;i<16;i++){const a=i*2.4,q=26+i%5*5;blot(64+cos(a)*q,62+sin(a)*q*.8,5+i%4*3)}const map=new T.CanvasTexture(c);mat_=new T.Mesh(new T.PlaneGeometry(1.7,1.7).rotateX(-PI/2),new T.MeshStandardMaterial({color:0x0b0a09,map,transparent:true,roughness:.06,metalness:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));mat_.userData.keep=true;mat_.renderOrder=1;scene.add(mat_)}
+ mat_.visible=!!r?.inside&&brought>.05;if(!mat_.visible)return;const d=r.door||r.inside;mat_.position.set(r.inside[0]*.75+d[0]*.25,floorY(r.inside[0],r.inside[1])+.008,r.inside[1]*.75+d[1]*.25);mat_.material.opacity=.62*brought
+}
 function footfall(wetness){
  const inside=roomAt(avatar.x,avatar.z);if(!inside){soles=min(1,wetness*1.3);return}
  if(soles<.12)return;left_=-left_;const c=cos(heading),s=sin(heading);fx.print(avatar.x+c*.1*left_,floorY(avatar.x,avatar.z),avatar.z+s*.1*left_,s,-c,soles*.34);soles*=.86
@@ -2271,6 +2300,17 @@ if(live)stage.ready.then(()=>loadCast(stage,renderer)).then(cast=>{
  // The ends of the sleeves of the jacket that was cut to fit: a band of the same cloth that reaches as far as it was sewn.
  const CLOTH=new T.MeshStandardMaterial({color:0x2c3262,roughness:.95,side:T.DoubleSide})
  function sleeves(a){a.cuffs=['l','r'].map(s=>{const J=a.f.J,e=J[a.bone('lowerarm_'+s)],h=J[a.bone('hand_'+s)],d=h.clone().sub(e).normalize(),L=e.distanceTo(h),g=new T.Group(),m=new T.Mesh(new T.CylinderGeometry(.047,.044,1,14,1,true),CLOTH),hem=new T.Mesh(new T.TorusGeometry(.0455,.0045,6,16),CLOTH);hem.rotation.x=PI/2;m.castShadow=true;g.add(m,hem);a.attach(g,'lowerarm_'+s,d.clone().multiplyScalar(L),new T.Quaternion().setFromUnitVectors(up,d));return {g,m,hem}})}
+ // The glass of the telephone in the hand shows what the large one on the screen shows, in small.
+ const glass_2=(()=>{const c=document.createElement('canvas');c.width=144;c.height=304;const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;const m=new T.MeshStandardMaterial({color:0x050607,roughness:.12,emissive:0xffffff,emissiveMap:map,emissiveIntensity:.0});return {c,g:c.getContext('2d'),map,m,was:''}})(),WALL={ayaan:'#27504f',kabir:'#6a3a2c',meera:'#4a3f6b'}
+ function lit(a){
+  if(a.face!==glass_2.m)a.face=glass_2.m;const on=game.phone.open||game.calls.busy;glass_2.m.emissiveIntensity=on?(night.value>.5?.55:1.1):0;if(!on)return
+  const V_=game.phone.view,R=(game.phone.rows||[]).slice(0,12).map(r=>r.label),who=game.calls.busy?game.phone.rows&&game.calls.call?.who:'',key=[V_,who,game.S.who,Math.floor(game.S.hour*60),R.join()].join('|');if(key===glass_2.was)return;glass_2.was=key
+  const g=glass_2.g,W=144,H=304,ink='#f4efe5';g.fillStyle=WALL[game.S.who]||WALL.ayaan;g.fillRect(0,0,W,H);g.fillStyle=ink;g.font='600 11px Lato,sans-serif';g.textAlign='left';const h=game.S.hour;g.fillText(String(Math.floor(h)).padStart(2,'0')+':'+String(Math.floor(h%1*60)).padStart(2,'0'),10,18);for(let i=0;i<4;i++)g.fillRect(108+i*6,18-i*2-3,4,i*2+3)
+  if(who){g.textAlign='center';g.beginPath();g.arc(W/2,110,34,0,7);g.fillStyle='#c98b3b';g.fill();g.fillStyle=ink;g.font='600 30px Lato,sans-serif';g.fillText(String(who)[0].toUpperCase(),W/2,121);g.beginPath();g.arc(W/2,250,18,0,7);g.fillStyle='#b23a3a';g.fill()}
+  else if(V_==='home')R.forEach((t,i)=>{const x=12+i%3*42,y=36+Math.floor(i/3)*60;g.fillStyle=['#2f6f73','#9a3340','#55763d','#b67b2c'][i%4];g.beginPath();g.rect(x,y,36,36);g.fill();g.fillStyle=ink;g.font='8px Lato,sans-serif';g.fillText(t.slice(0,9),x,y+47)})
+  else R.forEach((t,i)=>{g.fillStyle='rgba(244,239,229,.16)';g.fillRect(8,32+i*24,W-16,20);g.fillStyle=ink;g.font='10px Lato,sans-serif';g.fillText(t.slice(0,22),13,46+i*24)})
+  glass_2.map.needsUpdate=true
+ }
  function trim(a){const reach=cuff_??game.S.net?.people[game.S.who]?.fit,on=reach!=null&&WARDROBE[game.S.who]?.[game.S.worn]?.[2]==='jacket';for(const c of a.cuffs||[]){c.g.visible=on&&a.level!==2;if(!on||c.cm===reach)continue;c.cm=reach;const end=reach/100,len=.07+end;c.m.scale.y=len;c.m.position.y=end-len/2;c.hem.position.y=end}}
  // An umbrella: up in the rain, shaken and folded at the door.
  const brolly=(()=>{const g=new T.Group(),black=new T.MeshStandardMaterial({color:0x15181d,roughness:.7,side:T.DoubleSide,flatShading:true}),rod=new T.MeshStandardMaterial({color:0x6b6f73,roughness:.35,metalness:.8}),wood=new T.MeshStandardMaterial({color:0x5b3a22,roughness:.5}),open=new T.Group(),shut=new T.Mesh(new T.ConeGeometry(.045,.62,10,1,true),black),R=.56,cap=new T.SphereGeometry(1,8,5,0,PI*2,0,1.02)
@@ -2293,10 +2333,10 @@ if(live)stage.ready.then(()=>loadCast(stage,renderer)).then(cast=>{
    if(g.driver&&!g.driver.userData.body)continue
    if(!g.actor){if(made>1)continue;made++;join(g)}
    const a=g.actor,m=a.mood;a.lod(g===player?d*.4:d,q_)
-   if(g===player){m.air=air;m.vy=vy;if(atDesk&&!m.board)m.board=typing(true,atDesk.low);m.aimPitch=-pitch;m.talk=false;m.pose=game.calls.busy?'phone':game.phone.open?'text':null;m.hands=game.lens?'photo':glass_?'fit':brolly_?.up?'brolly':null;m.look=ride||stun||game.phone.open?null:near_.copy(eye).addScaledVector(aimAt,30);m.still=false}
+   if(g===player){m.air=air;m.vy=vy;if(atDesk&&!m.board)m.board=typing(true,atDesk.low);m.aimPitch=-pitch;m.talk=false;m.pose=game.calls.busy||game.phone.open?'stand':null;m.hands=game.lens?'photo':game.calls.busy&&['connected','dialling'].includes(game.calls.call?.state)&&!game.calls.call.speaker?'ear':game.calls.busy||game.phone.open?'read':glass_?'fit':brolly_?.up?'brolly':null;m.look=ride||stun||game.phone.open?null:near_.copy(eye).addScaledVector(aimAt,30);m.still=false}
    else if(g.driver){m.still=true;m.look=null;if(g.board)m.board=g.board}else{const p=m.person;m.talk=g===speaker||!!p?.talking;m.look=p?.look?p.look===avatar?head:off.set(p.look.x,g.position.y+1.55,p.look.z).clone():d<9&&dist(g.position,avatar)<3.4&&player.visible?head:null;m.cold=game.S.weather==='snow'}
    g.wait=(g.wait||0)+dt;const every=d<30?0:d<70?1/30:1/15;if(g.wait>=every){a.update(min(.1,g.wait));g.wait=0}
-   if(g===player){trim(a);shade(dt,a)}
+   if(g===player){trim(a);lit(a);shade(dt,a)}
   }
  })
 }).catch(e=>console.error('Cast '+e.message))
@@ -2340,7 +2380,7 @@ if(live)stage.ready.then(()=>loadRides(stage)).then(kit=>{
  // Tyre marks and smoke, exhaust, dust, spray and breath.
  function effects(dt){
   if((wisp+=dt)>.4){wisp=0;for(const [x,y,z] of steamers)if(abs(x-eye.x)<5&&abs(z-eye.z)<5&&abs(y-eye.y)<3)fx.puff(x,y,z,{tint:[.8,.82,.85],from:.012,to:.07,life:1.5,rise:.11,alpha:.10,spread:.02,wind:.05,floor:y-1})}
-  puffAt+=dt;stepAt+=dt;const cold=game.on?(game.S.hour<10||game.S.hour>17):true,wetness=stage.U.gWet.value,snowy=stage.U.gSnow.value>.4
+  wetWays(stage.U.gWet.value,stage.U.gSnow.value);doorstep(dt,stage.U.gWet.value);puffAt+=dt;stepAt+=dt;const cold=game.on?(game.S.hour<10||game.S.hour>17):true,wetness=stage.U.gWet.value,snowy=stage.U.gSnow.value>.4
   if(ride?.userData.body){
    const b=ride.userData.body,i=b.info,c=cos(heading),s=sin(heading),two=ride.userData.bike;let k=0
    for(const w of i.wheels){

@@ -18,7 +18,7 @@ Every requirement of the "NAINI-GAME master upgrade" brief, by its own number. A
 1. **Construction and renovation** (BUILD-01 to 09). Working, `check.cjs build`. What is missing for each id is in `docs/expansion.json`.
 2. **Computers of the cyber cafe** (DESK-01 to 15). Working, `check.cjs desk`. What is still missing for each id is in `docs/expansion.json`. The text of DESK-15 was cut off in the owner's message.
 3. **Stories that join them** (WORLD-01 to 05). Working, `check.cjs threads`. The record is `docs/expansion.json`.
-4. **05.02** Register of every street and building, **19.10, 19.12, 19.13** cutscenes, clubs and mysteries, **12.06** electric model.
+4. **Brief 5**: fourth character, Naini Phone, backpack, body and HUD. See `docs/LIFE.md`.
 5. **23.01 to 23.04, 24.11** Frame times, memory and a 30 minute session on a real PC and a real phone. Needs the owner's machine.
 6. **Unreal Engine**: set aside until the owner is back at their desktop. The `.blend` files are in `game/blender/`.
 
@@ -28,7 +28,7 @@ Resume with: read this file, `git log`, then `node tools/check.cjs tour` in `gam
 
 | Id | State | Note |
 |---|---|---|
-| 01.03 Awning visual test | Partial | Awning drips, dusty shop glass, warm cafe, muffled street are in. The bus and its passenger are not staged together, no wet floor inside, and nobody has watched it in motion |
+| 01.03 Awning visual test | Partial | Awning drips, dusty shop glass, warm cafe, muffled street, a bus with a passenger who gets down, darker tyre tracks and a wet floor inside the door are in. Seen in still pictures only |
 | 01.04 Systems test | Verified | `check.cjs day` plays it in one run: call, date, bonnet, fuel, wet drive, cafe, friend, other character, save |
 | 01.01, 01.02, 01.05, 01.06 | Partial | Original story, names and interface. Local recognisability was not judged by anyone who knows the town |
 | 01.07 Keep what exists | Verified | Old checks pass, version 2 saves migrate, PC path and APK build kept |
@@ -54,7 +54,7 @@ Resume with: read this file, `git log`, then `node tools/check.cjs tour` in `gam
 | Id | State | Note |
 |---|---|---|
 | 05.01, 05.03, 05.04 | Earlier | See `CITY_COVERAGE.md` |
-| 05.02 Register | Partial | `CITY_COVERAGE.md` lists districts, not each street and building |
+| 05.02 Register | Verified | `docs/register/*.csv`: 154 streets, 34 landmarks, 38 rooms, 6,116 buildings, each with an id, position, source and how sure it is. Written from the running game by `check.cjs register` |
 | 05.05 to 05.09 | Partial | Earlier stairs, signs, poles and planting. Hindi signs not reviewed by a speaker |
 | 05.10 Map audit | Verified | `check.cjs audit` lists 35 faults with ids and coordinates in `map-audit.json`, and fails if any kind grows. Six of the nine blocked roads are the barriers at the map edge. Floating props and drawn-only doors are not checked |
 | 06.01 Bus stand | Partial | Ticket window, waiting shelter with seats and luggage, live departures board, buses by the clock. An open shelter, not a closed building, and only one bus at a time |
@@ -101,7 +101,7 @@ Resume with: read this file, `git log`, then `node tools/check.cjs tour` in `gam
 | 12.04, 12.05 Bonnet and engine | Verified | Opens at the nose on foot, strut, parts, readings. Seen on the taxi and the SUV |
 | 12.01 to 12.03, 12.08, 12.10 | Partial | Nine vehicles rebuilt in Blender with full cabins, recessed lamps and real window openings. Passengers sit in the bus. No boot, and nobody is seen climbing aboard |
 | 12.09 Motorcycle | Done, seen | Engine with fins, spoked wheels, levers, rubber and chrome of its own |
-| 12.06 | Missing | An electric car. The e-rickshaw is electric in looks only |
+| 12.06 | Verified | Electric car with battery, regeneration and its own parts, played in `trade` and `day` |
 | 13.04 Fuel use | Verified | Speed, load and slope burn fuel. Empty means no drive |
 | 13.05 Pump | Verified | Pay for a volume, an amount or a full tank. One payment, one receipt. No flap or side rule |
 | 13.06 Damage and repair | Partial | Oil, coolant, battery, belt, washer and tyres per vehicle, with a price for each, at the bonnet or at Shah Motor Works. No towing |
@@ -130,7 +130,7 @@ Resume with: read this file, `git log`, then `node tools/check.cjs tour` in `gam
 | 16.05, 16.06 Calls | Partial | One call at a time, missed and answered, people answer from where they are. No voicemail or speaker |
 | 16.07 Interruptions | Partial | Unit check covers the call states. Save during a call not played |
 | 16.08, 16.09 Messages, camera | Partial | Threads, unread, photos with place and time. No replies, zoom or exposure |
-| 16.01, 16.02 Phone in the hand | Missing | The screen is an overlay |
+| 16.01, 16.02 Phone in the hand | Partial | Held before the chest with the live screen on it, or at the ear in a call. Taking it from the pocket is not animated |
 | 17.08 | Partial | No tuning of vehicles |
 | 17.01 Rupees and ledger | Verified | Whole paise, Indian digit grouping, separate per person |
 | 17.02 Payments | Partial | Fuel, goods, tickets, jobs, repairs, cafe |
@@ -144,7 +144,7 @@ Resume with: read this file, `git log`, then `node tools/check.cjs tour` in `gam
 | 18.02, 18.03 | Partial | Left-hand traffic, lanes and queues from before. Endless jams fixed, player horn added. No signals or parking search |
 | 18.01 Daily life | Partial | Dev, Imran, Nandini, Priya and Leela move between places by the clock and walk there when seen. The street crowd thickens by the hour and place, but has no homes |
 | 18.06 Encounters | Verified | Five chance meetings, two a day, not again within a week, with word coming back later. All played by `check.cjs civic` |
-| 18.04 Bus travel | Partial | Two lines, six stops, a timetable with late and cancelled buses, tickets, halts, window seat, early stop, breakdown refund. The bus is only driven when the player is near a stop, and no conductor is seen |
+| 18.04 Bus travel | Verified | Two lines, six stops, a timetable with late and cancelled buses, tickets, halts, window seat, early stop, breakdown refund. The bus is only driven when the player is near a stop. The conductor stands by the door and walks the aisle |
 | 18.05 Events | Verified | Fair, concert, exhibition, clean-up and football by weekday and hour, closed in rain, listed in the phone. Bot uses each |
 | 19.01 m01 to m04 | Verified | Bot plays all four |
 | 19.02 to 19.05 Four arcs | Partial | Twelve missions, all played by the bot. Few choices with later effect, and tests skip straight to each mission's start |
@@ -152,7 +152,7 @@ Resume with: read this file, `git log`, then `node tools/check.cjs tour` in `gam
 | 19.06 Paths and recovery | Partial | Retry points in all |
 | 19.09 Police | Earlier | |
 | 19.07, 19.08 | Earlier | Golf and the action controls only |
-| 19.10, 19.12, 19.13 | Missing | Cutscenes, clubs, mysteries |
+| 19.10, 19.12, 19.13 | Verified | Talks are framed line by line and can be skipped. Three notice boards, three clubs with weekly tasks, eight hidden postcards and three small mysteries, played by `check.cjs lore` |
 
 ## 20 to 23 Interface, sound, modes, speed
 

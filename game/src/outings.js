@@ -112,7 +112,8 @@ export function createOutings(w){
   if(!G.visible||G.userData.push||!G.plan&&b.phase!=='waiting'&&!b.halt&&d==null){if(riding())return alight('The bus has broken down. The conductor gives your fare back',null,true);return drop('That bus is not coming. The next one is on the timetable')}
   if(b.phase==='coming'){
    G.hold=d==null?null:max(0,d);if(d!=null&&d<14)G.halt=.3
-   if(here){b.phase='waiting';b.stay=28;w.door();w.toast('The bus to '+bound(b.L)+' is in',3)}
+   if(d!=null&&d<60)company(G)
+   if(here){b.phase='waiting';b.stay=28;w.door();w.getOff(G);w.toast('The bus to '+bound(b.L)+' is in',3)}
    else if(b.time>100)return drop('The bus is stuck in traffic. The next one is on the timetable')
    if(dist(me,b.pole)>130)return drop()
   }else if(b.phase==='waiting'){
@@ -120,7 +121,7 @@ export function createOutings(w){
   }else{
    if(b.phase==='letoff'){G.hold=max(0,b.off-G.s);G.halt=.3;if(G.v<.15)return alight('You get down here')}
    else if(b.halt){G.hold=0;G.halt=.3;if((b.halt-=dt)<=0){b.halt=0;b.at++;G.hold=null;b.still=0;w.door()}}
-   else{G.hold=d==null?null:max(0,d);if(d!=null&&d<14)G.halt=.3;if(here){if(b.at===b.to)return alight('Arrived: '+goal.name,goal);b.halt=HALT;w.door();w.toast(goal.name+'.  Next stop '+b.t.stops[b.at+1].name,3.5)}}
+   else{G.hold=d==null?null:max(0,d);if(d!=null&&d<14)G.halt=.3;if(here){if(b.at===b.to)return alight('Arrived: '+goal.name,goal);b.halt=HALT;w.door();w.getOff(G);w.toast(goal.name+'.  Next stop '+b.t.stops[b.at+1].name,3.5)}}
    carry(dt)
   }
  }
@@ -149,8 +150,19 @@ export function createOutings(w){
   g.say([[p.keeper,p.hello],[p.keeper,'Next is the '+clock(next.at)+', '+(next.off?'and that one is cancelled':next.late>1?next.late+' minutes late':'on time')+'.']],null,[...C.flatMap(({L,k})=>L.on.map((s,j)=>[s,j]).filter(([,j])=>j>k).map(([s,j])=>({label:s.name+'  ₹'+ride(L,k,j),run(){const paid=ride(L,k,j);if(!g.pay(paid,'Bus ticket to '+s.name))return;g.ticket={line:L.id,from:from.id,to:s.id,day:g.day,paid};g.toast('Ticket to '+s.name+'. Show it to the conductor today',4)}}))),bye])
  }
  // A few people already aboard.
+ // The conductor stands in the aisle by the door, and walks down it once the bus is rolling.
+ let cash=null,aisle=-1.9,to_=-1.9,rest_=0
+ const inBus={hip:[-.10,1.93,-1.9],yaw:PI,pitch:.03,roll:0,sit:0,feet:[[-.2,1.02,-1.9],[0,1.02,-1.9]],hands:[null,{p:[.2,2.5,-1.9],w:1}]}
+ function collect(dt){
+  if(!cash?.actor)return;const G=S.bus?.G||w.service,moving=riding()&&!S.bus.halt;cash.visible=!!G?.visible&&dist(w.avatar(),G.position)<60;if(!cash.visible)return
+  if(!moving)to_=-1.9;else if((rest_-=dt)<0){rest_=5+Math.random()*6;to_=[-1.5,-.9,.9,1.9][Math.random()*4|0]}
+  const d=to_-aisle,going=abs(d)>.03,v=going?Math.sign(d)*min(abs(d),dt*.55):0;aisle+=v;const s=going?sin(aisle*9):0,face=going?(d>0?PI:0):!moving?-PI/2:to_<0?PI-.5:-.4
+  inBus.yaw+=turn(inBus.yaw,face)*min(1,dt*5);inBus.hip[2]=aisle;const c=cos(inBus.yaw),n=sin(inBus.yaw);inBus.feet.forEach((f,i)=>{const e=i?1:-1;f[0]=inBus.hip[0]+c*.10*e+n*s*.17*e;f[2]=aisle+n*.10*e-c*s*.17*e;f[1]=1.02+max(0,going?cos(aisle*9)*e:0)*.05})
+  const h=inBus.hands[1].p;h[0]=inBus.hip[0]+c*.22;h[2]=aisle+n*.22;h[1]=2.52;cash.actor.mood.board=inBus
+ }
  const others=[];function company(G){
-  if(!w.live||others.length)return;for(const [x,z] of [[.80,-1.22],[-.80,1.98],[.80,2.78],[.42,.38]].slice(0,w.crowd)){const p=w.human(false,null,null);p.userData.keep=true;G.add(p);p.position.set(0,0,0);p.driver=G;p.board={hip:[x,1.42,z],yaw:0,pitch:.05,roll:0,sit:1,feet:[[x-.12,1.02,z-.5],[x+.12,1.02,z-.5]],hands:[{p:[x-.13,1.52,z-.36],w:.9},{p:[x+.13,1.52,z-.36],w:.9}]};others.push(p)}
+  if(!w.live||others.length)return;cash=w.human(false,0x8d7a4e,'singh');cash.userData.keep=true;G.add(cash);cash.position.set(0,0,0);cash.driver=G;cash.board=inBus
+  for(const [x,z] of [[.80,-1.22],[-.80,1.98],[.80,2.78],[.42,.38]].slice(0,w.crowd)){const p=w.human(false,null,null);p.userData.keep=true;G.add(p);p.position.set(0,0,0);p.driver=G;p.board={hip:[x,1.42,z],yaw:0,pitch:.05,roll:0,sit:1,feet:[[x-.12,1.02,z-.5],[x+.12,1.02,z-.5]],hands:[{p:[x-.13,1.52,z-.36],w:.9},{p:[x+.13,1.52,z-.36],w:.9}]};others.push(p)}
  }
  function ask(g){
   const b=S.bus,to=b.t.stops[b.to]
@@ -216,7 +228,7 @@ export function createOutings(w){
   return false
  }
  return {uses,stops,lines,way,piers,moored,stalls,counter,calls,state:S,get aboard(){return !!S.boat||!!riding()},get boating(){return !!S.boat},get riding(){return !!riding()},get service(){return w.service},get hull(){return hull},
-  update(dt){bus(dt);sail(dt);notice(dt);if(!S.boat&&!riding())S.was=null},place,
+  update(dt){bus(dt);collect(dt);sail(dt);notice(dt);if(!S.boat&&!riding())S.was=null},place,
   // What E does. Undefined means nothing out here concerns the player.
   reach(g){
    if(S.boat){const p=berthNear();return p&&hypot(S.boat.u,S.boat.v)<1.6?{label:'Tie up at '+p.name,run:tie}:null}

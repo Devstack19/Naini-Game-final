@@ -16,6 +16,7 @@ import {WARDROBE} from './homes.js'
 import {createCyber} from './cybercafe.js'
 import {createHoldings} from './holding.js'
 import {createThreads} from './threads.js'
+import {createLore} from './lore.js'
 import {FIRMS} from './plots.js'
 import {SITES} from './landmarks.js'
 import {createTownlife} from './townlife.js'
@@ -92,19 +93,21 @@ export function createGame(w){
  let social=null // the person being spoken to, while there is time for more than business
  function say(lines,then,choices){
   if(social){const p=social,page_=cyber.D.mine(S)[0],more=[...(page_&&data.contacts[p.id]?[{label:'A page for you: '+page_.name,run(){const again=cyber.D.net(S).given?.some(q=>q.to===p.id&&q.day===S.day),h=cyber.D.hand(S,page_.id,p.id);if(!h)return;if(!again)S.rel[p.id]=(S.rel[p.id]||0)+1;save();say([[p.id,'You made this? It goes on the wall over my table, where I can see it.']])}}]:[]),...(dealings.canGive(p.id)?[{label:'I have something for you',run:()=>dealings.gift(p.id)}]:[]),...(data.contacts[p.id]?.friend&&!dealings.company.of?[{label:'Come along with me',run:()=>dealings.invite(p)}]:[])];social=null;if(more.length){const l=choices||[{label:'Goodbye',run:()=>then?.()}];choices=[...l.slice(0,-1),...more,l[l.length-1]];if(choices.length>9)choices.splice(8,choices.length-9)}}
-  talk={lines,i:0,then,choices};w.clearInput();showLine()
+  talk={lines,i:0,then,choices,with:w.ride?null:castNear(lines)};w.clearInput();showLine()
  }
+ // Who of the speakers is standing here. The camera frames the two of them, line by line.
+ function castNear(lines){for(const [who] of lines){if(who==='you')continue;const p=people.find(p=>p.id===who&&p.here!==false);if(p&&dist(p,w.avatar)<4.2)return p}return null}
  function showLine(){
   const [who,text]=talk.lines[talk.i],last=talk.i===talk.lines.length-1,ch=last&&talk.choices
   $('speaker').textContent=who==='you'?data.leads[S.who].name:nameOf(who)
   $('speech').textContent=text
-  $('choices').innerHTML=ch?ch.map((c,i)=>'<button data-i="'+i+'"><b>'+(i+1)+'</b> '+esc(c.label)+'</button>').join(''):'<button data-i="-1"><b>E</b> '+(last?'Done':'Next')+'</button>'
+  $('choices').innerHTML=ch?ch.map((c,i)=>'<button data-i="'+i+'"><b>'+(i+1)+'</b> '+esc(c.label)+'</button>').join(''):'<button data-i="-1"><b>E</b> '+(last?'Done':'Next')+'</button>'+(!last&&talk.lines.length-talk.i>2?'<button data-i="-2"><b>⌫</b> Skip</button>':'')
   $('talk').hidden=false
  }
  function next(i=-1){
   if(!talk)return
   const t=talk
-  if(t.i<t.lines.length-1){t.i++;showLine();return}
+  if(t.i<t.lines.length-1){t.i=i===-2?t.lines.length-1:t.i+1;showLine();return}
   if(t.choices&&!t.choices[i])return
   talk=null;$('talk').hidden=true
   if(t.choices)t.choices[i].run?.();else t.then?.()
@@ -318,6 +321,8 @@ export function createGame(w){
   building(){const E=soil(),b=E?.L.built[looked];if(!b)return {title:'Town works',rows:[]};const mine=looked==='home_'+S.who||looked===S.who||(looked==='willow'&&S.biz),cost=mendCost(b);return {title:nameOf(looked),lead:'A mark for the game, not a judgement of any real building.',rows:[line('Walls and roof',b.word,null,{tag:Math.round(b.c*100)+'%',quiet:true}),line('Ground under it',b.sunk>1?'Has settled a little':'Steady',null,{quiet:true}),line('Last mended',b.fixed?dateOf(b.fixed):'Not since it was built',null,{quiet:true}),
    line(b.word==='sound'?'Nothing to mend':'Pay for the repair',b.word==='sound'?'':mine?'It is yours to look after':'As a gift to the owner',b.word==='sound'?null:()=>{if(pay(cost,'Repair, '+nameOf(looked))){E.mendBuilding(looked,S.day);if(!mine)S.rep.town+=2;save();phone.draw()}},{main:true,tag:inr(cost)})]}}
  })
+ const lore=createLore({S,data,w,say,pay,save:()=>save(),inr,where,dist,clock:clockText,line,owe:o=>owe(S,o),text:(...p)=>phone.text(...p),show:(...p)=>phone.show(...p),draw:()=>phone.draw(),guide:q=>news.guide(q),later:(run,t=.1)=>oddJobs.push({t,run})})
+ lore.build();phone.extend(lore.screens)
  // ---- changing hands
  function switchBar(){
   if(w.wanted())return 'Not while the police are after you';if(calls.busy)return 'Finish the call first';if(fuelling)return 'Finish at the pump first';if(w.wet)return 'Get out of the water first'
@@ -338,7 +343,7 @@ export function createGame(w){
  function film(dt){if(!reel)return;if(!lens||talk){reel=null;return}reel.t-=dt;if(reel.t>0)return;reel.t=.5;const shot=w.snap(160);reel.frames.push(shot.img);reel.subject??=shot.subject;w.tone(900,.02,900);if(reel.frames.length<6)return;const P=S.phone.photos;P.push({subject:'Clip: '+reel.subject,img:reel.frames[0],frames:reel.frames,day:S.day,hour:+S.hour.toFixed(2),weather:S.weather,x:+w.avatar.x.toFixed(1),z:+w.avatar.z.toFixed(1),yaw:+w.yaw.toFixed(2)});if(P.length>12)P.shift();w.toast('Saved: a clip of '+reel.subject);reel=null;save()}
  function photograph(){
   const shot=w.snap(),P=S.phone.photos;P.push({subject:shot.subject,img:shot.img,day:S.day,hour:+S.hour.toFixed(2),weather:S.weather,x:+w.avatar.x.toFixed(1),z:+w.avatar.z.toFixed(1),yaw:+w.yaw.toFixed(2)});if(P.length>12)P.shift();w.tone(1500,.05,900);w.flash()
-  const g=story.goal();if(g?.type==='photo'&&!S.active.failed){const s=where(g.at),f=g.face,a=f?Math.atan2(f[0]-w.avatar.x,w.avatar.z-f[1]):w.yaw,off=Math.abs(Math.atan2(Math.sin(a-w.yaw),Math.cos(a-w.yaw)));if(dist(w.avatar,s)>(g.r||14))w.toast('Too far from the place');else if(off>.6)w.toast('The subject is out of the frame');else{lens=false;story.used('photo')}}else w.toast('Saved: '+shot.subject)
+  const g=story.goal();if(g?.type==='photo'&&!S.active.failed){const s=where(g.at),f=g.face,a=f?Math.atan2(f[0]-w.avatar.x,w.avatar.z-f[1]):w.yaw,off=Math.abs(Math.atan2(Math.sin(a-w.yaw),Math.cos(a-w.yaw)));if(dist(w.avatar,s)>(g.r||14))w.toast('Too far from the place');else if(off>.6)w.toast('The subject is out of the frame');else{lens=false;story.used('photo')}}else if(!S.active&&lore.photo(w.avatar))lens=false;else w.toast('Saved: '+shot.subject)
   save()
  }
  // The workshop looks over whatever is parked by its door.
@@ -444,6 +449,7 @@ export function createGame(w){
   const by=life.near(a);if(by)return by
   const desk_=w.ride?null:threads.near(a)||cyber.near(a);if(desk_)return desk_
   const dig=soil()?.near(a);if(dig)return dig
+  const old=w.ride?null:lore.near(a);if(old)return old
   const hurt=w.fallen();if(hurt&&!hurt.aid)return {label:'Help them',run:()=>help(hurt)}
   const first=opening();if(first&&dist(a,where('arrival'))<2.6)return {label:'Start the story: '+first.title,run:()=>start(first)}
   const lid=w.lifted;if(lid&&dist(a,w.nose(lid))<1.7)return {label:'Look over the engine',run:()=>inspect(lid)}
@@ -573,7 +579,7 @@ export function createGame(w){
    story.tick({x:a.x,z:a.z,kind:w.kind(),speed:w.speed,hit:hits},dt,where);hits=0
    if(w.ride&&!w.ride.userData.integrity&&story.goal()?.vehicle===w.kind())story.fail('The vehicle is wrecked')
   }
-  if(!talk)soil()?.tick(dt,a);dealings.tick(dt,a);cyber.tick(dt);threads.tick(dt);film(dt);if(!visiting)holdings.tick(dt);calls.tick(dt);if(calls.call?.state==='incoming'&&(calls.call.beat=(calls.call.beat??0)-dt)<0){calls.call.beat=2.4;w.tone(784,.18,784);w.tone(988,.4,988);w.buzz()}
+  if(!talk)soil()?.tick(dt,a);dealings.tick(dt,a);cyber.tick(dt);threads.tick(dt);lore.tick(dt,a);film(dt);if(!visiting)holdings.tick(dt);calls.tick(dt);if(calls.call?.state==='incoming'&&(calls.call.beat=(calls.call.beat??0)-dt)<0){calls.call.beat=2.4;w.tone(784,.18,784);w.tone(988,.4,988);w.buzz()}
   if(fuelling){const f=fuelling;f.p.tick(dt);if(f.p.done||dist(a,f.v.position)>7.5||Math.hypot(f.v.position.x-f.x,f.v.position.z-f.z)>.3)settle()}
   for(let i=oddJobs.length-1;i>=0;i--)if((oddJobs[i].t-=dt)<=0)oddJobs.splice(i,1)[0].run()
   if(!S.active&&!talk&&!phone.open&&!calls.busy&&!w.wanted()&&!w.ride&&(ringIn-=dt)<0){ringIn=200;const m=story.available().find(m=>m.caller&&presence(m.caller).answer);if(m)calls.ring(m.caller,{offer:m,missed:m.missed})}
@@ -583,7 +589,7 @@ export function createGame(w){
    const d=dist(a,p);p.g.visible=!!p.here&&d<130
    if(!p.g.visible)continue
    if(dealings.company.is(p))continue
-   if(p.walk&&walking(p,dt)){p.t+=dt*6;p.g.pose(p.t,.42,false,false,false);if(p.g.actor)p.g.actor.mood.sit=false;p.g.rotation.y=-p.turn;continue}
+   if(p.walk&&talk?.with!==p&&walking(p,dt)){p.t+=dt*6;p.g.pose(p.t,.42,false,false,false);if(p.g.actor)p.g.actor.mood.sit=false;p.g.rotation.y=-p.turn;continue}
    p.t+=dt*1.5;p.g.pose(p.t,.018,false,false,false);if(p.g.actor)p.g.actor.mood.sit=p.sit
    const want=d<6&&!p.sit?Math.atan2(a.x-p.x,p.z-a.z):p.turn,now=-p.g.rotation.y
    p.g.rotation.y=-(now+Math.atan2(Math.sin(want-now),Math.cos(want-now))*Math.min(1,dt*5))
@@ -625,10 +631,10 @@ export function createGame(w){
  if(storage['naini.resume']&&existing){delete storage['naini.resume'];queueMicrotask(()=>resume())}
  return {
   S,story,net,sky,where,people,shops,reach,data,pay,tick,hud,act,next,lead,markers,journal,menu,newGame,freeRoam,resume,save,down,arrest,job,say,retry,
-  visit,real,radioClock:h=>clockText(h??S.hour),radioNews:()=>{const b=happeningNow();return b},world:w,target,phone,calls,life,dealings,cyber,holdings,threads,get comfort(){const c=comfort(S,S.weather);return on?{tire:c.tire/pace(S),ride:sky.now.grip<.9?c.ridewet:1}:{tire:1,ride:1}},saved(t){if(t)S.rep.town++;save()},switchTo,whereIs,inspect,settle,openSlot,slots,revive,presence,
+  visit,real,radioClock:h=>clockText(h??S.hour),radioNews:()=>{const b=happeningNow();return b},world:w,target,phone,calls,life,dealings,cyber,holdings,threads,lore,get comfort(){const c=comfort(S,S.weather);return on?{tire:c.tire/pace(S),ride:sky.now.grip<.9?c.ridewet:1}:{tire:1,ride:1}},saved(t){if(t)S.rep.town++;save()},switchTo,whereIs,inspect,settle,openSlot,slots,revive,presence,
   get fuelling(){return fuelling},get lens(){return lens},set lens(v){lens=v},
   hit(n){hits+=n},
-  key(code){if(cyber.pahad.open)return true;if(!talk){if(phone.key(code))return true;if(code==='KeyP'&&on){if(lens)lens=false;else ringUp();return true}return false}if(/^Digit[1-9]$/.test(code))next(+code[5]-1);else if(['KeyE','Enter','Space'].includes(code))next();return true},
+  key(code){if(cyber.pahad.open)return true;if(!talk){if(phone.key(code))return true;if(code==='KeyP'&&on){if(lens)lens=false;else ringUp();return true}return false}if(/^Digit[1-9]$/.test(code))next(+code[5]-1);else if(code==='Backspace'&&talk.i<talk.lines.length-1)next(-2);else if(['KeyE','Enter','Space'].includes(code))next();return true},
   notify(I,s,phase){if(!on||visiting)return;const E=soil();if(phase==='tremor')return phone.text('works','A tremor was felt. Roads and walls are being looked at. Take care near steep banks.');const t={open:E.words(I)+'. '+shutFor(I)+'.',supplied:'Materials have reached '+s.road+'. The crew starts on the '+HAPPEN[I.kind].name.toLowerCase()+'.',done:s.road+' is open again. The new surface will need a season to darken.',reported:I.by==='resident'?'A resident has reported the '+HAPPEN[I.kind].name.toLowerCase()+' on '+s.road+'.':'Thank you. The '+HAPPEN[I.kind].name.toLowerCase()+' on '+s.road+' is in our book as '+I.id+'.'}[phase];if(t&&I.notes!==phase){I.notes=phase;phone.text('works',t[0].toUpperCase()+t.slice(1))}},
   photo(subject){const shot=w.snap(),P=S.phone.photos;P.push({subject,img:shot.img,day:S.day,hour:+S.hour.toFixed(2),weather:S.weather,x:+w.avatar.x.toFixed(1),z:+w.avatar.z.toFixed(1),yaw:+w.yaw.toFixed(2)});if(P.length>12)P.shift();w.tone(1500,.05,900);w.flash();save()},
   pass,commit,

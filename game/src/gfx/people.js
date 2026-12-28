@@ -69,7 +69,12 @@ export async function loadCast(stage,renderer){
  function blend(a,b,k,mask=null){if(k<=0)return a;if(!mask)a.p.lerp(b.p,k);for(let n=0;n<N;n++)if(!mask||mask[n])a.q[n].slerp(b.q[n],k);return a}
  const copy=(a,b)=>{a.p.copy(b.p);for(let n=0;n<N;n++)a.q[n].copy(b.q[n]);return a}
  const PACE={walk:1.35,jog:3.9,sprint:6.7,back:1.35,left:1.25,right:1.25},tmp=pose(),tmp2=pose(),v1=V(),v2=V(),v3=V(),v4=V(),m4=new T.Matrix4(),one=V(1,1,1)
- const PHONE=new T.BoxGeometry(.012,.15,.072),GLASS=new T.MeshStandardMaterial({color:0x0b0d10,roughness:.15})
+ // The telephone: a rounded case with buttons and a camera, and a glass face that can carry a picture. Its face looks along +z, its top along +y.
+ const phoneParts=(()=>{const w=.036,h=.076,r=.010,sh=(w,h,r)=>{const s=new T.Shape();s.moveTo(-w+r,-h);s.lineTo(w-r,-h);s.quadraticCurveTo(w,-h,w,-h+r);s.lineTo(w,h-r);s.quadraticCurveTo(w,h,w-r,h);s.lineTo(-w+r,h);s.quadraticCurveTo(-w,h,-w,h-r);s.lineTo(-w,-h+r);s.quadraticCurveTo(-w,-h,-w+r,-h);return s}
+  const body=new T.ExtrudeGeometry(sh(w-.0012,h-.0012,r),{depth:.0056,bevelEnabled:true,bevelThickness:.0012,bevelSize:.0012,bevelSegments:3,curveSegments:8});body.translate(0,0,-.0028);const face=new T.ShapeGeometry(sh(w-.0022,h-.0022,r-.001),8),U=face.attributes.uv,P=face.attributes.position;for(let i=0;i<U.count;i++)U.setXY(i,P.getX(i)/(2*w-.0044)+.5,P.getY(i)/(2*h-.0044)+.5);face.translate(0,0,.0042)
+  return {body,face,key:new T.BoxGeometry(.0014,.013,.0026),lens:new T.CylinderGeometry(.0058,.0062,.0022,18)}})()
+ const CASE=new T.MeshStandardMaterial({color:0x20262b,roughness:.42,metalness:.35}),GLASS=new T.MeshStandardMaterial({color:0x0b0d10,roughness:.12}),DARK=new T.MeshStandardMaterial({color:0x07090b,roughness:.08,metalness:.2})
+ function telephone(face=GLASS){const g=new T.Group(),M=(q,m,x=0,y=0,z=0)=>{const o=new T.Mesh(q,m);o.position.set(x,y,z);g.add(o);return o};M(phoneParts.body,CASE).castShadow=true;g.face=M(phoneParts.face,face);M(phoneParts.key,CASE,.0365,.022);M(phoneParts.key,CASE,-.0365,.030);M(phoneParts.key,CASE,-.0365,.014);for(const y of [.060,.044])M(phoneParts.lens,DARK,.020,y,-.0050).rotation.x=PI/2;return g}
  let count=0
  // floorAt gives ground height, hits tells the ragdoll what is solid.
  function actor(host,name,tint,{floorAt,hits,shove,serial=0}={}){
@@ -82,6 +87,7 @@ export async function loadCast(stage,renderer){
    get rag(){return rag},get position(){return host.position},bone:n=>ix[n],
    play(clip,{rate=1,part=false,fade:fd=.14,from:st=0,hold=false}={}){if(!info.clips[clip])return;if(!part)snap(fd);shot={clip:info.clips[clip],t:st,rate,part,w:0,hold};return A},
    stop(fd=.2){if(shot){snap(fd);shot=null}},
+   set face(m){face_=m;if(handset)handset.face.material=m||GLASS},get face(){return face_},
    attach(o,bone,off,rot){o.matrixAutoUpdate=false;root.add(o);held.push({o,b:ix[bone],m:new T.Matrix4().compose(off,rot||Q(),one)})},
    world(n,out=V()){return root.localToWorld(out.copy(P[ix[n]]))},
    lod(d,scale=1){const k=d<13*scale?0:d<38*scale?1:2;for(let i=0;i<3;i++)lods[i].visible=i===k&&!!f.map.userData.ready;A.level=k}, // nobody walks about unpainted while the picture loads,
@@ -90,8 +96,13 @@ export async function loadCast(stage,renderer){
   }
   function snap(t){copy(from,cur);fade=0;fadeT=max(.01,t)}
   // Whoever is on a call holds a handset.
-  let handset=null
-  function call(on){if(!on&&!handset)return;if(!handset){handset=new T.Mesh(PHONE,GLASS);A.attach(handset,'hand_r',V(.012,-.085,-.035),Q().setFromEuler(new T.Euler(.2,.3,.1)))}handset.visible=on}
+  let handset=null,face_=null,ringing=false
+  // How a right hand holds it: the back of the case in the palm, the top along the fingers.
+  const palm=(()=>{const h=f.J[ix.hand_r],F=f.J[ix.middle_01_r].clone().sub(h),n=F.clone().normalize(),a=f.J[ix.index_01_r].clone().sub(f.J[ix.pinky_01_r]);a.addScaledVector(n,-a.dot(n)).normalize();return {F:n,A:a,N:a.clone().cross(n),far:F.length(),q:Q().setFromRotationMatrix(new T.Matrix4().makeBasis(a,n,a.clone().cross(n)))}})()
+  const grip={off:palm.F.clone().multiplyScalar(palm.far*.92).addScaledVector(palm.N,.030).addScaledVector(palm.A,-.004),rot:palm.q.clone().multiply(Q().setFromAxisAngle(new T.Vector3(0,0,1),.30))}
+  // Turns the hand so that its palm looks along `n` with the fingers near `d`.
+  const palmTo=(n,d)=>{const N_=n.clone().normalize(),F=d.clone().addScaledVector(N_,-d.dot(N_)).normalize();return Q().setFromRotationMatrix(new T.Matrix4().makeBasis(F.clone().cross(N_),F,N_)).multiply(palm.q.clone().invert())}
+  function call(on){if(!on&&!handset)return;if(!handset){handset=telephone(A.face||GLASS);A.attach(handset,'hand_r',grip.off,grip.rot)}handset.visible=on}
   function fk(a=0,b=N){for(let n=a;n<b;n++){const p=parent[n];if(p<0){W[n].copy(cur.q[n]);P[n].copy(f.O[n]).add(cur.p)}else{W[n].copy(W[p]).multiply(cur.q[n]);P[n].copy(f.O[n]).applyQuaternion(W[p]).add(P[p])}}}
   function put(n,w){const p=parent[n];cur.q[n].copy(p<0?qa.identity():qa.copy(W[p]).invert()).multiply(w)}
   // Bend a limb so its tip lands on a target, keeping the joint on the side of the pole.
@@ -127,7 +138,7 @@ export async function loadCast(stage,renderer){
    // ---- base pose
    if(mode==='ground'){
     const k=gait(dt,vx,vz);idleIn-=dt;if(idleIn<0){const cold=M.cold&&seed>.5;idle=idle==='idle'?(M.still?'stand':cold?'shiver':(M.own?['stand','listen']:['stand','fold','phone','listen'])[floor(Math.random()*(M.own?2:4))]):'idle';idleIn=idle==='idle'?6+Math.random()*9:5+Math.random()*5;if(k<.5)snap(.6)}
-    const post=M.pose&&info.clips[M.pose]?M.pose:null;if(post!==posed){posed=post;if(k<.6)snap(.4)}const c=M.talk?info.clips.talk:info.clips[post||(M.still?'idle':idle)];call((post||idle)==='phone'&&k<.5&&!M.talk||post==='text'||M.hands==='photo');sample(c,time,f,cur);if(k>0)blend(cur,tmp,k);poised=mix(poised,['cower','guard','shiver','stalk'].includes(post)||shot&&!shot.part?0:1-k,1-exp(-dt*12))
+    const post=M.pose&&info.clips[M.pose]?M.pose:null;if(post!==posed){posed=post;if(k<.6)snap(.4)}const c=M.talk?info.clips.talk:info.clips[post||(M.still?'idle':idle)];ringing=(post||idle)==='phone'&&k<.5&&!M.talk&&A.level<2;call(ringing||M.hands==='read'||M.hands==='ear'||M.hands==='photo');sample(c,time,f,cur);if(k>0)blend(cur,tmp,k);poised=mix(poised,['cower','guard','shiver','stalk'].includes(post)||shot&&!shot.part?0:1-k,1-exp(-dt*12))
    }else if(mode==='air')sample(info.clips[M.vy>1.5?'leap':'air'],M.vy>1.5?.62+airT*1.1:time,f,cur)
    else if(mode==='swim'){sample(info.clips.tread,time,f,cur);const k=smooth(.3,1.4,speed);if(k>0)blend(cur,sample(info.clips.swim,time*mix(.8,1.25,k),f,tmp),k);cur.p.y=mix(-.42,.06,k)-f.hip+sin(time*2.2)*.025}
    else if(mode==='drive')sample(info.clips.drive,time,f,cur)
@@ -143,7 +154,7 @@ export async function loadCast(stage,renderer){
    if(mode==='board'){fk();climb(M.board)}else if(M.ride)seat(M.ride,dt);else{fk();if(mode==='ground'&&poised>.02&&A.level<2)poise(poised)}
    if(aimW>.02){const a=clamp(M.aimPitch,-.7,.7)*aimW;twist(ix.spine_02,X,a*.45);twist(ix.spine_03,X,a*.55);twist(ix.head,X,-a*.15)}
    if(M.swing!=null)club(M.swing)
-   if(M.hands)handKind=M.hands;handW=mix(handW,M.hands?1:0,1-exp(-dt*7));if(handW>.01)hands(handKind,handW)
+   const H_=M.hands||(ringing&&mode==='ground'?'ear':null);if(H_)handKind=H_;handW=mix(handW,H_?1:0,1-exp(-dt*7));if(handW>.01)hands(handKind,handW)
    // Eyes and head follow what matters.
    let tx=0,ty=0;if(M.look&&!shot){v4.copy(M.look);root.worldToLocal(v4).sub(P[ix.head]);const a=atan2(v4.x,-v4.z),b=atan2(v4.y,hypot(v4.x,v4.z));if(abs(a)<1.9){tx=clamp(a,-1.05,1.05);ty=clamp(b,-.5,.5)}}
    lookX=mix(lookX,tx,1-exp(-dt*5));lookY=mix(lookY,ty,1-exp(-dt*5));if(abs(lookX)+abs(lookY)>.01){twist(ix.neck_01,Y,-lookX*.4);twist(ix.head,Y,-lookX*.5);v4.set(cos(lookX),0,sin(lookX));twist(ix.head,v4,lookY*.8)}
@@ -204,7 +215,13 @@ export async function loadCast(stage,renderer){
   }
   // Hands raised at gunpoint, over the head in fear, or holding a phone up for a picture.
   function hands(kind,w){
-   const h=P[ix.head].clone(),q=W[0];for(const [s,k] of [['l',-1],['r',1]]){if(kind==='brolly'&&s==='r')continue;const t=kind==='brolly'?V(-.13,-.40,-.24):kind==='fit'?V(k*.36,-.17,-.22):kind==='up'?V(k*.27,.17,-.10):kind==='cover'?V(k*.09,.12,.03):V(k*.05,-.05,-.36),pole=kind==='photo'||kind==='brolly'||kind==='fit'?V(k*.5,-.9,.2):V(k,kind==='up'?-.35:.15,-.25);reach(ix['upperarm_'+s],ix['lowerarm_'+s],ix['hand_'+s],t.applyQuaternion(kind==='photo'?q:W[ix.head]).add(h),pole.applyQuaternion(q),w)}
+   const h=P[ix.head].clone(),q=W[0]
+   if(kind==='read'||kind==='ear'){ // one hand: before the chest with the glass to the eyes, or at the right ear
+    const near=kind==='read',R=near?q:W[ix.head],at=(near?V(.05,-.23,-.29):V(.110,-.165,-.055)).applyQuaternion(R).add(h),n=near?h.clone().add(V(0,.07,-.07).applyQuaternion(q)).sub(at):V(-1,.02,-.12).applyQuaternion(R),d=(near?V(-.30,.80,-.5):V(0,.90,.42)).applyQuaternion(R)
+    reach(ix.upperarm_r,ix.lowerarm_r,ix.hand_r,at,V(.55,-.85,.25).applyQuaternion(q),w,palmTo(n,d))
+    if(w>.02){const curl=(near?.18:.35)*w;for(const b of ['index','middle','ring','pinky'])for(const j of [1,2]){const i=ix[b+'_0'+j+'_r'];if(i==null)continue;const ax=palm.A.clone().applyQuaternion(W[ix.hand_r]);twist(i,ax,curl*(j===1?.35:.8))}}
+    if(near)twist(ix.head,V(1,0,0).applyQuaternion(q),-.34*w);return}
+   for(const [s,k] of [['l',-1],['r',1]]){if(kind==='brolly'&&s==='r')continue;const t=kind==='brolly'?V(-.13,-.40,-.24):kind==='fit'?V(k*.36,-.17,-.22):kind==='up'?V(k*.27,.17,-.10):kind==='cover'?V(k*.09,.12,.03):V(k*.05,-.05,-.36),pole=kind==='photo'||kind==='brolly'||kind==='fit'?V(k*.5,-.9,.2):V(k,kind==='up'?-.35:.15,-.25);reach(ix['upperarm_'+s],ix['lowerarm_'+s],ix['hand_'+s],t.applyQuaternion(kind==='photo'?q:W[ix.head]).add(h),pole.applyQuaternion(q),w)}
   }
   function flush(){
    for(let n=0;n<N;n++){v1.copy(f.J[n]).applyQuaternion(W[n]);v2.copy(P[n]).sub(v1);m4.compose(v2,W[n],one).toArray(matrices,n*16)}sk.boneTexture.needsUpdate=true

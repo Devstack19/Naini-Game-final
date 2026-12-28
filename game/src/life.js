@@ -207,7 +207,7 @@ export function createLife(w,size){
  function show(p,dt){
   if(p.rag)return
   const y=floorY(p.x,p.z);p.y=abs(y-p.y)>1.2?y:mix(p.y,y,1-exp(-dt*16));const g=p.g;p.t+=dt*(p.v>2.5?10.4:5.7)
-  g.position.set(p.x,p.sit?p.sit.y:p.y,p.z);if(!(p.rising>0))g.rotation.set(0,-p.h,0)
+  if(p.lift>0)p.lift=max(0,p.lift-dt*1.1);g.position.set(p.x,p.sit?p.sit.y:p.y+(p.lift||0),p.z);if(!(p.rising>0))g.rotation.set(0,-p.h,0)
   g.pose(p.t,p.v>2.5?1:p.v>.1?.51:.02,false,false,false);w.act?.(p)
  }
  // ---- keeping people between visits

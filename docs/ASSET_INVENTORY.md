@@ -124,7 +124,7 @@ Source `tools/blender/props_home.py` and `blender/props-home.blend`, runtime `pr
 | tv_flat | 0.96 × 0.64 × 0.20 | 336 | homes.js |
 | tv_old | 0.70 × 0.50 × 0.43 | 1,228 | homes.js |
 | tyre | 0.65 × 0.18 × 0.65 | 1,936 | homes.js, interiors.js, offices.js |
-| umbrella | 0.12 × 0.86 × 0.09 | 300 | civic.js, interiors.js |
+| umbrella | 0.12 × 0.86 × 0.09 | 300 | civic.js, interiors.js, lore.js |
 | unit_base | 0.55 × 0.81 × 0.58 | 648 | civic.js, holding.js, homes.js, interiors.js, plots.js, site.js |
 | vase | 0.12 × 0.26 × 0.13 | 1,878 | civic.js, homes.js, interiors.js, residence.js |
 | wardrobe | 1.27 × 2.27 × 0.63 | 3,688 | holding.js, homes.js, plots.js, site.js |

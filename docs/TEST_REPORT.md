@@ -8,6 +8,8 @@ Same machine as below: **no graphics card, phone, gamepad or loudspeakers**. Pic
 |---|---|---|
 | Full run at `a76c780` | 37 checks: assets, units, `sim`, `world`, `audit`, `desk`, `day`, `build`, `story` with three seeds, `hill`, `trade`, `lakefront`, `estate`, `journey`, `shops` in four parts, `earth`, `homes`, `modes`, `civic`, `together`, `tour`, `drive`, all fifteen `arcs`, co-op and ground tests, `browser.cjs` | 37 of 37 pass |
 | `threads` (new) | Orders a jacket, tries it on, leaves half way, reloads, has it sewn, meets the customer under the poster, films a clip, gives a page away, shuts a road and sees the parcel held once | Pass |
+| `lore` (new) | Reads boards, joins clubs, finds eight postcards, plays three mysteries with a reload, checks the talk camera | Pass |
+| `register` (new) | Writes and compares the register of the town | Pass |
 | `build`, part `late` (new) | A guest writes when the road shuts and again when it opens | Pass |
 | Unit tests | 45 | 45 of 45 pass |
 | `cost.cjs` | Counts triangles, draw calls, errors and memory in five presets, see PERFORMANCE.md. Not frame rates | No errors |

@@ -80,7 +80,7 @@
   {"name": "Sukha Tal", "at": [-1864.9, -1332.63], "district": "Sukha Tal"}
  ],
  "items": {
-  "sheet":"Printed page","umbrella":"Umbrella","jacket":"Fitted hill jacket","bangles": "Glass bangles", "inland": "Inland letter form", "stamps": "Sheet of stamps", "camera": "Lost camera", "fogprint": "Print: the bridge in fog", "drawing": "Drawing from Class 7", "popcorn": "Bag of popcorn",
+  "sheet":"Printed page","badge_walk":"Ridge Walkers badge","badge_lens":"Fog Circle badge","badge_oar":"Blue Oar badge","card_set":"Eight postcards in a frame","umbrella":"Umbrella","jacket":"Fitted hill jacket","bangles": "Glass bangles", "inland": "Inland letter form", "stamps": "Sheet of stamps", "camera": "Lost camera", "fogprint": "Print: the bridge in fog", "drawing": "Drawing from Class 7", "popcorn": "Bag of popcorn",
   "bag": "Travel bag", "room_key": "Lodge room key", "map": "Town map", "scooter_key": "Borrowed scooter key",
   "milk": "Milk crate", "bread": "Bread tray", "parcel": "Parcel",
   "candle": "Pine cone candle", "candle_set": "Box of lake candles", "sweetbox": "Gift box of singori", "cap": "Wool cap", "shawl": "Handwoven shawl", "postcards": "Old Nainital postcards", "trailbook": "Hill trails handbook", "pahadi_salt": "Pahadi pisyu loon",
