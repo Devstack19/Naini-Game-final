@@ -8,7 +8,7 @@ import {paintSkin,glassSkin} from './skins.js'
 import {U,recipe} from './core.js'
 const {sin,cos,min,max,PI,abs}=Math,clamp=(v,a,b)=>max(a,min(b,v)),DENTS=6,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
 // Half width, half length, foot and head of the windscreen, belt and roof heights, for the models whose bonnet is a separate panel.
-const FRONT={suv:[.895,1.9975,1.02,.26,1.045,1.64],taxi:[.8275,1.85,1.13,.52,1.03,1.66],sedan:[.8675,2.05,1.10,.28,.955,1.515]};FRONT.ev=FRONT.sedan
+const FRONT={suv:[.895,1.9975,1.02,.26,1.045,1.64],taxi:[.8275,1.85,1.13,.52,1.03,1.66],sedan:[.8675,2.05,1.10,.28,.955,1.515]};Object.assign(FRONT,{ev:FRONT.sedan,ridge:[.90,1.98,.86,.56,1.16,1.86],naina:[.865,1.90,1.12,.36,.965,1.495],himadri:[.95,2.37,1.26,.50,1.115,1.765],kingfisher:[.925,2.18,1.06,.14,.885,1.335]})
 const lids=new WeakMap()
 // One panel of a mesh, picked out by its triangles. Both halves share the vertices of the whole.
 function part(geo,test){
@@ -57,7 +57,7 @@ function bay(w,from,to,top,electric){
  const g=mergeGeometries(items),P=g.attributes.position;for(let i=0;i<P.count;i++){const t=clamp(-P.getZ(i)/.84,0,1);P.setX(i,P.getX(i)*(1-.24*t*t));P.setZ(i,from+(to-from)*t)}
  g.computeVertexNormals();return g
 }
-const NAMES=['suv','taxi','sedan','bus','bike','scooter','police','erick','pickup','trail']
+const NAMES=['suv','taxi','sedan','bus','bike','scooter','police','erick','pickup','trail','ridge','naina','himadri','kingfisher','racer','cruiser']
 export async function loadRides(stage){
  const q=stage.q,small=q.name==='low'||q.name==='medium',loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),models={}
  // tools/packrides.mjs stores small whole numbers; dents, wipers and the bonnet cut want metres.
@@ -75,6 +75,7 @@ export async function loadRides(stage){
   // With the doors shut a car is one body; the hinged pieces only take over while a door is moving.
   if(m.parts.door0){m.parts.shut={};for(const k of Object.keys(m.parts.body))m.parts.shut[k]=m.parts.body[k].map((g,l)=>{const j=mergeGeometries([g,m.parts.door0[k]?.[l],m.parts.door1[k]?.[l]].filter(Boolean));j.computeBoundingSphere();return j})}
  }))
+ if(models.cruiser)models.cruiser.info.hip=[0,.845,.2] // sits up close to the tank, so the bars are within reach without leaning
  models.ev={...models.sedan,info:{...models.sedan.info,exhaust:null}}
  // ---- materials
  const HEAD=`varying vec3 vSurf;uniform vec4 lamp;uniform vec2 siren;\n`
@@ -155,6 +156,9 @@ export async function loadRides(stage){
   const B={lid:0,bonnet(k){if(!F||k===B.lid)return;if(!hood)bonnet();const was=B.lid>0;B.lid=k;const e=k*k*(3-2*k);hood.rotation.x=1.02*e;if(was!==k>0)show();strut.visible=k>.92;if(strut.visible){const h=strut.head.clone().applyAxisAngle(V(1,0,0),hood.rotation.x).add(hood.position),d=h.clone().sub(strut.foot);strut.scale.y=d.length();strut.position.copy(strut.foot).addScaledVector(d,.5);strut.quaternion.setFromUnitVectors(V(0,1,0),d.normalize())}},
    // Blades sweep while `t` runs and finish their stroke before they park.
    wipe(t,dt=0){if(!F)return;if(t==null&&!blades)return;if(!blades)wipers();if(t==null){if(!B.sweep)return;B.phase+=dt*4;if(B.sweep<.03)B.sweep=0;else B.sweep=(1-cos(B.phase))/2}else{B.phase=t;B.sweep=max(.001,(1-cos(t))/2)}for(const a of blades.arms)a.rotation.z=B.sweep*1.62},
+   // Gloss, metallic or matt paint, and film on the windows.
+   dress(c={}){const f=c.finish|0,t=c.tint|0;if(f===B.finish&&t===B.tint)return;B.finish=f;B.tint=t;for(const m of [mats.paint,mats.rigPaint]){const o=m.userData.own??={r:m.roughness,m:m.metalness,c:m.clearcoat,k:m.clearcoatRoughness};m.roughness=f===2?.78:f===1?.30:o.r;m.metalness=f===2?.08:f===1?.68:o.m;m.clearcoat=o.c&&(f===2?.18:o.c);m.clearcoatRoughness=f===2?.62:o.k}
+    const o=mats.glass.userData.own??={o:mats.glass.opacity};mats.glass.opacity=[o.o,Math.max(o.o,.76),Math.max(o.o,.90)][t]},
    phase:0,sweep:0,info,root,model,wheels,mats,lamp:u.lamp.value,level:1,head:0,
    get seat(){return info},
    lod(d,scale=1){const k=(small?1:0)+0,l=max(k,d<15*scale?0:d<50*scale?1:2);if(l===B.level)return;B.level=l;show()},
@@ -180,7 +184,7 @@ export async function loadRides(stage){
    dispose(){for(const m of Object.values(mats))m.dispose()}
   }
   // Drivers sit on the right; the middle of the group is the middle of the car.
-  g.userData.body=B;g.userData.seat=true;return B
+  g.userData.body=B;g.userData.seat=true;B.dress(g.userData.c||undefined);return B
  }
  return {fit,models}
 }

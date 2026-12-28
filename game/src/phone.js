@@ -1,31 +1,31 @@
 // The telephone in the player's hand and the system it runs, Naini OS. A screen is a title, some markup and a list of rows
 // that do something; there are no empty icons. Rows are plain data, so the keyboard, a finger, a gamepad and the bots press the same things.
 import {os,dead,WALLS,TINTS} from './cell.js'
-export const APPS={calls:['Calls','M6 3h4l2 5-3 2a12 12 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z','#2f8f5b'],
- messages:['NainiChat','M4 5h16v11H11l-5 4v-4H4zM8 9h8M8 12h5','#1f8a80'],
- pay:['NainiPay','M7 4h10M7 8h10M13 4c0 6-3 7-6 7l7 9','#7a3f9a'],
- maps:['NainiMaps','M12 21c4-5 6-8 6-11a6 6 0 0 0-12 0c0 3 2 6 6 11zM12 12a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z','#2d6fa8'],
- gram:['NainiGram','M5 5h14v14H5zM5 15l4-4 4 4 2-2 4 4M15.5 8.5h.1','#c2476a'],
- camera:['Camera','M3 7h4l2-3h6l2 3h4v13H3zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z','#4a5257'],
- gallery:['Photos','M3 4h18v16H3zM3 16l5-5 4 4 3-3 6 5M15.5 8h.1','#b5751c'],
- people:['People','M8 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2 20c0-4 3-6 6-6s6 2 6 6M16 5a3 3 0 0 1 0 6M17 14c3 0 5 2 5 6','#8c2f39'],
- contacts:['Contacts','M6 3h13v18H6zM4 7h2M4 12h2M4 17h2M12.5 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM9 16c.4-2 1.8-3 3.5-3s3.1 1 3.5 3','#4c6b3c'],
- clock:['Clock','M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.5 2','#2b3a40'],
- weather:['Weather','M7 18a4 4 0 0 1 0-8 5 5 0 0 1 9.6-1A4.5 4.5 0 0 1 17 18z','#3f7fae'],
- notes:['Notes','M6 3h9l4 4v14H6zM9 10h7M9 13.5h7M9 17h4','#c79a2b'],
- diary:['Diary','M5 4h14v17H5zM5 9h14M9 2v4M15 2v4','#a5342f'],
- calc:['Calculator','M6 3h12v18H6zM9 7h6M9 12h.1M12 12h.1M15 12h.1M9 16h.1M12 16h.1M15 16h.1','#56606a'],
- garage:['Vehicles','M3 16v-5l3-6h12l3 6v5zM3 11h18M6 16v3M18 16v3','#365a78'],
- bag:['Backpack','M7 8a5 5 0 0 1 10 0v12H7zM10 4V3h4v1M9 13h6v4H9zM7 11H5v6h2M17 11h2v6h-2','#7a5a34'],
- me:['Profile','M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c.6-5 4-7 8-7s7.4 2 8 7','#23705c'],
- work:['Work','M4 8h16v11H4zM9 8V5h6v3M4 13h16','#6b5a2a'],
- town:['Town','M4 20V9l5-3v14M9 20h11V11h-6v9M12 6l4-3 4 3v5M16 14h2M16 17h2','#2b5f63'],
- land:['Land','M3 20h18M5 20V10l7-6 7 6v10M10 20v-6h4v6','#6d7a34'],
- works:['Town works','M3 20h18M6 20l3-13h6l3 13M8 13h8M11 4h2','#b05a2a'],
- events:['Events','M4 5h16v15H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4','#8a3f78'],
- map:['Map','M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14','#3a6f4a'],
- settings:['Settings','M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2','#4a5257']}
-const DOCK=['calls','messages','pay','maps'],PAGES=[['gram','camera','gallery','contacts','weather','clock','diary','notes','calc','garage','bag','me','people','work','settings'],['town','land','works','events','map']]
+export const APPS={calls:['Calls','M6 3h4l2 5-3 2a12 12 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z','#2f8f63'],
+ messages:['NainiChat','M4 5h16v11H11l-5 4v-4H4zM8 9h8M8 12h5','#2c8493'],
+ pay:['NainiPay','M7 4h10M7 8h10M13 4c0 6-3 7-6 7l7 9','#e0962a'],
+ maps:['NainiMaps','M12 21c4-5 6-8 6-11a6 6 0 0 0-12 0c0 3 2 6 6 11zM12 12a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z','#2c8493'],
+ gram:['NainiGram','M5 5h14v14H5zM5 15l4-4 4 4 2-2 4 4M15.5 8.5h.1','#b8443a'],
+ camera:['Camera','M3 7h4l2-3h6l2 3h4v13H3zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z','#46545c'],
+ gallery:['Photos','M3 4h18v16H3zM3 16l5-5 4 4 3-3 6 5M15.5 8h.1','#e0962a'],
+ people:['People','M8 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2 20c0-4 3-6 6-6s6 2 6 6M16 5a3 3 0 0 1 0 6M17 14c3 0 5 2 5 6','#b8443a'],
+ contacts:['Contacts','M6 3h13v18H6zM4 7h2M4 12h2M4 17h2M12.5 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM9 16c.4-2 1.8-3 3.5-3s3.1 1 3.5 3','#2f8f63'],
+ clock:['Clock','M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.5 2','#46545c'],
+ weather:['Weather','M7 18a4 4 0 0 1 0-8 5 5 0 0 1 9.6-1A4.5 4.5 0 0 1 17 18z','#2c8493'],
+ notes:['Notes','M6 3h9l4 4v14H6zM9 10h7M9 13.5h7M9 17h4','#e0962a'],
+ diary:['Diary','M5 4h14v17H5zM5 9h14M9 2v4M15 2v4','#b8443a'],
+ calc:['Calculator','M6 3h12v18H6zM9 7h6M9 12h.1M12 12h.1M15 12h.1M9 16h.1M12 16h.1M15 16h.1','#46545c'],
+ garage:['Vehicles','M3 16v-5l3-6h12l3 6v5zM3 11h18M6 16v3M18 16v3','#2c8493'],
+ bag:['Backpack','M7 8a5 5 0 0 1 10 0v12H7zM10 4V3h4v1M9 13h6v4H9zM7 11H5v6h2M17 11h2v6h-2','#e0962a'],
+ me:['Profile','M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c.6-5 4-7 8-7s7.4 2 8 7','#2f8f63'],
+ work:['Work','M4 8h16v11H4zM9 8V5h6v3M4 13h16','#46545c'],
+ town:['Town','M4 20V9l5-3v14M9 20h11V11h-6v9M12 6l4-3 4 3v5M16 14h2M16 17h2','#2c8493'],
+ land:['Land','M3 20h18M5 20V10l7-6 7 6v10M10 20v-6h4v6','#2f8f63'],
+ works:['Town works','M3 20h18M6 20l3-13h6l3 13M8 13h8M11 4h2','#e0962a'],
+ events:['Events','M4 5h16v15H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4','#b8443a'],
+ map:['Map','M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14','#2f8f63'],
+ settings:['Settings','M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2','#46545c']}
+const DOCK=['calls','messages','pay','maps'],PAGES=[['gram','camera','gallery','contacts','garage','bag','me','diary'],['clock','weather','notes','calc','people','work','town','map','land','works','events','settings']]
 export function createPhone(g){
  const {$,S,esc,inr,clock,names}=g,svg=(d,c='')=>'<svg viewBox="0 0 24 24" class="'+c+'"><path d="'+d+'"/></svg>'
  let open=false,trail=[['home',null]],rows=[],taps=[],fields={},shown='',page=0,shade=false,find='',late=0,glance=0
@@ -48,7 +48,9 @@ export function createPhone(g){
  const app=id=>row(APPS[id][0],'',()=>launch(id),{icon:APPS[id][1],tone:APPS[id][2],badge:badge(id)})
  const screens={
   home(){const q=find.trim().toLowerCase();if(q)return hunt(q)
-   return {title:'',grid:true,home:true,html:'<div class="day">'+esc(g.date())+'</div>'+field('find','Search apps, people and places',find,{on(v){find=v;draw()}})+(PAGES.length>1?'<div class="dots">'+PAGES.map((p,i)=>tap('',()=>{page=i;draw()},i===page?'on':'','Page '+(i+1))).join('')+'</div>':''),rows:[...PAGES[page].map(app),...PAGES.filter((p,i)=>i!==page).flat().map(id=>({...app(id),away:true})),...DOCK.map(id=>({...app(id),dock:true}))]}},
+   const w=g.weather(),plan=S.diary.filter(d=>d.state==='set'&&(d.day>S.day||d.day===S.day&&d.hour>=S.hour-1)).sort((a,b)=>a.day-b.day||a.hour-b.hour)[0]
+   const cards=page?'':'<div class="now">'+tap('<b>'+clock(S.hour)+'</b><i>'+esc(g.date())+'</i>',()=>go('clock'),'time','Clock')+tap(svg(SKY[w.kind]||SKY.cloud)+'<b>'+esc(w.temp)+'</b><i>'+esc(w.now)+'</i>',()=>go('weather'),'air','Weather')+'</div>'+tap('<b>'+esc(S.active?g.goal():plan?plan.text:'Nothing arranged')+'</b><i>'+esc(S.active?'Now':plan?(plan.day===S.day?'Today':'Day '+plan.day)+' at '+clock(plan.hour)+', '+plan.placeName:'Call a friend and make a plan')+'</i>',()=>go('diary'),'next','Diary')
+   return {title:'',grid:true,home:true,cls:page?'apps':'first',html:cards+(PAGES.length>1?'<div class="dots">'+PAGES.map((p,i)=>tap('',()=>{page=i;draw()},i===page?'on':'','Page '+(i+1))).join('')+'</div>':'')+'<div class="seek">'+field('find','Search',find,{on(v){find=v;draw()}})+'</div>',rows:[...PAGES[page].map(app),...PAGES.filter((p,i)=>i!==page).flat().map(id=>({...app(id),away:true})),...DOCK.map(id=>({...app(id),dock:true}))]}},
   lock(){return {title:'',lock:true,html:'<div class="big">'+clock(S.hour)+'</div><div class="day">'+esc(g.date())+'</div>'+(O().plug?'<div class="juice"><i style="--v:'+O().bat.toFixed(0)+'%"></i>'+O().bat.toFixed(0)+'%</div>':'')+'<div class="notes">'+O().news.slice(0,4).map(card).join('')+'</div>',rows:[row('Unlock','',()=>{O().shut=false;trail=[['home',null]];draw()},{main:true})]}},
   calls(){for(const c of P().log)c.seen=true
    return {title:'Calls',rows:[...g.contacts().map(id=>row(names(id),g.presence(id).label,()=>go('contact',id),{dot:g.presence(id).answer,who:id})),...P().log.slice(0,12).map(c=>row(names(c.who),(c.dir==='in'?'Incoming':'Outgoing')+(c.video?' video':'')+' · '+(ENDS[c.state]||Math.floor(c.talk/60)+':'+String(c.talk%60).padStart(2,'0'))+' · '+when(c),()=>go('contact',c.who),{quiet:true,red:c.state==='missed'}))]}},
@@ -78,7 +80,7 @@ export function createPhone(g){
  function html(v){
   const btn=(r,i)=>r.away?'':'<button data-i="'+i+'"'+(r.run&&!r.off?'':' disabled')+' class="'+[r.main&&'main',r.end&&'end',r.quiet&&'quiet',r.lit&&'lit',r.red&&'red',r.cls].filter(Boolean).join(' ')+'">'+(r.icon?svg(r.icon).replace('<svg','<svg style="--c:'+(r.tone||'#2b5f63')+'"'):'')+(r.who?g.face(r.who,r.suit):'')+(r.dot!=null?'<em class="'+(r.dot?'on':'')+'"></em>':'')+'<span><b>'+esc(r.label)+'</b>'+(r.sub?'<i>'+esc(r.sub)+'</i>':'')+'</span>'+(r.badge?'<u>'+r.badge+'</u>':'')+(r.tag?'<s>'+esc(r.tag)+'</s>':'')+'</button>'
   const all=v.rows.map((r,i)=>[r,i]),main=all.filter(([r])=>!r.dock).map(([r,i])=>btn(r,i)).join(''),dock=all.filter(([r])=>r.dock).map(([r,i])=>btn(r,i)).join('')
-  return status()+'<section class="view '+[v.home&&'home',v.lock&&'lock',v.call&&'calling',v.cls,moved].filter(Boolean).join(' ')+'">'+(v.hero?'<div class="hero">'+g.face(v.hero)+'</div>':'')+(v.title?'<h2>'+esc(v.title)+'</h2>':'')+(v.lead?'<h3>'+esc(v.lead)+'</h3>':'')+(v.html||'')+(main?'<div class="'+(v.grid?'grid':'list')+'">'+main+'</div>':'')+(v.foot||'')+(dock?'<div class="dock">'+dock+'</div>':'')+'</section>'+(shade?panel():'')+'<footer><button data-i="back" aria-label="'+(trail.length>1?'Back':'Put away')+'">'+svg('M15 5l-7 7 7 7')+'</button><button data-i="home" aria-label="Home">'+svg('M12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12z')+'</button><button data-i="recent" aria-label="Open apps">'+svg('M6 6h12v12H6z')+'</button></footer><button class="side" data-i="power" aria-label="Lock the screen"></button>'
+  return status()+'<section class="view '+[v.home&&'home',v.lock&&'lock',v.call&&'calling',v.cls,moved].filter(Boolean).join(' ')+'">'+(v.hero?'<div class="hero">'+g.face(v.hero)+'</div>':'')+(v.title?'<h2>'+esc(v.title)+'</h2>':'')+(v.lead?'<h3>'+esc(v.lead)+'</h3>':'')+(v.html||'')+(main?'<div class="'+(v.grid?'grid':'list')+'">'+main+'</div>':'')+(v.foot||'')+(dock?'<div class="dock">'+dock+'</div>':'')+'</section>'+(shade?panel():'')+'<footer><button data-i="back" aria-label="'+(trail.length>1?'Back':'Put away')+'">'+svg('M15 5l-7 7 7 7')+'</button><button data-i="home" aria-label="Home">'+'<i></i>'+'</button><button data-i="recent" aria-label="Open apps">'+svg('M6 6h12v12H6z')+'</button></footer><button class="side" data-i="power" aria-label="Lock the screen"></button>'
  }
  function flat(){return {title:'',rows:[...(g.canPlug('bank')?[row('Use the power bank','',()=>{g.plug('bank');draw()},{main:true})]:[]),row('The battery is empty','Charge it at home, in a vehicle, at a cafe or from a power bank',null,{quiet:true})]}}
  function draw(){

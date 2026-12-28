@@ -8,6 +8,7 @@ import {happening} from './calendar.js'
 import {createShift,PAY} from './shift.js'
 import {createCompany} from './company.js'
 import {createOffices} from './counters.js'
+import {soldAt,WORK,FINISH,TINT,tuned} from './models.js'
 const LEAVE={label:'Leave'},cap=s=>s[0].toUpperCase()+s.slice(1)
 export function createDealings(g){
  const {S,data,w,story,say,pay,pass,save,phone,clock,dist,where,nameOf,commit,curtain}=g,first=id=>nameOf(id).split(' ')[0]
@@ -18,7 +19,7 @@ export function createDealings(g){
  const left=(p,i)=>C.shelf(S,p,i),tag=(p,i,price)=>{const n=left(p,i);return i.name+'  '+inr(price)+(n<1?'  ·  sold out':n<=2?'  ·  '+n+' left':'')}
  function counter(p){
   const o=[],back=()=>g.trade(p,'Anything else?')
-  if(p.kind==='garage'||p.kind==='showroom')o.push({label:'Hire or buy a vehicle',run:()=>lot(p)})
+  if(p.kind==='garage'||p.kind==='showroom')o.push({label:p.kind==='showroom'?'Look round the vehicles':'Hire or buy a vehicle',run:()=>lot(p)})
   o.push(...offices.counter(p,back))
   if(p.layout==='cafe'&&S.who==='ayaan')o.push({label:S.biz?'About the cafe':'Could I buy a share in this place?',run:()=>S.biz?office(p):partner(p)})
   if(JOBS[p.kind]||p.layout==='cafe')o.push({label:'Ask about work',run:()=>work(p)})
@@ -37,16 +38,19 @@ export function createDealings(g){
  }
  // ---- hiring, buying and keeping a vehicle
  const free=(room)=>({x:room.door[0],z:room.door[1]})
+ // A long list is turned over a page at a time, so that every line has a number key.
+ const choose=(lines,list,back,n=0)=>say(lines,null,list.length<9?[...list,back]:[...list.slice(n,n+7),{label:n+7<list.length?'More':'From the start',run:()=>choose(lines,list,back,n+7<list.length?n+7:0)},back])
  function lot(p,line){
   const here=S.fleet.filter(f=>{const v=w.byId(f.vid);return v&&v!==w.ride&&dist(v.position,free(p.room))<24}),hired=here.find(f=>f.kind==='rent'),owned=here.find(f=>f.kind==='own')
+  const page=()=>g.showroom?.show(p,null,(L,how)=>take(p,L,how));if(!line&&p.kind==='showroom'&&!hired&&!owned&&page())return
   say([[p.keeper,line||'Hire by the day, deposit '+inr(C.DEPOSIT)+'. Or take one for good, if your purse is feeling brave.']],null,[
-   {label:'Hire by the day',run:()=>pick(p,'rent')},{label:'Buy one',run:()=>pick(p,'buy')},...(hired?[{label:'Hand back the '+hired.name.toLowerCase(),run:()=>handBack(p,hired)}]:[]),...(owned?[{label:'Wash, paint and extras',run:()=>extras(p,owned)},{label:'Sell the '+owned.name.toLowerCase(),run:()=>sellIt(p,owned)}]:[]),{label:'Back',run:()=>g.trade(p,'Anything from the shelf?')}])
+   ...(g.showroom?.ready?[{label:'Look round the vehicles',run:page}]:[{label:'Hire by the day',run:()=>pick(p,'rent')},{label:'Buy one',run:()=>pick(p,'buy')}]),...(hired?[{label:'Hand back the '+hired.name.toLowerCase(),run:()=>handBack(p,hired)}]:[]),...(owned?[{label:'Wash, paint and extras',run:()=>bench(p,owned)||extras(p,owned)},{label:'Sell the '+owned.name.toLowerCase(),run:()=>sellIt(p,owned)}]:[]),{label:'Back',run:()=>g.trade(p,'Anything from the shelf?')}])
  }
  function pick(p,how){
-  say([[p.keeper,how==='rent'?'A day is a day: back by the same hour tomorrow.':'Papers, two keys and my telephone number come with it.']],null,[...C.LOT.map(L=>({label:L.name+'  '+inr(L[how])+(how==='rent'?' a day':''),run:()=>take(p,L,how)})),{label:'Back',run:()=>lot(p)}])
+  choose([[p.keeper,how==='rent'?'A day is a day: back by the same hour tomorrow.':'Papers, two keys and my telephone number come with it.']],soldAt(p.kind).map(L=>({label:L.name+'  '+inr(L[how])+(how==='rent'?' a day':''),run:()=>take(p,L,how)})),{label:'Back',run:()=>lot(p)})
  }
  function take(p,L,how){
-  const rent=how==='rent';if(S.fleet.length>=4)return lot(p,'You have four already. Leave some road for the rest of us.');if(rent&&S.fleet.some(f=>f.kind==='rent'))return lot(p,'One hire at a time. Bring me the other one first.')
+  const rent=how==='rent';if(S.fleet.length>=6)return lot(p,'You have six already. Leave some road for the rest of us.');if(rent&&S.fleet.some(f=>f.kind==='rent'))return lot(p,'One hire at a time. Bring me the other one first.')
   const cost=rent?L.rent+C.DEPOSIT:L.buy;if(S.paise+S.bank<cost*100)return lot(p,'That is '+inr(cost)+(rent?' with the deposit':'')+'. Come back when you have it.')
   const v=w.spawn(L.model,L.color,free(p.room));if(!v)return lot(p,'There is no room at the door to bring one out. Come back when it clears.')
   if(!pay(cost,rent?L.name+' hire and deposit':L.name+' bought',p.name))return void w.retire(v)
@@ -62,11 +66,20 @@ export function createDealings(g){
  }
  const worth=f=>{const L=C.LOT.find(l=>l.id===f.lot),v=w.byId(f.vid),c=w.cond(v);return Math.max(2000,Math.round(L.buy*.6*(v.userData.integrity/100)*Math.max(.4,1-(c.km-(f.history[0].km||0))/60000)/100)*100)}
  function sellIt(p,f){const n=worth(f);say([[p.keeper,'I could give '+inr(n)+'. She will miss you.']],null,[{label:'Sell for '+inr(n),run(){const v=w.byId(f.vid);if(!v||v===w.ride||!S.fleet.includes(f))return;for(const [k,q] of Object.entries(f.boot))S.items[k]=(S.items[k]||0)+q;S.fleet.splice(S.fleet.indexOf(f),1);w.retire(v);commit(S,{id:'sold'+f.vid,paise:n*100,why:f.name+' sold',party:p.name});save();lot(p,'Done. The money is yours, the noise is mine.')}},{label:'Keep her',run:()=>lot(p)}])}
+ // The same work chosen by eye, on the studio floor. Everything is paid in one sum before anything is done.
+ function bench(p,f){
+  const v=w.byId(f.vid),c=w.cond(v),model=v.userData.model,L=C.LOT.find(l=>l.id===f.lot)||C.LOT.find(l=>l.model===model);if(!g.showroom?.ready||!L)return false
+  return g.showroom.show(p,{lot:{...L,model},name:f.name,plate:c.plate,km:Math.round(c.km),color:v.userData.color,c,electric:tank(model).fuel==='battery'},(B,n)=>{
+   if(n.color!==v.userData.color&&v.userData.integrity<100)return lot(p,'The dents first, then the paint.');const cost=B.reduce((s,b)=>s+b[1],0);if(!w.byId(f.vid)||!S.fleet.includes(f))return
+   if(!pay(cost,'Work on the '+f.name.toLowerCase(),p.name))return lot(p,'That is '+inr(cost)+'. Come back when you have it.')
+   if(n.color!==v.userData.color){const q=w.respray(v,n.color);if(q)q.userData.c=c}Object.assign(c,{finish:n.finish,tint:n.tint});if(n.hill&&!c.hill){c.hill=1;c.tyres=1}if(n.stop)c.stop=1;c.tune=n.tune;if(n.wash||n.color!==v.userData.color)c.dirt=0
+   w.byId(f.vid)?.userData.body?.dress(c);f.history.push({day:S.day,what:B.length>2?'Workshop: '+B.length+' jobs':B.map(b=>b[0]).join(' and '),km:Math.round(c.km)});if(f.history.length>12)f.history.splice(1,1);pass(Math.min(3,.5+B.length*.4));save();lot(p,'Done. Walk round her before you thank me.')})
+ }
  function extras(p,f){
   const v=w.byId(f.vid),c=w.cond(v),job=(cost,what,run)=>()=>{if(!pay(cost,what,p.name))return extras(p,f);run();f.history.push({day:S.day,what,km:Math.round(c.km)});if(f.history.length>12)f.history.splice(1,1);pass(.5);save();extras(p,f)}
   say([[p.keeper,c.plate+'. '+((c.dirt||0)>.3?'I can write my name on her door. ':'')+(c.hill?'Hill tyres on. ':'')+(c.tune?'Engine tuned. ':'')+'What shall we do?']],null,[
-   ...((c.dirt||0)>.02?[{label:'Wash  '+inr(60),run:job(60,'Vehicle wash',()=>{c.dirt=0})}]:[]),{label:'New paint  '+inr(2400),run(){if(v.userData.integrity<100)return lot(p,'The dents first, then the paint.');say([[p.keeper,'Which colour?']],null,[...C.PAINTS.map(([name,color])=>({label:name,run:job(2400,'Paint: '+name,()=>{const n=w.respray(v,color);if(n)n.userData.c=c})})),{label:'Back',run:()=>extras(p,f)}])}},
-   ...(!c.hill?[{label:'Hill tyres, better in the wet  '+inr(3200),run:job(3200,'Hill tyres',()=>{c.hill=1;c.tyres=1})}]:[]),...(!c.tune?[{label:'Tune the '+(tank(v.userData.model).fuel==='battery'?'motor':'engine')+'  '+inr(4500),run:job(4500,'Tuning',()=>{c.tune=1})}]:[]),{label:'Service history',run:()=>say(f.history.slice(-5).map(h=>[p.keeper,'Day '+h.day+', '+h.km.toLocaleString('en-IN')+' km: '+h.what.toLowerCase()+'.']),()=>extras(p,f))},{label:'Back',run:()=>lot(p)}])
+   ...((c.dirt||0)>.02?[{label:'Wash  '+inr(60),run:job(60,'Vehicle wash',()=>{c.dirt=0})}]:[]),{label:'New paint  '+inr(2400),run(){if(v.userData.integrity<100)return lot(p,'The dents first, then the paint.');choose([[p.keeper,'Which colour?']],C.PAINTS.map(([name,color])=>({label:name,run:job(2400,'Paint: '+name,()=>{const n=w.respray(v,color);if(n)n.userData.c=c})})),{label:'Back',run:()=>extras(p,f)})}},
+   ...(!c.stop?[{label:'Larger brake discs  '+inr(WORK.stop),run:job(WORK.stop,'Brakes',()=>{c.stop=1})}]:[]),...(!c.hill?[{label:'Hill tyres, better in the wet  '+inr(3200),run:job(3200,'Hill tyres',()=>{c.hill=1;c.tyres=1})}]:[]),...(tuned(c)<3?[{label:'Tune the '+(tank(v.userData.model).fuel==='battery'?'motor':'engine')+''+(tuned(c)?', stage '+(tuned(c)+1):'')+'  '+inr(WORK.tune[tuned(c)]),run:job(WORK.tune[tuned(c)],'Tuning',()=>{c.tune=tuned(c)+1})}]:[]),{label:'Service history',run:()=>say(f.history.slice(-5).map(h=>[p.keeper,'Day '+h.day+', '+h.km.toLocaleString('en-IN')+' km: '+h.what.toLowerCase()+'.']),()=>extras(p,f))},{label:'Back',run:()=>lot(p)}])
  }
  // Bringing one's own vehicle near costs a little, and nothing when there is nothing.
  function recover(f){

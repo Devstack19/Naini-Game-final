@@ -15,15 +15,15 @@ const COMFORT=[['contrast','High contrast'],['calm','Less camera motion'],['nofl
 export function createSettings({$,storage,onchange=()=>{},needs}){
  const read=(k,d)=>{try{return JSON.parse(storage[k])??d}catch{return d}},keys=keymap(read('naini.keys',{})),opt=read('naini.comfort',null)||{calm:!!globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches},vol={around:1,vehicles:1,radio:.6,...read('naini.volumes',{})};let waiting=null
  const keep=()=>{storage['naini.keys']=JSON.stringify(keys.map);storage['naini.comfort']=JSON.stringify(opt);storage['naini.volumes']=JSON.stringify(vol);apply()}
- function apply(){const d=document.body?.dataset;if(d){d.contrast=opt.contrast?'1':'';d.lefty=opt.lefty?'1':''}onchange(opt,vol)}
+ function apply(){const d=document.body?.dataset;if(d){d.contrast=opt.contrast?'1':'';d.lefty=opt.lefty?'1':'';d.calm=opt.calm?'1':''}onchange(opt,vol)}
  function draw(){
   const b=$('bindings');if(!b)return
   b.innerHTML=ACTIONS.map(([id,name])=>'<button data-key="'+id+'"'+(waiting===id?' class="main"':'')+'><span>'+name+'</span><b>'+(waiting===id?'Press a key':keyName(keys.at(id)))+'</b></button>').join('')+'<button data-key="reset"><span>Put the keys back</span><b>↺</b></button>'
-  $('comfort').innerHTML=COMFORT.map(([k,name])=>'<label><input type="checkbox" data-opt="'+k+'"'+((k==='needs'?needs?.():opt[k])?' checked':'')+'> '+name+'</label>').join('')+[['around','Town and weather'],['vehicles','Engines'],['radio','Radio']].map(([k,name])=>'<label>'+name+' <input type="range" min="0" max="1" step=".05" data-vol="'+k+'" value="'+vol[k]+'"></label>').join('')
+  $('comfort').innerHTML=COMFORT.map(([k,name])=>'<label><input type="checkbox" data-opt="'+k+'"'+((k==='needs'?needs?.():opt[k])?' checked':'')+'> '+name+'</label>').join('');$('vols').innerHTML=[['around','Town and weather'],['vehicles','Engines'],['radio','Radio']].map(([k,name])=>'<label>'+name+' <input type="range" min="0" max="1" step=".05" data-vol="'+k+'" value="'+vol[k]+'"></label>').join('')
  }
  if($('bindings')){
   $('bindings').onclick=e=>{const k=e.target.closest('button')?.dataset.key;if(!k)return;if(k==='reset'){keys.reset();waiting=null;keep()}else waiting=waiting===k?null:k;draw()}
-  $('comfort').onchange=$('comfort').oninput=e=>{const d=e.target.dataset;if(d.opt==='needs')needs?.(e.target.checked);else if(d.opt)opt[d.opt]=e.target.checked;else if(d.vol)vol[d.vol]=+e.target.value;keep()}
+  for(const id of ['comfort','vols'])$(id).onchange=$(id).oninput=e=>{const d=e.target.dataset;if(d.opt==='needs')needs?.(e.target.checked);else if(d.opt)opt[d.opt]=e.target.checked;else if(d.vol)vol[d.vol]=+e.target.value;keep()}
  }
  return {keys,opt,vol,draw,apply,keep,get waiting(){return waiting},
   // While a new key is awaited the next press is that key and nothing else.

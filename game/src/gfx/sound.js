@@ -1,4 +1,5 @@
 // Synthesised sound for the live game: engines, tyres, wind, rain on the road, footsteps, lapping water and thunder.
+import {TWO} from '../models.js'
 const {max,min,exp,random,abs}=Math,clamp=(x,a=0,b=1)=>min(b,max(a,x))
 // `air` carries what happens out in the street, so walls and closed windows can muffle it.
 export function createSound(ac,out,air=out,veh=out){
@@ -35,7 +36,7 @@ export function createSound(ac,out,air=out,veh=out){
   update(dt,{ride,rain=0,gale=0,shore=0,wet=0,quiet=false}){
    t+=dt;const on=ride&&!quiet?1:0
    if(on){
-    const v=abs(ride.speed),two=ride.model==='scooter'||ride.model==='bike'||ride.model==='trail',quietly=ride.model==='erick'?.28:ride.model==='ev'?.2:1;if(kind!==(two?'bike':'car')){kind=two?'bike':'car';eng.setPeriodicWave(waves[kind])}
+    const v=abs(ride.speed),two=TWO.has(ride.model),quietly=ride.model==='erick'?.28:ride.model==='ev'?.2:1;if(kind!==(two?'bike':'car')){kind=two?'bike':'car';eng.setPeriodicWave(waves[kind])}
     // Four or five gears: revs climb with speed and fall back on each change up.
     const tops=two?[5,9,14,20,30]:ride.model==='bus'?[4,7,11,16,24]:[7,13,20,28,42],g=max(0,tops.findIndex(s=>v<s)),low=g?tops[g-1]*.55:0,k=ride.model==='scooter'?clamp(v/16)*.8+.12*ride.gas:clamp((v-low)/(tops[g]-low))
     const want=(ride.model==='bus'?560:two?1150:820)+(two?5400:ride.model==='bus'?1500:3900)*(k*.85+.12*ride.gas);rpm+=(want-rpm)*min(1,dt*7);const f=rpm/60*(ride.model==='bus'?3:two?.5*2:2)
@@ -52,7 +53,7 @@ export function createSound(ac,out,air=out,veh=out){
   murmur(sec,seed=0){const t0=ac.currentTime+.05,f0=[118,205,104,132,188][seed%5]*(1+((seed*7)%5-2)*.03),o=ac.createOscillator(),a=ac.createBiquadFilter(),b=ac.createBiquadFilter(),g=gain(0),lp=filter('lowpass',2600);o.type='sawtooth';a.type=b.type='bandpass';a.Q.value=6;b.Q.value=9;o.connect(a);o.connect(b);a.connect(g);b.connect(g);g.connect(lp);lp.connect(out)
    let t=t0;while(t<t0+sec){const d=.09+random()*.13,F=[[700,1200],[420,2000],[320,900],[520,1700]][random()*4|0];o.frequency.linearRampToValueAtTime(f0*(1.12-.22*(t-t0)/sec+random()*.12),t);a.frequency.linearRampToValueAtTime(F[0],t+.03);b.frequency.linearRampToValueAtTime(F[1],t+.03);g.gain.linearRampToValueAtTime(.16,t+.03);g.gain.linearRampToValueAtTime(.02,t+d);t+=d;if(random()<.14)t+=.18}
    g.gain.linearRampToValueAtTime(0,t+.05);o.start(t0);o.stop(t+.1)},
-  horn(kind,k=1){if(k<=.02)return;const two=kind==='scooter'||kind==='bike'||kind==='trail',f=kind==='bus'?[233,311]:two?[620]:[415,523],len=random()<.35?.55:.18+random()*.15,g=gain(0),lp=filter('lowpass',two?2600:1900),t=ac.currentTime;g.connect(out);lp.connect(g);for(const h of f){const o=ac.createOscillator();o.type='sawtooth';o.frequency.value=h*(.99+random()*.02);o.connect(lp);o.start(t);o.stop(t+len*2+.3)}
+  horn(kind,k=1){if(k<=.02)return;const two=TWO.has(kind),f=kind==='bus'?[233,311]:two?[620]:[415,523],len=random()<.35?.55:.18+random()*.15,g=gain(0),lp=filter('lowpass',two?2600:1900),t=ac.currentTime;g.connect(out);lp.connect(g);for(const h of f){const o=ac.createOscillator();o.type='sawtooth';o.frequency.value=h*(.99+random()*.02);o.connect(lp);o.start(t);o.stop(t+len*2+.3)}
    const v=k*.10;for(const s of random()<.4?[0,len+.09]:[0]){g.gain.setTargetAtTime(v,t+s,.008);g.gain.setTargetAtTime(0,t+s+len,.02)}},
   splash(k=1){shot(slosh,.3*k,[filter('lowpass',1900)],.8)},
   // A wheel dropping into a hole or over a hump: a dull knock through the body, and a rattle.

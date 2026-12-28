@@ -29,20 +29,23 @@ export async function loadCast(stage,renderer){
   g.setIndex(new T.BufferAttribute(l.i[2]===2?new Uint16Array(raw,l.i[0],l.i[1]):new Uint32Array(raw,l.i[0],l.i[1]),1));if(bare){const a=g.index.array,b=[];for(let i=0;i<a.length;i+=3)if(part[a[i]]!==6)b.push(a[i],a[i+1],a[i+2]);g.setIndex(b)}g.boundingSphere=new T.Sphere(V(0,.9,0),1.7);return g
  }
  const lin=c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4
+ const name_=n=>1/(n.startsWith('meera')?.0105:n.startsWith('kabir')?.0190:.0148) // how light their own hair is
  function material(f,wear){
   const m=new T.MeshStandardMaterial({map:f.map,normalMap:f.nor,roughness:.8,side:T.DoubleSide,alphaTest:.4,envMapIntensity:1}),slot=k=>{const c=wear?.[k],t=f.c.tones?.[k];if(c==null||!t)return new T.Vector4(1,1,1,0);return new T.Vector4(...new T.Color(c).toArray(),1/max(.012,t))}
   return recipe(m,'person',s=>{
-   s.uniforms.gProbe=U.gProbe;s.uniforms.hat=m.userData.hat={value:0};s.uniforms.soak=m.userData.soak={value:new T.Vector3()};s.uniforms.lips={value:new T.Vector4(f.c.eye[0],f.c.eye[1]-.069*f.c.eye[1]/1.752,f.c.eye[2]-.012,f.c.eye[1]/1.752)};s.uniforms.wear={value:[slot(0),slot(1),slot(2)]}
+   s.uniforms.gProbe=U.gProbe;s.uniforms.hat=m.userData.hat={value:0};s.uniforms.soak=m.userData.soak={value:new T.Vector3()};s.uniforms.lips={value:new T.Vector4(f.c.eye[0],f.c.eye[1]-.069*f.c.eye[1]/1.752,f.c.eye[2]-.012,f.c.eye[1]/1.752)};s.uniforms.wear={value:[slot(0),slot(1),slot(2)]};s.uniforms.dye={value:wear?.[3]==null?new T.Vector4():new T.Vector4(...new T.Color(wear[3]).toArray(),name_(f.name))}
    s.vertexShader='attribute float part;varying float vPart;varying vec3 vRest;uniform vec4 lips;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
 vPart=part;vRest=(position-lips.xyz)/lips.w;
 #ifdef USE_SKINNING
 // The lower jaw hangs from a hinge by the ears: how far is kept in a spare corner of the head's matrix.
 {float jaw=getBoneMatrix(${ix.head}.)[0][3];if(jaw>.0002){vec3 q=(position-lips.xyz)/lips.w;float k=smoothstep(.003,-.005,q.y)*smoothstep(-.090,-.052,q.y)*smoothstep(.095,.040,q.z)*smoothstep(.066,.036,abs(q.x));transformed.y-=k*jaw;transformed.z+=k*jaw*.22;}}
 #endif`)
-   s.fragmentShader='varying float vPart;varying vec3 vRest;uniform float hat;uniform vec3 soak;uniform vec4 wear[3];float mired_;float isSkin,isCloth;\n'+s.fragmentShader
+   s.fragmentShader='varying float vPart;varying vec3 vRest;uniform float hat;uniform vec3 soak;uniform vec4 wear[3],dye;float mired_;float isSkin,isCloth;\n'+s.fragmentShader
     .replace('#include <map_fragment>',`#include <map_fragment>
  float code=floor(vPart+.5),slot=floor(code/8.),kind=code-slot*8.;isSkin=step(kind,.5);isCloth=step(.5,kind)*step(kind,2.5)+step(5.5,kind);
  if(slot>.5){vec4 w=slot<1.5?wear[0]:slot<2.5?wear[1]:wear[2];if(w.w>0.){float l=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722))*w.w;diffuseColor.rgb=mix(diffuseColor.rgb,w.rgb*min(l,2.6),saturate(diffuseColor.a*2.-1.));}}
+ // Dyed hair keeps the light and dark of its strands. The roots stay a little nearer to the colour they grow in.
+ if(kind==3.&&dye.w>0.)diffuseColor.rgb=mix(diffuseColor.rgb,dye.rgb*(.30+.70*min(dot(diffuseColor.rgb,vec3(.2126,.7152,.0722))*dye.w,2.2)),.94);
  // Rain darkens cloth, most of all on the shoulders; mud climbs from the soles.
  diffuseColor.rgb*=1.-isCloth*soak.x*(.40+.16*smoothstep(-.9,-.2,vRest.y));float up_=vRest.y+1.683;mired_=soak.y>.01?soak.y*smoothstep(.05+.17*soak.y,.0,up_-.035*sin(vRest.x*61.+vRest.z*23.)*sin(vRest.z*47.+up_*39.)):0.;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.115,.078,.047),mired_*.88);`)
     .replace('#include <alphatest_fragment>',`if(kind==3.&&hat>.5&&(hat>1.5?vRest.y>.118-.05*smoothstep(.04,.20,vRest.z)&&vRest.z>.0:vRest.y>.045||vRest.y>-.03&&vRest.z>.0))discard;if(kind==3.&&diffuseColor.a<${q.taa?'.12+.62*ign(gl_FragCoord.xy,gFrame)':'.42'})discard;diffuseColor.a=1.;`)
@@ -87,7 +90,7 @@ vPart=part;vRest=(position-lips.xyz)/lips.w;
  const API={make:null}
  // floorAt gives ground height, hits tells the ragdoll what is solid.
  function actor(host,name,tint,{floorAt,hits,shove,serial=0}={}){
-  const f=figure(name),wear=serial&&!HOLD.has(name)?outfit(name,serial):tint!=null?[tint]:null,key=wear?wear.join('/'):'own',lady=WOMEN.has(name),seed=(count++*.618)%1;if(!f.mats.has(key))f.mats.set(key,material(f,wear))
+  const f=figure(name),wear=serial&&!HOLD.has(name)?outfit(name,serial):tint==null?null:Array.isArray(tint)?tint:[tint],key=wear?wear.join('/'):'own',lady=WOMEN.has(name),seed=(count++*.618)%1;if(!f.mats.has(key))f.mats.set(key,material(f,wear))
   const mat=f.mats.get(key),bones=names.map(()=>new T.Bone()),sk=new T.Skeleton(bones,bones.map(()=>new T.Matrix4()));sk.computeBoneTexture();const matrices=sk.boneMatrices;sk.update=()=>{}
   const root=new T.Group(),lods=f.lods.map(g=>{const m=new T.SkinnedMesh(g,mat);m.bindMode='detached';m.bind(sk,new T.Matrix4());m.castShadow=m.receiveShadow=true;m.boundingSphere=g.boundingSphere;m.frustumCulled=true;m.visible=false;root.add(m);return m});host.add(root)
   const cur=pose(),from=pose(),W=names.map(Q),P=names.map(()=>V()),last=V(1e9,0,0),vel=V(),face=Q(),held=[]

@@ -39,7 +39,7 @@ export function createControls(h){
    if(hit(10)&&h.riding())h.hoot()
    if(hit(0)&&!h.riding())h.talking()?h.act():h.jump()
    if(hit(1)&&h.talking())h.act();if(hit(2)&&!h.act())h.reload();if(hit(3))h.enter();if(hit(11))zoom(ZOOMS[(ZOOMS.findIndex(z=>z>prefs.zoom+.01)+3)%3]);if(hit(8))h.mode('atlas');if(hit(9))h.mode('pause')
-  }else if(hit(9)||hit(1))h.mode('hud');was=b
+  }else if(h.front().up)h.front().pad(hit);else if(hit(9)||hit(1))h.mode('hud');was=b
  }
  function letGo(){held=false;joy.x=joy.y=fire.x=fire.y=0;keys.hand=keys.sprint=mouse.fire=mouse.aim=0}
  const rumble=k=>{try{pad?.vibrationActuator?.playEffect?.('dual-rumble',{duration:120+k*260,strongMagnitude:min(1,k),weakMagnitude:min(1,k*.6)})?.catch?.(()=>{})}catch{}}
@@ -51,7 +51,7 @@ export function createControls(h){
  // ---- settings
  const pickQ=$('quality'),{want,auto,q}=stage
  for(const o of pickQ.options)if(o.value==='auto')o.textContent='Auto ('+auto[0].toUpperCase()+auto.slice(1)+')'
- pickQ.value=want;pickQ.onchange=()=>{h.save();localStorage.gfx=pickQ.value;location.reload()}
+ pickQ.value=want;pickQ.onchange=()=>{h.save();localStorage.gfx=pickQ.value;sessionStorage['naini.again']='1';location.reload()}
  const hudMode=$('hudmode');hudMode.value=localStorage.hudmode||'full';document.body.dataset.hud=hudMode.value;hudMode.onchange=()=>{document.body.dataset.hud=localStorage.hudmode=hudMode.value}
  const size=$('hudsize'),grow=()=>$('hud')?.style.setProperty?.('--k',size.value);if(size){size.value=localStorage.hudsize||1;grow();size.oninput=()=>{localStorage.hudsize=size.value;grow()}}
  const big=$('bigtext');big.checked=localStorage.bigtext==='1';document.body.dataset.big=big.checked?'1':'';big.onchange=()=>{localStorage.bigtext=big.checked?'1':'0';document.body.dataset.big=big.checked?'1':''}

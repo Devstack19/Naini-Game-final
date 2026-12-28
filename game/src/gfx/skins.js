@@ -68,9 +68,9 @@ export function roadSkin(foot=false){
  // Old repairs are darker rectangles, wheels polish two tracks, dust gathers at the sides.
  vec2 cell=vec2(floor(vLane.y/6.5),floor((vLane.x+20.)/1.7));float h=hash12(cell+floor(vLane.z*7.)),patch_=0.*h*smoothstep(.0,.04,.5-abs(fract(vLane.y/6.5)-.5)-.12*h)*smoothstep(0.,.05,.5-abs(fract((vLane.x+20.)/1.7)-.5)-.07);
  a.color*=mix(1.,.62,patch_)*(.80+.42*n3+.14*(n1-.5));float track=exp(-pow((abs(vLane.x-sign(vLane.x)*vLane.z*.46)-.72)*2.6,2.));a.color*=1.-.13*track*(1.-patch_);a.rough=mix(a.rough,.62,track*.35);
- float crack=smoothstep(.022,.0,abs(vnoise(p*1.1+vec2(fbm(p*2.),0.))-.5))*smoothstep(.52,.70,n3+.18*(1.-smoothstep(.0,1.4,edge)));a.color*=1.-.6*crack*(1.-away);
+ float crack=smoothstep(.022,.0,abs(vnoise(p*1.1+vec2(fbm(p*2.),0.))-.5))*smoothstep(.62,.80,n3+.18*(1.-smoothstep(.0,1.4,edge)));a.color*=1.-.45*crack*(1.-away);a.color*=vec3(1.26,1.20,1.10); // sun and dust pale an old road
  a=over(a,lib(${f(L.gravel)},q),smoothstep(.62,.02,edge+(n2-.5)*.45));a.color=mix(a.color,a.color*vec3(1.16,1.06,.9),smoothstep(1.3,.1,edge)*.6);
- if(vLane.z>2.8){float line=smoothstep(.075,.055,abs(edge-.42)),dash=vLane.z>4.2?smoothstep(.07,.05,abs(vLane.x))*step(fract(vLane.y/6.),.5):0.,wear=smoothstep(.36,.62,n2*.5+n1*.5+.13);a.color=mix(a.color,vec3(.62,.61,.57),max(line,dash)*wear*.85);a.rough=mix(a.rough,.6,max(line,dash)*wear);}`}
+ if(vLane.z>2.8){float line=smoothstep(.075,.055,abs(edge-.42)),dash=vLane.z>4.2?smoothstep(.07,.05,abs(vLane.x))*step(fract(vLane.y/6.),.5):0.,wear=smoothstep(.26,.54,n2*.5+n1*.5+.13);a.color=mix(a.color,vec3(.66,.64,.57),max(line,dash)*wear*.85);a.rough=mix(a.rough,.6,max(line,dash)*wear);}`}
  float dip=fbm(p*.42+20.)*.6+vnoise(p*1.3)*.2+.2*smoothstep(1.2,.2,edge)-a.height*.10,open=openSky(vAir+vec3(0,.05,0));
  puddle=smoothstep(.60-.24*gPool,.64-.24*gPool,dip)*smoothstep(.02,.25,gPool)*open*smoothstep(.90,.985,inverseTransformDirection(gn,viewMatrix).y)*(1.-gSnow);film=gWet*open;
  diffuseColor.rgb=a.color*mix(1.,a.ao,.7)*mix(1.,.55,puddle);roughnessFactor=a.rough;bump=a.n*(1.-puddle)*(1.-away*.7)*.9;where_=q;

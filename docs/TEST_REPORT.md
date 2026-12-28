@@ -1,5 +1,19 @@
 # Test report, 28 December 2026
 
+## Opening film
+
+`CHROME=<google-chrome> node tools/intro.cjs`, Google Chrome 159, no graphics card, no loudspeakers. The sound track was playing and not muted; nobody listened to it.
+
+| Case | Result |
+|---|---|
+| Plays from first to last picture (13.01 s) with sound, 1920 x 1080 kept in shape, no game page or video controls on the screen, the town loading behind | Pass |
+| Fades through black to the loading line, then the title, then the menu, no errors | Pass |
+| The game starting its page over (saved slot, quality) does not play it again | Pass |
+| Space, Enter, a click, a tap on a 915 x 412 touch screen | Pass |
+| Sound refused, playing refused, film missing | Pass |
+| The page held up for nine seconds at the end of the film: the fade still runs on time | Pass |
+| Android | Built only. Not run on a phone |
+
 ## Player life: fourth person, telephone, pack and body
 
 Same machine: **no graphics card, phone, gamepad or loudspeakers**.

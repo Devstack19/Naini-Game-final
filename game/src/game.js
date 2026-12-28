@@ -18,8 +18,11 @@ import {LOT,charge,take,shelf,comfort,pace,owe,GEAR,worn,holdOf,stage as closene
 import {openAt} from './shops.js'
 import {dayOfRain,HAPPEN,PHASE_TEXT,SEASON,month,dateOf,mendCost} from './earth.js'
 import {WARDROBE} from './homes.js'
+import {restyle} from './looks.js'
 import {load as burden,pack as packOf,begin,NEW,thing,fits,HOLD,served} from './bag.js'
 import {createKitbag,SAYS} from './kitbag.js'
+import {TITLE} from './models.js'
+import {createShowroom} from './showroom.js'
 import {createDaily,receipt,daily as today_} from './daily.js'
 import {MOVES} from './gym.js'
 import {reached} from './goals.js'
@@ -239,7 +242,8 @@ export function createGame(w){
  }
  function revive(p,hp){p.aid=false;w.revive(p,hp);S.rep.town++;w.toast('They are on their feet again',4);w.tone(523,.3,784);save()}
  const life=createTownlife({S,data,w,story,say,pay,pass,save:()=>save(),phone:{text:(...a)=>phone.text(...a)},clock:clockText,dist,where})
- const dealings=createDealings({S,data,w,story,say,pay,pass,commit,curtain:(...a)=>w.curtain(...a),save:()=>save(),phone:{text:(...a)=>phone.text(...a),show:(...a)=>phone.show(...a),draw:()=>phone.draw(),hide:()=>phone.hide(),guide(q){w.mark(q);phone.hide()}},clock:clockText,dist,where,nameOf,job:k=>{phone.hide();job(k)},shops:()=>shops,trade:(...a)=>trade(...a),trunk:(...a)=>trunk(...a),stage:{vessel:w.vessel,seat:w.seat,unseat:w.unseat}})
+ const showroom=createShowroom({$,S,w,esc,calm:()=>!!w.calm?.()})
+ const dealings=createDealings({showroom,S,data,w,story,say,pay,pass,commit,curtain:(...a)=>w.curtain(...a),save:()=>save(),phone:{text:(...a)=>phone.text(...a),show:(...a)=>phone.show(...a),draw:()=>phone.draw(),hide:()=>phone.hide(),guide(q){w.mark(q);phone.hide()}},clock:clockText,dist,where,nameOf,job:k=>{phone.hide();job(k)},shops:()=>shops,trade:(...a)=>trade(...a),trunk:(...a)=>trunk(...a),stage:{vessel:w.vessel,seat:w.seat,unseat:w.unseat}})
  // ---- the computers of the town
  const worths=new Map(data.stores.flatMap(s=>(s.items||[]).filter(i=>i.keep).map(i=>[i.id,i.price])))
  const cyber=createCyber({S,data,w,$,esc,say,pay,save:()=>save(),nameOf,inr,clock:clockText,shops:()=>shops,open:s=>openAt(s,S.hour)&&!(s.kind==='school'&&S.day%7===0)&&!soil()?.closed(s.id),
@@ -312,7 +316,7 @@ export function createGame(w){
   deliver(id,m){if(handset&&!OFFICES[id]&&friends.includes(id)&&!m.now)return handset.chat.deliver(id,m);const q=post(S,id,m.me?{...m,mark:0}:m);if(!m.me)handset?.ping('NainiChat',nameOf(id),m.text||'',['thread',id],id);return q},
   more:{},leads:()=>LEADS.map(id=>{const L=data.leads[id],o=id===S.who?S:S.people[id];return {id,name:L.name,role:L.role,here:id===S.who,money:o?(o.paise+(o.bank||0))/100:L.money,place:id===S.who?w.district(w.avatar):o?.player?w.district(o.player):w.district(where(night()?'home_'+id:L.home)),...profile(id),why:id===S.who?'':switchBar()}}),
   swap:id=>{const why=switchTo(id);if(why)w.toast(why,3.5)},
-  vehicles:()=>w.owned().map(v=>{const c=w.cond(v),m=v.userData.model||(v.userData.bike?'scooter':'taxi'),bad=partsOf(m).filter(p=>poor(c,p.id)).length,f=S.fleet.find(f=>f.vid===v.userData.vid);return {mine:f?.vid,name:{ev:'Electric saloon',taxi:'Hill taxi',suv:'Hill car',sedan:'Saloon',scooter:'Scooter',bike:'Motorcycle',trail:'Adventure motorcycle',pickup:'Pickup',erick:'E-rickshaw',police:'Patrol car',bus:'Bus'}[m]||m,plate:c.plate,fuel:Math.round(c.fuel/tank(m).cap*100)+'% '+tank(m).fuel,state:v.userData.integrity<100?'Bodywork '+Math.ceil(v.userData.integrity)+'%':bad?bad+' part'+(bad>1?'s':'')+' worn':'In good order',away:Math.round(dist(v.position,w.avatar))+' m',x:v.position.x,z:v.position.z}}),
+  vehicles:()=>w.owned().map(v=>{const c=w.cond(v),m=v.userData.model||(v.userData.bike?'scooter':'taxi'),bad=partsOf(m).filter(p=>poor(c,p.id)).length,f=S.fleet.find(f=>f.vid===v.userData.vid);return {mine:f?.vid,name:f?.name||TITLE[m]||m,plate:c.plate,fuel:Math.round(c.fuel/tank(m).cap*100)+'% '+tank(m).fuel,state:v.userData.integrity<100?'Bodywork '+Math.ceil(v.userData.integrity)+'%':bad?bad+' part'+(bad>1?'s':'')+' worn':'In good order',away:Math.round(dist(v.position,w.avatar))+' m',x:v.position.x,z:v.position.z}}),
   events:()=>life.board(),
   weather:()=>handset.forecast({now:WEATHER[S.weather].label,rows:[['Roads',sky.now.grip<.8?'Slippery, brake early':sky.now.rain>.05?'Wet':'Dry'],['Lake',['storm'].includes(S.weather)?'Boats are staying in':'Boats are out'],['Daylight','About 07:10 to 17:15']]})},phone=createPhone(news)
  phone.extend(dealings.screens)
@@ -499,7 +503,7 @@ export function createGame(w){
   checkout:(...a)=>handset.checkout(...a),refund(n,how,party,name){if(how==='phone')receive(S,{paise:Math.round(n*100),why:'Refund: '+name,party,cat:'other'});else commit(S,{paise:Math.round(n*100),why:'Refund: '+name,party})},company:()=>dealings.company.of,companyState:()=>dealings.company.state,text:(...a)=>phone.text(...a),ping:(t,x,who)=>handset.ping?.(t,x,who),home:()=>{const h=w.homes.of(S.who);return {x:h.r.door[0],z:h.r.door[1]}}})
  const hand=()=>({toast:w.toast,tone:w.tone,busy:!!S.active,wanted:w.wanted(),hour:S.hour,weather:S.weather,pay,say,board:w.board,scope:w.scope,sit:w.sit,day:S.day,get ticket(){return S.ticket},set ticket(t){S.ticket=t;save()},refund(n,why){commit(S,{paise:Math.round(n*100),why});save()},pass(h){pass(h);w.heal(8);save()},x:w.avatar.x,z:w.avatar.z,photos:S.phone.photos,give(id){S.items[id]=(S.items[id]||0)+1;save()},credit(id,n=1){S.rep.town+=n;S.credit[id]=S.day;save()},get shown(){return S.credit.shown},set shown(d){S.credit.shown=d;save()}})
  function reach(){
-  if(!on||talk||phone.open||bag.open||cyber.pahad.open||w.drafting())return null
+  if(!on||talk||phone.open||bag.open||showroom.open||cyber.pahad.open||w.drafting())return null
   if(lens==='clip'||lens==='long')return reel?(reel.long?{label:'Stop filming',run:cutReel}:null):{label:'Film a clip',run(){reel={t:0,frames:[],long:lens==='long'}}};if(lens==='selfie')return {label:'Take the selfie',run:photograph};if(lens)return {label:'Take the photo',run:photograph}
   if(w.ride||w.wet)return null
   const out=w.outing(hand());if(out!==undefined&&out?.d===undefined)return out
@@ -583,23 +587,38 @@ export function createGame(w){
  const existing=load(storage)
  album.ready.then(ok=>{if(!ok)return;if(existing)album.hydrate(existing);album.hydrate(S);if(phone.open)phone.draw();album.tidy(Object.keys(storage).filter(k=>k.startsWith(KEY)).map(k=>storage[k]))})
  function menu(){
-  $('continue2').hidden=!existing;for(const b of ['continue2','freeRoam','newGame'])$(b).className=(existing?'continue2':'freeRoam')===b?'main':''
   slots()
-  if(existing){const m=data.missions.find(m=>m.id===existing.active?.id);$('savedAt').textContent=[m?m.title:existing.free?'Free roam':'Between missions',clockText(existing.hour),data.leads[existing.who].name.split(' ')[0]+(existing.recovered?' (recovered copy)':''),inr(existing.money)].join('  ·  ')}
+  if(existing){const [name,what,when]=kept_();$('savedAt').innerHTML='<b>'+esc(name)+'</b>, '+esc(what)+'. '+esc(when)}
   w.screenMode('start')
  }
+ const kept_=()=>{const s=existing,m=data.missions.find(m=>m.id===s.active?.id);return [data.leads[s.who].name,m?m.title:s.free?'open world':'between missions','Day '+s.day+', '+clockText(s.hour)+', '+inr(s.money)+(s.recovered?' (recovered copy)':'')]}
+ // ---- how each of the four looks. Before a game is open the changes go into the saved one, and into the next new one.
+ const taste=()=>{try{return JSON.parse(storage['naini.looks'])||{}}catch{return {}}},plain=(id,i)=>WARDROBE[id][i]&&!WARDROBE[id][i][2]?i:0
+ const looks={
+  raw:id=>{const s=on?S:existing;return (s?s.looks:taste())[id]},
+  of(id){const s=on?S:existing,L=looks.raw(id)||{},o=s&&(id===s.who?s:s.people[id]),suit=o?o.worn||0:plain(id,L.worn||0);return {suit,colours:L.suits?.[suit]||[null,null,null],hair:L.hair??null}},
+  has(id,item){const s=on?S:existing,o=s&&(id===s.who?s:s.people[id]);return !!(o?o.items:data.leads[id].items)?.[item]},
+  set(id,v){
+   const s=on?S:existing,o=s&&(id===s.who?s:s.people[id]),suit=v&&'suit'in v?v.suit:looks.of(id).suit,t=taste()
+   for(const L of s?[s.looks,t]:[t]){if(v)(L[id]||={}).worn=suit;restyle(L,id,v)}
+   if(v&&o)o.worn=suit;storage['naini.looks']=JSON.stringify(t)
+   if(on){if(id===S.who)w.figure(S.who,S.worn);w.redress?.(id);save()}else if(existing)store(storage,existing,album.pack)
+  }}
+ const styled=()=>{const t=taste();return {looks:t,worn:plain('ayaan',t.ayaan?.worn||0)}}
+ // Puts the saved game into the first empty slot, before a new one takes its place.
+ function spare(){const n=SLOTS.find(n=>!storage[slotKey(n)]);if(!n||!storage[KEY])return false;try{storage[slotKey(n)]=storage[KEY];return !!peek(storage,n)}catch{return false}}
  // Slots kept by hand. Loading one starts the page again, so nothing of the old town is left standing.
  function slots(){
   const label=n=>{const s=peek(storage,n);return s?data.leads[s.who].name.split(' ')[0]+', day '+s.day+', '+clockText(s.hour)+', '+inr(s.money):'Empty'}
   $('keepSlots').innerHTML=SLOTS.map(n=>'<button data-keep="'+n+'"><b>Save '+n+'</b><span>'+esc(label(n))+'</span></button>').join('')
-  const any=SLOTS.filter(n=>storage[slotKey(n)]);for(const id of ['openSlots','openSlots2'])$(id).innerHTML=any.map(n=>'<button data-open="'+n+'"><b>Load '+n+'</b><span>'+esc(peek(storage,n)?label(n):'Cannot be read')+'</span></button>').join('')
+  const any=SLOTS.filter(n=>storage[slotKey(n)]);$('openSlots').innerHTML=any.map(n=>'<button data-open="'+n+'"><b>Load '+n+'</b><span>'+esc(peek(storage,n)?label(n):'Cannot be read')+'</span></button>').join('')
  }
  $('keepSlots').onclick=e=>{const n=+e.target.closest('button')?.dataset.keep;if(!n||!on)return;save();w.toast(keep(storage,n,S,album.pack)?'Saved in slot '+n:'There was no room to save');slots()}
- $('openSlots').onclick=$('openSlots2').onclick=e=>{const n=+e.target.closest('button')?.dataset.open;if(n)openSlot(n)}
+ $('openSlots').onclick=e=>{const n=+e.target.closest('button')?.dataset.open;if(n)openSlot(n)}
  function openSlot(n){if(!peek(storage,n))return false;if(storage[KEY])storage[KEY+'.previous']=storage[KEY];on=false;storage[KEY]=storage[slotKey(n)];storage['naini.resume']='1';w.reload();return true}
  function newGame(){
   if(storage[KEY])storage[KEY+'.previous']=storage[KEY]
-  Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,fresh())
+  Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,fresh(),styled())
   on=true;soil()?.hydrate();w.figure(S.who);w.restore();belongings();begin(S);bag.reset();sky.set('clear');placePeople();start(data.missions[0]);w.screenMode('hud')
  }
  // What some people bring into the story with them. A vehicle stands at its owner's door from the first day, once and never again.
@@ -614,16 +633,16 @@ export function createGame(w){
    }
   }
  }
- const person=id=>{const L=data.leads[id];return {...personal(),paise:(L.money-(L.bank||0))*100,bank:(L.bank||0)*100,items:{...L.items},unlocked:[...L.unlocked]}}
+ const person=id=>{const L=data.leads[id];return {...personal(),paise:(L.money-(L.bank||0))*100,bank:(L.bank||0)*100,items:{...L.items},unlocked:[...L.unlocked],worn:plain(id,S.looks?.[id]?.worn||0)}}
  // Straight into the town. The story can be started later from the bus stand or the journal.
- function freeRoam(){
+ function freeRoam({who='ayaan',hour=10,weather='clear'}={}){
   if(storage[KEY])storage[KEY+'.previous']=storage[KEY]
-  Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,fresh(),{free:true,money:500,hour:10,unlocked:['rest','taxi','parcel']})
-  on=true;soil()?.hydrate();w.figure(S.who);w.restore();belongings();begin(S);bag.reset();sky.set('clear');placePeople();w.screenMode('hud');w.toast('Free roam. The story waits at the bus stand',4);save()
+  Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,fresh(),styled(),{free:true,money:500,hour,weather,unlocked:['rest','taxi','parcel']});if(who!=='ayaan'){swap(S,who,person(who));S.unlocked=[...new Set([...S.unlocked,'rest','taxi','parcel'])]}
+  on=true;soil()?.hydrate();w.figure(S.who);w.restore();belongings();begin(S);bag.reset();sky.set(weather);placePeople();w.screenMode('hud');w.toast('Free roam. The story waits at the bus stand',4);save()
  }
  // A visit: a clean town to look at, drive in or film. The game in hand is saved first, and nothing is written from here on.
  let visiting=false
- function visit(){const had=on;if(had)save();if(had||existing)storage['naini.resume']=had?'1':'';if(!storage['naini.resume'])delete storage['naini.resume'];visiting=true;Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,fresh(),{free:true,money:5000,hour:10,unlocked:['rest']});on=true;soil()?.hydrate();w.figure(S.who);w.restore();belongings();begin(S);bag.reset();sky.set('clear');placePeople();w.screenMode('hud')}
+ function visit(){const had=on;if(had)save();if(had||existing)storage['naini.resume']=had?'1':'';if(!storage['naini.resume'])delete storage['naini.resume'];visiting=true;Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,fresh(),styled(),{free:true,money:5000,hour:10,unlocked:['rest']});on=true;soil()?.hydrate();w.figure(S.who);w.restore();belongings();begin(S);bag.reset();sky.set('clear');placePeople();w.screenMode('hud')}
  const real=()=>{if(!on)existing?resume():freeRoam();S.needs.on=true;w.screenMode('hud');save()}
  function resume(){
   Object.assign(S,existing);on=true;soil()?.hydrate();sky.set(S.weather)
@@ -650,10 +669,10 @@ export function createGame(w){
  }
  $('choices').onclick=e=>{const b=e.target.closest('button');if(b)next(+b.dataset.i)}
  $('act').onclick=act;$('phoneBtn').onclick=()=>phone.open?phone.hide():ringUp()
- $('newGame').onclick=newGame;$('freeRoam').onclick=freeRoam;$('continue2').onclick=resume
+ $('continue2').onclick=resume
  // ---- per-step and per-frame work
  function tick(dt){
-  if(!on){sky.update(9.6,'clear',dt,w.player.position,null,0);return}
+  if(!on){const p=w.preview?.();sky.update(p?.hour??9.6,p?.sky||'clear',dt,w.player.position,null,0);return}
   const a=w.avatar;S.played+=dt
   if(!talk){
    pass(dt/60)
@@ -712,16 +731,16 @@ export function createGame(w){
  const a0=()=>w.avatar
  if(storage['naini.resume']&&existing){delete storage['naini.resume'];queueMicrotask(()=>resume())}
  return {
-  S,story,net,sky,where,people,shops,reach,data,pay,tick,hud,act,next,lead,markers,journal,menu,newGame,freeRoam,resume,save,down,arrest,job,say,retry,
+  S,story,net,sky,where,people,shops,reach,data,pay,tick,hud,act,next,lead,markers,journal,menu,looks,spare,savedGame:()=>existing,about:()=>existing?'You have a game with '+kept_()[0].split(' ')[0]+', '+kept_()[2].toLowerCase()+'.':'',keeps:()=>SLOTS.some(n=>storage[slotKey(n)]),newGame,freeRoam,resume,save,down,arrest,job,say,retry,
   visit,real,radioClock:h=>clockText(h??S.hour),radioNews:()=>{const b=happeningNow();return b},world:w,target,phone,handset,calls,life,dealings,cyber,holdings,threads,lore,get comfort(){const c=comfort(S,S.weather);return on?{tire:c.tire/pace(S),ride:(sky.now.grip<.9?c.ridewet:1)*able(S).grip}:{tire:1,ride:1}},able:(slope=0)=>able(S,{load:burden(S),slope}),phone_:news,struck:(n,how)=>on?bruise(S,n,how):n,saved(t){if(t)S.rep.town++;save()},switchTo,whereIs,inspect,settle,openSlot,slots,revive,presence,
   get fuelling(){return fuelling},get lens(){return lens},set lens(v){lens=v},
   hit(n){hits+=n},
-  friends:mates,self,bag,trunk,beam:()=>w.beam?.(),key(code){if(cyber.pahad.open)return true;if(bag.open)return bag.key(code);if(self.open)return self.key(code);if(!talk){if(on&&!phone.open&&!lens){if(code==='KeyB'){bag.show();return true}if(code==='KeyI'){self.show();return true}if(code==='KeyX'&&bag.away())return true;if(code==='KeyG'){bag.quick();return true}}if(phone.key(code))return true;if(code==='KeyP'&&on){if(lens)lens=false;else ringUp();return true}return false}if(/^Digit[1-9]$/.test(code))next(+code[5]-1);else if(code==='Backspace'&&talk.i<talk.lines.length-1)next(-2);else if(['KeyE','Enter','Space'].includes(code))next();return true},
+  friends:mates,self,bag,showroom,trunk,beam:()=>w.beam?.(),key(code){if(cyber.pahad.open)return true;if(showroom.open)return showroom.key(code);if(bag.open)return bag.key(code);if(self.open)return self.key(code);if(!talk){if(on&&!phone.open&&!lens){if(code==='KeyB'){bag.show();return true}if(code==='KeyI'){self.show();return true}if(code==='KeyX'&&bag.away())return true;if(code==='KeyG'){bag.quick();return true}}if(phone.key(code))return true;if(code==='KeyP'&&on){if(lens)lens=false;else ringUp();return true}return false}if(/^Digit[1-9]$/.test(code))next(+code[5]-1);else if(code==='Backspace'&&talk.i<talk.lines.length-1)next(-2);else if(['KeyE','Enter','Space'].includes(code))next();return true},
   notify(I,s,phase){if(!on||visiting)return;const E=soil();if(phase==='tremor')return phone.text('works','A tremor was felt. Roads and walls are being looked at. Take care near steep banks.');const t={open:E.words(I)+'. '+shutFor(I)+'.',supplied:'Materials have reached '+s.road+'. The crew starts on the '+HAPPEN[I.kind].name.toLowerCase()+'.',done:s.road+' is open again. The new surface will need a season to darken.',reported:I.by==='resident'?'A resident has reported the '+HAPPEN[I.kind].name.toLowerCase()+' on '+s.road+'.':'Thank you. The '+HAPPEN[I.kind].name.toLowerCase()+' on '+s.road+' is in our book as '+I.id+'.'}[phase];if(t&&I.notes!==phase){I.notes=phase;phone.text('works',t[0].toUpperCase()+t.slice(1))}},
   photo(subject){keep_({...w.snap(),subject});w.tone(1500,.05,900);w.flash();save()},
   pass,commit,daily,trained(e){if(!e.reps)return;const b=body(S);b.water=Math.max(0,b.water-e.reps*.35);b.stress=Math.max(0,b.stress-Math.min(8,e.reps*.5));S.daily.sweat=Math.min(1,(S.daily.sweat||0)+e.reps*.02);const k=e.id;const best=(b.best||={})[k]||0;if(e.reps>best)b.best[k]=e.reps;w.toast(e.reps+' '+MOVES[k].name.toLowerCase()+(e.reps>best&&best?', your best yet':'')+(b.trained.n>=6?'. That is all a body learns in one day':''),3.5);save()},lock:()=>daily.lock(),enter:v=>!on||daily.enter(v),left(v){if(on)daily.left(v)},mounted(v){if(on)daily.mounted(v)},
   refund(n,why){commit(S,{paise:Math.round(n*100),why});save()},
-  get on(){return on},get talking(){return !!talk||phone.open||bag.open||self.open||cyber.pahad.open||w.drafting()},get talk(){return talk},get grip(){return on?sky.now.grip:1},get rain(){return on?sky.now.rain:0},
+  get on(){return on},get talking(){return !!talk||phone.open||bag.open||showroom.open||self.open||cyber.pahad.open||w.drafting()},get talk(){return talk},get grip(){return on?sky.now.grip:1},get rain(){return on?sky.now.rain:0},
   get quiet(){return on&&(sky.now.rain>.3||S.hour<6.5||S.hour>21.5)},get locked(){return on&&!!S.active}
  }
 }
