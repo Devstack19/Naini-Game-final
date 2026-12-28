@@ -1,5 +1,32 @@
 # Test report, 28 December 2026
 
+## Player life: fourth person, telephone, pack and body
+
+Same machine: **no graphics card, phone, gamepad or loudspeakers**.
+
+| Check | What it does | Result |
+|---|---|---|
+| Full run at `919cfd9`, separate checkout | 43 checks: everything in the table below, with `person`, `life`, `browser.cjs` and `relaunch.cjs` | 43 of 43 pass |
+| `person` (new) | The 44 steps of the brief in one go: loads a save written by the older game, changes to Arjun, dresses, chats, plans, locks up, rides 1.8 km, buys samosas by NainiPay, meets Meera, eats, takes a selfie, posts it, changes what is in hand, stores the torch, changes person and back, charges, sleeps, saves, loads | Pass, 759 s played |
+| `life` (new) | Ring of people, telephone, water, pack, things to hand, body, dials, keys and washing, exercise, wishes, plans | Pass |
+| `relaunch.cjs` (new) | Closes Chromium for good and opens the game on the same profile. Person, money, pack, clothes, vehicles and two pictures are the same | Pass |
+| `browser.cjs` | Real keys and taps: telephone, payments, change to Kabir, a save slot, a reload, typing at the computer | Pass |
+| `endure.cjs 10` (new) | 35 rounds of eight places in 10 minutes of real time, in every weather, with the telephone opened at each stop. Memory went from 455 MB to 483 MB and stayed there, no errors | Pass |
+| Unit tests | 57 | 57 of 57 pass |
+| Android | Debug APK built and signed here, 93 MB. Not installed on a device | Builds |
+
+The brief asked for a 30 minute session. The one run here was 10 minutes, in small pictures, on Low.
+
+Found and fixed on the way:
+- Large panels whose corners sit under metal caps were drawn nearly black: trunks, bookcases, wardrobes, beds, shopfronts. The model builder now measures a little way into the panel.
+- The signs on the ring of things could hardly be seen.
+- The telephone could be used while swimming.
+- Food from a counter could only be eaten on the spot. It can now be wrapped and put in the pack.
+- The bed rail came through the hanging side of the quilt.
+- Dark stains lay on beds and other surfaces in lit rooms, where the light was read from a point inside the furniture. It is now read a little way out from the surface.
+
+![In the game](report/life.jpg)
+
 ## Blender overhaul, houses, computers and joined stories
 
 Same machine as below: **no graphics card, phone, gamepad or loudspeakers**. Pictures were taken in Chromium with software rendering.
