@@ -38,6 +38,8 @@ export function createDealings(g){
  }
  // ---- hiring, buying and keeping a vehicle
  const free=(room)=>({x:room.door[0],z:room.door[1]})
+ // A long list is turned over a page at a time, so that every line has a number key.
+ const choose=(lines,list,back,n=0)=>say(lines,null,list.length<9?[...list,back]:[...list.slice(n,n+7),{label:n+7<list.length?'More':'From the start',run:()=>choose(lines,list,back,n+7<list.length?n+7:0)},back])
  function lot(p,line){
   const here=S.fleet.filter(f=>{const v=w.byId(f.vid);return v&&v!==w.ride&&dist(v.position,free(p.room))<24}),hired=here.find(f=>f.kind==='rent'),owned=here.find(f=>f.kind==='own')
   const page=()=>g.showroom?.show(p,null,(L,how)=>take(p,L,how));if(!line&&p.kind==='showroom'&&!hired&&!owned&&page())return
@@ -45,7 +47,7 @@ export function createDealings(g){
    ...(g.showroom?.ready?[{label:'Look round the vehicles',run:page}]:[{label:'Hire by the day',run:()=>pick(p,'rent')},{label:'Buy one',run:()=>pick(p,'buy')}]),...(hired?[{label:'Hand back the '+hired.name.toLowerCase(),run:()=>handBack(p,hired)}]:[]),...(owned?[{label:'Wash, paint and extras',run:()=>bench(p,owned)||extras(p,owned)},{label:'Sell the '+owned.name.toLowerCase(),run:()=>sellIt(p,owned)}]:[]),{label:'Back',run:()=>g.trade(p,'Anything from the shelf?')}])
  }
  function pick(p,how){
-  say([[p.keeper,how==='rent'?'A day is a day: back by the same hour tomorrow.':'Papers, two keys and my telephone number come with it.']],null,[...soldAt(p.kind).map(L=>({label:L.name+'  '+inr(L[how])+(how==='rent'?' a day':''),run:()=>take(p,L,how)})),{label:'Back',run:()=>lot(p)}])
+  choose([[p.keeper,how==='rent'?'A day is a day: back by the same hour tomorrow.':'Papers, two keys and my telephone number come with it.']],soldAt(p.kind).map(L=>({label:L.name+'  '+inr(L[how])+(how==='rent'?' a day':''),run:()=>take(p,L,how)})),{label:'Back',run:()=>lot(p)})
  }
  function take(p,L,how){
   const rent=how==='rent';if(S.fleet.length>=6)return lot(p,'You have six already. Leave some road for the rest of us.');if(rent&&S.fleet.some(f=>f.kind==='rent'))return lot(p,'One hire at a time. Bring me the other one first.')
@@ -76,7 +78,7 @@ export function createDealings(g){
  function extras(p,f){
   const v=w.byId(f.vid),c=w.cond(v),job=(cost,what,run)=>()=>{if(!pay(cost,what,p.name))return extras(p,f);run();f.history.push({day:S.day,what,km:Math.round(c.km)});if(f.history.length>12)f.history.splice(1,1);pass(.5);save();extras(p,f)}
   say([[p.keeper,c.plate+'. '+((c.dirt||0)>.3?'I can write my name on her door. ':'')+(c.hill?'Hill tyres on. ':'')+(c.tune?'Engine tuned. ':'')+'What shall we do?']],null,[
-   ...((c.dirt||0)>.02?[{label:'Wash  '+inr(60),run:job(60,'Vehicle wash',()=>{c.dirt=0})}]:[]),{label:'New paint  '+inr(2400),run(){if(v.userData.integrity<100)return lot(p,'The dents first, then the paint.');say([[p.keeper,'Which colour?']],null,[...C.PAINTS.map(([name,color])=>({label:name,run:job(2400,'Paint: '+name,()=>{const n=w.respray(v,color);if(n)n.userData.c=c})})),{label:'Back',run:()=>extras(p,f)}])}},
+   ...((c.dirt||0)>.02?[{label:'Wash  '+inr(60),run:job(60,'Vehicle wash',()=>{c.dirt=0})}]:[]),{label:'New paint  '+inr(2400),run(){if(v.userData.integrity<100)return lot(p,'The dents first, then the paint.');choose([[p.keeper,'Which colour?']],C.PAINTS.map(([name,color])=>({label:name,run:job(2400,'Paint: '+name,()=>{const n=w.respray(v,color);if(n)n.userData.c=c})})),{label:'Back',run:()=>extras(p,f)})}},
    ...(!c.stop?[{label:'Larger brake discs  '+inr(WORK.stop),run:job(WORK.stop,'Brakes',()=>{c.stop=1})}]:[]),...(!c.hill?[{label:'Hill tyres, better in the wet  '+inr(3200),run:job(3200,'Hill tyres',()=>{c.hill=1;c.tyres=1})}]:[]),...(tuned(c)<3?[{label:'Tune the '+(tank(v.userData.model).fuel==='battery'?'motor':'engine')+''+(tuned(c)?', stage '+(tuned(c)+1):'')+'  '+inr(WORK.tune[tuned(c)]),run:job(WORK.tune[tuned(c)],'Tuning',()=>{c.tune=tuned(c)+1})}]:[]),{label:'Service history',run:()=>say(f.history.slice(-5).map(h=>[p.keeper,'Day '+h.day+', '+h.km.toLocaleString('en-IN')+' km: '+h.what.toLowerCase()+'.']),()=>extras(p,f))},{label:'Back',run:()=>lot(p)}])
  }
  // Bringing one's own vehicle near costs a little, and nothing when there is nothing.

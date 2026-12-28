@@ -769,7 +769,7 @@ def motor(kind):
   if o['node']==N:o.data.transform(Matrix.Translation(-head))
  c=lambda v:[round(v[0],4),round(v[2],4),round(-v[1],4)];hold=[c(lerp(Vector(a),Vector(b),.68)-head) for a,b in gr];W_=[dict(at=w['at'],r=w['r'],w=w['w']) for w in wh]
  if R:return dict(kind='bike',half=[.36,1.04],height=1.12,wheels=W_,fork=dict(at=c(head),rake=rake),grips=hold,hip=[0,.945,.34],feet=[[-.195,.475,.27],[.195,.475,.27]],lamps=[[0,.838,-.80]],tail=[[0,.922,.99]],exhaust=[.187,.46,.70],mass=172)
- return dict(kind='bike',half=[.44,1.20],height=1.18,wheels=W_,fork=dict(at=c(head),rake=rake),grips=hold,hip=[0,.845,.34],feet=[[-.27,.390,-.34],[.27,.390,-.34]],lamps=[[0,round(h[2],3),round(-h[1]-.02,3)]],tail=[[0,round(p.z+.03,3),round(-p.y+.04,3)]],exhaust=[.182,.32,1.02],mass=265)
+ return dict(kind='bike',half=[.44,1.20],height=1.18,wheels=W_,fork=dict(at=c(head),rake=rake),grips=hold,hip=[0,.845,.2],feet=[[-.27,.390,-.34],[.27,.390,-.34]],lamps=[[0,round(h[2],3),round(-h[1]-.02,3)]],tail=[[0,round(p.z+.03,3),round(-p.y+.04,3)]],exhaust=[.182,.32,1.02],mass=265)
 BUILD.update(ridge=ridge,naina=naina,himadri=himadri,kingfisher=kingfisher,racer=lambda:motor('racer'),cruiser=lambda:motor('cruiser'))
 def finish(name,info):
  nodes={}

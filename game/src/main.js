@@ -87,6 +87,8 @@ import {digital,CASES} from './cell.js'
 import {MOVES,session,work} from './gym.js'
 city.cable=ropeline(city.cable)
 // The page starts over without the film that plays when the game is opened.
+// Going straight back into a game: the mark is read here, before the game takes it away.
+const coming=!!localStorage['naini.resume']
 const reload_=()=>{if(globalThis.sessionStorage)sessionStorage['naini.again']='1';location.reload()}
 let hd=localStorage.hd!=='0'
 let seed=2771
@@ -2432,7 +2434,7 @@ function between(k){
  render()
  avatar.x=x;avatar.z=z;yaw=y;for(const [o,a,b,c,...q] of held){o.position.set(a,b,c);o.quaternion.set(...q)}
 }
-let tempo=1,booting=live&&!localStorage['naini.resume']?1:0
+let tempo=1,booting=live&&!coming?1:0
 if(booting)setTimeout(()=>porch.ready(),30000) // the menu comes up even if a picture never arrives
 function frame(t){
  requestAnimationFrame(frame)
@@ -2791,4 +2793,4 @@ if(live)porch.step(.4);else $('loading').hidden=true
 }
 requestAnimationFrame(frame)
 game.menu()
-if(live&&localStorage['naini.resume'])porch.ready()
+if(live&&coming)queueMicrotask(()=>porch.ready())

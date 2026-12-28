@@ -75,6 +75,7 @@ export async function loadRides(stage){
   // With the doors shut a car is one body; the hinged pieces only take over while a door is moving.
   if(m.parts.door0){m.parts.shut={};for(const k of Object.keys(m.parts.body))m.parts.shut[k]=m.parts.body[k].map((g,l)=>{const j=mergeGeometries([g,m.parts.door0[k]?.[l],m.parts.door1[k]?.[l]].filter(Boolean));j.computeBoundingSphere();return j})}
  }))
+ if(models.cruiser)models.cruiser.info.hip=[0,.845,.2] // sits up close to the tank, so the bars are within reach without leaning
  models.ev={...models.sedan,info:{...models.sedan.info,exhaust:null}}
  // ---- materials
  const HEAD=`varying vec3 vSurf;uniform vec4 lamp;uniform vec2 siren;\n`

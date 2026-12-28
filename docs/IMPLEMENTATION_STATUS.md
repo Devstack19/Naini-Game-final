@@ -6,6 +6,9 @@ What is left of the briefs, by requirement number: [TRACKER.md](TRACKER.md). Tes
 
 | Feature | State | Evidence |
 |---|---|---|
+| **Opening** | | |
+| The owner's opening film `intro.mp4`, full screen with its own sound and shape, once each time the game is opened. The town is built behind it. Space, Enter, a tap or a pad button skips it. A browser that refuses sound shows it silently with "Turn sound on", one that refuses to play waits for a touch, a missing or unreadable film goes straight to the title | Working in Chrome 159. Not run on a phone | `intro.cjs`, 16 checks, seen |
+| Animated title, main menu with story, open world, characters, settings, saved games and credits | Working | `browser.cjs`, seen |
 | **Look** | | |
 | 397 furniture, shop, office, street and personal models made in Blender, 1.88 million triangles, with editable `.blend` files | Working | `assets.mjs`, inventory, seen |
 | Every enterable room furnished with them: 35 shops, offices and hotels, 4 homes | Working | Bots use all of them, seen |
@@ -13,6 +16,7 @@ What is left of the briefs, by requirement number: [TRACKER.md](TRACKER.md). Tes
 | Naini Crest, a 208 m² furnished lakeside residence with swing, dining kitchen, library, dressing room and bath, let by the night | Working | `shops` check, seen |
 | Modelled windows, sills, shopfronts, awnings, tanks and street furniture near the player | Working | Seen |
 | Volumetric clouds, sun, moon and stars, seven weathers, wet ground, lying snow | Working | Every weather at every hour in `story`, seen |
+| Six new vehicles: Ridge 4x4, Naina hatchback, Himadri seven-seater, Kingfisher GT, Garuda racer, Deodar cruiser, sold at Lakeview Motors in a studio with paint, finish and tint, and driving about in the town | Working | `trade`, `shops`, seen |
 | Nine vehicles rebuilt in Blender: dashboards, seats, belts, pedals, recessed lamps, engine bay, three levels of detail each | Working | Seen in Blender and in the game |
 | Lake with waves, reflections and shallows, modelled rowing boats | Working | `journey boat`, seen |
 | Dust in sunbeams, steam from hot drinks, wet footprints indoors, curtains that stir, running wall clocks, televisions with programmes | Working | Seen in part. Movement was not watched on a real screen |
