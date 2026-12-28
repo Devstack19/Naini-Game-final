@@ -14,7 +14,7 @@ import {thing,load as burden} from './bag.js'
 import {PICS,COLS as COLS_} from './gram.js'
 import SHEET_ from './faces.json'
 import {lake} from './lake.js'
-import {heightField,elevationAt,inside,ground,valid,tarns,graded,X0,Z0,WIDTH,DEPTH} from './terrain.js'
+import {heightField,elevationAt,inside,ground,valid,tarns,graded,away,X0,Z0,WIDTH,DEPTH} from './terrain.js'
 import {landmarks,SITES,DISTRICTS} from './landmarks.js'
 import {OPENING,along,lens as lensOf,lengthOf} from './film.js'
 import {createSessions,MODES} from './sessions.js'
@@ -272,7 +272,7 @@ function roadAt(x,z){
 }
 // Deck height comes from the graded profile. Near the lake it follows the ground exactly, as before.
 function shelf(e,t){
- let y=mix(e.ya,e.yb,t),k=clamp((abs(y)-2.5)/4,0,1);return [k,y]
+ let y=mix(e.ya,e.yb,t),k=clamp((abs(y)-2.5)/4,0,1);return [k<1?max(k,mix(e.oa,e.ob,t)):1,y]
 }
 // Walking height over the ground, without a step where the shore band meets the slope.
 const settle=h=>h>-.25?max(0,h+.16):h>-1?mix(0,-.84,(-.25-h)/.75):h+.16
@@ -331,7 +331,7 @@ function roads(){
  for(let [w,,line] of city.roads)if(w>=2)line.forEach((p,i)=>{let k=p[0]+','+p[1];meets.set(k,(meets.get(k)||0)+(i&&i<line.length-1?2:1))})
  for(let [k,n] of meets)if(n>2)mouths.push(k.split(',').map(Number))
  for(let [w,name,line] of city.roads)for(let j=1;j<line.length;j++){
- let a=line[j-1],b=line[j],e={a,b,w,name,ya:graded.deck(a),yb:graded.deck(b)}
+ let a=line[j-1],b=line[j],e={a,b,w,name,ya:graded.deck(a),yb:graded.deck(b),oa:away(...a),ob:away(...b)}
  for(let i=Math.floor((min(a[0],b[0])-13)/32);i<=Math.floor((max(a[0],b[0])+13)/32);i++)
  for(let k=Math.floor((min(a[1],b[1])-13)/32);k<=Math.floor((max(a[1],b[1])+13)/32);k++){
  let key=i*1000+k;if(!streets.has(key))streets.set(key,[]);streets.get(key).push(e)
@@ -345,7 +345,7 @@ function roads(){
  let run=0
  for(let j=1;j<line.length;j++){
  let a=line[j-1],b=line[j],dx=b[0]-a[0],dz=b[1]-a[1],len=hypot(dx,dz),n=Math.ceil(len/3),{pos,uv,faces,lane}=deckMesh.at((a[0]+b[0])/2,(a[1]+b[1])/2),first=pos.length/3
- let edges=[],deckLine={ya:graded.deck(a),yb:graded.deck(b)},stepped=foot&&!!district((a[0]+b[0])/2,(a[1]+b[1])/2)
+ let edges=[],deckLine={ya:graded.deck(a),yb:graded.deck(b),oa:away(...a),ob:away(...b)},stepped=foot&&!!district((a[0]+b[0])/2,(a[1]+b[1])/2)
  if(stepped)lanes.push([a,b,w,len])
  for(let k=0;k<=n;k++){
  let t=k/n,cx=a[0]+dx*t,cz=a[1]+dz*t,[hill,deck]=shelf(deckLine,t)
@@ -367,7 +367,7 @@ function roads(){
  // Round off both ends, a little lower, so strips that meet at an angle leave no wedge of bare ground.
  for(const [p,q,end] of [[a,b,j===1],[b,a,j===line.length-1]]){
  if(!end||stepped)continue
- const [hill,deck]=shelf(p===a?deckLine:{ya:deckLine.yb,yb:deckLine.ya},0),turn=atan2(p[1]-q[1],p[0]-q[0]),o=pos.length/3
+ const [hill,deck]=shelf(p===a?deckLine:{ya:deckLine.yb,yb:deckLine.ya,oa:deckLine.ob,ob:deckLine.oa},0),turn=atan2(p[1]-q[1],p[0]-q[0]),o=pos.length/3
  for(let i=-1;i<=8;i++){const c=turn+PI*(i/8-.5),r=i<0?0:w*.985,x=p[0]+cos(c)*r,z=p[1]+sin(c)*r,h=ground(x,z),y=mix(h>-.25?max(foot?-.048:-.013,h+.18):settle(h)+.02,settle(deck)+.02,hill)-.014
  pos.push(x,y,z);uv.push(x/6,z/6);lane.push(w*.5,0,w);if(i>0)faces.push(o,o+i+1,o+i)}
  }
