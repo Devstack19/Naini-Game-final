@@ -154,6 +154,11 @@ part_('gym',()=>{
  for(let i=0;i<14;i++){stamina=100;gymYard.uses[0].run();run_(60*40)}verify(b.strength-st<once*9,'a day teaches only so much');b.hurts={arm:40};gymYard.uses[0].run();verify(!effort,'not with a bad arm');b.hurts={}
  stamina=100;const m=gymYard.uses[2];reset_(m.x,m.z);run_(10);g.reach().run();pick(/Push/);run_(120);verify(effort&&effort.reps>0);joy.y=1;run_(5);joy.y=0;verify(!effort,'walking off ends it');stamina=100
 })
+// Lying down with the telephone, and getting up where one stood.
+part_('bed',()=>{
+ const g=game;if(S().active)g.story.abandon();const h=homes.of(S().who),q=h.r.spots.bed;verify(h.r.lie,'a place to lie');reset_(q.x,q.z);run_(30);const u=g.reach();verify(/Lie down/.test(u?.label||''),'the bed: '+u?.label);u.run();pick(/with the phone/);run_(60)
+ verify(seated?.lie&&g.phone.open,'lying, telephone up');verify(hypot(avatar.x-h.r.lie.x,avatar.z-h.r.lie.z)<.01);g.phone.hide();run_(30);verify(seated?.lie,'still in bed');g.reach().run();run_(20);verify(!seated&&hypot(avatar.x-q.x,avatar.z-q.z)<.8,'up again beside the bed')
+})
 part_('goals',()=>{
  const g=game;if(S().active)g.story.abandon();reset_(-70,-45);S().hour=12;run_(200);while(g.talk)g.next();const k=S().body.best||={},r0=S().rel;verify(g.self.show(),'the page opens');const W=g.self.record().wants;verify(W.length>=3&&W.every(w=>w.of>0&&w.text),'wants');g.self.hide()
  const before=S().rep.town;S().body.walked=30000;S().paise=9000000;run_(260);const now=g.self.record().wants;verify(now.filter(w=>w.done).length>=(S().who==='ayaan'?2:1),'reached: '+now.map(w=>w.text));const rep=S().rep.town;verify(rep>before);S().paise=1000;run_(260);verify(g.self.record().wants.filter(w=>w.done).length===now.filter(w=>w.done).length&&S().rep.town===rep,'told once, and kept')
