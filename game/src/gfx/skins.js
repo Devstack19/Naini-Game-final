@@ -74,7 +74,7 @@ export function roadSkin(foot=false){
  float dip=fbm(p*.42+20.)*.6+vnoise(p*1.3)*.2+.2*smoothstep(1.2,.2,edge)-a.height*.10,open=openSky(vAir+vec3(0,.05,0));
  puddle=smoothstep(.60-.24*gPool,.64-.24*gPool,dip)*smoothstep(.02,.25,gPool)*open*smoothstep(.90,.985,inverseTransformDirection(gn,viewMatrix).y)*(1.-gSnow);film=gWet*open;
  diffuseColor.rgb=a.color*mix(1.,a.ao,.7)*mix(1.,.55,puddle);roughnessFactor=a.rough;bump=a.n*(1.-puddle)*(1.-away*.7)*.9;where_=q;
- wave=puddle>.02?rings(p,gTime,gWet*.55)*.10+vec2(vnoise(p*7.+gTime*1.4)-.5,vnoise(p*7.-gTime*1.2+9.)-.5)*.02:vec2(0.);}`).replace('vec2 bump,wave;','vec2 bump,wave,where_;')
+ float calm=1.-smoothstep(6.,22.,dist);wave=puddle*calm>.02?(rings(p,gTime,gWet*.55)*.10+vec2(vnoise(p*7.+gTime*1.4)-.5,vnoise(p*7.-gTime*1.2+9.)-.5)*.02)*calm:vec2(0.);}`).replace('vec2 bump,wave;','vec2 bump,wave,where_;')
    .replace(NORMAL,`normal=bend(normal,-vViewPosition,where_,bump);\n${NORMAL}\nif(puddle>.01){roughnessFactor=mix(roughnessFactor,.025,puddle);normal=normalize(mix(normal,normalize(nonPerturbedNormal+(viewMatrix*vec4(wave.x,0.,wave.y,0.)).xyz),puddle));}`)
    .replace(END,`${END}
  {float smooth_=max(puddle,film*.55*(1.-smoothstep(.1,.6,roughnessFactor)));if(smooth_>.01){vec2 d=(normal-nonPerturbedNormal).xy*.35;vec4 r=mirrorAt(vAir,d,roughnessFactor*.9);float F=.02+.98*pow(1.-saturate(dot(geometryNormal,geometryViewDir)),5.);reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,r.rgb*F,r.a*smooth_);}}`)

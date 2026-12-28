@@ -39,9 +39,9 @@ def pillowcase(p,x,z,w=.62,d=.4,t=.15,ry=0,m='cotton:f4f1e8',y=.5,dent=.028,rx=0
  p.pad(x,y+t*.40,z,w,t,d,m,n=12,puff=.5,pinch=.05,dent=(0,.02,dent,.13) if dent else None,ry=ry,rx=rx,flat=.35)
  with p.at(x,y+t*.4,z,ry,rx):
   for e in(-1,1):p.box(e*(w/2-.006),-.004,0,.05,.004,d*.86,m,r=.001,seg=1)
-def quilt(p,W,L,m,m2,seed,drop=.24,foot=.10,stripes=None,ruck=0,start=.43):
+def quilt(p,W,L,m,m2,seed,drop=.24,foot=.10,stripes=None,ruck=0,start=.43,over=None):
  na,nb=30 if W>1.3 else 26,38;w,d=W+drop*2,L-start+foot+.02;V,F=grid(w,d,na,nb,.56,.012,random.Random(seed));z0=-L/2+start;V=[(x+(ruck*sin(z*3)*.05),y+.02*sin(x*7+seed)*ruck,z+z0+d/2) for x,y,z in V]
- V=drape(V,F,solids(W,L),frames=46,stiff=10,mass=.5)
+ V=drape(V,F,over or solids(W,L),frames=46,stiff=10,mass=.5)
  cs=[]
  for i in range(na):
   for j in range(nb):

@@ -318,7 +318,8 @@ function roads(){
  let prev=k===0?line[j-2]:k===n?line[j+1]:null
  if(prev){
  let u=k===0?a[0]-prev[0]:prev[0]-b[0],v=k===0?a[1]-prev[1]:prev[1]-b[1]
- let m=clamp((u*dz-v*dx)/max(.01,hypot(u,v)*len+u*dx+v*dz),-1.45,1.45)
+ // The two strips share the line that halves the bend, so their edges meet.
+ let m=clamp((v*dx-u*dz)/max(.01,hypot(u,v)*len+u*dx+v*dz),-1.45,1.45)
  x+=side*w*m*dx/len;z+=side*w*m*dz/len
  }
  let h=ground(x,z),y=h>-.25?max(foot?-.048:-.013,h+.18):settle(h)+.02
@@ -2285,7 +2286,7 @@ if(live)stage.ready.then(()=>loadRides(stage)).then(kit=>{
    const w=drivers.get(g);if(w){w.visible=d<75&&!ud.push;if(ud.push&&ud.bike&&!ud.spilt&&w.actor){ud.spilt=true;spill(g,w)}else if(!ud.push&&!ud.down)ud.spilt=false;if(w.actor&&!w.actor.mood.board)w.actor.mood.ride=b.seatFor(w.pose_??={stoop:ud.model==='bike'?.20:.06,brake:0,gas:0,lean:0,stand:0})}
   }
   // Headlamps light the road; the nearest vehicles come first.
-  lit.sort((a,b)=>a[0]-b[0]);stage.climate.carried=lit.slice(0,stage.q.lights>5?4:1).map(([,g,b])=>{const l=b.info.lamps[0],x=g.userData.bike?0:l[0]*.0;p.set(x,l[1],l[2]-.15).applyQuaternion(g.quaternion).add(g.position);fwd.set(0,-.13,-1).normalize().applyQuaternion(g.quaternion);return {p:[p.x,p.y,p.z],d:[fwd.x,fwd.y,fwd.z],color:[1,.92,.78],power:(g.userData.bike?190:330)*on,range:g.userData.bike?34:46,cone:.80,soft:.17}})
+  lit.sort((a,b)=>a[0]-b[0]);stage.climate.carried=lit.slice(0,stage.q.lights>5?4:1).map(([,g,b])=>{const l=b.info.lamps[0],x=g.userData.bike?0:l[0]*.0;p.set(x,l[1],l[2]-.15).applyQuaternion(g.quaternion).add(g.position);fwd.set(0,-.13,-1).normalize().applyQuaternion(g.quaternion);return {p:[p.x,p.y,p.z],d:[fwd.x,fwd.y,fwd.z],color:[1,.92,.78],power:(g.userData.bike?95:165)*on,range:g.userData.bike?34:46,cone:.80,soft:.17}})
   // The beacon sweeps the street around it.
   if(sirens.length&&stage.q.lights>5){const [,g,red]=sirens.sort((a,b)=>a[0]-b[0])[0];p.set(0,2.3,0).applyQuaternion(g.quaternion).add(g.position);const a=clock*9;stage.climate.carried=[{p:[p.x,p.y,p.z],d:[cos(a)*.8,-.5,sin(a)*.8],color:red?[1,.06,.04]:[.08,.2,1],power:90+240*on,range:26,cone:.25,soft:.5},...stage.climate.extra.slice(0,3)]}
   if(player.actor){

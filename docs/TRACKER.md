@@ -15,10 +15,10 @@ Every requirement of the "NAINI-GAME master upgrade" brief, by its own number. A
 
 ## Where to continue
 
-1. **Construction and renovation** (BUILD-01 to 09 of the expansion order). Not started. Stable plots, a plan editor, visible building stages.
-2. **Computers of the cyber cafe** (DESK-01 to 15). The room, its eight terminals (`r.terminals`) and the hook `w.desk` in `src/counters.js` are ready. The text of DESK-15 was cut off in the owner's message.
+1. **Construction and renovation** (BUILD-01 to 09 of the expansion order). Not playable yet. Stable plots, a plan editor, visible building stages.
+2. **Computers of the cyber cafe** (DESK-01 to 15). Working, `check.cjs desk`. What is still missing for each id is in `docs/expansion.json`. The text of DESK-15 was cut off in the owner's message.
 3. **Stories that join them** (WORLD-01 to 05) and the record in `docs/expansion.json`.
-4. **05.02** Register of every street and building, **19.10, 19.12, 19.13** cutscenes, clubs and mysteries, **12.06, 12.09** electric model and a closer motorcycle.
+4. **05.02** Register of every street and building, **19.10, 19.12, 19.13** cutscenes, clubs and mysteries, **12.06** electric model.
 5. **23.01 to 23.04, 24.11** Frame times, memory and a 30 minute session on a real PC and a real phone. Needs the owner's machine.
 6. **Unreal Engine**: set aside until the owner is back at their desktop. The `.blend` files are in `game/blender/`.
 
@@ -99,8 +99,9 @@ Resume with: read this file, `git log`, then `node tools/check.cjs tour` in `gam
 | Id | State | Note |
 |---|---|---|
 | 12.04, 12.05 Bonnet and engine | Verified | Opens at the nose on foot, strut, parts, readings. Seen on the taxi and the SUV |
-| 12.01 to 12.03, 12.08, 12.10 | Partial | Earlier models and door animation. Passengers sit in the bus. No boot, and nobody is seen climbing aboard |
-| 12.06, 12.09 | Missing | Electric models, closer motorcycle |
+| 12.01 to 12.03, 12.08, 12.10 | Partial | Nine vehicles rebuilt in Blender with full cabins, recessed lamps and real window openings. Passengers sit in the bus. No boot, and nobody is seen climbing aboard |
+| 12.09 Motorcycle | Done, seen | Engine with fins, spoked wheels, levers, rubber and chrome of its own |
+| 12.06 | Missing | An electric car. The e-rickshaw is electric in looks only |
 | 13.04 Fuel use | Verified | Speed, load and slope burn fuel. Empty means no drive |
 | 13.05 Pump | Verified | Pay for a volume, an amount or a full tank. One payment, one receipt. No flap or side rule |
 | 13.06 Damage and repair | Partial | Oil, coolant, battery, belt, washer and tyres per vehicle, with a price for each, at the bonnet or at Shah Motor Works. No towing |

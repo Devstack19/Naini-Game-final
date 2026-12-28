@@ -297,8 +297,8 @@ def bed_lux(p): # 1.95 m wide, channelled headboard, duvet that has settled, fou
  mattress(p,W-.02,L,.32,.20);p.box(0,.425,.01,W-.09,.195,L-.10,'cotton:f4f0e8',r=.05,seg=4)
  for x,z,w,d,m,r_,rx in((-.46,-.80,.80,.46,'cotton:f6f3ec',.03,.38),(.47,-.80,.80,.46,'cotton:f6f3ec',-.04,.38),(-.43,-.60,.70,.42,'linen:8b8075',.07,.55),(.45,-.60,.70,.42,'linen:8b8075',-.05,.55)):p.pad(x,.655,z,w,.19,d,m,n=13,puff=.5,pinch=.05,ry=r_,rx=rx,flat=.3,dent=(0,.03,.022,.16),pipe=(.0035,m))
  p.pad(.02,.70,-.40,.50,.17,.32,'boucle:d8c8ae',n=10,puff=.45,rx=.62)
- quilt(p,W,L,'cotton:ece6da','',6,drop=.30,foot=.24,start=.62)
- V,F=grid(W+.72,.62,34,14,.66,.012,random.Random(3));V=[(x,y+.012*sin(x*9),z+.56) for x,y,z in V];V=drape(V,F,[block(0,.415,.01,W+.02,.25,L-.04,.07),block(0,.21,0,W+.10,.24,L,.03,1)],frames=46,stiff=6,mass=.4);cloth(p,V,F,'boucle:6a625a*',thick=.012)
+ quilt(p,W,L,'cotton:ece6da','',6,drop=.30,foot=.24,start=.62,over=[block(0,.4275,.005,W-.01,.225,L-.07,.055),block(0,.21,0,W,.20,L-.02,.01,1)]) # a little larger than the mattress, which must not come through
+ V,F=grid(W+.72,.62,34,14,.66,.012,random.Random(3));V=[(x,y+.02+.012*sin(x*9),z+.56) for x,y,z in V];V=drape(V,F,[block(0,.430,.01,W+.045,.266,L-.02,.07),block(0,.21,0,W+.10,.24,L,.03,1)],frames=46,stiff=6,mass=.4);cloth(p,V,F,'boucle:6a625a*',thick=.012)
 @prop
 def bench_bed(p): # a long soft bench for the foot of the bed, dark hoops at both ends
  soft(p,0,.27,0,1.45,.36,.46,BOU,.17,.012);[soft(p,e*.70,.27,0,.12,.40,.50,'leather:3a3029',.055,.004,n=5) for e in(-1,1)];p.box(0,.045,0,1.3,.06,.3,BLKM,r=.006)

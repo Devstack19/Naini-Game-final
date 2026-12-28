@@ -56,17 +56,18 @@ export function createProps({renderer,scene,q}){
    for(let i=0;i<n;i++){v.fromBufferAttribute(a.position,i).applyMatrix4(o.matrixWorld).toArray(m.pos,i*3);v.fromBufferAttribute(a.normal,i).applyMatrix3(nm).normalize().toArray(m.nor,i*3);if(a.uv1){(m.uv1||=new Float32Array(n*2))[i*2]=a.uv1.getX(i);m.uv1[i*2+1]=1-a.uv1.getY(i)}if(a.uv){m.uv[i*2]=a.uv.getX(i);m.uv[i*2+1]=1-a.uv.getY(i)}const c=a.color,s=a._skin
     m.col.set([c.getX(i),c.getY(i),c.getZ(i)],i*3);m.skin.set([s.getX(i),s.getY(i),s.getZ(i),s.getW(i)].map(v=>Math.round(v*255)),i*4)}
    // How many metres the whole of its light patch spans.
-   if(m.uv1){let A=0,B=0;const P=m.pos,Q=m.uv1,I=m.index;for(let i=0;i<I.length;i+=3){const [a,b,c]=[I[i],I[i+1],I[i+2]];if(Q[a*2]+Q[a*2+1]+Q[b*2]+Q[b*2+1]<4e-4)continue;const e=[0,1,2].map(k=>P[b*3+k]-P[a*3+k]),f=[0,1,2].map(k=>P[c*3+k]-P[a*3+k]);A+=Math.hypot(e[1]*f[2]-e[2]*f[1],e[2]*f[0]-e[0]*f[2],e[0]*f[1]-e[1]*f[0]);B+=Math.abs((Q[b*2]-Q[a*2])*(Q[c*2+1]-Q[a*2+1])-(Q[c*2]-Q[a*2])*(Q[b*2+1]-Q[a*2+1]))}m.span=Math.sqrt(A/Math.max(B,1e-6))}
+   if(m.uv1){let A=0,B=0;const P=m.pos,Q=m.uv1,I=m.index;for(let i=0;i<I.length;i+=3){const [a,b,c]=[I[i],I[i+1],I[i+2]];if(Q[a*2]+Q[a*2+1]+Q[b*2]+Q[b*2+1]<4e-4)continue;const e=[0,1,2].map(k=>P[b*3+k]-P[a*3+k]),f=[0,1,2].map(k=>P[c*3+k]-P[a*3+k]);A+=Math.hypot(e[1]*f[2]-e[2]*f[1],e[2]*f[0]-e[0]*f[2],e[0]*f[1]-e[1]*f[0]);B+=Math.abs((Q[b*2]-Q[a*2])*(Q[c*2+1]-Q[a*2+1])-(Q[c*2]-Q[a*2])*(Q[b*2+1]-Q[a*2+1]))}m.span=Math.sqrt(A/Math.max(B,1e-6));let c=7;for(let i=0;i<Q.length;i+=2)c=(c*31+Math.round(Q[i]*400)*(1+Math.round(P[i/2*3+1]*50))+Math.round(Q[i+1]*400)*7)>>>0;m.laid=c}
    (models[key]||=[null,null])[glass?1:0]=m;o.geometry.dispose()})}))
   await Promise.all([files,loadSurfaces(renderer,q.cell>=1024?512:256)]);ready=true;for(const f of wait.splice(0))f()
  }
  const M=new T.Matrix4(),NM=new T.Matrix3(),p=new T.Vector3(),paint=new T.Color()
  // Every visible face of every slab gets its own patch in the room's light picture, packed in rows, tallest first.
  // The packing depends only on the slabs, so Blender and the game agree on it; `hash` tells when they no longer do.
+ // A model with patches of its own adds how they are laid out: Blender may lay them another way each time it builds the model.
  let SIZE=1024 // big rooms get a picture of 2048
  function pack(r){
   const b=r.box,faces=[],boards=[];let hash=7,top=0;for(const it of r.items)if(it.slab)top=Math.max(top,it.m.elements[13]-b.y);for(const it of r.items)it.over=it.slab&&it.m.elements[13]-b.y>top-.05
-  for(const it of r.items){const e=it.m.elements;if(!it.slab){const m=models[it.name]?.[0];if(m?.uv1){const k=Math.cbrt(Math.abs(it.m.determinant())),w=m.span*k;faces.push({it,uv:m.uv1,w,h:w});hash=(hash*31+Math.round(w*200)+Math.round((e[13]-b.y)*100))>>>0}continue}const m=it.slab;m.lm=new Float32Array(48)
+  for(const it of r.items){const e=it.m.elements;if(!it.slab){const m=models[it.name]?.[0];if(m?.uv1){const k=Math.cbrt(Math.abs(it.m.determinant())),w=m.span*k;faces.push({it,uv:m.uv1,w,h:w});hash=(hash*31+Math.round(w*200)+Math.round((e[13]-b.y)*100)+m.laid)>>>0}continue}const m=it.slab;m.lm=new Float32Array(48)
    for(let f=0;f<6;f++){const o=f*4,c=[0,1,2].map(k=>(m.pos[o*3+k]+m.pos[o*3+6+k])/2),n=[0,1,2].map(k=>m.nor[o*3+k]),W=a=>[e[0]*a[0]+e[4]*a[1]+e[8]*a[2],e[1]*a[0]+e[5]*a[1]+e[9]*a[2],e[2]*a[0]+e[6]*a[1]+e[10]*a[2]],p=W(c),d=W(n),[u,v]=b.f.in(p[0]+e[12],p[2]+e[14]),[u1,v1]=b.f.in(p[0]+e[12]+d[0]*.1,p[2]+e[14]+d[2]*.1),y=p[1]+e[13]-b.y,x=u-b.u
     top=Math.max(top,y);const du=u1-u,dv=v1-v;if(d[1]>.5&&y>2.5&&it.over||du*Math.sign(x)>.05&&Math.abs(x)>b.W/2-.12||dv>.05&&v>b.D-.12||dv<-.05&&v<.1||d[1]<-.5&&y<.03)continue
     const L=(i,j)=>Math.hypot(...[0,1,2].map(k=>m.pos[(o+i)*3+k]-m.pos[(o+j)*3+k])),w=L(0,1),h=L(1,2);if(w*h<.006||Math.min(w,h)<.012)continue

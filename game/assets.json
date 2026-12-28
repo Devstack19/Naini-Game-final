@@ -722,20 +722,20 @@
  "light-m_hotel-a.jpg": {
   "source": "Light of the room m_hotel, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
   "licence": "Original project work",
-  "bytes": 303448,
-  "sha256": "47970c7f4516e708dca9147e9208fc4c9ae13b9364c41bb4fc95df81920f5d75"
+  "bytes": 308250,
+  "sha256": "9db7d673fbf5203349d7fbcedb33fb0793bf15c31256c2419a21e26e55b2b0d9"
  },
  "light-m_hotel-b.jpg": {
   "source": "Light of the room m_hotel, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
   "licence": "Original project work",
-  "bytes": 303051,
-  "sha256": "863ef43e59db4898569745362428ce5e6bae7a00076154c75333c151e9e6b01b"
+  "bytes": 305575,
+  "sha256": "efaa69f75e21df9d26e53396779c5cacb4c4ab2e4394e5bfa8a0aa50ce36847c"
  },
  "light-m_hotel.bin": {
   "source": "Light of the room m_hotel, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
   "licence": "Original project work",
   "bytes": 181440,
-  "sha256": "4b0ceddfc21a399144c89b8b1401dbb19fa134dfcc17fec37e1b906a9d38d460"
+  "sha256": "b575f913541a3e848303e40e7ad7cd6daaba4e15a4b7564bfa3b8a49f898d35a"
  },
  "light-m_wool-a.jpg": {
   "source": "Light of the room m_wool, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
@@ -1111,8 +1111,8 @@
  "props-lux.glb": {
   "source": "Original models. Built by tools/blender/props_lux.py, packed by tools/pack.mjs; sources in blender/props-lux.blend",
   "licence": "Original project work",
-  "bytes": 3174496,
-  "sha256": "f088cfa341e48e66c62ebcd1f986cdb48235bfd20085cad469c4987591ccf880",
+  "bytes": 3175452,
+  "sha256": "ebf88dc30056c7c75127f47810a3a9e09efc6319b6e022283f9ee9b6fea2c0a8",
   "nodes": 74,
   "meshes": 74,
   "materials": 0,
@@ -1155,101 +1155,101 @@
  "ride-bike.glb": {
   "source": "Made for this project, tools/blender/vehicles.py",
   "licence": "Project original",
-  "bytes": 1692472,
-  "sha256": "92c5b4b867757ec378a7732c40ca024315537034f26d86d932dea2b915975a3c",
-  "nodes": 19,
-  "meshes": 18,
+  "bytes": 200176,
+  "sha256": "390b1a553b2cee6e05410e9e78b02efcda8fa7c46125b7c489f88c45aedde9cd",
+  "nodes": 7,
+  "meshes": 6,
   "materials": 2,
   "textures": 0,
-  "triangles": 41336
+  "triangles": 30192
  },
  "ride-bus.glb": {
   "source": "Made for this project, tools/blender/vehicles.py",
   "licence": "Project original",
-  "bytes": 3101608,
-  "sha256": "c64aac90c83e0e07b91d59ca6ce6024b83635caea15ffdba023aee90c9dd3765",
-  "nodes": 25,
-  "meshes": 24,
+  "bytes": 703124,
+  "sha256": "ca8c0f159e25e092dc3f8d0a7ac863728886f2bcff7dda317edc3cd9a9cfa38a",
+  "nodes": 9,
+  "meshes": 8,
   "materials": 3,
   "textures": 0,
-  "triangles": 73481
+  "triangles": 120430
  },
  "ride-erick.glb": {
   "source": "Made for this project, tools/blender/vehicles.py",
   "licence": "Project original",
-  "bytes": 1434312,
-  "sha256": "b36f3ea0032e1de36b01fad9f9c02488a92240f6006049ea386aaa97ad686960",
-  "nodes": 22,
-  "meshes": 21,
+  "bytes": 220252,
+  "sha256": "59fe414688f184c9a40a4b5960b112ba6b0f99e6345be0396409da7fa2e44e5b",
+  "nodes": 8,
+  "meshes": 7,
   "materials": 3,
   "textures": 0,
-  "triangles": 34769
+  "triangles": 34018
  },
  "ride-pickup.glb": {
   "source": "Made for this project, tools/blender/vehicles.py",
   "licence": "Project original",
-  "bytes": 2120984,
-  "sha256": "1d44dad771ecde0e826327b43016ccdd6129103114b2da43cdf44c55cb5ebbbe",
-  "nodes": 25,
-  "meshes": 24,
+  "bytes": 257764,
+  "sha256": "a1def1ed912c1de21c7dd1a38913e027c087eb1d17ba940d2a5d04be85b8bd8c",
+  "nodes": 9,
+  "meshes": 8,
   "materials": 3,
   "textures": 0,
-  "triangles": 55926
+  "triangles": 52342
  },
  "ride-police.glb": {
   "source": "Made for this project, tools/blender/vehicles.py",
   "licence": "Project original",
-  "bytes": 3670536,
-  "sha256": "c3ce27b3d9cdb946ae658489000846ba2f91769698783a32fdc789993f3e0f2a",
-  "nodes": 37,
-  "meshes": 36,
+  "bytes": 741092,
+  "sha256": "f9d2d7f2e780aa3d676af16c4da90f9616bf950df8619cceb5200aaee458d07f",
+  "nodes": 13,
+  "meshes": 12,
   "materials": 3,
   "textures": 0,
-  "triangles": 90987
+  "triangles": 126015
  },
  "ride-scooter.glb": {
   "source": "Made for this project, tools/blender/vehicles.py",
   "licence": "Project original",
-  "bytes": 1084640,
-  "sha256": "dac4b8fbe0edb7bb24e3b82f6905930c84fe01d9145d3976c739900f31d0a548",
-  "nodes": 19,
-  "meshes": 18,
+  "bytes": 183632,
+  "sha256": "76568706f0a578212057c8cef17a09c8c2ad9895b3b0656e41e5de9541e370e3",
+  "nodes": 7,
+  "meshes": 6,
   "materials": 2,
   "textures": 0,
-  "triangles": 28905
+  "triangles": 29276
  },
  "ride-sedan.glb": {
   "source": "Made for this project, tools/blender/vehicles.py",
   "licence": "Project original",
-  "bytes": 3030168,
-  "sha256": "70f1face71e525c013cabddd4f4af052373b2dc1319e4eb1f207eab9d5136e7d",
-  "nodes": 37,
-  "meshes": 36,
+  "bytes": 671208,
+  "sha256": "68bf6c1f7f51ae15ceddf1f28e3dc5c6614e25a2e61c448de08a9aa17b73584b",
+  "nodes": 13,
+  "meshes": 12,
   "materials": 3,
   "textures": 0,
-  "triangles": 76562
+  "triangles": 114285
  },
  "ride-suv.glb": {
   "source": "Made for this project, tools/blender/vehicles.py",
   "licence": "Project original",
-  "bytes": 3439468,
-  "sha256": "b54f6d0f8617a0f0e378a64edd8ec2597c60782a774d9a3dee9e706d7036e144",
-  "nodes": 37,
-  "meshes": 36,
+  "bytes": 712232,
+  "sha256": "2d1a83eab3f4e9132c34b082cda62fd68150dd0a1d87d71af6e02ceecbe1df65",
+  "nodes": 13,
+  "meshes": 12,
   "materials": 3,
   "textures": 0,
-  "triangles": 85723
+  "triangles": 120970
  },
  "ride-taxi.glb": {
   "source": "Made for this project, tools/blender/vehicles.py",
   "licence": "Project original",
-  "bytes": 2948600,
-  "sha256": "4df15c683cae500846007086e4e6c5f4bc808d0a17b12ace3944ef86a2e824d1",
-  "nodes": 37,
-  "meshes": 36,
+  "bytes": 677296,
+  "sha256": "a90af1ad7deb408e5b68176760384ac5b914c07455dbaf1d4f486f5442680db0",
+  "nodes": 13,
+  "meshes": 12,
   "materials": 3,
   "textures": 0,
-  "triangles": 74363
+  "triangles": 114502
  },
  "stand.glb": {
   "source": "Exported from ../Tallital.blend by tools/upgrade.py",

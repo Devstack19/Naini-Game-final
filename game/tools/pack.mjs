@@ -8,6 +8,8 @@ import fs from 'node:fs'
 const [set,work]=process.argv.slice(2);await MeshoptEncoder.ready;await MeshoptDecoder.ready
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.encoder':MeshoptEncoder,'meshopt.decoder':MeshoptDecoder}),doc=new Document();doc.createBuffer()
 for(let i=1;fs.existsSync(`${work}/${set}-${i}.glb`);i++)mergeDocuments(doc,await io.read(`${work}/${set}-${i}.glb`))
+// A model built again later, in a part of its own, takes the place of the earlier one.
+const last=new Map();for(const n of doc.getRoot().listNodes()){const k=n.getName();if(k){last.get(k)?.dispose();last.set(k,n)}}
 const scenes=doc.getRoot().listScenes(),main=scenes[0];for(const s of scenes.slice(1)){for(const n of s.listChildren())main.addChild(n);s.dispose()}
 // Two spare attributes become one vector of four: layer, roughness, paint, occlusion.
 let tris=0

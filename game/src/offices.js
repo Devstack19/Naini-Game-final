@@ -38,7 +38,7 @@ export function police(r,w,dU,door){
  const c0=-h+.06,c1=-.75,v0=D-2.7;slab(c1-.05,c1+.05,0,H-.05,v0,D-.06,'plain:d9d0b6/1.5');solid(c1-.05,c1+.05,v0,D,9);const n=Math.round(c1-c0),kw=(c1-c0)/n;for(let i=0;i<n;i++)prop('bars_cell',c0+(i+.5)*kw,0,v0,0,{k:[kw,H/2.43,1]});solid(c0,c1,v0-.05,v0+.05,9)
  slab(c0+.05,c0+.75,.40,.46,v0+.5,D-.15,'pine:7b6040/1.2');for(const v of [v0+.6,D-.3])slab(c0+.1,c0+.7,0,.40,v-.04,v+.04,'plain:b9b0a0/1.5');solid(c0,c0+.78,v0+.45,D-.1,.46);prop('shawl_fold',c0+.4,.46,D-.5,.1,{color:0x6b6a5a});prop('bucket',c1-.4,0,D-.4,.4)
  slab(-h*.55-.35,-h*.55+.35,1.9,2.3,D-.09,D-.07,'glow:cfe0ea/.7');for(let i=0;i<5;i++)slab(-h*.55-.3+i*.15-.008,-h*.55-.3+i*.15+.008,1.9,2.3,D-.11,D-.095,'enamel:3b4a50/2')
- q.frame(-h+.07,1.75,1.5,.5,.66,6,-1);prop('print_13',-h+.075,1.75,2.4,R,{k:[.5,.66,1]});prop('clock',1.3,2.35,D-.075);prop('extinguisher',h-.07,1.35,1.55,-R);prop('switches',h-.075,1.3,.95,-R)
+ q.frame(-h+.07,1.75,1.5,.5,.66,9,-1);prop('print_5',-h+.075,1.75,2.4,R,{k:[.5,.66,1]});prop('clock',1.3,2.35,D-.075);prop('extinguisher',h-.07,1.35,1.55,-R);prop('switches',h-.075,1.3,.95,-R)
  })
  {const cv=D*.5;q.serve(1.3,cv+.95,cv-.95)}
 }
@@ -100,7 +100,7 @@ export function service(r,w,dU,door){
  prop('stamps',X0+.75,1.092,cv+.04,PI);prop('files_heap',X0+2.05,1.092,cv+.06,.15,{k:.75});prop('phone_desk',X0+3.2,1.092,cv+.02,PI);prop('files_heap',X0+4.35,1.092,cv+.05,-.2,{k:.7});prop('bell_brass',X0+1.4,1.092,cv-.08)
  const n=Math.floor((2*h-2.2)/.94);for(let i=0;i<n;i++){prop('almirah',-h+.6+i*.94,0,D-.32);if(i%2)prop('files_heap',-h+.55+i*.94,1.92,D-.3,.2*i,{k:.9});else prop('files_box',-h+.6+i*.94,1.92,D-.3)}solid(-h,-h+.13+n*.94,D-.56,D,1.95);prop('printer_big',h-.65,0,D-.45);q.box(h-.65,D-.45,.33,.32,1.05)
  for(const v of [1.5,2.8])for(const X of [-h+1.4,-h+3.4])q.wait(X,v,PI,0x4f7f74);prop('token_board',0,2.05,D-.075);prop('scanner_flat',X0+2.8,.77,cv+.3,PI);prop('reams',h-1.3,0,D-.3);q.box(h-1.3,D-.3,.17,.12,.3)
- prop('cooler_water',h-.35,0,3.4,-R);q.box(h-.35,3.4,.18,.18,1.2);q.frame(-h+.07,1.75,1.7,.5,.66,9,-1);q.frame(-h+.07,1.75,2.6,.5,.66,6,-1);prop('print_13',h-.076,1.75,2.4,-R,{k:[.5,.66,1]});prop('notice_stand',h-1.35,0,cv-1.1,-.2);prop('extinguisher',h-.07,1.35,1.65,-R);prop('switches',h-.075,1.3,.95,-R);prop('clock',h-1.9,2.3,D-.075);prop('fan',0,r.H-.05,3.0,.6)
+ prop('cooler_water',h-.35,0,3.4,-R);q.box(h-.35,3.4,.18,.18,1.2);q.frame(-h+.07,1.75,1.7,.5,.66,9,-1);q.frame(-h+.07,1.75,2.6,.5,.66,4,-1);prop('print_5',h-.076,1.75,2.4,-R,{k:[.5,.66,1]});prop('notice_stand',h-1.35,0,cv-1.1,-.2);prop('extinguisher',h-.07,1.35,1.65,-R);prop('switches',h-.075,1.3,.95,-R);prop('clock',h-1.9,2.3,D-.075);prop('fan',0,r.H-.05,3.0,.6)
  })
  q.serve(-h+.75+4.2-.6,cv+.95,cv-.95)
 }

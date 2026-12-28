@@ -11,47 +11,47 @@
   {
    "id": "RUN-01",
    "title": "One continuous run",
-   "state": "missing",
+   "state": "partial",
    "code": "",
    "test": "",
-   "next": ""
+   "next": "Unreal Engine is set aside by the owner"
   },
   {
    "id": "RUN-02",
    "title": "No review breaks, one final report",
-   "state": "missing",
+   "state": "verified",
    "code": "",
    "test": "",
-   "next": ""
+   "next": "One report at the end"
   },
   {
    "id": "RUN-03",
    "title": "Master brief stays active",
-   "state": "missing",
-   "code": "",
+   "state": "verified",
+   "code": "docs/TRACKER.md",
    "test": "",
    "next": ""
   },
   {
    "id": "RUN-04",
    "title": "Existing tools, no new spending",
-   "state": "missing",
-   "code": "",
-   "test": "",
+   "state": "verified",
+   "code": "docs/LICENSING.md, game/assets.json",
+   "test": "tools/assets.mjs",
    "next": ""
   },
   {
    "id": "RUN-05",
    "title": "Resume from the branch",
-   "state": "missing",
-   "code": "",
+   "state": "verified",
+   "code": "docs/TRACKER.md",
    "test": "",
    "next": ""
   },
   {
    "id": "RUN-06",
    "title": "Check checkout before edits",
-   "state": "missing",
+   "state": "verified",
    "code": "",
    "test": "",
    "next": ""
@@ -59,129 +59,129 @@
   {
    "id": "RUN-07",
    "title": "Inspect real launch path",
-   "state": "missing",
-   "code": "",
-   "test": "",
+   "state": "verified",
+   "code": "docs/ARCHITECTURE.md",
+   "test": "tools/browser.cjs",
    "next": ""
   },
   {
    "id": "RUN-08",
    "title": "Keep name, setting, both platforms",
-   "state": "missing",
+   "state": "verified",
    "code": "",
-   "test": "",
-   "next": ""
+   "test": "tools/browser.cjs, build.sh",
+   "next": "Never run on a phone"
   },
   {
    "id": "WORLD-01",
    "title": "Tailor, cyber cafe and poster story",
-   "state": "missing",
-   "code": "",
-   "test": "",
-   "next": ""
+   "state": "partial",
+   "code": "src/desk.js, src/cybercafe.js, src/studio.js",
+   "test": "check.cjs desk",
+   "next": "The poster hangs in a shop and is seen again after a save. Missing: tailor, garment fitted at a mirror, clip, the customer who asks and the sale next morning"
   },
   {
    "id": "WORLD-02",
    "title": "Hillside incident story, one incident id",
-   "state": "missing",
-   "code": "",
-   "test": "",
-   "next": ""
+   "state": "partial",
+   "code": "src/earth.js, src/works.js",
+   "test": "check.cjs earth, tools/earth-test.mjs",
+   "next": "Rain, settling, crews, diversion, resurfacing and one incident id are in. Missing: homestay guest and postal route that follow it"
   },
   {
    "id": "WORLD-03",
    "title": "One id, clock, money and inventory everywhere",
-   "state": "missing",
-   "code": "",
-   "test": "",
-   "next": ""
+   "state": "partial",
+   "code": "src/wallet.js, src/save.js",
+   "test": "node --test tools/unit.mjs, check.cjs desk, check.cjs together",
+   "next": "One clock, one ledger, payments once by id"
   },
   {
    "id": "WORLD-04",
    "title": "Teach by action",
-   "state": "missing",
-   "code": "",
-   "test": "",
+   "state": "partial",
+   "code": "src/counters.js, src/desk.js",
+   "test": "check.cjs desk, check.cjs shops",
    "next": ""
   },
   {
    "id": "WORLD-05",
    "title": "Versioned migrations and backup",
-   "state": "missing",
-   "code": "",
-   "test": "",
-   "next": ""
+   "state": "verified",
+   "code": "src/save.js",
+   "test": "node --test tools/unit.mjs",
+   "next": "Versions 1 to 6 open in 7. The last good copy is kept"
   },
   {
    "id": "EARTH-01",
    "title": "Terrain delta layer per tile",
-   "state": "missing",
-   "code": "",
-   "test": "",
+   "state": "verified",
+   "code": "src/earth.js, src/ground.js, src/works.js",
+   "test": "check.cjs earth, tools/earth-test.mjs",
    "next": ""
   },
   {
    "id": "EARTH-02",
    "title": "Soil, runoff, sediment, weathering",
-   "state": "missing",
-   "code": "",
-   "test": "",
+   "state": "verified",
+   "code": "src/earth.js, src/ground.js, src/works.js",
+   "test": "check.cjs earth, tools/earth-test.mjs",
    "next": ""
   },
   {
    "id": "EARTH-03",
    "title": "Calendar update with hysteresis",
-   "state": "missing",
-   "code": "",
-   "test": "",
+   "state": "verified",
+   "code": "src/earth.js, src/ground.js, src/works.js",
+   "test": "check.cjs earth, tools/earth-test.mjs",
    "next": ""
   },
   {
    "id": "EARTH-04",
    "title": "Subsidence, rockfall, slides",
-   "state": "missing",
-   "code": "",
-   "test": "",
+   "state": "verified",
+   "code": "src/earth.js, src/ground.js, src/works.js",
+   "test": "check.cjs earth, tools/earth-test.mjs",
    "next": ""
   },
   {
    "id": "EARTH-05",
    "title": "Normals, collision, traffic closures together",
-   "state": "missing",
-   "code": "",
-   "test": "",
+   "state": "verified",
+   "code": "src/earth.js, src/ground.js, src/works.js",
+   "test": "check.cjs earth, tools/earth-test.mjs",
    "next": ""
   },
   {
    "id": "EARTH-06",
    "title": "Optional earthquakes, calm mode",
-   "state": "missing",
-   "code": "",
-   "test": "",
+   "state": "verified",
+   "code": "src/earth.js, src/ground.js, src/works.js",
+   "test": "check.cjs earth, tools/earth-test.mjs",
    "next": ""
   },
   {
    "id": "EARTH-07",
    "title": "Structure condition",
-   "state": "missing",
-   "code": "",
-   "test": "",
-   "next": ""
+   "state": "partial",
+   "code": "src/earth.js, src/ground.js, src/works.js",
+   "test": "check.cjs earth, tools/earth-test.mjs",
+   "next": "Damage to a building is a number and a notice, not cracks you can walk up to"
   },
   {
    "id": "EARTH-08",
    "title": "Restoration work",
-   "state": "missing",
-   "code": "",
-   "test": "",
+   "state": "verified",
+   "code": "src/earth.js, src/ground.js, src/works.js",
+   "test": "check.cjs earth, tools/earth-test.mjs",
    "next": ""
   },
   {
    "id": "EARTH-09",
    "title": "Ten-year determinism test",
-   "state": "missing",
-   "code": "",
-   "test": "",
+   "state": "verified",
+   "code": "src/earth.js, src/ground.js, src/works.js",
+   "test": "check.cjs earth, tools/earth-test.mjs",
    "next": ""
   },
   {
@@ -190,7 +190,7 @@
    "state": "missing",
    "code": "",
    "test": "",
-   "next": ""
+   "next": "Next"
   },
   {
    "id": "BUILD-02",
@@ -198,7 +198,7 @@
    "state": "missing",
    "code": "",
    "test": "",
-   "next": ""
+   "next": "After BUILD-01"
   },
   {
    "id": "BUILD-03",
@@ -206,7 +206,7 @@
    "state": "missing",
    "code": "",
    "test": "",
-   "next": ""
+   "next": "After BUILD-01"
   },
   {
    "id": "BUILD-04",
@@ -214,7 +214,7 @@
    "state": "missing",
    "code": "",
    "test": "",
-   "next": ""
+   "next": "After BUILD-01"
   },
   {
    "id": "BUILD-05",
@@ -222,7 +222,7 @@
    "state": "missing",
    "code": "",
    "test": "",
-   "next": ""
+   "next": "After BUILD-01"
   },
   {
    "id": "BUILD-06",
@@ -230,7 +230,7 @@
    "state": "missing",
    "code": "",
    "test": "",
-   "next": ""
+   "next": "After BUILD-01"
   },
   {
    "id": "BUILD-07",
@@ -238,7 +238,7 @@
    "state": "missing",
    "code": "",
    "test": "",
-   "next": ""
+   "next": "After BUILD-01"
   },
   {
    "id": "BUILD-08",
@@ -246,7 +246,7 @@
    "state": "missing",
    "code": "",
    "test": "",
-   "next": ""
+   "next": "After BUILD-01"
   },
   {
    "id": "BUILD-09",
@@ -254,127 +254,127 @@
    "state": "missing",
    "code": "",
    "test": "",
-   "next": ""
+   "next": "After BUILD-01"
   },
   {
    "id": "DESK-01",
    "title": "One fictional desktop",
-   "state": "missing",
-   "code": "",
-   "test": "",
-   "next": ""
+   "state": "partial",
+   "code": "src/desk.js, src/pahad.js",
+   "test": "check.cjs desk",
+   "next": "Computers work in the cyber cafe, at its counter and at home. Not at the homestay, print shop, workshop or municipal counters"
   },
   {
    "id": "DESK-02",
    "title": "Enterable cyber cafe",
-   "state": "missing",
-   "code": "",
-   "test": "",
+   "state": "verified",
+   "code": "src/offices.js, src/cybercafe.js",
+   "test": "check.cjs desk",
    "next": ""
   },
   {
    "id": "DESK-03",
    "title": "Terminal booking and sessions",
-   "state": "missing",
-   "code": "",
-   "test": "",
+   "state": "verified",
+   "code": "src/sessions.js, src/cybercafe.js",
+   "test": "check.cjs desk",
    "next": ""
   },
   {
    "id": "DESK-04",
    "title": "In-world monitor bound to screen",
-   "state": "missing",
-   "code": "",
-   "test": "",
+   "state": "verified",
+   "code": "src/desk.js, src/pahad.js",
+   "test": "check.cjs desk",
    "next": ""
   },
   {
    "id": "DESK-05",
    "title": "File manager",
-   "state": "missing",
-   "code": "",
-   "test": "",
+   "state": "verified",
+   "code": "src/desk.js, src/pahad.js",
+   "test": "check.cjs desk",
    "next": ""
   },
   {
    "id": "DESK-06",
    "title": "Email",
-   "state": "missing",
-   "code": "",
-   "test": "",
-   "next": ""
+   "state": "partial",
+   "code": "src/desk.js, src/pahad.js",
+   "test": "check.cjs desk",
+   "next": "No municipal office that returns an application"
   },
   {
    "id": "DESK-07",
    "title": "Browser and search",
-   "state": "missing",
-   "code": "",
-   "test": "",
+   "state": "verified",
+   "code": "src/townweb.js",
+   "test": "check.cjs desk",
    "next": ""
   },
   {
    "id": "DESK-08",
    "title": "Video, social, creator, market",
-   "state": "missing",
-   "code": "",
-   "test": "",
-   "next": ""
+   "state": "partial",
+   "code": "src/desk.js, src/pahad.js",
+   "test": "check.cjs desk",
+   "next": "The market works. Video site, social page and creator dashboard are thin, and the phone does not show them"
   },
   {
    "id": "DESK-09",
    "title": "Two computer games",
-   "state": "missing",
-   "code": "",
-   "test": "",
+   "state": "verified",
+   "code": "src/puzzles.js",
+   "test": "check.cjs desk",
    "next": ""
   },
   {
    "id": "DESK-10",
    "title": "Design software",
-   "state": "missing",
-   "code": "",
-   "test": "",
+   "state": "verified",
+   "code": "src/studio.js",
+   "test": "check.cjs desk",
    "next": ""
   },
   {
    "id": "DESK-11",
    "title": "Scanner and printer",
-   "state": "missing",
-   "code": "",
-   "test": "",
-   "next": ""
+   "state": "partial",
+   "code": "src/desk.js, src/pahad.js",
+   "test": "check.cjs desk",
+   "next": "Handing a printed sheet to a person is written but not offered"
   },
   {
    "id": "DESK-12",
    "title": "Bounded coding environment",
-   "state": "missing",
-   "code": "",
-   "test": "",
+   "state": "verified",
+   "code": "src/script.js",
+   "test": "check.cjs desk",
    "next": ""
   },
   {
    "id": "DESK-13",
    "title": "Offline and synthetic only",
-   "state": "missing",
-   "code": "",
-   "test": "",
+   "state": "verified",
+   "code": "src/desk.js, src/pahad.js",
+   "test": "check.cjs desk",
    "next": ""
   },
   {
    "id": "DESK-14",
    "title": "Two-character terminal test",
-   "state": "missing",
-   "code": "",
-   "test": "",
+   "state": "verified",
+   "code": "src/desk.js, src/pahad.js",
+   "test": "check.cjs desk",
    "next": ""
   },
   {
    "id": "DESK-15",
    "title": "Attendant console (order text cut off here)",
-   "state": "missing",
-   "code": "",
-   "test": "",
-   "next": ""
+   "state": "partial",
+   "code": "src/desk.js, src/pahad.js",
+   "test": "check.cjs desk",
+   "next": "The text of the order ends here"
   }
  ]
 }

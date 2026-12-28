@@ -2,7 +2,7 @@
 
 Written by `node tools/inventory.mjs` from the files themselves. Every piece below is original work, modelled by the Blender Python in `tools/blender/`, kept as an editable `.blend` and exported to the GLB the game loads. Sizes are width × height × depth in metres. "Used in" lists the source files that name the piece; a dash means it is built but not placed yet.
 
-**396 models, 1,438,116 triangles.** Built but not placed: bed_double, bed_double_b, bedside, curtain_drawn, table_desk, tray_steel, bag_duffel, bench_steel, sack_jute, suitcase, blind_roller, bolster, panel_relief.
+**396 models, 1,618,094 triangles.** Built but not placed: bed_double, bed_double_b, bedside, curtain_drawn, table_desk, tray_steel, bag_duffel, bench_steel, sack_jute, suitcase, blind_roller, bolster, panel_relief.
 
 ## Homes, hotel and shared furniture
 
@@ -11,7 +11,7 @@ Source `tools/blender/props_home.py` and `blender/props-home.blend`, runtime `pr
 | Piece | Size (m) | Triangles | Used in |
 |---|---|---|---|
 | armchair | 0.89 × 0.89 × 0.90 | 2,948 | civic.js, goods.js, offices.js |
-| basin | 0.52 × 0.98 × 0.46 | 1,388 | civic.js, homes.js |
+| basin | 0.52 × 0.98 × 0.46 | 1,388 | civic.js, homes.js, plots.js |
 | batten | 1.20 × 0.06 × 0.05 | 372 | civic.js, goods.js, homes.js, interiors.js |
 | bed_double | 1.89 × 1.11 × 2.07 | 9,984 | – |
 | bed_double_b | 1.90 × 1.10 × 2.14 | 10,108 | – |
@@ -26,7 +26,7 @@ Source `tools/blender/props_home.py` and `blender/props-home.blend`, runtime `pr
 | bucket | 0.40 × 0.37 × 0.33 | 892 | goods.js, homes.js, offices.js |
 | bulkhead | 0.26 × 0.06 × 0.26 | 448 | homes.js |
 | bun | 0.08 × 0.07 × 0.08 | 224 | goods.js, interiors.js |
-| cabinet_low | 1.42 × 0.65 × 0.48 | 1,764 | homes.js |
+| cabinet_low | 1.42 × 0.65 × 0.48 | 1,764 | homes.js, plots.js |
 | cake | 0.06 × 0.07 × 0.11 | 340 | interiors.js |
 | cake_b | 0.07 × 0.06 × 0.11 | 564 | interiors.js |
 | cakewhole | 0.30 × 0.12 × 0.30 | 1,616 | goods.js, interiors.js |
@@ -39,7 +39,7 @@ Source `tools/blender/props_home.py` and `blender/props-home.blend`, runtime `pr
 | clock_hour | 0.01 × 0.07 × 0.00 | 12 | main.js |
 | clock_minute | 0.01 × 0.11 × 0.00 | 12 | main.js |
 | coat | 0.57 × 0.83 × 0.11 | 1,536 | homes.js, interiors.js |
-| commode | 0.42 × 0.83 × 0.63 | 1,712 | homes.js |
+| commode | 0.42 × 0.83 × 0.63 | 1,712 | homes.js, plots.js |
 | cooker | 0.36 × 0.18 × 0.23 | 948 | goods.js, homes.js |
 | cup | 0.15 × 0.07 × 0.15 | 964 | goods.js, interiors.js, offices.js |
 | curtain_bunch | 0.36 × 2.00 × 0.11 | 2,700 | homes.js |
@@ -47,10 +47,10 @@ Source `tools/blender/props_home.py` and `blender/props-home.blend`, runtime `pr
 | curtain_tied | 0.64 × 2.05 × 0.11 | 2,744 | homes.js |
 | curtain_ward | 2.22 × 1.70 × 0.09 | 4,404 | civic.js |
 | cushion | 0.43 × 0.18 × 0.43 | 684 | homes.js, interiors.js |
-| cylinder_gas | 0.34 × 0.70 × 0.32 | 1,104 | homes.js |
+| cylinder_gas | 0.34 × 0.70 × 0.32 | 1,104 | homes.js, plots.js |
 | desk_office | 1.40 × 0.75 × 0.68 | 1,620 | civic.js, offices.js |
 | dishrack | 0.43 × 0.21 × 0.21 | 1,600 | homes.js, interiors.js |
-| divan | 1.95 × 0.78 × 0.79 | 3,056 | homes.js |
+| divan | 1.95 × 0.78 × 0.79 | 3,056 | homes.js, plots.js |
 | drawers_base | 0.55 × 0.80 × 0.58 | 536 | homes.js, interiors.js |
 | espresso | 0.77 × 0.47 × 0.63 | 3,076 | interiors.js |
 | fan | 1.18 × 0.38 × 1.03 | 1,160 | civic.js, goods.js, homes.js, offices.js |
@@ -86,13 +86,13 @@ Source `tools/blender/props_home.py` and `blender/props-home.blend`, runtime `pr
 | print_10 | 1.00 × 1.00 × 0.00 | 2 | homes.js, interiors.js |
 | print_11 | 1.00 × 1.00 × 0.00 | 2 | homes.js, interiors.js |
 | print_12 | 1.00 × 1.00 × 0.00 | 2 | homes.js, interiors.js |
-| print_13 | 1.00 × 1.00 × 0.00 | 2 | homes.js, interiors.js, offices.js |
+| print_13 | 1.00 × 1.00 × 0.00 | 2 | homes.js, interiors.js |
 | print_14 | 1.00 × 1.00 × 0.00 | 2 | homes.js, interiors.js |
 | print_15 | 1.00 × 1.00 × 0.00 | 2 | homes.js, interiors.js |
 | print_2 | 1.00 × 1.00 × 0.00 | 2 | homes.js, interiors.js |
 | print_3 | 1.00 × 1.00 × 0.00 | 2 | homes.js, interiors.js |
 | print_4 | 1.00 × 1.00 × 0.00 | 2 | homes.js, interiors.js |
-| print_5 | 1.00 × 1.00 × 0.00 | 2 | homes.js, interiors.js |
+| print_5 | 1.00 × 1.00 × 0.00 | 2 | homes.js, interiors.js, offices.js |
 | print_6 | 1.00 × 1.00 × 0.00 | 2 | homes.js, interiors.js |
 | print_7 | 1.00 × 1.00 × 0.00 | 2 | homes.js, interiors.js |
 | print_8 | 1.00 × 1.00 × 0.00 | 2 | homes.js, interiors.js |
@@ -112,7 +112,7 @@ Source `tools/blender/props_home.py` and `blender/props-home.blend`, runtime `pr
 | speaker | 0.30 × 0.54 × 0.28 | 724 | calls.js, game.js, homes.js, phone.js |
 | switches | 0.15 × 0.09 × 0.02 | 732 | civic.js, goods.js, homes.js, interiors.js, offices.js |
 | table_desk | 1.20 × 0.75 × 0.57 | 1,256 | – |
-| table_low | 0.52 × 0.41 × 0.92 | 1,054 | civic.js, goods.js, homes.js, offices.js |
+| table_low | 0.52 × 0.41 × 0.92 | 1,054 | civic.js, goods.js, homes.js, offices.js, plots.js |
 | table_round | 0.84 × 0.74 × 0.84 | 1,168 | homes.js, interiors.js, residence.js |
 | thali | 0.28 × 0.02 × 0.28 | 432 | goods.js, homes.js |
 | toiletries | 0.23 × 0.17 × 0.07 | 524 | civic.js, homes.js, interiors.js, residence.js |
@@ -125,9 +125,9 @@ Source `tools/blender/props_home.py` and `blender/props-home.blend`, runtime `pr
 | tv_old | 0.70 × 0.50 × 0.43 | 1,228 | homes.js |
 | tyre | 0.65 × 0.18 × 0.65 | 1,936 | homes.js, interiors.js, offices.js |
 | umbrella | 0.12 × 0.86 × 0.09 | 300 | civic.js, interiors.js |
-| unit_base | 0.55 × 0.81 × 0.58 | 648 | civic.js, homes.js, interiors.js |
+| unit_base | 0.55 × 0.81 × 0.58 | 648 | civic.js, homes.js, interiors.js, plots.js |
 | vase | 0.12 × 0.26 × 0.13 | 1,878 | civic.js, homes.js, interiors.js, residence.js |
-| wardrobe | 1.27 × 2.27 × 0.63 | 3,688 | homes.js |
+| wardrobe | 1.27 × 2.27 × 0.63 | 3,688 | homes.js, plots.js |
 | wheel_steel | 0.65 × 0.18 × 0.65 | 2,680 | interiors.js |
 | worktop | 1.00 × 0.04 × 0.62 | 188 | civic.js, homes.js, interiors.js |
 
@@ -275,7 +275,7 @@ Source `tools/blender/props_civic.py` and `blender/props-civic.blend`, runtime `
 
 ## Naini Crest residence and Hotel Mall Crescent
 
-Source `tools/blender/props_lux.py` and `blender/props-lux.blend`, runtime `props-lux.glb` (3100 kB, 71 pieces, 249,182 triangles).
+Source `tools/blender/props_lux.py` and `blender/props-lux.blend`, runtime `props-lux.glb` (3101 kB, 71 pieces, 249,182 triangles).
 
 | Piece | Size (m) | Triangles | Used in |
 |---|---|---|---|
@@ -283,7 +283,7 @@ Source `tools/blender/props_lux.py` and `blender/props-lux.blend`, runtime `prop
 | ac_split | 0.96 × 0.30 × 0.21 | 528 | interiors.js, offices.js, residence.js |
 | art_aipan | 0.99 × 1.42 × 0.05 | 1,064 | interiors.js, residence.js |
 | art_ridges | 0.99 × 1.42 × 0.05 | 1,064 | interiors.js, residence.js |
-| bed_lux | 2.12 × 1.18 × 2.32 | 29,312 | interiors.js, residence.js |
+| bed_lux | 2.26 × 1.18 × 2.35 | 29,312 | interiors.js, residence.js |
 | bench_bed | 1.53 × 0.46 × 0.51 | 5,712 | offices.js, residence.js |
 | blind_roller | 1.00 × 0.79 × 0.06 | 248 | – |
 | bolster | 0.64 × 0.20 × 0.20 | 384 | – |
@@ -432,15 +432,15 @@ Source `tools/blender/vehicles.py`, three levels of detail each.
 
 | Vehicle | Runtime file | kB | Parts | Triangles, all levels |
 |---|---|---|---|---|
-| bike | ride-bike.glb | 1653 | 18 | 41,336 |
-| bus | ride-bus.glb | 3029 | 24 | 73,481 |
-| erick | ride-erick.glb | 1401 | 21 | 34,769 |
-| pickup | ride-pickup.glb | 2071 | 24 | 55,926 |
-| police | ride-police.glb | 3585 | 36 | 90,987 |
-| scooter | ride-scooter.glb | 1059 | 18 | 28,905 |
-| sedan | ride-sedan.glb | 2959 | 36 | 76,562 |
-| suv | ride-suv.glb | 3359 | 36 | 85,723 |
-| taxi | ride-taxi.glb | 2879 | 36 | 74,363 |
+| bike | ride-bike.glb | 195 | 6 | 30,192 |
+| bus | ride-bus.glb | 687 | 8 | 120,430 |
+| erick | ride-erick.glb | 215 | 7 | 34,018 |
+| pickup | ride-pickup.glb | 252 | 8 | 52,342 |
+| police | ride-police.glb | 724 | 12 | 126,015 |
+| scooter | ride-scooter.glb | 179 | 6 | 29,276 |
+| sedan | ride-sedan.glb | 655 | 12 | 114,285 |
+| suv | ride-suv.glb | 696 | 12 | 120,970 |
+| taxi | ride-taxi.glb | 661 | 12 | 114,502 |
 
 ## Materials
 

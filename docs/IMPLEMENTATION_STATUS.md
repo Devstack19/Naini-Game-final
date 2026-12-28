@@ -13,6 +13,7 @@ What is left of the briefs, by requirement number: [TRACKER.md](TRACKER.md). Tes
 | Naini Crest, a 208 m² furnished lakeside residence with swing, dining kitchen, library, dressing room and bath, let by the night | Working | `shops` check, seen |
 | Modelled windows, sills, shopfronts, awnings, tanks and street furniture near the player | Working | Seen |
 | Volumetric clouds, sun, moon and stars, seven weathers, wet ground, lying snow | Working | Every weather at every hour in `story`, seen |
+| Nine vehicles rebuilt in Blender: dashboards, seats, belts, pedals, recessed lamps, engine bay, three levels of detail each | Working | Seen in Blender and in the game |
 | Lake with waves, reflections and shallows, modelled rowing boats | Working | `journey boat`, seen |
 | Dust in sunbeams, steam from hot drinks, wet footprints indoors, curtains that stir, running wall clocks, televisions with programmes | Working | Seen in part. Movement was not watched on a real screen |
 | Five graphics levels: Low, Medium, High, Ultra, Cinematic | Working | Speed not measured since the new models went in |
@@ -23,7 +24,7 @@ What is left of the briefs, by requirement number: [TRACKER.md](TRACKER.md). Tes
 | Phone with calls, messages, diary, camera, wallet, map search, weather, radio and more | Working | `day` and unit checks, seen |
 | Shop stock, gifts, bank, hired and owned vehicles, driving tests, companions, running a cafe | Working | `trade` |
 | Hospital with lift and ward, 108 ambulance, school, cinema, weekly events, chance meetings, daily routines of named people | Working | `civic` |
-| Police post, post office, bank, visitor centre, service centre, cyber cafe, fire station, gallery, vehicle showroom | Working | `shops`. The cyber cafe's computers cannot be used yet |
+| Police post, post office, bank, visitor centre, service centre, cyber cafe, fire station, gallery, vehicle showroom | Working | `shops`. The computers of the cyber cafe run Pahad Desk, `desk` |
 | Bus with timetable and stand, boats, ropeway, zoo, golf, temple, market, Thandi Sadak | Working | `journey`, `hill`, `estate`, `lakefront` |
 | Ground that changes: soaked slopes, slides, settling roads, tremors, repair crews and diversions | Working | `earth`, `earth-test.mjs`. An invented model. It says nothing about real slopes or real safety |
 | Tourism, driving and creator modes, film camera, key remapping, reading aids | Working | `modes` |
@@ -40,4 +41,4 @@ What is left of the briefs, by requirement number: [TRACKER.md](TRACKER.md). Tes
 - Bots still bump a kerb or wall now and then on narrow hill roads, and 35 known map faults are listed in `map-audit.json`.
 - The phone is a panel on the screen, not an object in the hand.
 - Thirteen finished models have no place in the game yet. They are named in the inventory.
-- Not started: building and renovating houses, the computers in the cyber cafe. Unreal Engine is set aside until the owner is back at their desktop. The `.blend` files are kept for it.
+- Not started: building and renovating houses. Unreal Engine is set aside until the owner is back at their desktop. The `.blend` files are kept for it.

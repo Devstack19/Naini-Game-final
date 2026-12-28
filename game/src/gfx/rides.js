@@ -2,6 +2,7 @@
 // crumple zones drawn in the vertex shader, and the anchor points that hold a driver or rider.
 import * as T from 'three'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
+import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {paintSkin,glassSkin} from './skins.js'
 import {U,recipe} from './core.js'
@@ -58,11 +59,18 @@ function bay(w,from,to,top,electric){
 }
 const NAMES=['suv','taxi','sedan','bus','bike','scooter','police','erick','pickup']
 export async function loadRides(stage){
- const q=stage.q,small=q.name==='low'||q.name==='medium',loader=new GLTFLoader(),models={}
+ const q=stage.q,small=q.name==='low'||q.name==='medium',loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),models={}
+ // tools/packrides.mjs stores small whole numbers; dents, wipers and the bonnet cut want metres.
+ const plain=(o,a)=>{
+  if(a.position.array instanceof Float32Array&&a.surf.array instanceof Float32Array)return
+  const n=a.position.count,v=new T.Vector3(),P=new Float32Array(n*3),N=new Float32Array(n*3),F=new Float32Array(n*3),nm=new T.Matrix3().getNormalMatrix(o.matrixWorld)
+  for(let i=0;i<n;i++){v.fromBufferAttribute(a.position,i).applyMatrix4(o.matrixWorld).toArray(P,i*3);v.fromBufferAttribute(a.normal,i).applyMatrix3(nm).normalize().toArray(N,i*3);F[i*3]=a.surf.getX(i)/255;F[i*3+1]=a.surf.getY(i)/255;F[i*3+2]=a.surf.getZ(i)/16}
+  a.position=new T.BufferAttribute(P,3);a.normal=new T.BufferAttribute(N,3);a.surf=new T.BufferAttribute(F,3)
+ }
  await Promise.all(NAMES.map(async n=>{
-  const g=(await loader.loadAsync(`ride-${n}.glb`)).scene,m={parts:{},info:null};g.traverse(o=>{
+  const g=(await loader.loadAsync(`ride-${n}.glb`)).scene,m={parts:{},info:null};g.updateMatrixWorld(true);g.traverse(o=>{
    if(o.userData.ride)m.info=JSON.parse(o.userData.ride)
-   const k=o.isMesh&&/^(body|steer|fork|wheel\d|door\d)(paint|trim|glass)(\d)/.exec(o.name);if(k){const a=o.geometry.attributes;a.surf=a._surf||a._SURF;delete a._surf;delete a._SURF;delete a.uv;o.geometry.computeBoundingSphere();((m.parts[k[1]]??={})[k[2]]??=[])[+k[3]]=o.geometry}
+   const k=o.isMesh&&/^(body|steer|fork|wheel\d|door\d)(paint|trim|glass)(\d)/.exec(o.name);if(k){const a=o.geometry.attributes;a.surf=a._surf||a._SURF;delete a._surf;delete a._SURF;delete a.uv;plain(o,a);o.geometry.computeBoundingBox();o.geometry.computeBoundingSphere();((m.parts[k[1]]??={})[k[2]]??=[])[+k[3]]=o.geometry}
   });models[n]=m
   // With the doors shut a car is one body; the hinged pieces only take over while a door is moving.
   if(m.parts.door0){m.parts.shut={};for(const k of Object.keys(m.parts.body))m.parts.shut[k]=m.parts.body[k].map((g,l)=>{const j=mergeGeometries([g,m.parts.door0[k]?.[l],m.parts.door1[k]?.[l]].filter(Boolean));j.computeBoundingSphere();return j})}
@@ -83,7 +91,13 @@ export async function loadRides(stage){
   return recipe(m,'ride-trim'+dented,s=>{
    s.uniforms.lamp=u.lamp;s.uniforms.siren=u.siren;s.vertexShader='attribute vec3 surf;varying vec3 vSurf,vAt;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSurf=surf;vAt=position;')
    s.fragmentShader=HEAD+'varying vec3 vAt;\n'+s.fragmentShader.replace('#include <roughnessmap_fragment>','float rough=vSurf.x;float roughnessFactor=rough;').replace('#include <metalnessmap_fragment>',`float metalnessFactor=vSurf.y;
- float id=floor(vSurf.z+.5);{float dust=${dented?'smoothstep(.55,.12,vAt.y+vnoise(vAt.xz*7.)*.2)*.45':'.10+.16*vnoise(vAt.zy*9.)'}*step(id,.5);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.165,.125),dust);roughnessFactor=mix(roughnessFactor,.92,dust);metalnessFactor*=1.-dust;}`)
+ float id=floor(vSurf.z+.5);{float dust=${dented?'smoothstep(.55,.12,vAt.y+vnoise(vAt.xz*7.)*.2)*.45':'.10+.16*vnoise(vAt.zy*9.)'}*step(id,.5);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.165,.125),dust);roughnessFactor=mix(roughnessFactor,.92,dust);metalnessFactor*=1.-dust;}
+ // Cloth is woven and moulded plastic has a grain. Both fade out before the threads are finer than the picture.
+ float weft=0.;vec2 thread=vec2(0.);if(id>8.5){vec3 face_=abs(cross(dFdx(vAt),dFdy(vAt)));vec2 p=face_.x>max(face_.y,face_.z)?vAt.zy:face_.y>face_.z?vAt.xz:vAt.xy;
+  if(id<9.5){vec2 q=p*430.;float f=1.-smoothstep(.22,.62,max(fwidth(q.x),fwidth(q.y)));vec2 c=floor(q),e=fract(q)-.5;float over_=mod(c.x+c.y,2.);weft=(over_>.5?1.-4.*e.x*e.x:1.-4.*e.y*e.y)*f;diffuseColor.rgb*=mix(1.,.62+.62*weft*(.8+.4*hash12(c)),f)*(.90+.20*vnoise(p*38.));thread=(over_>.5?vec2(e.x,0.):vec2(0.,e.y))*f*.9;}
+  else{vec2 q=p*620.;float f=1.-smoothstep(.25,.75,max(fwidth(q.x),fwidth(q.y))),a=vnoise(q),b=vnoise(q+vec2(.35,0.)),c=vnoise(q+vec2(0.,.35));thread=vec2(b-a,c-a)*f*.75;roughnessFactor=clamp(roughnessFactor*(.92+.18*vnoise(p*21.)),.05,1.);diffuseColor.rgb*=.94+.12*vnoise(p*9.);}}`)
+    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+ if(id>8.5)normal=normalize(normal+vec3(thread,0.));`)
     .replace('#include <emissivemap_fragment>',`{vec3 e=vec3(0.),d=diffuseColor.rgb;if(id==1.)e=vec3(1.,.93,.80)*lamp.x*34.;else if(id==2.)e=vec3(1.,.035,.02)*(lamp.y*1.6+lamp.z*13.);else if(id==3.)e=d.g>.5?d*(.05+2.6*lamp.x):vec3(1.,.34,.03)*lamp.w*13.;else if(id==6.)e=vec3(.35,.8,.75)*.35*lamp.x;else if(id==7.)e=vec3(1.,.03,.02)*siren.x*24.;else if(id==8.)e=vec3(.04,.16,1.)*siren.y*30.;totalEmissiveRadiance=e;}`)
    if(dented)crumple(s,u)
   },{SNOWPROOF:'.5'})
