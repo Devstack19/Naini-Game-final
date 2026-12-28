@@ -17,7 +17,7 @@ function part(geo,test){
 }
 const METAL=new T.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:.25}),DARK=new T.MeshStandardMaterial({color:0x0c0d0e,roughness:.7}),UNDERSIDE=new T.MeshStandardMaterial({color:0x33383b,roughness:.9,side:T.BackSide})
 // Cut a mesh along planes. What lies inside all of them comes back first, the rest second, with clean edges.
-function cut(geo,planes){
+function cut(geo,planes,up=false){ // `up`: only what faces the sky is taken out, not the wheel arches underneath
  const names=Object.keys(geo.attributes),A=names.map(k=>geo.attributes[k]),N=A.map(a=>a.itemSize),I=geo.index,at=names.indexOf('position')
  const read=i=>A.map((a,k)=>Array.from({length:N[k]},(_,c)=>a.getComponent(i,c))),mix=(p,q,t)=>p.map((v,k)=>v.map((n,c)=>n+(q[k][c]-n)*t)),inside=[],rest=[]
  const fan=(out,poly)=>{for(let i=2;i<poly.length;i++)out.push(poly[0],poly[i-1],poly[i])}
@@ -28,7 +28,7 @@ function cut(geo,planes){
    for(let k=0;k<poly.length;k++){const n=(k+1)%poly.length;(d[k]>=0?a:b).push(poly[k]);if(d[k]>=0!==d[n]>=0){const m=mix(poly[k],poly[n],d[k]/(d[k]-d[n]));a.push(m);b.push(m)}}
    if(b.length>2)fan(rest,b);poly=a;if(poly.length<3)break
   }
-  if(poly.length>2)fan(inside,poly)
+  if(poly.length>2){const [p,q,r]=[0,1,2].map(k=>poly[k][at]),a=q.map((v,k)=>v-p[k]),b=r.map((v,k)=>v-p[k]),n=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];fan(up&&n[1]<.2*Math.hypot(...n)?rest:inside,poly)}
  }
  return [inside,rest].map(v=>{const g=new T.BufferGeometry();names.forEach((k,j)=>{const out=new Float32Array(v.length*N[j]);v.forEach((q,i)=>out.set(q[j],i*N[j]));g.setAttribute(k,new T.BufferAttribute(out,N[j]))});g.boundingSphere=geo.boundingSphere;g.boundingBox=geo.boundingBox;return g})
 }
@@ -94,8 +94,9 @@ export async function loadRides(stage){
  float id=floor(vSurf.z+.5);{float dust=${dented?'smoothstep(.55,.12,vAt.y+vnoise(vAt.xz*7.)*.2)*.45':'.10+.16*vnoise(vAt.zy*9.)'}*step(id,.5);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.165,.125),dust);roughnessFactor=mix(roughnessFactor,.92,dust);metalnessFactor*=1.-dust;}
  // Cloth is woven and moulded plastic has a grain. Both fade out before the threads are finer than the picture.
  float weft=0.;vec2 thread=vec2(0.);if(id>8.5){vec3 face_=abs(cross(dFdx(vAt),dFdy(vAt)));vec2 p=face_.x>max(face_.y,face_.z)?vAt.zy:face_.y>face_.z?vAt.xz:vAt.xy;
-  if(id<9.5){vec2 q=p*430.;float f=1.-smoothstep(.22,.62,max(fwidth(q.x),fwidth(q.y)));vec2 c=floor(q),e=fract(q)-.5;float over_=mod(c.x+c.y,2.);weft=(over_>.5?1.-4.*e.x*e.x:1.-4.*e.y*e.y)*f;diffuseColor.rgb*=mix(1.,.62+.62*weft*(.8+.4*hash12(c)),f)*(.90+.20*vnoise(p*38.));thread=(over_>.5?vec2(e.x,0.):vec2(0.,e.y))*f*.9;}
-  else{vec2 q=p*620.;float f=1.-smoothstep(.25,.75,max(fwidth(q.x),fwidth(q.y))),a=vnoise(q),b=vnoise(q+vec2(.35,0.)),c=vnoise(q+vec2(0.,.35));thread=vec2(b-a,c-a)*f*.75;roughnessFactor=clamp(roughnessFactor*(.92+.18*vnoise(p*21.)),.05,1.);diffuseColor.rgb*=.94+.12*vnoise(p*9.);}}`)
+  if(id<9.5){vec2 q=p*430.;float f=1.-smoothstep(.22,.62,max(fwidth(q.x),fwidth(q.y)));vec2 c=floor(q),e=fract(q)-.5;float over_=mod(c.x+c.y,2.);weft=(over_>.5?1.-4.*e.x*e.x:1.-4.*e.y*e.y)*f;diffuseColor.rgb*=mix(1.,.62+.62*weft*(.8+.4*hash12(c)),f)*(.96+.08*vnoise(p*90.));thread=(over_>.5?vec2(e.x,0.):vec2(0.,e.y))*f*.9;}
+  else{vec2 q=p*620.;float f=1.-smoothstep(.25,.75,max(fwidth(q.x),fwidth(q.y))),a=vnoise(q),b=vnoise(q+vec2(.35,0.)),c=vnoise(q+vec2(0.,.35));thread=vec2(b-a,c-a)*f*.75;roughnessFactor=clamp(roughnessFactor*(.92+.18*vnoise(p*21.)),.05,1.);diffuseColor.rgb*=.97+.06*vnoise(p*40.);}
+  diffuseColor.rgb*=.66;}`) // under a roof little of the sky gets in
     .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
  if(id>8.5)normal=normalize(normal+vec3(thread,0.));`)
     .replace('#include <emissivemap_fragment>',`{vec3 e=vec3(0.),d=diffuseColor.rgb;if(id==1.)e=vec3(1.,.93,.80)*lamp.x*34.;else if(id==2.)e=vec3(1.,.035,.02)*(lamp.y*1.6+lamp.z*13.);else if(id==3.)e=d.g>.5?d*(.05+2.6*lamp.x):vec3(1.,.34,.03)*lamp.w*13.;else if(id==6.)e=vec3(.35,.8,.75)*.35*lamp.x;else if(id==7.)e=vec3(1.,.03,.02)*siren.x*24.;else if(id==8.)e=vec3(.04,.16,1.)*siren.y*30.;totalEmissiveRadiance=e;}`)
@@ -128,8 +129,8 @@ export async function loadRides(stage){
   const edges=F&&(()=>{const [W,L,A,,belt]=F,zf=-L*.93,zm=-(A+.10),zb=-(A+.035)
    // The wings are cut once for each side, so a triangle over the middle line is still cut straight.
    const wing=(e,f)=>(x,y,z)=>{const [x0,z0,x1,z1]=f;return (x0+(x1-x0)*(z-z0)/(z1-z0))-e*x}
-   const a=[W*.66,zf,W*.80,zm],b=[W*.80,zm,W*.58,zb];return [(x,y,z)=>z-zf,(x,y,z)=>zb-z,(x,y)=>y-(belt-.36),...[-1,1].flatMap(e=>[wing(e,a),wing(e,b)])]})()
-  const lifted=new WeakMap(),panel=geo=>{if(!lids.has(geo))lids.set(geo,cut(geo,edges));return lids.get(geo)}
+   const a=[W*.53,zf,W*.80,zm],b=[W*.80,zm,W*.58,zb];return [(x,y,z)=>z-zf,(x,y,z)=>zb-z,(x,y)=>y-(belt-.36),...[-1,1].flatMap(e=>[wing(e,a),wing(e,b)])]})()
+  const lifted=new WeakMap(),panel=geo=>{if(!lids.has(geo))lids.set(geo,cut(geo,edges,true));return lids.get(geo)}
   // Liner sheets hang under the paint in the trim and the glass. They go while the bonnet is up.
   const lined=geo=>{if(!lifted.has(geo))lifted.set(geo,cut(geo,[...edges.slice(0,2),(x,y)=>y-(F[4]-.6),...edges.slice(3)])[1]);return lifted.get(geo)}
   // The modelled wipers are fixed to the car. They are taken out of the trim once the moving pair is fitted.

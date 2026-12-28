@@ -2,7 +2,7 @@
 
 Written by `node tools/inventory.mjs` from the files themselves. Every piece below is original work, modelled by the Blender Python in `tools/blender/`, kept as an editable `.blend` and exported to the GLB the game loads. Sizes are width × height × depth in metres. "Used in" lists the source files that name the piece; a dash means it is built but not placed yet.
 
-**396 models, 1,618,094 triangles.** Built but not placed: bed_double, bed_double_b, bedside, curtain_drawn, table_desk, tray_steel, bag_duffel, bench_steel, sack_jute, suitcase, blind_roller, bolster, panel_relief.
+**396 models, 1,831,899 triangles.** Built but not placed: bed_double, bed_double_b, bedside, curtain_drawn, table_desk, tray_steel, bag_duffel, bench_steel, sack_jute, suitcase, blind_roller, bolster, panel_relief.
 
 ## Homes, hotel and shared furniture
 
@@ -432,15 +432,15 @@ Source `tools/blender/vehicles.py`, three levels of detail each.
 
 | Vehicle | Runtime file | kB | Parts | Triangles, all levels |
 |---|---|---|---|---|
-| bike | ride-bike.glb | 195 | 6 | 30,192 |
-| bus | ride-bus.glb | 687 | 8 | 120,430 |
-| erick | ride-erick.glb | 215 | 7 | 34,018 |
-| pickup | ride-pickup.glb | 252 | 8 | 52,342 |
-| police | ride-police.glb | 724 | 12 | 126,015 |
-| scooter | ride-scooter.glb | 179 | 6 | 29,276 |
-| sedan | ride-sedan.glb | 655 | 12 | 114,285 |
-| suv | ride-suv.glb | 696 | 12 | 120,970 |
-| taxi | ride-taxi.glb | 661 | 12 | 114,502 |
+| bike | ride-bike.glb | 277 | 18 | 38,758 |
+| bus | ride-bus.glb | 938 | 24 | 155,108 |
+| erick | ride-erick.glb | 307 | 21 | 43,825 |
+| pickup | ride-pickup.glb | 355 | 24 | 67,386 |
+| police | ride-police.glb | 1007 | 36 | 162,416 |
+| scooter | ride-scooter.glb | 256 | 18 | 37,685 |
+| sedan | ride-sedan.glb | 914 | 36 | 147,216 |
+| suv | ride-suv.glb | 968 | 36 | 155,929 |
+| taxi | ride-taxi.glb | 921 | 36 | 147,512 |
 
 ## Materials
 

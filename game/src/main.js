@@ -1370,7 +1370,7 @@ const cond=v=>v.userData.c??=condition(v.userData.vid??='s'+(++street),v.userDat
 for(let [i,s] of [146,390,730,1060,1320,1512,1655,1912,2270,2670,3130,3340].entries()){
  let isBike=i%2===0||forest(s),p=null
  // Park on the verge, clear of the traffic lane. Try nearby bays when a wall is in the way.
- for(let k=0;k<30&&!p;k++){let q=at(s+k*2,wide(s)+(isBike?.1:.4)),r=isBike?.5:.98;if(![-1.8,0,1.8].some(t=>{let x=q.x+sin(q.a)*t,z=q.z-cos(q.a)*t;return inside(x,z)||obstacle(x,z,r,true)}))p=q}
+ for(let k=0;k<30&&!p;k++){let q=at(s+k*2,wide(s)+(isBike?.62:.4)),r=isBike?.5:.98;if(![-1.8,0,1.8].some(t=>{let x=q.x+sin(q.a)*t,z=q.z-cos(q.a)*t;return inside(x,z)||obstacle(x,z,r,true)}))p=q}
  if(!p)continue
  let v=motor(isBike,pick([0xeae9dc,0x395268,0x8a3e31,0xadaba4]))
  park(v,p.x,p.z,p.a);vehicles.push(v)
