@@ -2,7 +2,7 @@
 const {hypot,min,max,abs}=Math
 export const ZOOMS=[.72,1,1.45]
 export function createControls(h){
- const {$,keys,joy,fire,prefs,stage}=h,mouse={fire:0,aim:0,free:false},hud=$('hud');let pad=null,was=[],held=false
+ const {$,keys,joy,fire,prefs,stage}=h,mouse={fire:0,aim:0,free:false},hud=$('hud');let pad=null,was=[],held=false,held_=0
  prefs.zoom=+(localStorage.zoom||1)
  const zoom=z=>{prefs.zoom=localStorage.zoom=min(1.7,max(.6,z))}
  // ---- mouse: click once to capture it, then left fires, right aims, the wheel moves the camera
@@ -22,6 +22,9 @@ export function createControls(h){
   const g=[...(navigator.getGamepads?.()||[])].find(g=>g?.connected&&g.mapping==='standard');if(!g){if(held)letGo();pad=null;return}
   pad=g;const b=g.buttons.map(b=>b.value),hit=i=>b[i]>.5&&!(was[i]>.5),x=live(g.axes[0]),y=live(g.axes[1]),u=live(g.axes[2]),v=live(g.axes[3]),busy=x||y||u||v||b.some(k=>k>.1)
   if(busy)h.desk(true)
+  // A ring stays open for as long as its side of the cross is held. Either stick points.
+  const ring=h.wheel;if(ring.on&&held_){const far=hypot(x,y)>hypot(u,v)?[x,y]:[u,v];ring.aim(...far);if(hit(1)){ring.close(false);held_=0}else if(b[held_]<.5){ring.close(true);held_=0}was=b;return}
+  held_=0;if(h.playing()&&!h.phone().open&&!h.talking())for(const [i,k] of [[14,'people'],[15,'kit']])if(hit(i)&&h.ring(k)){held_=i;letGo();was=b;return}
   const phone=h.phone();if(h.playing()&&hit(12)&&!phone.open){$('phoneBtn').onclick()}
   else if(h.playing()&&phone.open){
    const all=[...$('phone').querySelectorAll('button:not([disabled])')],i=all.indexOf(document.activeElement);if(hit(13)||hit(15))all[(i+1)%all.length]?.focus();if(hit(12)||hit(14))all[(i-1+all.length)%all.length]?.focus();if(hit(0))(all[i]||all[0])?.click();if(hit(1))phone.back()

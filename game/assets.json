@@ -341,6 +341,12 @@
   "bytes": 687450,
   "sha256": "1d8426c0409b9b408db106c4e93002792c44198c80202caa056a412d6a439d36"
  },
+ "faces.webp": {
+  "source": "Portraits of the project's own figures, rendered by tools/blender/faces.py. The figures come from tools/blender/cast.py and arjun.py on the MakeHuman base mesh",
+  "licence": "CC0",
+  "bytes": 69618,
+  "sha256": "6c6c4278b256a18804478033307461bbee0d834b447ad8ce31bc23fb15175114"
+ },
  "forest-Diffuse.jpg": {
   "source": "https://polyhaven.com/a/forest_ground_04",
   "licence": "CC0",

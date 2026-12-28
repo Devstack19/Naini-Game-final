@@ -339,3 +339,28 @@ test('the machines on a site can be worked well and badly, and they always end',
  for(const k in L.MACHINES){for(const hold of [()=>false,()=>true,m=>m.x<.5,m=>m.x<-.0]){const m=startMachine(k);for(let i=0;i<60*40&&!m.done;i++)stepMachine(m,1/60,hold(m));assert.ok(m.done||k==='truck'||k==='mixer',k+' never ends');assert.ok(m.score>=0&&m.score<=1)}}
  const m=startMachine('mixer');let full=false;for(let i=0;i<6000&&!m.done;i++){full||=m.x>.65;stepMachine(m,1/60,!full)}assert.ok(m.score>.8,'mixer '+m.score)
 })
+import * as Body from '../src/body.js'
+import * as Bag from '../src/bag.js'
+const someone=(who='arjun',on=false)=>({...fresh(),who,needs:{on,food:90,rest:90}})
+test('a body tires, mends, learns slowly and is let off lightly on the gentle setting',()=>{
+ const s=someone('ayaan'),r=someone('ayaan',true);for(let i=0;i<60;i++){Body.live(s,1,{});Body.live(r,1,{})}
+ assert.ok(s.needs.food>=35&&s.body.water>=35,'gentle needs stop at a third');assert.equal(r.body.water,0);assert.deepEqual(Body.complaints(s),[]);assert.ok(Body.complaints(r).some(c=>c.id==='water'))
+ assert.equal(Body.able(s).walk,1);assert.ok(Body.able(r).walk<.9)
+ const f=s.body.strength;for(let i=0;i<30;i++)Body.train(s,'gym');const day=s.body.strength-f;assert.ok(day>0&&day<6,'one day teaches only so much');for(let d=2;d<400;d++){s.day=d;for(let i=0;i<9;i++)Body.train(s,'gym')}assert.ok(s.body.strength<=100&&s.body.strength>90)
+ Body.knock(s,40,'fall',()=>0);assert.ok(s.body.hurts.leg>40&&Body.able(s).limp>0);const slow=Body.able(s).walk;assert.ok(slow<1);assert.equal(Body.firstAid(s,99),'leg');assert.equal(Body.able(s).limp,0)
+ s.body.armour=30;assert.ok(Body.knock(s,20,'blow',()=>0)<20);assert.ok(s.body.armour<30)
+})
+test('weight slows, height tires, and a stronger back carries more',()=>{
+ const a=someone('ayaan'),b=someone('arjun');assert.ok(Bag.PACKS.sling.kg===5&&Bag.PACKS.day.kg===12&&Bag.PACKS.travel.kg===25&&Bag.PACKS.trek.kg===40)
+ const heavy={load:30},A=Body.able(a,heavy),B=Body.able(b,heavy);assert.ok(A.walk<B.walk&&A.tire>B.tire&&A.jump<1&&A.bow>B.bow);assert.ok(Body.able(b,{slope:.3}).tire>Body.able(b).tire);assert.equal(Body.able(b,{load:5}).walk,1)
+})
+test('things are in one place only, whatever is tried',()=>{
+ const s=someone('ayaan');Bag.begin(s);assert.equal(Bag.begin(s),false,'given once');const all=()=>Object.values(s.items).reduce((a,b)=>a+b,0)+Object.values(s.home.stash).reduce((a,b)=>a+b,0),n=all()
+ const home={box:s.home.stash,kg:3,l:9};assert.equal(Bag.move(s.items,home,'torch',5),'');assert.equal(s.items.torch,undefined);assert.equal(s.home.stash.torch,1);assert.equal(all(),n);assert.equal(Bag.move(s.items,home,'torch'),'There is none');assert.equal(all(),n)
+ s.items.toolroll=4;assert.equal(Bag.move(s.items,home,'toolroll',4),'Too heavy');assert.equal(s.items.toolroll,4);assert.equal(Bag.move(s.items,{...home,only:'wear'},'toolroll'),'Not for here');assert.match(Bag.fits(s,'beans')||'job',/job/);assert.match(Bag.fits(s,'rug',9),/heavy/)
+ assert.ok(Bag.split(s,'rounds',10));assert.equal(Bag.split(s,'rounds',90),false);assert.deepEqual(Bag.rows(s,{}).filter(r=>r.id==='rounds').map(r=>r.n).sort((a,b)=>a-b),[10,38]);Bag.join(s,'rounds');assert.equal(Bag.rows(s,{}).filter(r=>r.id==='rounds').length,1)
+})
+test('rounds come out of the pack and run out',()=>{
+ const s=someone('meera');Bag.begin(s);const k=Bag.kit(s);k.mag.pistol=0;s.items.rounds=15;assert.equal(Bag.refill(s,'pistol'),12);assert.equal(s.items.rounds,3);assert.equal(Bag.refill(s,'pistol'),0);k.mag.pistol=0;assert.equal(Bag.refill(s,'pistol'),3);assert.equal(s.items.rounds,undefined);assert.equal(Bag.refill(s,'pistol'),0)
+ assert.ok(Bag.choices(s,{}).some(c=>c.slot==='camera'));assert.ok(!Bag.choices(s,{}).some(c=>c.slot==='rifle'),'only what is owned');Bag.wearOut(s,'pistol',.1);assert.equal(Bag.condition(s,'pistol'),.9)
+})
