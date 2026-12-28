@@ -611,6 +611,24 @@
   "bytes": 464256,
   "sha256": "06fc9a268ef825b24f1ffdae607013c8c00088a961b4ccc8c0eadd0ba2cec25a"
  },
+ "light-hotel-a.jpg": {
+  "source": "Light of the room hotel, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 67689,
+  "sha256": "66c41fe51f8c351c965bd2c81cc38aa0e29544b9421d79d41faddd144ee074b4"
+ },
+ "light-hotel-b.jpg": {
+  "source": "Light of the room hotel, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 55387,
+  "sha256": "6ed0ce11a788cd293fafc7c180e5144f40202a84bedc3645fed3f854d86da3ed"
+ },
+ "light-hotel.bin": {
+  "source": "Light of the room hotel, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
+  "licence": "Original project work",
+  "bytes": 60480,
+  "sha256": "1bb5c89fe8a5c1fdfbb5f45a606e1d30d44a66a4452d337a6aa19f27add138d0"
+ },
  "light-kirana-a.jpg": {
   "source": "Light of the room kirana, worked out in Blender Cycles by tools/blender/bake.py from the layout written by tools/bake.cjs",
   "licence": "Original project work",

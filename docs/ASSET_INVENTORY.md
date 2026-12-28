@@ -448,4 +448,4 @@ Source `tools/blender/vehicles.py`, three levels of detail each.
 
 ## Baked room light
 
-37 rooms lit in Blender Cycles by `tools/blender/bake.py`: bank, books, cafe, candles, capitol, chemist, club, crest, cyber, fire, gallery, home_ayaan, home_kabir, home_meera, hospital, kirana, m_bakery, m_books, m_cafe, m_candles, m_gifts, m_hotel, m_wool, motors, police, post, school, service, sweets, t_bakery, t_chemist, t_dhaba, t_fruit, t_garage, t_kirana, visitors, wool.
+38 rooms lit in Blender Cycles by `tools/blender/bake.py`: bank, books, cafe, candles, capitol, chemist, club, crest, cyber, fire, gallery, home_ayaan, home_kabir, home_meera, hospital, hotel, kirana, m_bakery, m_books, m_cafe, m_candles, m_gifts, m_hotel, m_wool, motors, police, post, school, service, sweets, t_bakery, t_chemist, t_dhaba, t_fruit, t_garage, t_kirana, visitors, wool.
