@@ -2,7 +2,7 @@
 // constables on foot, then cars, then armed officers and roadblocks. Break their line of sight for long enough and the search ends.
 import {drive,place,newState} from './drive.js'
 import {progress} from './routes.js'
-const {sin,cos,hypot,PI,abs,min,max,atan2,random,exp}=Math,clamp=(v,a=0,b=1)=>max(a,min(b,v)),mix=(a,b,t)=>a+(b-a)*t,delta=(a,b)=>atan2(sin(b-a),cos(b-a)),pick=l=>l[random()*l.length|0]
+const {sin,cos,hypot,PI,abs,min,max,atan2,random,exp,sign}=Math,clamp=(v,a=0,b=1)=>max(a,min(b,v)),mix=(a,b,t)=>a+(b-a)*t,delta=(a,b)=>atan2(sin(b-a),cos(b-a)),pick=l=>l[random()*l.length|0]
 const STEPS=[1,2,3.6,5.6,8.2],FORCE=[[0,0],[2,1],[2,2],[3,3],[4,4],[6,5]],HIDE=[0,13,20,30,42,56]
 export const FINES=[0,300,600,1200,2500,5000]
 const SAY={
@@ -58,6 +58,14 @@ export function createPolice(w,{officers=8,cars=4}={}){
    const p=spare();if(p){ready(p);const k=delta(dir,atan2(a.x-x,z-a.z)),side=cos(k)>0?-1:1;town.put(p,X+sin(dir)*2.3*side,Z-cos(dir)*2.3*side,dir+(side>0?PI:0));p.duty='chase';p.hold=0;p.guard=clock+20}}
  }
  // ---- officers on foot
+ // Where to put the next steps when a vehicle stands in the way: along its side or across its end, never into it.
+ const frame=(g,x,z)=>{const c=cos(g.rotation.y),n=sin(g.rotation.y),u=x-g.position.x,b=z-g.position.z;return [u*c-b*n,u*n+b*c]},out_=(g,l,k)=>{const c=cos(g.rotation.y),n=sin(g.rotation.y);return {x:g.position.x+l*c+k*n,z:g.position.z-l*n+k*c}},size=g=>g.userData.half||(g.userData.bike?[.35,1]:[.96,2.14])
+ function round(p,t){
+  const D=dist(p,t);let g=null;for(let s=.3;s<min(D,2.6)&&!g;s+=.3)g=w.vehicleAt(p.x+(t.x-p.x)/D*s,p.z+(t.z-p.z)/D*s,.26);if(!g)return t
+  const [hw,hl]=size(g),H=hw+.5,E=hl+.55,[l,k]=frame(g,p.x,p.z),[tl,tk]=frame(g,t.x,t.z)
+  if(abs(k)>hl+.24){const s=(abs(tl)>hw?sign(tl):sign(l)||1)*(p.flip?-1:1);return l*s>=H-.2?out_(g,s*H,clamp(tk,-E,E)):out_(g,s*H,sign(k)*E)}
+  const s=sign(l)||1;if(tl*s>hw)return out_(g,s*H,clamp(tk,-E,E));return out_(g,s*H,abs(k-E)+abs(tk-E)<abs(k+E)+abs(tk+E)?E:-E)
+ }
  function brain(p,dt,a){
   if(p.climb){p.climb.t+=dt;const m=p.g.actor?.mood,e=p.climb.m.update(dt);if(m)m.board=e?null:p.climb.m.pose;if(e)p.climb=null;p.v=0;return true}
  p.think-=dt;if(p.think<=0){p.think=.22+random()*.1;p.sees=S.stars>0&&!w.indoors()&&sees(p,a)}
@@ -81,8 +89,10 @@ export function createPolice(w,{officers=8,cars=4}={}){
   if(!p.sees&&D<4){ // look around where they were last seen
    if(!p.poke||dist(p,p.poke)<1||p.stuck>1.5){const t=random()*PI*2,r=6+random()*16,q=w.safe(S.last.x+cos(t)*r,S.last.z+sin(t)*r);p.poke=q;p.stuck=0}town.walk(p,p.poke.x,p.poke.z,2.4,dt,.6);return true}
   p.routeIn-=dt;if(p.sees&&d<26||D<7)p.route=null;else if(p.routeIn<=0){p.routeIn=2.4+random();const r=w.net().route(p,goal,'foot');p.route=r&&r.length<D*2.4+30?r.points:null}
-  let to=goal;if(p.route){const q=progress(p.route,p,3.2);to=q.left<3?goal:q.next}
-  town.walk(p,to.x,to.z,min(6.1,4.7+S.stars*.22+(p.i%3)*.2),dt,.9);if(p.stuck>1.2){p.stuck=0;p.routeIn=0;const q=w.safe(p.x+(random()-.5)*3,p.z+(random()-.5)*3);p.poke=q}
+  let to=goal,close=.9;if(p.route){const q=progress(p.route,p,3.2);to=q.left<3?goal:q.next}
+  // A car that has stopped is approached at a door: its ends are too far from whoever sits in it.
+  if(p.sees&&ride&&d<9&&abs(v)<3){const l=frame(ride,p.x,p.z)[0];to=out_(ride,(sign(l)||1)*(size(ride)[0]+.42),0);close=.2}
+  const step=round(p,to);town.walk(p,step.x,step.z,min(6.1,4.7+S.stars*.22+(p.i%3)*.2),dt,step===to?close:.2);if(p.stuck>1.2){p.stuck=0;p.flip=!p.flip;p.routeIn=0;const q=w.safe(p.x+(random()-.5)*3,p.z+(random()-.5)*3);p.poke=q}
   p.look=p.sees?a:null;return true
  }
  function beat(p,dt,a){

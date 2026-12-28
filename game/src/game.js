@@ -421,7 +421,7 @@ export function createGame(w){
   if(w.ride||w.wet)return null
   const out=w.outing(hand());if(out!==undefined&&out?.d===undefined)return out
   const a=w.avatar,g=story.goal()
-  if(w.seated)return {label:'Stand up',run:()=>w.sit(null)}
+  if(w.seated)return cyber.atLap()||{label:'Stand up',run:()=>w.sit(null)}
   const own=household(a);if(own)return own
   const deal=dealings.near(a);if(deal)return deal
   if(fuelling&&dist(a,fuelling.v.position)<7)return {label:'Stop the pump  ·  '+litres(fuelling.p.given).toFixed(2)+' L  ·  '+inr(fuelling.p.paise/100),run:settle}

@@ -39,7 +39,9 @@ export function createCyber(g){
  const uses=[];function prepare(){room=w.rooms.find(r=>r.store.id==='cyber'&&r.terminals)||null;if(!room)return
   for(const t of room.terminals)uses.push({x:t.x,z:t.z,r:.72,first:true,label(){if(!room.open)return '';const q=mineNow(t.n);if(q)return 'Sit down at your terminal';const s=D.seat(S,t.n);return s.state==='free'?'Use terminal '+t.n+'  ·  '+inr(N().shop.rates.hour)+' an hour':s.state==='faulty'?'Out of order: terminal '+t.n:s.state==='reserved'?'Terminal '+t.n+' is reserved':''},run(){const q=mineNow(t.n);if(q)return start(q);const s=D.seat(S,t.n);if(s.state==='free')ask(t.n);else w.toast(s.state==='faulty'?'The screen says no signal. Ask at the counter.':'Somebody has booked it.',3)}})
   const [x,z]=room.f.out(room.u-room.W/2+.55,room.D-1.0);uses.push({x,z,r:.95,first:true,label:()=>D.tray(S).length?'Take your pages':'',run(){const L=D.collect(S);if(L.length){w.toast('You have '+L.map(j=>'“'+j.name+'”').join(', '),3.5);w.tone(420,.1,300);save()}}})
-  for(const r of w.rooms)if(r.laptop)uses.push({...r.laptop,first:true,label:()=>r.store.home===S.who?'Use the laptop':'',run(){w.sit({...r.laptop.seat});pahad.start({who:S.who,role:'home'})}})}
+  // One sits down on the divan first. The laptop is offered from there, and walking off gets up again.
+  for(const r of w.rooms)if(r.laptop)uses.push({...r.laptop,first:true,label:()=>r.store.home===S.who?'Sit down':'',run(){w.sit({...r.laptop.seat,laptop:true})}})}
+ const atLap=()=>w.seated?.laptop?{label:'Use the laptop',run(){pahad.start({who:S.who,role:'home'})}}:null
  // ---- the counter
  function counter(p,back){const n=D.tray(S).length,held=N().sits.filter(q=>q.who===S.who&&q.state==='booked'&&q.until>now()),j=N().jobs.find(q=>q.state==='paper'),opts=[]
   opts.push({label:'Take a seat for later',run(){const h=Math.ceil(S.hour+.5),L=[];for(let k=h;k<h+4&&k<22;k++)for(const t of room.terminals)if(!L.some(q=>q.k===k)){let ok=!N().shop.faulty.includes(t.n);for(let q=0;q<1&&ok;q+=.25)if(D.sitter(S,t.n,S.day*24+k+q))ok=false;if(ok)L.push({k,n:t.n})}
@@ -66,5 +68,5 @@ export function createCyber(g){
  }
  // The nearest thing here that has something to say.
  const near=a=>{let best=null,d=9;for(const u of uses){const q=Math.hypot(a.x-u.x,a.z-u.z);if(q<u.r&&q<d){const label=u.label();if(label){best={label,run:u.run};d=q}}}return best}
- return {near,pahad,uses,tick,counter,atShop,letters,get room(){return room},start,D}
+ return {near,atLap,pahad,uses,tick,counter,atShop,letters,get room(){return room},start,D}
 }

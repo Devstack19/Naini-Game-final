@@ -2,6 +2,13 @@
 game.newGame();game.story.abandon();S_().free=true;S_().done.push('m01');S_().money=777;S_().hour=11;reset_(-71,-43);game.save()
 const kept=localStorage['naini.save'];let left=0;globalThis.location={reload(){left++}};game.world.reload=()=>{left++}
 document.body.dataset??={}
+// Officers who come up on a stopped car from behind, from the front or past a bus go round to its doors and make the arrest.
+part_('police',()=>{for(const [name,al,lat] of [['behind',4,0],['in front',-5,0],['beyond a bus',-13,.3]]){
+ reset_(-30,-5);const v=vehicles[0],q=game.net.snap(-30,-5,'car'),e=roadAt(q.x,q.z).segment,k=atan2(e.b[0]-e.a[0],e.a[1]-e.b[1]);v.position.set(q.x,floorY(q.x,q.z),q.z);v.rotation.y=-k;v.visible=true;travel(q.x,q.z);mountUp(v);speed=0;for(const g of traffic)g.visible=false
+ const at=(f,o)=>[q.x+sin(k)*f+cos(k)*o,q.z-cos(k)*f+sin(k)*o];let bus=null;if(name==='beyond a bus'){bus=vehicles[1];const [x,z]=at(7,0);bus.position.set(x,floorY(x,z),z);bus.rotation.y=-k;bus.userData.half=[1.2,3.85];bus.visible=true}
+ law.reset();law.state.busted=0;law.raise(1);law.state.last={x:q.x,z:q.z};one();const p=law.force.find(p=>p.on&&p.duty==='chase')||law.force[0];p.on=true;p.beat=null;p.duty='chase';p.hp=100;for(const o of law.force)if(o!==p)o.on=false;{const [x,z]=at(-al,lat);town.put(p,x,z,k)}
+ let t=0,took=false,was=S_().record.arrests;for(;t<60*14&&!took;t++){for(const o of law.force)if(o!==p)o.on=false;for(const g of traffic)g.visible=false;speed=0;one();took=S_().record.arrests>was}
+ if(bus)delete bus.userData.half;verify(took,'arrested from '+name+', officer '+dist(p,v.position).toFixed(1)+' m off');hush();law.reset()}})
 part_('keys',()=>{
  const k=keymap({});verify(k.bind('KeyE','KeyF')&&k.read('KeyF')==='KeyE'&&k.read('KeyE')==='','moved');verify(k.bind('KeyM','KeyF')&&k.at('KeyE')==='KeyM'&&k.read('KeyM')==='KeyE','two actions swap');verify(!k.bind('KeyE','Escape')&&!k.bind('KeyE','Digit1'),'fixed keys stay');k.reset();verify(k.read('KeyE')==='KeyE','as it was')
  settings.keys.bind('KeyP','KeyO');press('KeyO');verify(game.phone.open,'the new key opens the phone');press('KeyP');verify(game.phone.open,'the old one does nothing');press('KeyO');verify(!game.phone.open,'and shuts it');settings.keys.reset();settings.opt.holdrun=true;press('ShiftLeft');verify(keys.ShiftLeft===1,'sprint stays on');press('ShiftLeft');verify(!keys.ShiftLeft,'and goes off');settings.opt.holdrun=false
