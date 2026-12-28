@@ -40,7 +40,8 @@ uniform float gRoomOn,gRoomTop,gRoomGlow;uniform vec4 gRoomAt;uniform vec2 gRoom
 vec3 inRoom(vec3 p){vec3 d=p-gRoomAt.xyz;return vec3(dot(d.xz,vec2(gRoomTurn.x,-gRoomTurn.y))/gRoomSize.x+.5,d.y/gRoomSize.y,dot(d.xz,-gRoomTurn.yx)/gRoomSize.z);}
 float roomed(vec3 q){vec3 e=min(q,1.-q)*gRoomSize;return gRoomOn*smoothstep(-.16,-.02,min(e.x,min(e.y,e.z)));}
 vec3 volume_(vec3 q,float face){vec3 c=texture(gRoomVol,vec3(q.xy,(face+clamp(q.z,.5/gRoomN.z,1.-.5/gRoomN.z))/6.)).rgb;return c*c;}
-vec3 roomLight(vec3 q,vec3 w){vec3 a=vec3(dot(w.xz,vec2(gRoomTurn.x,-gRoomTurn.y)),w.y,dot(w.xz,-gRoomTurn.yx)),k=a*a;return (volume_(q,a.x>0.?0.:1.)*k.x+volume_(q,a.y>0.?2.:3.)*k.y+volume_(q,a.z>0.?4.:5.)*k.z)*gRoomTop*3.14159;}
+// Read half a step out from the surface: a point of the grid just inside a mattress or a cupboard is dark and would show as a stain.
+vec3 roomLight(vec3 q,vec3 w){vec3 a=vec3(dot(w.xz,vec2(gRoomTurn.x,-gRoomTurn.y)),w.y,dot(w.xz,-gRoomTurn.yx)),k=a*a;q+=a*.2/gRoomSize;return (volume_(q,a.x>0.?0.:1.)*k.x+volume_(q,a.y>0.?2.:3.)*k.y+volume_(q,a.z>0.?4.:5.)*k.z)*gRoomTop*3.14159;}
 ${NOISE}
 // 1 under open sky, 0 beneath a roof, from a depth map drawn from straight above the player.
 float dry_(vec2 uv,float y){return 1.-smoothstep(.25,.7,gCoverTop-texture2D(gCover,uv).r*400.-y);}
