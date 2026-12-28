@@ -35,13 +35,13 @@ Source `tools/blender/props_home.py` and `blender/props-home.blend`, runtime `pr
 | case_glass | 1.10 × 0.40 × 0.46 | 584 | interiors.js |
 | chair_cafe | 0.43 × 0.94 × 0.47 | 1,574 | interiors.js, offices.js |
 | chair_wood | 0.47 × 0.94 × 0.47 | 1,840 | civic.js, goods.js, homes.js, interiors.js, offices.js, site.js |
-| clock | 0.30 × 0.30 × 0.04 | 880 | civic.js, goods.js, interiors.js, main.js, offices.js |
+| clock | 0.30 × 0.30 × 0.04 | 880 | civic.js, goods.js, handset.js, interiors.js, main.js, offices.js, phone.js |
 | clock_hour | 0.01 × 0.07 × 0.00 | 12 | main.js |
 | clock_minute | 0.01 × 0.11 × 0.00 | 12 | main.js |
 | coat | 0.57 × 0.83 × 0.11 | 1,536 | bag.js, homes.js, interiors.js |
 | commode | 0.42 × 0.83 × 0.63 | 1,712 | homes.js, plots.js, site.js |
 | cooker | 0.36 × 0.18 × 0.23 | 948 | goods.js, homes.js |
-| cup | 0.15 × 0.07 × 0.15 | 964 | bag.js, goods.js, interiors.js, offices.js |
+| cup | 0.15 × 0.07 × 0.15 | 964 | bag.js, goods.js, interiors.js, offices.js, gfx/acts.js |
 | curtain_bunch | 0.36 × 2.00 × 0.11 | 2,700 | homes.js |
 | curtain_drawn | 1.02 × 2.05 × 0.09 | 3,756 | – |
 | curtain_tied | 0.64 × 2.05 × 0.11 | 2,744 | homes.js, site.js |
@@ -62,7 +62,7 @@ Source `tools/blender/props_home.py` and `blender/props-home.blend`, runtime `pr
 | glass_tea | 0.06 × 0.09 × 0.07 | 320 | interiors.js |
 | grinder | 0.19 × 0.46 × 0.27 | 654 | interiors.js |
 | guitar | 0.38 × 1.01 × 0.24 | 1,896 | homes.js |
-| helmet | 0.27 × 0.26 × 0.32 | 694 | bag.js, homes.js |
+| helmet | 0.27 × 0.26 × 0.32 | 694 | bag.js, homes.js, gfx/gear.js |
 | hob | 0.62 × 0.11 × 0.39 | 2,848 | goods.js, homes.js |
 | jar | 0.10 × 0.16 × 0.10 | 756 | civic.js, goods.js, homes.js, interiors.js, script.js |
 | kadhai | 0.54 × 0.13 × 0.48 | 680 | goods.js, homes.js |
@@ -76,11 +76,11 @@ Source `tools/blender/props_home.py` and `blender/props-home.blend`, runtime `pr
 | newspaper | 0.31 × 0.01 × 0.40 | 134 | civic.js, goods.js, homes.js, interiors.js, offices.js, site.js |
 | pan_tea | 0.35 × 0.11 × 0.20 | 562 | goods.js, homes.js, residence.js |
 | pendant | 0.34 × 0.72 × 0.34 | 900 | homes.js, interiors.js, site.js |
-| picture | 0.85 × 0.65 × 0.03 | 764 | desk.js, interiors.js, pahad.js, studio.js |
+| picture | 0.85 × 0.65 × 0.03 | 764 | desk.js, gram.js, interiors.js, pahad.js, studio.js |
 | plant_palm | 1.04 × 0.97 × 1.10 | 5,072 | civic.js, interiors.js, offices.js |
 | plant_rubber | 0.40 × 1.08 × 0.42 | 1,124 | civic.js, homes.js, interiors.js, offices.js, residence.js |
 | plant_small | 0.44 × 0.21 × 0.43 | 1,032 | civic.js, offices.js |
-| plate | 0.21 × 0.02 × 0.21 | 448 | goods.js, interiors.js, residence.js |
+| plate | 0.21 × 0.02 × 0.21 | 448 | goods.js, interiors.js, residence.js, gfx/acts.js |
 | print_0 | 1.00 × 1.00 × 0.00 | 2 | homes.js, interiors.js |
 | print_1 | 1.00 × 1.00 × 0.00 | 2 | homes.js, interiors.js |
 | print_10 | 1.00 × 1.00 × 0.00 | 2 | homes.js, interiors.js |
@@ -103,7 +103,7 @@ Source `tools/blender/props_home.py` and `blender/props-home.blend`, runtime `pr
 | rug_a | 1.35 × 0.01 × 2.04 | 6,968 | goods.js, homes.js, site.js |
 | rug_b | 1.35 × 0.01 × 2.04 | 6,968 | homes.js, offices.js, site.js |
 | rug_c | 1.50 × 0.01 × 0.69 | 7,048 | homes.js |
-| sandwich | 0.12 × 0.04 × 0.11 | 200 | bag.js, interiors.js |
+| sandwich | 0.12 × 0.04 × 0.11 | 200 | bag.js, interiors.js, gfx/meal.js |
 | sauce | 0.06 × 0.17 × 0.06 | 286 | goods.js |
 | shower | 0.24 × 1.07 × 0.34 | 716 | homes.js |
 | sink | 0.50 × 0.25 × 0.42 | 1,032 | civic.js, homes.js, interiors.js |
@@ -124,7 +124,7 @@ Source `tools/blender/props_home.py` and `blender/props-home.blend`, runtime `pr
 | tv_flat | 0.96 × 0.64 × 0.20 | 336 | homes.js |
 | tv_old | 0.70 × 0.50 × 0.43 | 1,228 | homes.js |
 | tyre | 0.65 × 0.18 × 0.65 | 1,936 | homes.js, interiors.js, offices.js |
-| umbrella | 0.12 × 0.86 × 0.09 | 300 | bag.js, civic.js, interiors.js, lore.js |
+| umbrella | 0.12 × 0.86 × 0.09 | 300 | bag.js, chatter.js, civic.js, interiors.js, lore.js |
 | unit_base | 0.55 × 0.81 × 0.58 | 648 | civic.js, holding.js, homes.js, interiors.js, plots.js, site.js |
 | vase | 0.12 × 0.26 × 0.13 | 1,878 | civic.js, homes.js, interiors.js, residence.js |
 | wardrobe | 1.27 × 2.27 × 0.63 | 3,688 | holding.js, homes.js, plots.js, site.js |
@@ -141,7 +141,7 @@ Source `tools/blender/props_shop.py` and `blender/props-shop.blend`, runtime `pr
 | ball_yarn | 0.11 × 0.11 × 0.11 | 1,632 | goods.js |
 | bananas | 0.19 × 0.32 × 0.20 | 1,584 | goods.js |
 | basket | 0.51 × 0.17 × 0.50 | 1,236 | goods.js, script.js |
-| battery | 0.25 × 0.21 × 0.18 | 890 | dealings.js, game.js, interiors.js, main.js, motoring.js |
+| battery | 0.25 × 0.21 × 0.18 | 890 | apps.js, cell.js, dealings.js, game.js, handset.js, interiors.js, main.js, motoring.js |
 | bell_brass | 0.07 × 0.10 × 0.07 | 544 | civic.js, goods.js, interiors.js, offices.js |
 | boat_model | 0.20 × 0.20 × 0.06 | 1,072 | goods.js, offices.js |
 | bottle_oil | 0.08 × 0.26 × 0.08 | 356 | goods.js |
@@ -179,11 +179,11 @@ Source `tools/blender/props_shop.py` and `blender/props-shop.blend`, runtime `pr
 | jar_namkeen | 0.17 × 0.28 × 0.17 | 828 | goods.js |
 | keyrings | 0.30 × 0.34 × 0.12 | 3,336 | goods.js, offices.js |
 | oil_can | 0.16 × 0.25 × 0.09 | 362 | interiors.js |
-| pack_biscuit | 0.18 × 0.07 × 0.07 | 114 | goods.js |
-| pack_incense | 0.09 × 0.24 × 0.03 | 144 | goods.js |
-| pack_medicine | 0.13 × 0.12 × 0.07 | 192 | goods.js, interiors.js |
-| pack_soap | 0.10 × 0.12 × 0.07 | 144 | goods.js |
-| pack_tea | 0.10 × 0.15 × 0.06 | 48 | goods.js, homes.js |
+| pack_biscuit | 0.18 × 0.07 × 0.07 | 114 | goods.js, gfx/gear.js, gfx/meal.js |
+| pack_incense | 0.09 × 0.24 × 0.03 | 144 | goods.js, gfx/gear.js |
+| pack_medicine | 0.13 × 0.12 × 0.07 | 192 | goods.js, interiors.js, gfx/gear.js |
+| pack_soap | 0.10 × 0.12 × 0.07 | 144 | goods.js, gfx/gear.js |
+| pack_tea | 0.10 × 0.15 × 0.06 | 48 | goods.js, homes.js, gfx/gear.js |
 | photo_0 | 0.17 × 0.17 × 0.10 | 554 | goods.js, homes.js |
 | photo_1 | 0.17 × 0.17 × 0.10 | 554 | goods.js, homes.js |
 | photo_10 | 0.17 × 0.17 × 0.10 | 554 | goods.js, homes.js |
@@ -197,7 +197,7 @@ Source `tools/blender/props_shop.py` and `blender/props-shop.blend`, runtime `pr
 | sack_dal | 0.46 × 0.67 × 0.46 | 1,870 | goods.js |
 | sack_rajma | 0.46 × 0.67 × 0.46 | 1,870 | goods.js |
 | sack_rice | 0.47 × 0.67 × 0.46 | 1,870 | goods.js |
-| samosa | 0.07 × 0.05 × 0.07 | 114 | bag.js, goods.js |
+| samosa | 0.07 × 0.05 × 0.07 | 114 | bag.js, goods.js, gfx/meal.js |
 | scale | 0.30 × 0.11 × 0.32 | 864 | goods.js |
 | shawl_fold | 0.30 × 0.03 × 0.31 | 520 | goods.js, offices.js |
 | shelf_bay | 1.00 × 2.33 × 0.44 | 2,176 | goods.js, site.js |
@@ -257,7 +257,7 @@ Source `tools/blender/props_civic.py` and `blender/props-civic.blend`, runtime `
 | locker_bed | 0.46 × 0.80 × 0.47 | 1,176 | civic.js |
 | microscope | 0.12 × 0.35 × 0.17 | 1,052 | civic.js, offices.js |
 | monitor_ward | 0.34 × 0.26 × 0.26 | 1,074 | civic.js |
-| phone_desk | 0.18 × 0.10 × 0.20 | 904 | civic.js, offices.js |
+| phone_desk | 0.18 × 0.10 × 0.20 | 904 | civic.js, offices.js, gfx/people.js |
 | rack_tubes | 0.24 × 0.11 × 0.05 | 1,128 | civic.js |
 | sack_jute | 0.46 × 0.67 × 0.46 | 448 | – |
 | sanitizer | 0.07 × 0.19 × 0.08 | 230 | civic.js |

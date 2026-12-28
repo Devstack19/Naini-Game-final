@@ -1204,6 +1204,17 @@
   "textures": 0,
   "triangles": 181678
  },
+ "props-life.glb": {
+  "source": "Original models. Built by tools/blender/props_life.py, packed by tools/pack.mjs; sources in blender/props-life.blend",
+  "licence": "Original project work",
+  "bytes": 1868708,
+  "sha256": "98ccaac4c39cdaa4a4c7a0d7735e37ed625f26b95e868199c10470c71c5d6d1b",
+  "nodes": 57,
+  "meshes": 57,
+  "materials": 0,
+  "textures": 0,
+  "triangles": 134190
+ },
  "props-lux.glb": {
   "source": "Original models. Built by tools/blender/props_lux.py, packed by tools/pack.mjs; sources in blender/props-lux.blend",
   "licence": "Original project work",

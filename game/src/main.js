@@ -1,4 +1,7 @@
 import {createPortrait} from './gfx/portrait.js'
+import {createMeals} from './gfx/meal.js'
+import {createGear} from './gfx/gear.js'
+import {thing} from './bag.js'
 import {PICS,COLS as COLS_} from './gram.js'
 import SHEET_ from './faces.json'
 import {lake} from './lake.js'
@@ -2167,7 +2170,7 @@ function render(){
 }
 let frameTime=1/60
 // Pictures on the page that are drawn by the game: the other end of a video call, and whatever a panel asks for by its canvas.
-let portrait=null
+let portrait=null,meals=null,gearFor=null
 const panes=new Map(),SCENES=live?Object.assign(new Image(),{src:'gram.webp'}):null,HEADS=live?Object.assign(new Image(),{src:'faces.webp'}):null,soft_=live?Object.assign(document.createElement('canvas'),{width:27,height:36}):null
 const behind=n=>(g,W,H)=>{if(!SCENES.complete||!SCENES.width)return;const s=SCENES.width/COLS_,b=soft_.getContext('2d');b.drawImage(SCENES,n%COLS_*s+s*.125,Math.floor(n/COLS_)*s,s*.75,s,0,0,27,36);g.imageSmoothingQuality='high';g.drawImage(soft_,0,0,W,H)}
 const looksOf=(id,suit)=>{const L=WARDROBE[id]?.[suit];return {name:figureOf(id,suit),tint:L?.[1]??null}}
@@ -2379,7 +2382,7 @@ if(live){
 if(live)for(const m of MODES){const b=document.createElement('button');b.innerHTML='<b>'+m.name+'</b><span>'+m.text+'</span>';b.onclick=()=>{audio();sessions.start(m.id)};$('modes').append(b)}
 $('modesBtn').onclick=()=>{$('modes').hidden=!$('modes').hidden;$('joinForm').hidden=$('modes').hidden};$('start').onpointerdown=()=>audio();settings.apply();settings.draw()
 if(live)stage.ready.then(()=>loadCast(stage,renderer)).then(cast=>{
- const eye=vec(),head=vec(),aimAt=vec(),near_=vec(),off=vec(),turn=new T.Quaternion();window.dev&&Object.assign(dev,{cast,planner:planner_,machines:machines_})
+ const eye=vec(),head=vec(),aimAt=vec(),near_=vec(),off=vec(),turn=new T.Quaternion();window.dev&&Object.assign(dev,{props,cast,planner:planner_,machines:machines_})
  const solid=(x,z,r,y)=>{const h=y-floorY(x,z);return !!obstacle(x,z,r,false,h)},level=(x,z)=>afloat(x,z)?-.25:tread(x,z)??floorY(x,z)
  // Keep a falling body out of the cars around it: over the bonnet, against the doors or across the roof.
  const metal=garage_
@@ -2392,7 +2395,7 @@ if(live)stage.ready.then(()=>loadCast(stage,renderer)).then(cast=>{
    else{const k=min(p<q?p:q,.12),nx=p<q?Math.sign(u)*c:Math.sign(w)*s,nz=p<q?Math.sign(u)*s:-Math.sign(w)*c,into=(a.x-b.x-vx/60)*nx+(a.z-b.z-vz/60)*nz;a.x+=nx*k;a.z+=nz*k;b.x+=nx*k;b.z+=nz*k;if(into<0){b.x+=nx*into*1.25;b.z+=nz*into*1.25}}
   }
  }
- portrait=createPortrait(renderer,cast)
+ cast.make=props.make;portrait=createPortrait(renderer,cast);meals=createMeals({make:props.make,scene});gearFor=createGear({make:props.make,names:cast.names});if(window.dev)Object.assign(dev,{portrait,meals,thing,gearFor})
  function join(g){
   const who=cast.NAMED[g.who]||cast.STREET[g.serial%cast.STREET.length],a=cast.actor(g,who,g===player?player.suit??null:null,{floorAt:level,hits:solid,shove,serial:g.who?0:g.serial+1})
   if(!g.who&&g!==player)a.root.scale.setScalar((g.child?.80:.95)+.10*chance(g.serial,7,3))
@@ -2406,7 +2409,7 @@ if(live)stage.ready.then(()=>loadCast(stage,renderer)).then(cast=>{
  // The glass of the telephone in the hand shows what the large one on the screen shows, in small.
  const glass_2=(()=>{const c=document.createElement('canvas');c.width=144;c.height=304;const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;const m=new T.MeshStandardMaterial({color:0x050607,roughness:.12,emissive:0xffffff,emissiveMap:map,emissiveIntensity:.0});return {c,g:c.getContext('2d'),map,m,was:''}})(),WALL={ayaan:'#27504f',kabir:'#6a3a2c',meera:'#4a3f6b',arjun:'#35513a'}
  function lit(a){
-  if(a.face!==glass_2.m)a.face=glass_2.m;const on=game.phone.open||game.calls.busy;glass_2.m.emissiveIntensity=on?(night.value>.5?.55:1.1):0;if(!on)return
+  a.phone_=game.S.who;a.case_=game.S.os?.case||null;if(a.face!==glass_2.m)a.face=glass_2.m;const on=game.phone.open||game.calls.busy;glass_2.m.emissiveIntensity=on?(night.value>.5?.55:1.1):0;if(!on)return
   const V_=game.phone.view,R=(game.phone.rows||[]).slice(0,12).map(r=>r.label),who=game.calls.busy?game.phone.rows&&game.calls.call?.who:'',key=[V_,who,game.S.who,Math.floor(game.S.hour*60),R.join()].join('|');if(key===glass_2.was)return;glass_2.was=key
   const g=glass_2.g,W=144,H=304,ink='#f4efe5';g.fillStyle=WALL[game.S.who]||WALL.ayaan;g.fillRect(0,0,W,H);g.fillStyle=ink;g.font='600 11px Lato,sans-serif';g.textAlign='left';const h=game.S.hour;g.fillText(String(Math.floor(h)).padStart(2,'0')+':'+String(Math.floor(h%1*60)).padStart(2,'0'),10,18);for(let i=0;i<4;i++)g.fillRect(108+i*6,18-i*2-3,4,i*2+3)
   if(who){g.textAlign='center';g.beginPath();g.arc(W/2,110,34,0,7);g.fillStyle='#c98b3b';g.fill();g.fillStyle=ink;g.font='600 30px Lato,sans-serif';g.fillText(String(who)[0].toUpperCase(),W/2,121);g.beginPath();g.arc(W/2,250,18,0,7);g.fillStyle='#b23a3a';g.fill()}
@@ -2428,7 +2431,7 @@ if(live)stage.ready.then(()=>loadCast(stage,renderer)).then(cast=>{
   a.world('hand_l',g.position);const lean_=want?.10:0;g.rotation.set(want?-lean_*cos(yaw):0,-yaw,want?lean_*sin(yaw)*.3:PI*.96,'YXZ');if(want)g.rotation.set(-.06,-yaw,-.18,'YXZ');brolly.open.visible=want;brolly.shut.visible=!want;brolly.open.scale.set(mix(.25,1,brolly.k),1,mix(.25,1,brolly.k))
  }
  stage.hooks.push(dt=>{
-  let made=0;cam.getWorldPosition(eye);cam.getWorldDirection(aimAt);if(player.actor)player.actor.world('head',head)
+  meals.update(dt);let made=0;cam.getWorldPosition(eye);cam.getWorldDirection(aimAt);if(player.actor)player.actor.world('head',head)
   let speaker=null,close=3.4;if(game.talk&&!game.talk.call)for(const g of crew)if(g!==player&&g.visible&&dist(g.position,avatar)<close){close=dist(g.position,avatar);speaker=g}
   for(const g of crew){
    if(!g.visible&&g!==player||g!==player&&!g.parent.visible){if(g.actor?.rag&&!g.visible)g.actor.rise();continue}
