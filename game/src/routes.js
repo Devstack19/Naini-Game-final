@@ -43,10 +43,12 @@ export function network(roads,blocked=()=>false){
   }
   return best
  }
- function route(from,to,mode='car'){
+ // `weigh` makes an edge longer than it is, never shorter: that is how steep, narrow or stepped ways are kept away from.
+ function route(from,to,mode='car',weigh=null){
+  const W=weigh?e=>e.cost*weigh(e):e=>e.cost
   const s=snap(from.x,from.z,mode),g=snap(to.x,to.z,mode)
   if(!s||!g)return null
-  if(s.e===g.e){const length=Math.abs(s.t-g.t)*s.e.d;return {points:[[s.x,s.z],[g.x,g.z]],length}}
+  if(s.e===g.e){const length=Math.abs(s.t-g.t)*s.e.d;return {points:[[s.x,s.z],[g.x,g.z]],length,edges:[{e:s.e,len:length}]}}
   const cost=new Map(),prev=new Map(),heap=[]
   const push=(n,c)=>{ // binary heap keyed by cost + straight-line remainder
    const item=[c+Math.hypot(nodes[n].x-g.x,nodes[n].z-g.z),n,c];let i=heap.push(item)-1
@@ -60,21 +62,23 @@ export function network(roads,blocked=()=>false){
    heap[i]=item;return top
   }
   const relax=(n,c,p)=>{if(c<(cost.get(n)??Infinity)){cost.set(n,c);prev.set(n,p);push(n,c)}}
-  relax(s.e.a,s.t*s.e.cost,-1);relax(s.e.b,(1-s.t)*s.e.cost,-1)
+  relax(s.e.a,s.t*W(s.e),-1);relax(s.e.b,(1-s.t)*W(s.e),-1)
   let end=-1,total=Infinity
   while(heap.length){
    const [f,n,c]=pop()
    if(f>=total)break
    if(c>cost.get(n))continue
-   if(n===g.e.a&&c+g.t*g.e.cost<total){total=c+g.t*g.e.cost;end=n}
-   if(n===g.e.b&&c+(1-g.t)*g.e.cost<total){total=c+(1-g.t)*g.e.cost;end=n}
-   for(const e of nodes[n].out)if(usable(e,mode))relax(e.a===n?e.b:e.a,c+e.cost,n)
+   if(n===g.e.a&&c+g.t*W(g.e)<total){total=c+g.t*W(g.e);end=n}
+   if(n===g.e.b&&c+(1-g.t)*W(g.e)<total){total=c+(1-g.t)*W(g.e);end=n}
+   for(const e of nodes[n].out)if(usable(e,mode))relax(e.a===n?e.b:e.a,c+W(e),n)
   }
   if(end<0)return null
-  const points=[[g.x,g.z]]
-  for(let n=end;n>=0;n=prev.get(n))points.push([nodes[n].x,nodes[n].z])
+  const points=[[g.x,g.z]],seq=[]
+  for(let n=end;n>=0;n=prev.get(n)){points.push([nodes[n].x,nodes[n].z]);seq.push(n)}
   points.push([s.x,s.z])
-  return {points:points.reverse(),length:points.slice(1).reduce((n,p,i)=>n+Math.hypot(p[0]-points[i][0],p[1]-points[i][1]),0)}
+  // The streets in order, each with the length used and whether the way could have gone elsewhere at its start.
+  seq.reverse();const between=(a,b)=>nodes[a].out.reduce((m,e)=>(e.a===a?e.b:e.a)===b&&usable(e,mode)&&(!m||W(e)<W(m))?e:m,null),many=n=>nodes[n].out.filter(e=>usable(e,mode)).length>2,edges=[{e:s.e,len:s.e.d*(seq[0]===s.e.a?s.t:1-s.t)},...seq.slice(1).map((n,i)=>{const e=between(seq[i],n);return {e,len:e.d,fork:many(seq[i])}}),{e:g.e,len:g.e.d*(end===g.e.a?g.t:1-g.t),fork:many(end)}]
+  return {edges,points:points.reverse(),length:points.slice(1).reduce((n,p,i)=>n+Math.hypot(p[0]-points[i][0],p[1]-points[i][1]),0)}
  }
  return {nodes,edges,snap,route,main,rev:0}
 }

@@ -365,6 +365,12 @@
   "bytes": 1326812,
   "sha256": "9c3a0200e02ce40edffbbf9f5f623ef08ea9b1b7812b556182ec978f88887151"
  },
+ "gram.webp": {
+  "source": "18 pictures taken inside this game with tools/shots.cjs from the views in tools/gram.json, cut to 360 by 360 and laid in a 6 by 3 sheet",
+  "licence": "Original project work",
+  "bytes": 330534,
+  "sha256": "9fd9565de732262352b05b23f65d75743f21bb15989050326848499c2d967f16"
+ },
  "kit-color.jpg": {
   "source": "Original surfaces drawn by tools/kittextures.py. Lettering: Noto Sans (SIL Open Font License 1.1, tools/fonts)",
   "licence": "Original project work",

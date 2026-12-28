@@ -1,3 +1,6 @@
+import {createPortrait} from './gfx/portrait.js'
+import {PICS,COLS as COLS_} from './gram.js'
+import SHEET_ from './faces.json'
 import {lake} from './lake.js'
 import {heightField,elevationAt,inside,ground,valid,tarns,graded,X0,Z0,WIDTH,DEPTH} from './terrain.js'
 import {landmarks,SITES,DISTRICTS} from './landmarks.js'
@@ -26,7 +29,7 @@ import {WEATHER} from './sky.js'
 import {createStage} from './gfx/stage.js'
 import {surface,finish} from './gfx/library.js'
 import {createWheel} from './wheel.js'
-import {face,faceStyle} from './faces.js'
+import {face,faceStyle,figureOf} from './faces.js'
 import {terrainSkin,roadSkin,masonrySkin,houseSkin,relieved,upgrade} from './gfx/skins.js'
 import {createWater} from './gfx/water.js'
 import {createForest,planted} from './gfx/forest.js'
@@ -1268,6 +1271,16 @@ function drawBase(){
 }
 drawBase()
 let mx=-460,mz=-690,zoom=1,selected=null,waypoint=null,drag=null
+// The same map on the glass of the telephone: any middle, any scale, the way that was chosen and who is where.
+function chart(cv,o){
+ if(!live)return;const c=cv.getContext('2d'),W=cv.width,H=cv.height,k=o.k,X=x=>W/2+(x-o.x)*k,Y=z=>H/2+(z-o.z)*k,dot=(p,r,color,t)=>{c.beginPath();c.arc(X(p.x),Y(p.z),r,0,TAU);c.fillStyle=color;c.fill();c.lineWidth=3;c.strokeStyle='#fff';c.stroke();if(t){c.font='700 19px sans-serif';c.textAlign='center';c.lineWidth=5;c.strokeStyle='#12262bd9';c.strokeText(t,X(p.x),Y(p.z)-r-8);c.fillStyle='#fff';c.fillText(t,X(p.x),Y(p.z)-r-8)}}
+ c.fillStyle='#1b302f';c.fillRect(0,0,W,H);c.imageSmoothingEnabled=true;c.drawImage(base,X(X0),Y(Z0),WIDTH*k,DEPTH*k)
+ const way=o.path||game.lead()?.path;if(way){c.lineJoin=c.lineCap='round';for(const [w,col] of [[13,'#ffffffcc'],[8,'#2f7fd6']]){c.lineWidth=w;c.strokeStyle=col;c.beginPath();for(const p of way)c.lineTo(X(p[0]),Y(p[1]));c.stroke()}}
+ if(earth_&&game.on)for(const I of earth_.open())if(I.shut.length&&earth_.byId[I.site])dot(earth_.byId[I.site],9,'#e0523a','Shut')
+ const taken=[];for(const t of SITES){const x=X(t.x),y=Y(t.z);if(x<20||x>W-20||y<30||y>H-10||k<.12&&!t.star||taken.some(q=>hypot(q[0]-x,(q[1]-y)*2.5)<120))continue;taken.push([x,y]);dot(t,5,'#8c2f39',t.name)}
+ for(const v of o.cars||[])dot(v,8,'#d99a2b',k>.4?v.name:'');for(const p of o.folk||[])dot(p,8,'#2f9467',k>.7?p.name.split(' ')[0]:'');if(waypoint)dot(waypoint,11,'#ffbc5b');if(o.at)dot(o.at,12,'#c13b36',o.at.name)
+ c.save();c.translate(X(avatar.x),Y(avatar.z));c.rotate(yaw);c.scale(17,17);path(c,[[0,-1.21],[.79,1],[0,.61],[-.79,1]]);c.closePath();c.lineWidth=.3;c.strokeStyle='#fff';c.stroke();c.fillStyle='#1f6fd0';c.fill();c.restore()
+}
 function drawMap(big=false){
  let cv=$(big?'map':'mini'),dpr=min(2,devicePixelRatio)
  if(big){cv.width=innerWidth*dpr;cv.height=innerHeight*dpr}
@@ -2100,10 +2113,11 @@ function render(){
  if((shake>0||rush>.45&&ride)&&!settings.opt.calm){let k=shake*shake*.07+max(0,rush-.45)*.0035;cam.rotation.x+=sin(clock*61)*k;cam.rotation.y+=sin(clock*47+2)*k;cam.rotation.z+=sin(clock*53+4)*k*.7;cam.position.y+=sin(clock*71)*k*.4}
  if(d<.65)player.visible=false
  {const e=outings.eye(seatEye);if(e){player.visible=false;cam.position.copy(e);cam.rotation.set(-pitch,-yaw,0)}}
- let fov=mix(cam.fov,scope>0?9:game.lens?44:aim>0&&!ride?47:55+rush*(ride?13:9),scope>0?.12:.10)
+ let fov=mix(cam.fov,scope>0?9:game.lens?(game.lens==='selfie'?62:44):aim>0&&!ride?47:55+rush*(ride?13:9),scope>0?.12:.10)
  if(abs(fov-cam.fov)>.002){cam.fov=fov;cam.updateProjectionMatrix()}
  if(scope>0){player.visible=false;cam.position.set(a.x+sin(bearing)*.5,alt+1.72,a.z-cos(bearing)*.5);cam.rotation.set(tilt,-yaw,0)}
- if(game.lens&&!ride){player.visible=false;cam.position.set(a.x+sin(yaw)*.22,alt+1.56,a.z-cos(yaw)*.22);cam.rotation.set(-pitch,-yaw,0)}
+ if(game.lens==='selfie'&&!ride){player.visible=true;const d=.62,q=yaw+.12;cam.position.set(a.x+sin(q)*d,alt+1.63,a.z-cos(q)*d);cam.lookAt(a.x-sin(yaw)*.3,alt+1.56+pitch*.3,a.z+cos(yaw)*.3)}
+ else if(game.lens&&!ride){player.visible=false;cam.position.set(a.x+sin(yaw)*.22,alt+1.56,a.z-cos(yaw)*.22);cam.rotation.set(-pitch,-yaw,0)}
  {const now=flight&&{p:cam.position.toArray(),yaw:-cam.rotation.y,pitch:cam.rotation.x,fov:55},s=flight&&screen==='hud'?aloft(now):screen==='start'?opening():glass_&&screen==='hud'?reflected():screen==='hud'&&staged()?staged():carried&&screen==='hud'?chase():orbit_&&screen==='hud'?circle():sessions?.shot(screen==='hud'?frameTime:0,filmInput());shot=s;if(s){cam.position.set(...s.p);cam.rotation.set(s.pitch,-s.yaw,0);if(abs(cam.fov-s.fov)>.01){cam.fov=s.fov;cam.updateProjectionMatrix()}}if(stage){stage.iris=s?.iris||0;stage.focus=s?.focus||10;inRoom_+=((roomLight?.on&&!ride&&roomAt(cam.position.x,cam.position.z)?1:0)-inRoom_)*min(1,frameTime*3);stage.exposure=(s?.ev||1)*(1+.5*inRoom_)}}
  if(told_>0&&(told_-=frameTime)<=0)$('captions').hidden=true
  if(flashed>0)flashed-=frameTime
@@ -2148,10 +2162,23 @@ function render(){
  {const F=stage.U.gFeet.value;let i=0;if(indoors){for(const g of [player,...crew.filter(g=>g!==player&&!g.driver&&g.visible&&g.parent?.visible&&dist(g.position,a)<9)]){if(i>5)break;F[i++].set(g.position.x,floorY(g.position.x,g.position.z),g.position.z,1)}}for(;i<6;i++)F[i].w=0}
  stage.probeAt=ride?vec(a.x,alt+1.1,a.z):indoors?vec(...(([x,z])=>[x,indoors.y+(floorY(a.x,a.z)-indoors.y)+1.35,z])(indoors.f.out(indoors.u,indoors.D/2))):shiny;stage.hidden=ride?[ride,player]:[near_ride,player]
  stage.moving=[ride&&{group:ride,half:ride.userData.bike?[.5,.95,1.0]:[1.02,1,2.25],lift:ride.userData.bike?1.32:1.12},!ride&&{group:player,half:[.5,1,.5],lift:1.08},...traffic.filter(g=>g.visible&&dist(g.position,a)<140).map(group=>({group,half:[1.3,1.6,group.userData.model==='bus'?4.4:2.3],lift:1.66})),...crew.filter(g=>g!==player&&!g.driver&&g.visible&&g.parent?.visible&&dist(g.position,a)<80).map(group=>({group,half:[.5,1,.5],lift:1.04}))].filter(Boolean)
- stage.blur=ride?.6:.16;stage.draw(frameTime,player.position)
+ stage.blur=ride?.6:.16;stage.draw(frameTime,player.position);pages()
  voices?.update(frameTime,screen==='hud'&&!game.talking)
 }
 let frameTime=1/60
+// Pictures on the page that are drawn by the game: the other end of a video call, and whatever a panel asks for by its canvas.
+let portrait=null
+const panes=new Map(),SCENES=live?Object.assign(new Image(),{src:'gram.webp'}):null,HEADS=live?Object.assign(new Image(),{src:'faces.webp'}):null,soft_=live?Object.assign(document.createElement('canvas'),{width:27,height:36}):null
+const behind=n=>(g,W,H)=>{if(!SCENES.complete||!SCENES.width)return;const s=SCENES.width/COLS_,b=soft_.getContext('2d');b.drawImage(SCENES,n%COLS_*s+s*.125,Math.floor(n/COLS_)*s,s*.75,s,0,0,27,36);g.imageSmoothingQuality='high';g.drawImage(soft_,0,0,W,H)}
+const looksOf=(id,suit)=>{const L=WARDROBE[id]?.[suit];return {name:figureOf(id,suit),tint:L?.[1]??null}}
+function pages(){
+ if(!portrait)return;const c=game.calls.call
+ if(c?.video&&c.state==='connected'&&game.phone.open){const S=game.S,rain=['rain','storm'].includes(S.weather),dark=S.hour<6||S.hour>18.6,home=S.hour>20.5||S.hour<7,at={kabir:'garage',meera:'mallital',savitri:'cafe-window',arjun:'mountains',leela:'temple',tara:'shop-sweets',ayaan:'cafe-window'}[c.who]||'bazaar',n=PICS.indexOf(home?'cafe-window':dark?'night':rain&&at!=='garage'&&at!=='cafe-window'?'tallital-rain':at),suit=S.people?.[c.who]?.worn||0
+  portrait.draw($('facecam'),{...looksOf(c.who,suit),near:true,sway:sin(clock*.9)*.006,turn:sin(clock*.31)*.07,away:clock%9<1.1,gap:c.weak?700:80,mood:{talk:clock%7<4.4,cold:S.weather==='snow'},back:behind(n),front(g,W,H){
+   if(dark){g.fillStyle='#0a122244';g.fillRect(0,0,W,H)}if(c.weak){const b=soft_.getContext('2d');b.drawImage(g.canvas,0,0,27,36);g.imageSmoothingEnabled=false;g.drawImage(soft_,0,0,W,H);g.imageSmoothingEnabled=true;return}
+   const i=SHEET_.names.indexOf(figureOf(S.who,S.worn));if(i>=0&&HEADS.complete&&HEADS.width){const q=HEADS.width/SHEET_.cols;g.save();g.beginPath();g.roundRect?g.roundRect(W-74,H-96,64,86,9):g.rect(W-74,H-96,64,86);g.clip();g.drawImage(HEADS,i%SHEET_.cols*q+q*.13,Math.floor(i/SHEET_.cols)*q,q*.74,q,W-74,H-96,64,86);g.restore()}}})}
+ for(const [id,of] of panes){const cv=$(id);if(cv&&cv.offsetParent)portrait.draw(cv,of(clock))}
+}
 // Lamps burn while a shop is open and in a home from dusk, or whenever somebody has switched them on.
 const lampsOn=id=>{const r=rooms.find(r=>r.store.id===id);return !r?1:r.dark?0:r.store.home||r.open!==false?1:.06}
 // ---- cameras that are nobody's eyes
@@ -2267,6 +2294,7 @@ const game=createGame({
  fix:v=>repair(vehicles.indexOf(v)),
  garage:()=>vehicles.filter((v,i)=>i<2||v.userData.touched).map((v,i)=>[v,i<2||v.userData.kept?0:1,i]).sort((a,b)=>a[1]-b[1]||a[2]-b[2]).slice(0,18).map(([v])=>({...(v.userData.kept?{kept:1}:null),id:v.userData.vid,x:v.position.x,z:v.position.z,a:-v.rotation.y,ok:v.userData.integrity,c:cond(v),...(v.userData.vid[0]==='s'?{made:[!!v.userData.bike,v.userData.color??0x8b989c,v.userData.model]}:null)})),
  homes,civic,pictures,events,rescue,counter:(g,p)=>outings.counter(g,p),outing:g=>outings.reach(g),anchor:()=>outings.anchor(),sit,get seated(){return seated},spot:seatOf,figure,snap,district:nearest,nose:noseOf,mark:q=>{waypoint=q},touch:()=>live&&document.body.className!=='desk',buzz:()=>{controls?.rumble(.25);try{live&&navigator.vibrate?.(180)}catch{}},
+ finder:()=>atlas.all(),pin:(q,n)=>atlas.pin(q,n),chart,
  flash(){$('hit').style.opacity=0;flashed=.16},wanted:()=>law.stars>0,unwell:()=>stun>0||tumble||rising>0||aboard()||!!boarding||wet,owned:()=>vehicles.filter((v,i)=>i<2||v.userData.touched),
  // The computers: what the glass in the room shows, who sits at the others, and where printed sheets hang.
  desk:(p,back)=>game.cyber.counter(p,back),desktone(k){const q={click:[1250,.03,1100],key:[1700+400*Math.random(),.018,1500],print:[180,.5,210],scan:[320,.7,520],won:[660,.3,990]}[k];if(q)tone(...q)},
@@ -2364,6 +2392,7 @@ if(live)stage.ready.then(()=>loadCast(stage,renderer)).then(cast=>{
    else{const k=min(p<q?p:q,.12),nx=p<q?Math.sign(u)*c:Math.sign(w)*s,nz=p<q?Math.sign(u)*s:-Math.sign(w)*c,into=(a.x-b.x-vx/60)*nx+(a.z-b.z-vz/60)*nz;a.x+=nx*k;a.z+=nz*k;b.x+=nx*k;b.z+=nz*k;if(into<0){b.x+=nx*into*1.25;b.z+=nz*into*1.25}}
   }
  }
+ portrait=createPortrait(renderer,cast)
  function join(g){
   const who=cast.NAMED[g.who]||cast.STREET[g.serial%cast.STREET.length],a=cast.actor(g,who,g===player?player.suit??null:null,{floorAt:level,hits:solid,shove,serial:g.who?0:g.serial+1})
   if(!g.who&&g!==player)a.root.scale.setScalar((g.child?.80:.95)+.10*chance(g.serial,7,3))
@@ -2375,7 +2404,7 @@ if(live)stage.ready.then(()=>loadCast(stage,renderer)).then(cast=>{
  const CLOTH=new T.MeshStandardMaterial({color:0x2c3262,roughness:.95,side:T.DoubleSide})
  function sleeves(a){a.cuffs=['l','r'].map(s=>{const J=a.f.J,e=J[a.bone('lowerarm_'+s)],h=J[a.bone('hand_'+s)],d=h.clone().sub(e).normalize(),L=e.distanceTo(h),g=new T.Group(),m=new T.Mesh(new T.CylinderGeometry(.047,.044,1,14,1,true),CLOTH),hem=new T.Mesh(new T.TorusGeometry(.0455,.0045,6,16),CLOTH);hem.rotation.x=PI/2;m.castShadow=true;g.add(m,hem);a.attach(g,'lowerarm_'+s,d.clone().multiplyScalar(L),new T.Quaternion().setFromUnitVectors(up,d));return {g,m,hem}})}
  // The glass of the telephone in the hand shows what the large one on the screen shows, in small.
- const glass_2=(()=>{const c=document.createElement('canvas');c.width=144;c.height=304;const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;const m=new T.MeshStandardMaterial({color:0x050607,roughness:.12,emissive:0xffffff,emissiveMap:map,emissiveIntensity:.0});return {c,g:c.getContext('2d'),map,m,was:''}})(),WALL={ayaan:'#27504f',kabir:'#6a3a2c',meera:'#4a3f6b'}
+ const glass_2=(()=>{const c=document.createElement('canvas');c.width=144;c.height=304;const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;const m=new T.MeshStandardMaterial({color:0x050607,roughness:.12,emissive:0xffffff,emissiveMap:map,emissiveIntensity:.0});return {c,g:c.getContext('2d'),map,m,was:''}})(),WALL={ayaan:'#27504f',kabir:'#6a3a2c',meera:'#4a3f6b',arjun:'#35513a'}
  function lit(a){
   if(a.face!==glass_2.m)a.face=glass_2.m;const on=game.phone.open||game.calls.busy;glass_2.m.emissiveIntensity=on?(night.value>.5?.55:1.1):0;if(!on)return
   const V_=game.phone.view,R=(game.phone.rows||[]).slice(0,12).map(r=>r.label),who=game.calls.busy?game.phone.rows&&game.calls.call?.who:'',key=[V_,who,game.S.who,Math.floor(game.S.hour*60),R.join()].join('|');if(key===glass_2.was)return;glass_2.was=key

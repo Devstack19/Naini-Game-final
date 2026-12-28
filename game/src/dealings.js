@@ -1,5 +1,6 @@
 // Buying, selling, giving, hiring, working and running a cafe: what the people of the town say while they do it.
 // The rules and sums are in commerce.js. Everything here goes through the save, so a reload tells the same story.
+import {thing} from './bag.js'
 import * as C from './commerce.js'
 import {inr} from './wallet.js'
 import {tank,partsOf} from './motoring.js'
@@ -26,9 +27,11 @@ export function createDealings(g){
   return o
  }
  // ---- gifts
- const canGive=id=>!!C.TASTE[id]&&!S.active&&Object.keys(S.items).some(k=>S.items[k]>0&&!['firstaid','parcel','drawing','sheet'].includes(k))
+ // Papers, keys, arms and rounds are nobody's present.
+ const private_=k=>['firstaid','parcel','drawing','sheet','idcard','licence','housekey','sparekey'].includes(k)||['arms','ammo'].includes(thing(k).kind)
+ const canGive=id=>!!C.TASTE[id]&&!S.active&&Object.keys(S.items).some(k=>S.items[k]>0&&!private_(k))
  function gift(id,page=0){
-  const L=Object.keys(S.items).filter(k=>S.items[k]>0&&!['firstaid','parcel','sheet'].includes(k)),q=page*6>=L.length?0:page
+  const L=Object.keys(S.items).filter(k=>S.items[k]>0&&(!private_(k)||k==='drawing')),q=page*6>=L.length?0:page
   say([['you','What would '+first(id)+' like?']],null,[...L.slice(q*6,q*6+6).map(k=>({label:data.items[k]||k,run(){const r=C.give(S,id,k);if(!r)return;if(r.no)return say([[id,r.no]]);save();w.tone(660,.2,988);say([[id,r.line]],()=>{if(r.k<2)w.toast(nameOf(id)+' will remember that',3)})}})),...(L.length>6?[{label:'More',run:()=>gift(id,q+1)}]:[]),{label:'Not now'}])
  }
  // ---- hiring, buying and keeping a vehicle
