@@ -141,10 +141,12 @@ export function createProps({renderer,scene,q}){
   shape:name=>{if(!KNOWN.has(name))throw Error('no such prop: '+name);return join([{name,m:new T.Matrix4()}],0,0,0)[0].geometry},
   rooms,
   room(x,z,reach,run,box){const was=open,r=open={x,z,reach,items:[],box};try{run()}finally{open=was}if(r.items.length)rooms.push(r);return r},
+  // Takes a furnished room away again, when the house round it is changed or pulled down.
+  clear(r){const i=rooms.indexOf(r);if(i>=0)rooms.splice(i,1);if(r.built)drop(r)},
   // A thing that can be moved: its meshes go into a group of its own.
   piece(group,name,color,o){if(!KNOWN.has(name))throw Error('no such prop: '+name);const key=color==null&&!o?name:null,f=()=>{const made=key&&shared.get(key)||join([{name,m:matrix(o?.x||0,o?.y||0,o?.z||0,o?.a||0,o),color}],0,0,0);if(key)shared.set(key,made);for(let m of made){if(key){m=new T.Mesh(m.geometry,m.material);m.renderOrder=/glass/.test(name)?4:0}m.castShadow=true;m.receiveShadow=true;group.add(m)}};ready?f():wait.push(f);return group},
   update(a){if(!ready)return;let next=null,far=1e9;for(const r of rooms)if(!r.built&&r.items.length){const d=Math.hypot(r.x-a.x,r.z-a.z);if(d<r.reach&&d<far){far=d;next=r}}
-   for(const r of rooms){const d=Math.hypot(r.x-a.x,r.z-a.z);if(d<r.reach){if(r===next){const y=r.items[0].m.elements[13];r.lit=false;if(r.box){r.hash=pack(r);r.lit=baked[r.box.id]?.hash===r.hash;if(baked[r.box.id]&&!r.lit)console.warn('light of '+r.box.id+' is out of date')}r.built=join(r.items,r.x,y,r.z,r.lit,r);for(const m of r.built)scene.add(m)}if(r.built)for(const m of r.built)m.visible=true}else if(r.built){if(d>r.reach+30)drop(r);else for(const m of r.built)m.visible=false}}},
+   for(const r of rooms){const d=Math.hypot(r.x-a.x,r.z-a.z);if(d<r.reach){if(r===next){const y=r.items[0].m.elements[13];r.lit=false;if(r.box&&!r.box.own){r.hash=pack(r);r.lit=baked[r.box.id]?.hash===r.hash;if(baked[r.box.id]&&!r.lit)console.warn('light of '+r.box.id+' is out of date')}r.built=join(r.items,r.x,y,r.z,r.lit,r);for(const m of r.built)scene.add(m)}if(r.built)for(const m of r.built)m.visible=true}else if(r.built){if(d>r.reach+30)drop(r);else for(const m of r.built)m.visible=false}}},
   // Everything the light baker needs to know about one room, in room coordinates.
   dump(r,full){r.hash=pack(r);const [m,pane]=join(r.items,0,0,0,true),g=m.geometry.attributes,b=r.box,n=g.position.count,pos=new Float32Array(n*3);for(let i=0;i<n;i++){const [u,v]=b.f.in(g.position.getX(i),g.position.getZ(i));pos.set([u-b.u,g.position.getY(i)-b.y,v],i*3)}m.geometry.dispose()
    // For pictures made in Blender: surfaces, normals and glass as well.

@@ -58,6 +58,11 @@ import {drive,place,newState,stance,slide,SPECS} from './drive.js'
 const $=id=>document.getElementById(id),{sin,cos,hypot,PI,abs,min,max,sqrt,atan2}=Math,TAU=PI*2,clamp=(x,a=0,b=1)=>max(a,min(b,x))
 import city from './city.json'
 import footprints from './buildings.json'
+import {createSites,frame as frameAt} from './site.js'
+import {createPlanner} from './planner.js'
+import {createMachines} from './machines.js'
+import {MACHINES} from './plots.js'
+import {inr} from './wallet.js'
 city.cable=ropeline(city.cable)
 let hd=localStorage.hd!=='0'
 let seed=2771
@@ -186,6 +191,9 @@ function within(x,z,p){
 const rope=profile(city.cable,ground)
 const tiles=new Map(),cell=(x,z)=>Math.floor(x/32)*1000+Math.floor(z/32)
 let lastEntry=null,earth_=null
+const unsolid=o=>{o.h=-1;for(const l of [...tiles.values()].filter(l=>l.includes(o)))l.splice(l.indexOf(o),1)},gone_=g=>{const i=crew.indexOf(g);if(i>=0)crew.splice(i,1);scene.remove(g);g.traverse(o=>{if(o.userData.private)o.geometry.dispose()})}
+// The low wall along the road in front of a building plot is drawn by src/site.js, which leaves a gap at the gate.
+const kerbs=[],plotFront=(x,z)=>data.plots.find(P=>{const dx=x-P.at[0],dz=z-P.at[1];if(dx*dx+dz*dz>400)return false;const [u,v]=frameAt(P.at,P.a).in(x,z);return u>P.u0&&u<P.u1&&v>-4&&v<1.6})
 function indexPoly(p,type='wall',h=9){
  let x=p.map(t=>t[0]),z=p.map(t=>t[1]),entry={p,type,h};lastEntry=entry
  for(let i=Math.floor((min(...x)-4)/32);i<=Math.floor((max(...x)+4)/32);i++)
@@ -249,7 +257,7 @@ const PREMISES=[...data.stores,...data.homes]
 const rooms=[],roomCells=new Set(),markRoom=(x,z)=>roomCells.add(cell(x,z))
 function roomAt(x,z,step=0){ // the shop room at a point, optionally with its doorstep
  if(!roomCells.has(cell(x,z)))return null
- for(let r of rooms){let [u,v]=r.f.in(x,z);if(abs(u-r.u)<=r.W/2&&v>=-step*r.stoop&&v<=r.D)return r}
+ for(let r of rooms){let [u,v]=r.f.in(x,z);if(r.holds){if(r.holds(u,v))return r;continue}if(abs(u-r.u)<=r.W/2&&v>=-step*r.stoop&&v<=r.D)return r}
  return null
 }
 // Raised platforms, terraces and stepped paths: sloping rectangles that carry whoever is on them.
@@ -265,7 +273,7 @@ function deckAt(x,z){
 function floorY(x,z){
  let r=roomAt(x,z,1)
  if(!r)return deckAt(x,z)??streetY(x,z)
- let [u,v]=r.f.in(x,z);return v>=0?r.y+(r.level?r.level(u,v):0):mix(r.y,streetY(x,z),-v/r.stoop)
+ let [u,v]=r.f.in(x,z);if(r.holds)return r.y+r.level(u,v);return v>=0?r.y+(r.level?r.level(u,v):0):mix(r.y,streetY(x,z),-v/r.stoop)
 }
 function streetY(x,z){const d=earth_?earth_.delta(x,z):0;return d?bareY(x,z)+d:bareY(x,z)}
 function bareY(x,z){
@@ -346,11 +354,12 @@ function roads(){
  let i=c.pos.length/3,l=hypot(A[0]-B[0],A[1]-B[1]);c.pos.push(A[0],yA,A[1],B[0],yB,B[1],B[0],YB,B[1],A[0],YA,A[1])
  c.uv.push(0,yA*.4,l*.4,yB*.4,l*.4,YB*.4,0,YA*.4);for(let j=0;j<4;j++)c.cols.push(...shade);c.faces.push(i,i+1,i+2,i,i+2,i+3)
  }
- let P=[p[0]+ox*.62,p[2]+oz*.62],Q=[q[0]+ox*.62,q[2]+oz*.62],I=[p[0]+ox*.34,p[2]+oz*.34],J=[q[0]+ox*.34,q[2]+oz*.34],rise=open?.72:0,stone=[1.25,1.17,1.03]
+ let P=[p[0]+ox*.62,p[2]+oz*.62],Q=[q[0]+ox*.62,q[2]+oz*.62],I=[p[0]+ox*.34,p[2]+oz*.34],J=[q[0]+ox*.34,q[2]+oz*.34],own=open&&plotFront(mx-ox*.5,mz-oz*.5),rise=open&&!own?.72:0,stone=[1.25,1.17,1.03]
  quad(P,Q,gp-1.2,gq-1.2,p[1]+rise,q[1]+rise,stone)
+ if(own)kerbs.push({id:own.id,a:[(I[0]+P[0])/2,(I[1]+P[1])/2,p[1]],b:[(J[0]+Q[0])/2,(J[1]+Q[1])/2,q[1]],dark:!((j*7+k)%2)})
  if(open){
  let paint=(j*7+k)%2?[1.7,1.64,1.45]:[.42,.42,.42]
- quad(I,J,p[1]-.1,q[1]-.1,p[1]+rise,q[1]+rise,paint)
+ if(!own)quad(I,J,p[1]-.1,q[1]-.1,p[1]+rise,q[1]+rise,paint)
  let i=c.pos.length/3;c.pos.push(I[0],p[1]+rise,I[1],J[0],q[1]+rise,J[1],Q[0],q[1]+rise,Q[1],P[0],p[1]+rise,P[1]);c.uv.push(0,0,1,0,1,.1,0,.1);for(let j=0;j<4;j++)c.cols.push(...paint);c.faces.push(i,i+1,i+2,i,i+2,i+3)
  indexPoly([[(I[0]+P[0])/2,(I[1]+P[1])/2],[(J[0]+Q[0])/2,(J[1]+Q[1])/2]],'curb',.72);lastEntry.parapet=true
  }else{let i=c.pos.length/3;c.pos.push(I[0],p[1],I[1],J[0],q[1],J[1],Q[0],q[1],Q[1],P[0],p[1],P[1]);c.uv.push(0,0,1,0,1,.1,0,.1);for(let j=0;j<4;j++)c.cols.push(...stone);c.faces.push(i,i+1,i+2,i,i+2,i+3)}
@@ -847,6 +856,8 @@ const front=lakefront({piece:piece_,model:n=>hasProp(n),T,stamp,block,ground,flo
 const upland=hill({T,stamp,solid,ground,floorY,roadAt,obstacle,sign:board,scene,mat,cube,cyl,sphere,cone:pine,rock:oak,chance,traders:data.stalls,stall:front.stall,deck,deckAt,rope,line:city.cable,lamp:(...p)=>lamps.push(p)})
 const cableway=landmarks({rope,piece:piece_,model:n=>hasProp(n),T,stamp,block,ground,roadAt,inside,obstacle,within,floorY,tree,sign:board,scene,mat,part,grp,cube,cyl,sphere,cone:pine,details,city,chance,BAZAARS})
 const grounds=estate({piece:piece_,model:n=>hasProp(n),T,stamp,solid,ground,floorY,roadAt,obstacle,within,sign:board,scene,mat,cube,cyl,sphere,cone:pine,rock:oak,chance,traders:data.stalls,stall:front.stall,deck,deckAt,course:city.golf,$,lamp:(...p)=>lamps.push(p)})
+// Land one can buy and build on.
+const sites_=createSites({T,scene,live,plots:data.plots,kerbs,cube,sphere,cyl,stuff,sign:(...p)=>{const o=board(...p);details.push(o);return o},streetY,floorY,solid,unsolid,rooms,markRoom,roomOf:(x,z)=>roomAt(x,z),lamps,props,roomLight,modelled:(...p)=>modelled(...p),human:(...p)=>human(...p),gone:g=>gone_(g),holding:id=>game?.on?game.S.plots.find(h=>h.plot===id):null,get avatar(){return avatar},get eye(){return cam.position}})
 // Service bus and hire boats. The world they need is only read once the game is running.
 const outings=createOutings({T,data,post:piece_,piece:props&&((...p)=>props.piece(...p)),lamp:(...p)=>lamps.push(p),day:()=>game?.S.day??1,hour:()=>game?.S.hour??9,free:()=>game.on&&!ride&&!wet&&!game.S.active&&!law.stars,stamp,cyl,sphere,solid,deck,floorY,inside,shore:geo.lake,scene,mat,box,weld:g=>weld(g),human,live,sign:board,verge,hidden,
  oneWay:e=>roads_.oneWay(e),net:()=>game.net,get roads(){return roads_},get service(){return service_},get crowd(){return stage?.q.name==='low'?2:4},
@@ -866,7 +877,7 @@ const woods=city.woods.map(p=>({p,x0:min(...p.map(v=>v[0])),x1:max(...p.map(v=>v
 const wooded=(x,z)=>woods.some(w=>x>w.x0&&x<w.x1&&z>w.z0&&z<w.z1&&within(x,z,w.p))
 for(let i=0;i<(hd?118000:52000);i++){
  let x=-3920+rnd()*6940,z=-4130+rnd()*8600,h=ground(x,z)
- if(abs(h)<1||rnd()>.74&&!wooded(x,z)||roadAt(x,z).gap<2.6||obstacle(x,z,2)||SITES.some(t=>hypot(x-t.x,z-t.z)<(t.open||0))||upland.keep(x,z)||grounds.keep(x,z)||rnd()>.06&&within(x,z,city.golf))continue
+ if(abs(h)<1||rnd()>.74&&!wooded(x,z)||roadAt(x,z).gap<2.6||obstacle(x,z,2)||SITES.some(t=>hypot(x-t.x,z-t.z)<(t.open||0))||upland.keep(x,z)||grounds.keep(x,z)||sites_.keep(x,z)||rnd()>.06&&within(x,z,city.golf))continue
  tree(x,h-.6,z,1.21+rnd()*1.53,true)
  block(x,z,.45,.45,0,'tree')
 }
@@ -971,7 +982,7 @@ if(live){
  const scatter=(x,z,kind,v)=>{
   if(!valid(x,z)||inside(x,z)||hypot(x-hub.x,z-hub.z)<52||hypot(x+80,z+36)<34||within(x,z,stadium)||x>-1003&&x<-980&&z>-1080&&z<-1074)return null
   const gap=roadAt(x,z).gap,wood=cover(x,z,0),town=cover(x,z,1),lawn=cover(x,z,2),big=kind==='shrub'||kind==='rock'
-  if(gap<(big?1.1:.12)||obstacle(x,z,big?.7:.12)||deckAt(x,z)!=null||roomAt(x,z,1)||upland.keep(x,z)||grounds.keep(x,z))return null
+  if(gap<(big?1.1:.12)||obstacle(x,z,big?.7:.12)||deckAt(x,z)!=null||roomAt(x,z,1)||upland.keep(x,z)||grounds.keep(x,z)||sites_.keep(x,z))return null
   const y=ground(x,z);if(abs(y)<1&&gap>14)return null
   const nx=(ground(x-.6,z)-ground(x+.6,z))/1.2,nz=(ground(x,z-.6)-ground(x,z+.6))/1.2,steep=hypot(nx,nz)
   if(kind==='grass'){if(v<.25+wood*.42+town*.45||steep>1.3)return null;return {y:y-.02,nx:nx*.5,nz:nz*.5,k:lawn>.4?.42:1}}
@@ -990,7 +1001,7 @@ if(live){
    if(r>share*(far_<1700?1:far_<2600?.62:.4))continue
    const wood=cover(x,z,0),town=cover(x,z,1),grove_=.5+.5*sin(x*.013+sin(z*.009)*2)*sin(z*.011+sin(x*.008)*2)
    if(chance(gx,gz,23)>(wood>.35?.97:.58+.42*grove_)*(1-town*.6)||cover(x,z,2)>.25)continue
-   const h=ground(x,z);if(abs(h)<1.2||!valid(x,z)||roadAt(x,z).gap<2.9||obstacle(x,z,2.1)||deckAt(x,z)!=null||SITES.some(t=>hypot(x-t.x,z-t.z)<(t.open||0)+4)||upland.keep(x,z)||grounds.keep(x,z)||roomAt(x,z,2))continue
+   const h=ground(x,z);if(abs(h)<1.2||!valid(x,z)||roadAt(x,z).gap<2.9||obstacle(x,z,2.1)||deckAt(x,z)!=null||SITES.some(t=>hypot(x-t.x,z-t.z)<(t.open||0)+4)||upland.keep(x,z)||grounds.keep(x,z)||sites_.keep(x,z)||roomAt(x,z,2))continue
    if(hypot(ground(x+2,z)-ground(x-2,z),ground(x,z+2)-ground(x,z-2))>6.5)continue
    plantTree(x,h-.4,z,1.05+chance(gx,gz,24)*1.35,chance(gx,gz,25)*PI);plantTrunk(x,z)
   }
@@ -1245,6 +1256,7 @@ function drawMap(big=false){
  gradient.addColorStop(max(0,end-.12),'#172b2e00');gradient.addColorStop(end,'#172b2e');gradient.addColorStop(1,'#101f24')
  c.fillStyle=gradient;c.fillRect(0,0,W,H)
  }
+ if(game.on&&k>.5)for(const o of game.holdings.outlines()){const s=sites_.byId[o.plot];c.fillStyle=o.mine?'#d9a441':'#8d8f86';c.beginPath();for(const r of o.rooms){[[r.u,r.v],[r.u+r.w,r.v],[r.u+r.w,r.v+r.d],[r.u,r.v+r.d]].forEach(([u,v],i)=>{const [x,z]=s.f.out(u,v);c[i?'lineTo':'moveTo'](X(x),Y(z))});c.closePath()}c.fill()}
  let dot=(x,z,r,color)=>{c.beginPath();c.arc(X(x),Y(z),r,0,TAU);c.fillStyle=color;c.fill()}
  function label(t,x,y,size,color,angle=0){
  c.save();c.translate(x,y);c.rotate(angle);c.textAlign='center';c.textBaseline='middle';c.font='600 '+size+'px sans-serif';c.strokeStyle='#122128ca';c.lineWidth=size*.25;c.lineJoin='round';c.strokeText(t,0,0);c.fillStyle=color;c.fillText(t,0,0);c.restore()
@@ -1533,7 +1545,7 @@ function safe(x,z,allowWater=true){
 }
 function travel(x,z){
  law.reset()
- stopBoard();sit(null);getUp(true);rising=0;if(ride)ride.userData.ridden=false;ride=null;cable=cableway.ride=null;outings.reset();if(player.actor)player.actor.mood.board=null;scope=0;gondola.visible=false;speed=vy=air=0;avatar=safe(x,z);waypoint=null;{const r=roomAt(x,z);if(r?.store.layout&&openAt(r.store,game.S.hour)&&!obstacle(x,z,.3)){avatar={x,z};r.gate(true)}};wet=afloat(avatar.x,avatar.z);pitch=.125
+ stopBoard();sit(null);getUp(true);rising=0;if(ride)ride.userData.ridden=false;ride=null;cable=cableway.ride=null;outings.reset();if(player.actor)player.actor.mood.board=null;scope=0;gondola.visible=false;speed=vy=air=0;avatar=safe(x,z);waypoint=null;{const r=roomAt(x,z);if(r?.store.layout&&(r.plot||openAt(r.store,game.S.hour))&&!obstacle(x,z,.3)){avatar={x,z};r.gate?.(true)}};wet=afloat(avatar.x,avatar.z);pitch=.125
  if(dist(avatar,hub)>160)yaw=atan2(-460-avatar.x,avatar.z+620)
  heading=yaw;town.reset();roads_.reset()
 }
@@ -2006,6 +2018,7 @@ function step(dt){
  front.update(dt,avatar,game.on?game.S.hour:12,tone)
  upland.update(dt,avatar,game.on?game.S.hour:12,game.on?game.S.weather:'clear',sun.intensity,toast,game.on)
  grounds.update(dt,avatar,{hour:game.on?game.S.hour:12,yaw,busy:game.locked,ride,moving:hypot(dx,dz)>.1,playing:game.on,toast,tone,player})
+ if(game.on)sites_.tick(dt,{day:game.S.day,hour:game.S.hour,weather:game.S.weather,night:night.value})
  if(scope>0){scope-=dt;if(abs(dx)+abs(dz)>.1||ride)scope=0;yaw+=delta(yaw,bearing)*min(1,dt*5)}
  for(let e of pool)if(e.life>0){
  e.life-=dt;e.obj.position.addScaledVector(e.v,dt);e.v.y-=e.gravity*dt
@@ -2136,11 +2149,12 @@ function frame(t){
  }
 }
 heading=yaw
+const planner_=createPlanner({$,live,esc:s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),inr,opened(on){if(on)document.exitPointerLock?.()}}),machines_=createMachines({$,live,machines:MACHINES,tone:(...a)=>tone(...a)})
 const game=createGame({
  T,scene,cam,sun,hemi,stage,dome:skyDome,water,canopy,asphalt,night,lamps,hd,$,storage:localStorage,roads:city.roads,places:[...city.places.filter(p=>!SITES.some(s=>hypot(s.x-p[1],s.z-p[2])<45)),...SITES.map(s=>[s.name,s.x,s.z])],
  blocked:(x,z)=>!!obstacle(x,z,.95,true)||inside(x,z),
  prop(parts){let g=grp();for(let [c,...p] of parts)box(g,c,...p);weld(g);g.visible=false;return g},
- rooms,roomAt,stalls:[...front.stalls,...outings.stalls],BEDS,uses:[...rooms.flatMap(r=>(r.store.layout==='cinema'?[]:r.seats||[]).map(q=>({...q,r:.8,label:'Sit down',run:g=>g.sit(q)}))),...grounds.uses,...front.uses,...upland.uses,...outings.uses,...civic.uses],light:front.light,admit:what=>what==='golf'?grounds.links.start():upland.admit(),round:grounds.links.card,board:board_,scope(a,t){scope=8;bearing=a;tilt=t}, earth:()=>earth_,guide:q=>{waypoint=q;toast('Marked on the map')},human,park,safe,verge,floorY,toast,tone,travel,screenMode,clearInput,restore,player,
+ rooms,roomAt,stalls:[...front.stalls,...outings.stalls],BEDS,uses:[...rooms.flatMap(r=>(r.store.layout==='cinema'?[]:r.seats||[]).map(q=>({...q,r:.8,label:'Sit down',run:g=>g.sit(q)}))),...grounds.uses,...front.uses,...upland.uses,...outings.uses,...civic.uses],light:front.light,admit:what=>what==='golf'?grounds.links.start():upland.admit(),round:grounds.links.card,board:board_,scope(a,t){scope=8;bearing=a;tilt=t}, earth:()=>earth_,sites:()=>sites_,planner:o=>planner_.open(o),machine:(k,f)=>machines_.play(k,f),drafting:()=>planner_.on||machines_.on,guide:q=>{waypoint=q;toast('Marked on the map')},human,park,safe,verge,floorY,toast,tone,travel,screenMode,clearInput,restore,player,
  kind:()=>ride?ride.userData.bike?'bike':'car':null,slot:()=>vehicles.indexOf(ride),vid:()=>ride?.userData.vid,
  closest(kind){let best=null,d=1e9;for(let v of vehicles)if(!!v.userData.bike===(kind==='bike')&&v.userData.integrity>0&&dist(v.position,avatar)<d){best=v;d=dist(v.position,avatar)}return best},
  supply(i){repair(i);{const v=vehicles[i],c=cond(v),t=tank(v.userData.model);c.fuel=max(c.fuel,t.cap*.3)}if(i)park(vehicles[1],-68.1,-42.26,1.62);else park(vehicles[0],-74.7,-42.15,-1.5)},
@@ -2174,7 +2188,9 @@ const game=createGame({
  phoning(o){if(o)document.exitPointerLock?.()},reload:()=>location.reload(),
  fallen:()=>crowd.find(n=>n.on&&n.hp<=0&&n.rag&&!n.role&&dist(n,avatar)<2.4),revive(p,hp){p.hp=hp;p.rest=.3},
  curtain(name,run){$('curtain').textContent=name;$('curtain').className='on';later.push({t:.85,run},{t:1.6,run(){$('curtain').className=''}})},
- arrive(at,p,id,hp){figure(id);travel(at.x,at.z);health=hp||100;if(p?.kind)this.remount(p.slot,p.kind,p);else if(p)heading=yaw=p.yaw||0},
+ // Somebody who was upstairs in a house of their own comes back upstairs.
+ upstairs(p){avatar=point(p.x,p.z);sites_.tick(0,{day:game.S.day,hour:game.S.hour,weather:game.S.weather,night:0});const s=sites_.at||sites_.own.find(s=>s.room&&hypot(s.P.at[0]-p.x,s.P.at[1]-p.z)<20);if(s)sites_.enter(s.id,p.up||0)},
+ arrive(at,p,id,hp){figure(id);if(p)this.upstairs(p);travel(at.x,at.z);health=hp||100;if(p?.kind)this.remount(p.slot,p.kind,p);else if(p)heading=yaw=p.yaw||0},
  cond,bonnetAt,openBonnet,shutBonnet,service,get lifted(){return lifted},pumps,PUMP,near:(p,r,ok=()=>true)=>vehicles.filter(v=>v.visible&&ok(v)&&dist(v.position,p)<r).sort((a,b)=>dist(a.position,p)-dist(b.position,p))[0]||null,
  setGarage(list){list.forEach((v,i)=>{
   let g=vehicles.find(g=>g.userData.vid===(v.id??'v'+i));if(!g&&v.made){g=motor(...v.made);g.userData.model??=v.made[2];g.userData.color??=v.made[1];g.userData.vid=v.id;street=max(street,+v.id.slice(1));vehicles.push(g)}if(!g)return
@@ -2200,7 +2216,7 @@ const sessions=createSessions({$,esc:s=>String(s).replace(/[&<>"]/g,c=>({'&':'&a
  record(){try{const bits=[],r=new MediaRecorder(renderer.domElement.captureStream(30),{videoBitsPerSecond:12e6});r.ondataavailable=e=>bits.push(e.data);r.onstop=()=>save_('nainital-'+Date.now()+'.webm',URL.createObjectURL(new Blob(bits,{type:'video/webm'})));r.start();return r}catch(e){toast('This device cannot record film');return null}}})
 const radio=createRadio({time:()=>clock,say:toast,news:()=>[game.sky.now.label+' over the lake at '+game.radioClock()+'.',...game.radioNews()]})
 const atlas=createAtlas({$,places:SITES.map(s=>[s.name,s.x,s.z]).concat(city.places),shops:()=>game.shops,S:game.S,from:()=>avatar,net:()=>game.net,clock:h=>game.radioClock(h),esc:s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),
- extra:()=>[...outings.stops.map(s=>({name:s.name+' bus stop',kind:'Bus stop',tags:'bus transit',x:s.pole.x,z:s.pole.z})),...outings.piers.map(p=>({name:p.name+' boats',kind:'Boat stand',x:p.end.x,z:p.end.z})),...homes.homes.filter(h=>h.who===game.S.who).map(h=>({name:'Home',kind:'Your home',x:h.r.door[0],z:h.r.door[1]})),...game.dealings.fleet().map(f=>[f,game.world.byId(f.vid)]).filter(q=>q[1]).map(([f,v])=>({name:f.name,kind:'Your vehicle',x:v.position.x,z:v.position.z})),...game.people.filter(p=>p.here).map(p=>({name:p.name,kind:'Person',x:p.x,z:p.z}))],
+ extra:()=>[...game.holdings.marks(),...outings.stops.map(s=>({name:s.name+' bus stop',kind:'Bus stop',tags:'bus transit',x:s.pole.x,z:s.pole.z})),...outings.piers.map(p=>({name:p.name+' boats',kind:'Boat stand',x:p.end.x,z:p.end.z})),...homes.homes.filter(h=>h.who===game.S.who).map(h=>({name:'Home',kind:'Your home',x:h.r.door[0],z:h.r.door[1]})),...game.dealings.fleet().map(f=>[f,game.world.byId(f.vid)]).filter(q=>q[1]).map(([f,v])=>({name:f.name,kind:'Your vehicle',x:v.position.x,z:v.position.z})),...game.people.filter(p=>p.here).map(p=>({name:p.name,kind:'Person',x:p.x,z:p.z}))],
  go(o){selected={x:o.x,z:o.z,name:o.name};mx=o.x;mz=o.z;zoom=max(zoom,5);$('pin').hidden=false;pinned();drawMap(true)}})
 let soles=0,left_=1 // how wet the shoes still are
 function footfall(wetness){
@@ -2224,7 +2240,7 @@ if(live){
 if(live)for(const m of MODES){const b=document.createElement('button');b.innerHTML='<b>'+m.name+'</b><span>'+m.text+'</span>';b.onclick=()=>{audio();sessions.start(m.id)};$('modes').append(b)}
 $('modesBtn').onclick=()=>{$('modes').hidden=!$('modes').hidden;$('joinForm').hidden=$('modes').hidden};$('start').onpointerdown=()=>audio();settings.apply();settings.draw()
 if(live)stage.ready.then(()=>loadCast(stage,renderer)).then(cast=>{
- const eye=vec(),head=vec(),aimAt=vec(),near_=vec(),off=vec(),turn=new T.Quaternion();window.dev&&(dev.cast=cast)
+ const eye=vec(),head=vec(),aimAt=vec(),near_=vec(),off=vec(),turn=new T.Quaternion();window.dev&&Object.assign(dev,{cast,planner:planner_,machines:machines_})
  const solid=(x,z,r,y)=>{const h=y-floorY(x,z);return !!obstacle(x,z,r,false,h)},level=(x,z)=>afloat(x,z)?-.25:tread(x,z)??floorY(x,z)
  // Keep a falling body out of the cars around it: over the bonnet, against the doors or across the roof.
  const metal=garage_
@@ -2347,9 +2363,9 @@ $('loading').hidden=true
 { // the ground that changes, once the town is standing
  const lines_=data.bus.stops.map(s=>nearestRoad(game.net,{x:s.at[0],z:s.at[1]},3)?.e).filter(Boolean),legs_=[...new Set(outings.lines.flatMap(L=>outings.way(L)?.legs.map(l=>l.e)||[]))].filter(e=>!lines_.includes(e)),told=JSON.stringify(data.missions),spots=Object.values(data.places||{}).filter(p=>Array.isArray(p))
  earth_=createGround({T,S:game.S,net:game.net,live,scene,floorY,survey:(x,z)=>ground(x,z),inLake:inside,near:[hub,{x:-941,z:-1090}],must:()=>legs_,
-  avoid:q=>lines_.includes(q.e)||PREMISES.some(s=>hypot(s.at[0]-q.x,s.at[1]-q.z)<34)||hypot(q.x-hub.x,q.z-hub.z)<120||decks.has(cell(q.x,q.z)),
-  skins:()=>[...landTiles,...skins],solid:(...p)=>solid(...p),unsolid:o=>{o.h=-1;const k=[...tiles.values()].filter(l=>l.includes(o));for(const l of k)l.splice(l.indexOf(o),1)},
-  cars:()=>[...traffic,...vehicles,...cruisers],get avatar(){return avatar},human:(...p)=>human(...p),gone(g){scene.remove(g);g.traverse(o=>{if(o.userData.private)o.geometry.dispose()})},toast,
+  avoid:q=>lines_.includes(q.e)||data.plots.some(p=>hypot(p.at[0]-q.x,p.at[1]-q.z)<30)||PREMISES.some(s=>hypot(s.at[0]-q.x,s.at[1]-q.z)<34)||hypot(q.x-hub.x,q.z-hub.z)<120||decks.has(cell(q.x,q.z)),
+  skins:()=>[...landTiles,...skins],solid:(...p)=>solid(...p),unsolid,
+  cars:()=>[...traffic,...vehicles,...cruisers],get avatar(){return avatar},human:(...p)=>human(...p),gone:g=>gone_(g),toast,
   rumble(){sound?.crash(.5);shake=max(shake,.35)},dust:(p,n)=>{if(fx&&!settings.opt.noflash)for(let i=0;i<4;i++)fx.puff(p.x+(rnd()-.5)*5,floorY(p.x,p.z)+.4,p.z+(rnd()-.5)*5,{tint:[.42,.36,.28],from:.5,to:3.2,life:2.6,rise:.6,alpha:.35})},
   shaken(k){if(!settings.opt.calm)shake=max(shake,k*1.1);if(k>.12&&rnd()<.05){sound?.door?.(.4);controls?.rumble(k*.4)}},quakes:()=>!!game.S.tremors,
   places:()=>rooms.map(r=>({id:r.store.id,x:r.door[0],z:r.door[1],safe:!!r.store.home||told.includes('"'+r.store.id+'"')||['clinic','hospital','willow','school'].includes(r.store.id)||r.store.kind==='bus'})),

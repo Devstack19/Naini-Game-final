@@ -187,74 +187,74 @@
   {
    "id": "BUILD-01",
    "title": "Plots of land",
-   "state": "missing",
-   "code": "",
-   "test": "",
-   "next": "Next"
+   "state": "verified",
+   "code": "src/holding.js, src/site.js, plots in src/missions.json",
+   "test": "build:land",
+   "next": "Four plots, free of roads, shops and trees. The office sells only land that has been visited. View and planning limits are shown as text, not as a survey sheet"
   },
   {
    "id": "BUILD-02",
    "title": "Plan editor with 3D preview",
-   "state": "missing",
-   "code": "",
-   "test": "",
-   "next": "After BUILD-01"
+   "state": "partial",
+   "code": "src/planner.js",
+   "test": "build:plan",
+   "next": "Rooms, walls, doors, windows, stairs, balconies, veranda, two storeys, undo, sizes, 25 cm snapping or free, two plans side by side, live 3D picture. Rooms have right angles, so a slanted plot is respected but not followed by slanted walls"
   },
   {
    "id": "BUILD-03",
    "title": "Materials and validation",
-   "state": "missing",
-   "code": "",
-   "test": "",
-   "next": "After BUILD-01"
+   "state": "partial",
+   "code": "src/plots.js faults, FINISH",
+   "test": "build:plan, unit",
+   "next": "Materials differ in price, look and years they last. Overlaps, shut rooms, blocked stairs and hanging rooms are refused where they stand. Slates and sheets are flat pieces, not single tiles"
   },
   {
    "id": "BUILD-04",
    "title": "Materials list, crews, deliveries",
-   "state": "missing",
-   "code": "",
-   "test": "",
-   "next": "After BUILD-01"
+   "state": "verified",
+   "code": "src/plots.js, src/holding.js",
+   "test": "build:order, build:build, unit",
+   "next": "Three firms, three yards, wages by day, lorries late when the road is shut, broken goods sent again, money back when called off"
   },
   {
    "id": "BUILD-05",
    "title": "Visible stages",
-   "state": "missing",
-   "code": "",
-   "test": "",
-   "next": "After BUILD-01"
+   "state": "verified",
+   "code": "src/site.js",
+   "test": "build:build, build:finish",
+   "next": "Seen in Chromium at four stages. The crew's movements were not watched in motion"
   },
   {
    "id": "BUILD-06",
    "title": "Machine and crew controls",
-   "state": "missing",
-   "code": "",
-   "test": "",
-   "next": "After BUILD-01"
+   "state": "verified",
+   "code": "src/machines.js",
+   "test": "build:build, unit",
+   "next": "Lorry, excavator, mixer, hoist and level, one button each, never needed"
   },
   {
    "id": "BUILD-07",
    "title": "Permanent part of the town",
-   "state": "missing",
-   "code": "",
-   "test": "",
-   "next": "After BUILD-01"
+   "state": "verified",
+   "code": "src/site.js, src/holding.js",
+   "test": "build:walk, build:post, build:guests",
+   "next": "Live, let, tailor, cyber cafe or homestay. The shops in one's own house pay by the day and have an attendant, but no till to work at. Not in the mirror of the lake at long range"
   },
   {
    "id": "BUILD-08",
    "title": "Extend, renovate, dismantle",
-   "state": "missing",
-   "code": "",
-   "test": "",
-   "next": "After BUILD-01"
+   "state": "verified",
+   "code": "src/holding.js",
+   "test": "build:renovate, build:raze",
+   "next": "Change, extend, repaint, take down, with furniture kept and salvage paid"
   },
   {
    "id": "BUILD-09",
    "title": "Two-storey homestay test",
-   "state": "missing",
-   "code": "",
-   "test": "",
-   "next": "After BUILD-01"
+   "state": "verified",
+   "code": "tools/build-assertions.js",
+   "test": "check.cjs build",
+   "next": "The whole homestay story runs in one check, with Meera seeing Ayaan's house. The view from the opposite hillside was not photographed"
   },
   {
    "id": "DESK-01",

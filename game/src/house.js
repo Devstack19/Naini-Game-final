@@ -4,7 +4,7 @@ import {RISE,CELL,RUN,WIDTH,DIRS,PAINTS,ROOFS,walls,covers,bounds,flight,front} 
 const {min,max,abs,hypot,floor,ceil,round,atan2,tan,PI}=Math
 export const TALL=RISE-.2,DONE={site:1,base:1,walls:1,walls1:1,walls2:1,roof:1,services:1,plaster:1,finish:1,furnish:1,handover:1}
 // layer of the scanned library, roughness, how much of the scan shows, colour laid over it
-const SKIN={brick:['brick',.9,1,0x9b8f88],stone:['stones',.92,1,0xa09a90],block:['masonry',.92,1,0x9c968c],plaster:['plaster',.86,.8],raw:['concrete',.92,1,0xb9b3a6],concrete:['concrete',.88,1,0xb0afa9],timber:['planks',.75,1,0xa98a68],dark:['planks',.7,.8,0x5b4634],tin:['tin',.42,.9],slate:['stones',.7,.7,0x59626a],shingle:['planks',.85,1,0x73593f],earth:['ground',.97,1,0xa89a86],flat:['concrete',.9,1,0x9d9a92],steel:['concrete',.4,.3,0x7d8487],cloth:['plaster',.9,.4,0x2f6d8f],tile:['paving',.4,.5,0xc9c2b2]}
+const SKIN={brick:['brick',.9,1,0x9b8f88],stone:['stones',.92,1,0xa09a90],block:['masonry',.92,1,0x9c968c],plaster:['plaster',.86,.8],raw:['concrete',.92,1,0xb9b3a6],concrete:['concrete',.88,1,0xb0afa9],timber:['planks',.75,1,0xa98a68],dark:['planks',.7,.8,0x5b4634],tin:['tin',.42,.9],slate:['stones',.7,.7,0x59626a],shingle:['planks',.85,1,0x73593f],earth:['ground',.97,1,0xa89a86],flat:['concrete',.9,1,0x9d9a92],steel:['concrete',.4,.3,0x7d8487],cloth:['plaster',.9,.4,0x2f6d8f],tile:['paving',.4,.5,0xc9c2b2],step:['concrete',.55,.3,0xb7b0a2]}
 // Whole rectangles out of the quarter-metre squares for which `test` holds.
 export function rects(test,b){
  const nu=round((b.u1-b.u0)/CELL),nv=round((b.v1-b.v0)/CELL),on=[],out=[];for(let j=0;j<nv;j++)for(let i=0;i<nu;i++)on.push(!!test(b.u0+(i+.5)*CELL,b.v0+(j+.5)*CELL))
@@ -25,7 +25,7 @@ export function house(plan,F=DONE,{deep=()=>.4,rise=.4,age={wall:0,roof:0}}={}){
  const plastered=fin.wall==='plaster',W=plan.levels.map((_,i)=>walls(plan,i)),count=W.reduce((n,w)=>n+w.length,0);let seen=0
  plan.levels.forEach((L,i)=>{
   const f=F['walls'+(i||'')]??0,Y=i*RISE,high=TALL*min(1,f*1.15),y1=q=>min(q,high)
-  if(i&&f>0){const Q=rects((u,v)=>covers(plan,i,u,v)&&!well(plan,i,u,v),b);for(const r of Q)add('raw',r.u+r.w/2,Y-.12,r.v+r.d/2,r.w+.16,.2,r.d+.16,0,{color:F.plaster>.6?0xe9e5da:undefined})}
+  if(i&&f>0){const Q=rects((u,v)=>covers(plan,i,u,v)&&!well(plan,i,u,v),b);for(const r of Q)add(F.plaster>.6?'plaster':'raw',r.u+r.w/2,Y-.11,r.v+r.d/2,r.w+.198,.22,r.d+.198,0,{color:F.plaster>.6?plastered&&F.finish>.6?tint:0xe9e5da:undefined})}
   for(const w of W[i]){
    const k=seen++/max(1,count-1),skin=F.plaster>k*.98,painted=F.finish>.62+k*.3,du=(w.b[0]-w.a[0])/w.len,dv=(w.b[1]-w.a[1])/w.len,a=atan2(dv,du),n=w.out?outward(plan,i,w):w.n
    const at=(t,o)=>[w.a[0]+du*t+n[0]*o,w.a[1]+dv*t+n[1]*o]
@@ -45,14 +45,14 @@ export function house(plan,F=DONE,{deep=()=>.4,rise=.4,age={wall:0,roof:0}}={}){
   if(F.finish>.45)for(const r of L.rooms){const wet=['bath','kitchen'].includes(r.use),k=wet?'tile':fin.floor==='wood'?'timber':fin.floor==='stone'?'block':'tile';for(const q of rects((u,v)=>u>r.u&&u<r.u+r.w&&v>r.v&&v<r.v+r.d&&!(i&&well(plan,i,u,v)),{u0:r.u,u1:r.u+r.w,v0:r.v,v1:r.v+r.d}))add(k,q.u+q.w/2,Y-.009,q.v+q.d/2,q.w,.022,q.d,0,{color:wet?0xd9dcd6:fin.floor==='tile'?0xd6cdb9:undefined})}
  })
  // ---- stairs, with a rail on the open side and round the well above
- for(const s of plan.stairs){const f=F['walls'+(s.level+1)]??0;if(f<.35)continue;const {d,n,foot}=flight(s),N=16,a=atan2(d[1],d[0]),Y=s.level*RISE,k=min(1,(f-.35)/.5);for(let i=0;i<N*k;i++){const t=(i+.5)/N*RUN,h=RISE*(i+1)/N;add(plan.finish.floor==='wood'?'timber':'raw',foot[0]+d[0]*t,Y+h-min(h,.34)/2,foot[1]+d[1]*t,RUN/N+.01,min(h,.34),WIDTH-.06,a)}
+ for(const s of plan.stairs){const f=F['walls'+(s.level+1)]??0;if(f<.35)continue;const {d,n,foot}=flight(s),N=16,a=atan2(d[1],d[0]),Y=s.level*RISE,k=min(1,(f-.35)/.5);for(let i=0;i<N*k;i++){const t=(i+.5)/N*RUN,h=RISE*(i+1)/N;add(plan.finish.floor==='wood'?'timber':F.finish>.6?'step':'raw',foot[0]+d[0]*t,Y+h-min(h,.34)/2,foot[1]+d[1]*t,RUN/N+.01,min(h,.34),WIDTH-.06,a)}
   if(F.finish>.5)for(const e of [-1,1]){const q=e*(WIDTH/2-.05);for(let i=0;i<=4;i++){const t=i/4*RUN;add('dark',foot[0]+d[0]*t+n[0]*q,Y+RISE*i/4+.45,foot[1]+d[1]*t+n[1]*q,.05,.9,.05,a)}const L=hypot(RUN,RISE);add('dark',s.u+n[0]*q,Y+RISE/2+.92,s.v+n[1]*q,.06,.06,L,a-PI/2,{tilt:atan2(RISE,RUN)})
    add('dark',s.u+n[0]*(q+e*.07),Y+RISE+.92,s.v+n[1]*(q+e*.07),RUN,.05,.05,a);for(let i=0;i<=5;i++)add('dark',foot[0]+d[0]*RUN*i/5+n[0]*(q+e*.07),Y+RISE+.46,foot[1]+d[1]*RUN*i/5+n[1]*(q+e*.07),.04,.92,.04,a)}
   if(F.finish>.5){const x=foot[0]-d[0]*.02,z=foot[1]-d[1]*.02;add('dark',x,Y+RISE+.92,z,.05,.05,WIDTH,a);for(const e of [-.25,.25])add('dark',x+n[0]*e*WIDTH,Y+RISE+.46,z+n[1]*e*WIDTH,.04,.92,.04,a)}}
  // ---- roofs: whatever has nothing above it
  if(F.roof>0)plan.levels.forEach((L,i)=>{const Y=i*RISE+TALL,Q=rects((u,v)=>covers(plan,i,u,v)&&!covers(plan,i+1,u,v),b),f=F.roof
   for(const r of Q){const u=r.u+r.w/2,v=r.v+r.d/2,done=n=>f>=n
-   if(done(.3))add('raw',u,Y+.05,v,r.w+.16,.1,r.d+.16,0,{color:F.plaster>.6?0xece8dd:undefined})
+   if(done(.3))add(F.plaster>.6?'plaster':'raw',u,Y+.05,v,r.w+.16,.1,r.d+.16,0,{color:F.plaster>.6?0xece8dd:undefined})
    if(i<top||plan.roof.kind==='flat'){if(done(.6)){add('flat',u,Y+.17,v,r.w+.5,.14,r.d+.5,0,{color:mixed(0xa8a59c,0x5f6457,age.roof*.5)});for(const [x,z,w,d] of [[u,r.v-.18,r.w+.5,.14],[u,r.v+r.d+.18,r.w+.5,.14],[r.u-.18,v,.14,r.d+.5],[r.u+r.w+.18,v,.14,r.d+.5]]){const X=x<r.u?r.u-.4:x>r.u+r.w?r.u+r.w+.4:x,Z=z<r.v?r.v-.4:z>r.v+r.d?r.v+r.d+.4:z;if(!covers(plan,i+1,X,Z)&&!covers(plan,i,X,Z))add(plastered?'plaster':'concrete',x,Y+.55,z,w,.72,d,0,{color:plastered?tint:undefined})}}continue}
    const along=min(r.w,r.d)<2.6?r.w>r.d?'u':'v':plan.roof.along,len=(along==='u'?r.w:r.d)+.9,half=(along==='u'?r.d:r.w)/2,a=along==='u'?0:PI/2,slope=.52,out=.5,run=half+out,L_=run/Math.cos(slope),ridge=Y+.16+half*tan(slope)
    for(let x=-len/2+.3;x<=len/2-.2;x+=.9)for(const e of [-1,1]){const o=e*run/2,[p,q]=along==='u'?[u+x,v+o]:[u-o,v+x];if(f>(x/len+.5)*.4)add('timber',p,ridge+.0-abs(o)*tan(slope)-.02,q,.09,.13,L_,a,{tilt:e*slope*(along==='u'?-1:-1)})}

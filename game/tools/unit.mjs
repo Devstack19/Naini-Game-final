@@ -19,6 +19,8 @@ import * as D from '../src/desk.js'
 import {run as runCode,EXAMPLES,LIMITS} from '../src/script.js'
 import * as P from '../src/puzzles.js'
 import {svg,TEMPLATES} from '../src/studio.js'
+import * as L from '../src/plots.js'
+import {start as startMachine,step as stepMachine} from '../src/machines.js'
 const read=f=>JSON.parse(fs.readFileSync(new URL('../src/'+f,import.meta.url)))
 const data=read('missions.json'),city=read('city.json'),net=network(city.roads)
 const types=['goto','course','talk','use','buy','enter','exit','call','photo','fuel','inspect','mend'],vehicles=['car','bike','foot']
@@ -301,3 +303,32 @@ test('every morning and every order in the two games can be won',()=>{
 })
 test('a design cannot carry anything but a drawing',()=>{const t=svg({size:'poster',bg:'"><script>x</script>',els:[{t:'text',x:0,y:0,w:100,h:20,s:12,c:'red" onload="x',text:'<img src=x onerror=1>'},{t:'photo',img:'https://example.com/a.png',x:0,y:0,w:9,h:9},{t:'icon',i:'"><b>',x:0,y:0,w:9,h:9,c:'#000000'}]});assert.ok(!/<script|<img|onload="|example\.com|<b>/.test(t),t)})
 test('people, orders and sheets come back from a save',()=>{const S=town();D.make(S,'ayaan',{name:'keep me',data:{text:'x'}});D.print(S,'ayaan',{name:'p',doc:TEMPLATES.menu()});for(let i=0;i<9;i++)D.printer(S,1);D.collect(S);D.hang(S,D.mine(S)[0].id,'wool');const box={};store(box,S);const T=load(box);assert.ok(Object.values(T.net.people.ayaan.files).some(f=>f.name==='keep me'));assert.equal(D.onWall(T,'wool').name,'p')})
+
+// ---- land and houses
+const pattern=(k,p)=>L.settleOn(L.STARTERS[k](p),p),dry={weather:()=>'clear',pay:()=>true}
+test('every pattern stands on every plot, and no furniture shuts anybody in',()=>{
+ for(const p of data.plots)for(const k in L.STARTERS){const q=pattern(k,p);assert.deepEqual(L.faults(q,p),[],p.id+' '+k);const F=L.furnish(q).out;assert.ok(F.length>4,p.id+' '+k+' '+F.length)
+  for(const o of F)for(const s of q.stairs)if(o.level===s.level||o.level===s.level+1)assert.equal(L.onFlight(s,o.u,o.v,0),null,o.name+' on the stairs of '+p.id+' '+k)}
+})
+test('a plan nobody could use is refused with the place that is wrong',()=>{
+ const p=data.plots[0],q=pattern('stay',p),bad=(f,re)=>{const c=L.clone(q);f(c);const F=L.faults(c,p);assert.ok(F.some(x=>re.test(x.text)),re+' in '+JSON.stringify(F));assert.ok(F.every(x=>x.at.every(Number.isFinite)))}
+ bad(c=>{c.levels[0].doors=c.levels[0].doors.slice(0,1)},/./);bad(c=>{c.stairs=[]},/stairs|upstairs|get/i);bad(c=>{c.levels[0].rooms[0].d+=30},/./);bad(c=>{c.levels[0].rooms[1].u=c.levels[0].rooms[0].u;c.levels[0].rooms[1].v=c.levels[0].rooms[0].v},/./)
+})
+test('every job is finished, by every firm and yard, and every nail is accounted for',()=>{
+ let n=0;for(const p of data.plots)for(const k in L.STARTERS)for(const firm in L.FIRMS)for(const yard in L.YARDS){const paid={},q=pattern(k,p),job=L.begin(q,p,{firm,yard,day:2,hour:9,id:'t'+n++,owner:'ayaan'}),ctx={weather:d=>d%5===0?'rain':'clear',shut:(d,h)=>d===7&&h<12,pay:(id,rs)=>{assert.ok(!paid[id],'paid twice '+id);paid[id]=rs;return true}}
+  L.catchUp(job,200,9,ctx);assert.equal(job.state,'ready',p.id+' '+k+' '+firm+' '+yard+' stops at '+JSON.stringify(L.openStages(job,'clear').map(o=>[o.s.id,o.why])))
+  for(const m in job.stock){const s=job.stock[m];assert.ok(Math.abs(s.delivered-s.used-s.damaged+s.reclaimed)<.02,m+' '+JSON.stringify(s));assert.ok(Math.abs(s.returned-s.damaged)<.01)}
+  assert.equal(Object.values(paid).reduce((a,b)=>a+b,0),job.wages)}
+ assert.equal(n,data.plots.length*3*Object.keys(L.FIRMS).length*Object.keys(L.YARDS).length)
+})
+test('looking in once or every hour gives the same building site',()=>{
+ const p=data.plots[1],a=L.begin(pattern('cottage',p),p,{firm:'bisht',yard:'bhimtal',day:1,hour:8,id:'x',owner:'meera'}),b=L.clone(a);L.catchUp(a,14,16,dry);for(let d=1;d<=14;d++)for(let h=d===1?8:0;h<24&&(d<14||h<=16);h++)L.catchUp(b,d,h,dry);assert.deepEqual(a.stages,b.stages);assert.equal(a.wages,b.wages)
+ const c=L.clone(b);L.catchUp(b,14,16,dry);assert.deepEqual(b,c,'nothing happens twice in one hour')
+})
+test('without money the site waits, and calling it off pays back what never came',()=>{
+ const p=data.plots[0],job=L.begin(pattern('shop',p),p,{firm:'himgiri',yard:'haldwani',day:1,hour:9,id:'y',owner:'ayaan'});L.catchUp(job,9,16,{...dry,pay:()=>false});assert.equal(job.wages,0);assert.equal(L.progress(job),0);const all=job.quote.goods+job.deposit,r=L.callOff(job);assert.ok(r.total>all*.4&&r.total<=all,r.total+' of '+all)
+})
+test('the machines on a site can be worked well and badly, and they always end',()=>{
+ for(const k in L.MACHINES){for(const hold of [()=>false,()=>true,m=>m.x<.5,m=>m.x<-.0]){const m=startMachine(k);for(let i=0;i<60*40&&!m.done;i++)stepMachine(m,1/60,hold(m));assert.ok(m.done||k==='truck'||k==='mixer',k+' never ends');assert.ok(m.score>=0&&m.score<=1)}}
+ const m=startMachine('mixer');let full=false;for(let i=0;i<6000&&!m.done;i++){full||=m.x>.65;stepMachine(m,1/60,!full)}assert.ok(m.score>.8,'mixer '+m.score)
+})

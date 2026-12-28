@@ -15,7 +15,7 @@ Every requirement of the "NAINI-GAME master upgrade" brief, by its own number. A
 
 ## Where to continue
 
-1. **Construction and renovation** (BUILD-01 to 09 of the expansion order). Not playable yet. Stable plots, a plan editor, visible building stages.
+1. **Construction and renovation** (BUILD-01 to 09). Working, `check.cjs build`. What is missing for each id is in `docs/expansion.json`.
 2. **Computers of the cyber cafe** (DESK-01 to 15). Working, `check.cjs desk`. What is still missing for each id is in `docs/expansion.json`. The text of DESK-15 was cut off in the owner's message.
 3. **Stories that join them** (WORLD-01 to 05) and the record in `docs/expansion.json`.
 4. **05.02** Register of every street and building, **19.10, 19.12, 19.13** cutscenes, clubs and mysteries, **12.06** electric model.

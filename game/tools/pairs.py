@@ -24,7 +24,7 @@ for name,L in SHEETS.items():
  for r,i in enumerate(L):
   y=G+r*(H+T+G)
   for c,(k,s) in enumerate(((before,'before'),(after,'now'))):
-   x=G+c*(W+G);p=pic(k,i);label=SAY.get(i,i.replace('-',' '))+', '+s;d.text((x+4,y+5),label if p else i.replace('-',' ')+': no such room before',font=font,fill='#f4efe5')
+   x=G+c*(W+G);p=pic(k,i);label=SAY.get(i,i.replace('-',' '))+', '+s;d.text((x+4,y+5),label if p else i.replace('-',' ')+': no earlier picture',font=font,fill='#f4efe5')
    if p:im.paste(p,(x,y+T))
    else:d.rectangle((x,y+T,x+W,y+T+H),fill='#22333e')
    if not p and c:sys.exit('missing '+i)

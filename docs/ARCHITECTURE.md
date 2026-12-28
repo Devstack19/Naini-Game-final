@@ -24,6 +24,9 @@
 | `cinema.js`, `calendar.js`, `events.js`, `encounters.js`, `townlife.js` | Cinema, the week's events, chance meetings, what people say and charge |
 | `commerce.js`, `dealings.js`, `shift.js`, `company.js` | Trade, bank, hiring, owning, cafe work, companions |
 | `earth.js`, `ground.js` | Rules of the changing ground, and how it is seen, felt and repaired |
+| `plots.js`, `house.js` | Rules of a building plot: plans and their faults, prices, stages, deliveries, wear, and the boards a house is made of. No graphics, unit tested |
+| `holding.js`, `site.js` | Who owns what, contracts, guests and bills, and how plots, sites and houses stand in the town |
+| `planner.js`, `machines.js` | The drawing board, and the small machines on a site |
 | `sessions.js`, `film.js`, `radio.js`, `settings.js`, `atlas.js` | Modes, camera moves, radio, keys and reading aids, map search |
 | `coop.js`, `vr.js` | Playing together through `tools/coop.cjs`, and the headset view |
 | `sky.js` | Clock, sun and moon, weather, rain, lamps, headlights, grip |

@@ -27,6 +27,7 @@ What is left of the briefs, by requirement number: [TRACKER.md](TRACKER.md). Tes
 | Police post, post office, bank, visitor centre, service centre, cyber cafe, fire station, gallery, vehicle showroom | Working | `shops`. The computers of the cyber cafe run Pahad Desk, `desk` |
 | Bus with timetable and stand, boats, ropeway, zoo, golf, temple, market, Thandi Sadak | Working | `journey`, `hill`, `estate`, `lakefront` |
 | Ground that changes: soaked slopes, slides, settling roads, tremors, repair crews and diversions | Working | `earth`, `earth-test.mjs`. An invented model. It says nothing about real slopes or real safety |
+| Land and houses: four plots to buy or lease, a plan editor with 3D picture, firms, lorries and a visible building site, then a house to walk through, live in, let or run as a homestay, change and take down | Working | `build`, unit checks, seen |
 | Tourism, driving and creator modes, film camera, key remapping, reading aids | Working | `modes` |
 | Two-player co-op through a server on your own network | Working in simulation | `coop-test.mjs`, `together`. Not tried with two real browsers |
 | VR view | Built | Never tried on a headset |
@@ -41,4 +42,4 @@ What is left of the briefs, by requirement number: [TRACKER.md](TRACKER.md). Tes
 - Bots still bump a kerb or wall now and then on narrow hill roads, and 35 known map faults are listed in `map-audit.json`.
 - The phone is a panel on the screen, not an object in the hand.
 - Thirteen finished models have no place in the game yet. They are named in the inventory.
-- Not started: building and renovating houses. Unreal Engine is set aside until the owner is back at their desktop. The `.blend` files are kept for it.
+- Unreal Engine is set aside until the owner is back at their desktop. The `.blend` files are kept for it.
