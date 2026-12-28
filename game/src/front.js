@@ -43,6 +43,7 @@ export function createFront(h){
     '<div class="stand"><canvas id="castview" width="520" height="760" aria-label="'+esc(L.name)+'. Drag to turn"></canvas><small>Drag to turn, tap for a closer look</small></div>'+
     '<div class="change"><h3>Clothes</h3><div class="row">'+W.map(([name,,own],i)=>{const no=own&&!h.looks.has(who,own);return no?'':'<button data-suit="'+i+'"'+(i===now.suit?' class="on"':'')+'>'+esc(name)+'</button>'}).join('')+'</div>'+
     P.map(([k,name])=>'<h3>'+name+'</h3><div class="swatches"><button class="own'+(now.colours[k]==null?' on':'')+'" data-slot="'+k+'" data-c="">As made</button>'+CLOTHS.map(([n,v])=>'<button aria-label="'+n+'" title="'+n+'" data-slot="'+k+'" data-c="'+v+'" style="--c:#'+v.toString(16).padStart(6,'0')+'"'+(now.colours[k]===v?' class="on"':'')+'></button>').join('')+'</div>').join('')+
+    (h.looks.extras(who).length?'<h3>Wearing</h3><div class="row">'+h.looks.extras(who).map(x=>'<button data-extra="'+x.k+'" aria-pressed="'+x.on+'"'+(x.on?' class="on"':'')+'>'+x.name+'</button>').join('')+'</div>':'')+
     '<h3>Hair</h3><div class="swatches"><button class="own'+(now.hair==null?' on':'')+'" data-hair="">Natural</button>'+DYES.map(([n,v])=>'<button aria-label="'+n+'" title="'+n+'" data-hair="'+v+'" style="--c:#'+v.toString(16).padStart(6,'0')+'"'+(now.hair===v?' class="on"':'')+'></button>').join('')+'</div><h3></h3><div class="row"><button data-do="plain">Back to how they were</button></div></div></div>'
    h.figure('castview',()=>({who,turn,near}))},
   more(){sheet.innerHTML=top('More ways to play')+'<div class="body"></div>';put('moreBox',sheet.lastChild)},
@@ -79,6 +80,7 @@ export function createFront(h){
    const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(page==='title'){if(open){h.tone(620,.05,900);go('main')}return}h.tone(520,.03,700)
    if(d.go)return go(d.go);if(d.do)return act(d);if(d.who){pick.who=d.who;return redraw('[data-who='+d.who+']')}if(d.hour){pick.hour=+d.hour;return redraw('[data-hour="'+d.hour+'"]')}if(d.sky){pick.sky=d.sky;return redraw('[data-sky='+d.sky+']')}
    if(d.see){who=d.see;return redraw('[data-see='+who+']')}if(d.suit){h.looks.set(who,{suit:+d.suit});return redraw('[data-suit="'+d.suit+'"]')}
+   if(d.extra){h.looks.toggle(who,d.extra);return redraw('[data-extra='+d.extra+']')}
    if(d.slot!=null){h.looks.set(who,{slot:+d.slot,colour:d.c===''?null:+d.c});return redraw('[data-slot="'+d.slot+'"][data-c="'+d.c+'"]')}if(d.hair!=null){h.looks.set(who,{hair:d.hair===''?null:+d.hair});return redraw('[data-hair="'+d.hair+'"]')}
    if(d.tabTo){tab=d.tabTo;return redraw('[data-tab-to='+tab+']')}
   })

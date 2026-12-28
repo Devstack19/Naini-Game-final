@@ -32,6 +32,9 @@ export function elevationAt(x,z){
  k*=clamp((hypot(x+23,z+18)-94)/78)*clamp((hypot(x+930,z+1190)-156)/100)
  return mix(-.23,h<0?h*.93:max(.6,h*.93),k)
 }
+// 0 in the town round the lake, where the streets lie on the level shore; 1 away from it, where a road
+// that happens to cross lake level is a hill road like any other and keeps its graded height.
+export const away=(x,z)=>clamp(max(-1300-x,x-350,-1650-z,z-350)/110)
 let samples
 export let graded
 export function ground(x,z){
@@ -46,7 +49,7 @@ export function heightField(T,scene,texture){
  for(let j=0;j<=ROWS;j++)for(let i=0;i<=COLS;i++)samples[j*(COLS+1)+i]=elevationAt(X0+i*PITCH,Z0+j*PITCH)
  // Ravines and spurs cut by tools/erode.py, in decimetres. Zero near roads, buildings and the lake.
  const cut=atob(erosion);for(let i=0;i<samples.length;i++){const d=(cut.charCodeAt(i)<<24>>24)*.1;if(d)samples[i]=samples[i]>.6?max(.6,samples[i]+d):samples[i]+d}
- graded=gradeRoads(city.roads,ground);earthworks(graded.edges,samples,{X0,Z0,PITCH,COLS,ROWS})
+ graded=gradeRoads(city.roads,ground,away);earthworks(graded.edges,samples,{X0,Z0,PITCH,COLS,ROWS},away)
  // The Flats are a playing field: level from touchline to touchline, whatever the roads around them needed.
  const field=city.sports.find(v=>v[0]==='Nainital Stadium')[1]
  for(let j=0;j<=ROWS;j++)for(let i=0;i<=COLS;i++){const x=X0+i*PITCH,z=Z0+j*PITCH;if(hypot(x+930,z+1190)<260&&[[0,0],[9,0],[-9,0],[0,9],[0,-9]].some(([a,b])=>inPoly(x+a,z+b,field)))samples[j*(COLS+1)+i]=-.23}

@@ -45,5 +45,9 @@ if(process.argv.includes('drive')){
  travel(1406,451);for(let i=0;i<900;i++)step(1/60);render();verify(traffic.some(g=>g.roams&&g.visible),'traffic reaches the outer districts')
  console.log('Outer traffic '+traffic.filter(g=>g.roams&&g.visible).length+', langurs '+cableway.troop.length+', lamps '+lamps.length+', trees and props '+batches.reduce((n,b)=>n+b.count,0)+', merged chunks '+far.length)
  verify(blocked.length<samples*.004,'too many blocked road samples');verify(jumps.length<samples*.002,'stepped road surface')
+ // A carriageway never folds: the slope changes by a third at most from one stretch of four metres to the next.
+ const folds=[];for(const [w,name,line] of city.roads){if(w<2.5)continue;const P=[];for(let j=1;j<line.length;j++){const a=line[j-1],b=line[j],l=hypot(b[0]-a[0],b[1]-a[1]),n=max(1,Math.round(l/4));for(let i=0;i<n;i++){const x=mix(a[0],b[0],i/n),z=mix(a[1],b[1],i/n);P.push([floorY(x,z),max(l/n,1),x,z])}}
+  for(let i=1;i<P.length-1;i++)if(abs((P[i+1][0]-P[i][0])/P[i][1]-(P[i][0]-P[i-1][0])/P[i-1][1])>.34)folds.push((name||'a lane')+' '+(P[i][2]|0)+','+(P[i][3]|0))}
+ console.log('Folds in the road '+folds.length+(folds.length?': '+folds.slice(0,6).join(' | '):''));verify(!folds.length,'folded road')
  console.log('World OK')
 }

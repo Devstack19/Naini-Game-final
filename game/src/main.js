@@ -14,11 +14,12 @@ import {thing,load as burden} from './bag.js'
 import {PICS,COLS as COLS_} from './gram.js'
 import SHEET_ from './faces.json'
 import {lake} from './lake.js'
-import {heightField,elevationAt,inside,ground,valid,tarns,graded,X0,Z0,WIDTH,DEPTH} from './terrain.js'
+import {heightField,elevationAt,inside,ground,valid,tarns,graded,away,X0,Z0,WIDTH,DEPTH} from './terrain.js'
 import {landmarks,SITES,DISTRICTS} from './landmarks.js'
 import {OPENING,along,lens as lensOf,lengthOf} from './film.js'
 import {createSessions,MODES} from './sessions.js'
 import {createSettings,CAPTION,keyName} from './settings.js'
+import {hint} from './hints.js'
 import {createAtlas} from './atlas.js'
 import {createRadio} from './radio.js'
 import {createCoop} from './coop.js'
@@ -272,7 +273,7 @@ function roadAt(x,z){
 }
 // Deck height comes from the graded profile. Near the lake it follows the ground exactly, as before.
 function shelf(e,t){
- let y=mix(e.ya,e.yb,t),k=clamp((abs(y)-2.5)/4,0,1);return [k,y]
+ let y=mix(e.ya,e.yb,t),k=clamp((abs(y)-2.5)/4,0,1);return [k<1?max(k,mix(e.oa,e.ob,t)):1,y]
 }
 // Walking height over the ground, without a step where the shore band meets the slope.
 const settle=h=>h>-.25?max(0,h+.16):h>-1?mix(0,-.84,(-.25-h)/.75):h+.16
@@ -331,7 +332,7 @@ function roads(){
  for(let [w,,line] of city.roads)if(w>=2)line.forEach((p,i)=>{let k=p[0]+','+p[1];meets.set(k,(meets.get(k)||0)+(i&&i<line.length-1?2:1))})
  for(let [k,n] of meets)if(n>2)mouths.push(k.split(',').map(Number))
  for(let [w,name,line] of city.roads)for(let j=1;j<line.length;j++){
- let a=line[j-1],b=line[j],e={a,b,w,name,ya:graded.deck(a),yb:graded.deck(b)}
+ let a=line[j-1],b=line[j],e={a,b,w,name,ya:graded.deck(a),yb:graded.deck(b),oa:away(...a),ob:away(...b)}
  for(let i=Math.floor((min(a[0],b[0])-13)/32);i<=Math.floor((max(a[0],b[0])+13)/32);i++)
  for(let k=Math.floor((min(a[1],b[1])-13)/32);k<=Math.floor((max(a[1],b[1])+13)/32);k++){
  let key=i*1000+k;if(!streets.has(key))streets.set(key,[]);streets.get(key).push(e)
@@ -345,7 +346,7 @@ function roads(){
  let run=0
  for(let j=1;j<line.length;j++){
  let a=line[j-1],b=line[j],dx=b[0]-a[0],dz=b[1]-a[1],len=hypot(dx,dz),n=Math.ceil(len/3),{pos,uv,faces,lane}=deckMesh.at((a[0]+b[0])/2,(a[1]+b[1])/2),first=pos.length/3
- let edges=[],deckLine={ya:graded.deck(a),yb:graded.deck(b)},stepped=foot&&!!district((a[0]+b[0])/2,(a[1]+b[1])/2)
+ let edges=[],deckLine={ya:graded.deck(a),yb:graded.deck(b),oa:away(...a),ob:away(...b)},stepped=foot&&!!district((a[0]+b[0])/2,(a[1]+b[1])/2)
  if(stepped)lanes.push([a,b,w,len])
  for(let k=0;k<=n;k++){
  let t=k/n,cx=a[0]+dx*t,cz=a[1]+dz*t,[hill,deck]=shelf(deckLine,t)
@@ -367,7 +368,7 @@ function roads(){
  // Round off both ends, a little lower, so strips that meet at an angle leave no wedge of bare ground.
  for(const [p,q,end] of [[a,b,j===1],[b,a,j===line.length-1]]){
  if(!end||stepped)continue
- const [hill,deck]=shelf(p===a?deckLine:{ya:deckLine.yb,yb:deckLine.ya},0),turn=atan2(p[1]-q[1],p[0]-q[0]),o=pos.length/3
+ const [hill,deck]=shelf(p===a?deckLine:{ya:deckLine.yb,yb:deckLine.ya,oa:deckLine.ob,ob:deckLine.oa},0),turn=atan2(p[1]-q[1],p[0]-q[0]),o=pos.length/3
  for(let i=-1;i<=8;i++){const c=turn+PI*(i/8-.5),r=i<0?0:w*.985,x=p[0]+cos(c)*r,z=p[1]+sin(c)*r,h=ground(x,z),y=mix(h>-.25?max(foot?-.048:-.013,h+.18):settle(h)+.02,settle(deck)+.02,hill)-.014
  pos.push(x,y,z);uv.push(x/6,z/6);lane.push(w*.5,0,w);if(i>0)faces.push(o,o+i+1,o+i)}
  }
@@ -489,7 +490,8 @@ function onRoad(p){
 // A house mapped across a footway stands beside it instead: it moves square to the path, the shorter way, by as little as clears it.
 // One too large to move is cut back to the bigger side of the path.
 // DRAWS lists the random draws each of them, and the house with Arjun's flat, took before it was changed, so every other house stays as it was.
-const DRAWS={172:18,316:31,558:24,651:9,688:18,1109:13,1464:29,2210:11,3338:9,5801:7}
+// The rest stand by hill roads that were levelled later, where a shop front came or went with the height of the road.
+const DRAWS={172:18,201:14,226:21,293:38,316:31,460:18,558:24,564:10,606:12,651:9,688:18,720:16,792:20,1109:13,1353:12,1462:13,1464:29,1601:9,1920:10,2066:16,2210:11,2425:12,3338:9,5617:7,5620:9,5801:7,5984:11}
 let owed=null
 function beside(p){
  const shut=q=>{for(let i=0;i<q.length;i++){const a=q[i],b=q[(i+1)%q.length],n=Math.ceil(hypot(a[0]-b[0],a[1]-b[1])/.7);for(let k=0;k<n;k++){const r=roadAt(mix(a[0],b[0],k/n),mix(a[1],b[1],k/n)),e=r.segment;if(r.gap<-.6&&e.w<2&&hypot(e.a[0]-e.b[0],e.a[1]-e.b[1])>.5)return e}}return null}
@@ -1488,6 +1490,15 @@ function tone(f,d,end=f,noise=false){
  v.gain.value=noise?.47:.185;v.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d)
  src.connect(v);v.connect(master);src.start();src.stop(ac.currentTime+d)
 }
+// Help with the controls, given when it is of use and in the words of the screen or keyboard in hand.
+const TOUCH={KeyB:'The backpack button',KeyF:'The yellow door button',Space:'The brake button',KeyL:'The word Lamps under the dial',KeyM:'a tap on the round map',KeyP:'The phone button'}
+let begunAt=null,helped=0
+function help(){
+ begunAt??=clock;const S=game.S,desk_=document.body.classList.contains('desk'),k=c=>desk_?keyName(settings.keys.at(c)):TOUCH[c]
+ if(notice>0)return;const h=hint(S,{fresh:clock-begunAt,near:!ride&&!!nearby(),riding:!!ride,v:abs(speed),hour:S.hour,rain:S.weather==='rain'||S.weather==='storm',food:S.needs.on?S.needs.food:100,rest:S.needs.on?S.needs.rest:100,stars:law.stars,
+  unread:game.unread(),busy:wet||game.talking||game.phone.open||game.calls.busy||wheel.on||!!flight||aboard()||filming()},clock,helped||-Infinity)
+ if(h){helped=clock;toast(h[2](k),6)}
+}
 function toast(s,t=2.25){$('toast').textContent=s;$('toast').style.opacity=1;notice=t}
 let notice=0
 
@@ -1988,9 +1999,9 @@ $('volume').oninput=e=>{prefs.volume=localStorage.volume=+e.target.value;if(mast
 $('look').oninput=e=>{prefs.look=localStorage.look=+e.target.value}
 $('invert').onchange=e=>{prefs.invert=e.target.checked;localStorage.invert=prefs.invert?'1':'0'}
 $('mini').onclick=$('openMap').onclick=()=>screenMode('atlas')
-const porch=createFront({$,live,data,settings,esc:s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]),tone:(...a)=>tone(...a),audio:()=>audio(),toast:(...a)=>toast(...a),looks:{of:id=>game.looks.of(id),has:(...a)=>game.looks.has(...a),set:(...a)=>game.looks.set(...a)},
+const porch=createFront({$,live,data,settings,esc:s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]),tone:(...a)=>tone(...a),audio:()=>audio(),toast:(...a)=>toast(...a),looks:{of:id=>game.looks.of(id),has:(...a)=>game.looks.has(...a),set:(...a)=>game.looks.set(...a),extras:id=>game.looks.extras(id),toggle:(...a)=>game.looks.toggle(...a)},
  saved:()=>game.savedGame(),about:()=>game.about(),kept:()=>game.keeps(),keep:()=>game.spare(),who:()=>game.S.who,slots:()=>game.slots(),newGame:()=>game.newGame(),freeRoam:o=>game.freeRoam(o),resume:()=>game.resume(),resumeGame:()=>screenMode('hud'),face:(id,suit)=>faceStyle(id,suit),
- figure(id,get){panes.delete('castview');if(id)panes.set(id,k=>{const {who,turn,near}=get(),q=game.looks.of(who);return {...looksOf(who,q.suit),turn,near:!!near,away:!near,gap:33,...(near?{}:{frame:{fov:24,from:[0,1.02,-5.05],at:[0,.90,0]}}),mood:near?{}:{pose:'stand'}}})}})
+ figure(id,get){panes.delete('castview');if(id)panes.set(id,k=>{const {who,turn,near}=get(),q=game.looks.of(who);return {...looksOf(who,q.suit),turn,near:!!near,away:!near,gap:33,...(near?{}:{frame:{fov:24,from:[0,1.02,-5.05],at:[0,.90,0]}}),mood:near?{}:{pose:'stand'},rig(a){a.gear||=gearFor?.(a);const on={};for(const x of game.looks.extras(who))on[x.k]=x.on;a.gear?.set({pack:null,shades:!!on.shades,watch:!!on.watch,vest:false,helmet:0,cap:on.cap?1:0,gloves:on.gloves?1:0})}}})}})
 $('toTitle')&&($('toTitle').onclick=()=>{game.save();delete localStorage['naini.resume'];sessionStorage['naini.quick']='1';reload_()})
 const wheel=createWheel({$,tone:(...a)=>tone(...a)})
 const controls=live?createControls({$,keys:new Proxy({},{get:(_,k)=>keys[k],set:(_,k,v)=>{keys[k]=v;return true}}),joy,fire,prefs,stage,desk:on=>desk(on),wheel,ring:k=>{if(k==='people')people_();else kit_();return wheel.on},playing:()=>screen==='hud',riding:()=>!!ride,talking:()=>game.talking,act:()=>game.act(),phone:game_=>game.phone,front:()=>porch,pack:()=>game.bag,jump,hoot,reload:loadAmmo,enter:()=>changeRide(),mode:id=>screenMode(id),save:()=>game.save(),look(dx,dy){yaw+=dx*prefs.look;pitch=clamp(pitch+dy*prefs.look*(prefs.invert?-1:1),-.54,.68);lookTimer=1.6}}):null
@@ -2159,7 +2170,7 @@ function step(dt){
  let y=ride.position.y+.5,solid=worst.other?.v
  if(worst.power>2.55){
  let power=min(68,worst.power**2*.26+3);dent(ride,power,worst.landing?0:-Math.sign(worst.along||fast||1),worst.landing?null:[worst.x,y,worst.z],worst.nx,worst.nz);hurt(power*harm(cab(ride),bike,game.bag.look().helmet));shake=max(shake,min(1,worst.power/11));controls?.rumble(worst.power/12)
- if(solid){dent(solid,power*.8,1,[worst.x,y,worst.z],-worst.nx,-worst.nz);if(worst.power>4&&(traffic.includes(solid)||cruisers.includes(solid)))law.crime('crash',cruisers.includes(solid)?1.2:.5);if(solid.userData.bike&&!solid.userData.down)solid.userData.down={roll:solid.rotation.z,side:rnd()<.5?-1:1,t:0}}
+ if(solid){dent(solid,power*.8,1,[worst.x,y,worst.z],-worst.nx,-worst.nz);if(worst.power>4&&(traffic.includes(solid)||cruisers.includes(solid))){law.crime('crash',cruisers.includes(solid)?1.2:.5);game.heard('crash')};if(solid.userData.bike&&!solid.userData.down)solid.userData.down={roll:solid.rotation.z,side:rnd()<.5?-1:1,t:0}}
  if(!worst.landing)burst(worst.x,y,worst.z,0xffad43,16,.049);sound?sound.crash(clamp(worst.power*.09,.25,1)):tone(90,.28,18,true)
  if(bike&&ride&&worst.power>(worst.landing?9:5.6)&&!stun)throwPlayer(body.vx*.6-worst.nx*-1.2+sin(heading)*worst.power*.35,1.3+min(2.2,worst.power*.12),body.vz*.6+worst.nz*1.2-cos(heading)*worst.power*.35,2.5+worst.power*.2)
  }else if(worst.scrape>3&&rnd()<.4){burst(worst.x,y,worst.z,0xffad43,2,.03);if(rnd()<.2)tone(180,.08,60,true)}
@@ -2240,7 +2251,7 @@ function step(dt){
  town.update(dt)
  // Hit by a vehicle: thrown clear with its speed.
  if(ride&&abs(speed)>2.4)for(const n of crowd){if(!n.on||n.rag||n.indoor||n.hp<=0||vehicleAt(n.x,n.z,.22)!==ride)continue
-  town.strike(n,sin(heading)*speed*.72,-cos(heading)*speed*.72,abs(speed)*7,min(6,abs(speed)*.35),1+abs(speed)*.16);law.crime('struck',n.role?2.2:n.hp>0?1:1.6);if(abs(speed)>5)speed*=.9}
+  town.strike(n,sin(heading)*speed*.72,-cos(heading)*speed*.72,abs(speed)*7,min(6,abs(speed)*.35),1+abs(speed)*.16);law.crime('struck',n.role?2.2:n.hp>0?1:1.6);game.heard('struck');if(abs(speed)>5)speed*=.9}
  cableway.update(dt,avatar,sun.intensity)
  front.update(dt,avatar,game.on?game.S.hour:12,tone)
  upland.update(dt,avatar,game.on?game.S.hour:12,game.on?game.S.weather:'clear',sun.intensity,toast,game.on)
@@ -2297,6 +2308,7 @@ function render(){
  stand.visible=dist(a,hub)<290
  if(clock>next){
  next=clock+.097;game.hud();controls?.refresh()
+ if(live&&game.on&&screen==='hud')help()
  for(let v of vehicles)v.visible=dist(a,v.position)<167
  for(let o of details)o.visible=dist(a,o.position)<(o.userData.reach||240)
  for(let [o,reach] of far){let c=o.geometry.boundingSphere;o.visible=hypot(c.center.x-a.x,c.center.z-a.z)<reach*(hd?1:.7)+c.radius}
@@ -2306,7 +2318,7 @@ function render(){
  let q=near(a),street=roadAt(a.x,a.z)
  let here=SITES.find(t=>hypot(t.x-a.x,t.z-a.z)<(t.near||45));place_=wet||outings.boating?'Naini Lake':here?here.name:dist(a,hub)<140?'Tallital':dist(a,{x:-941,z:-1210})<239?'Mallital':street.gap<16&&street.name?street.name:dist(a,q)<70?zone(q.s):DISTRICTS.reduce((m,d)=>hypot(d[1]-a.x,d[2]-a.z)<hypot(m[1]-a.x,m[2]-a.z)?d:m)[0]
  $('toast').style.opacity=notice>0?1:0;{const n=law.stars,W=$('wanted');W.hidden=!n;if(n&&W.dataset.n!=n){W.dataset.n=n;for(let i=0;i<5;i++)W.children[i].classList.toggle('lit',i<n)}W.classList.toggle('search',law.searching)}
- hud_.update({S:game.S,dt:.1,on:game.on,health,stamina,winded,place:place_,safe:!!settings.opt.safe,digital:game.on?digital(game.S):0,busy:game.talking||game.phone.open,driving:ride?dash_():null,boating:outings.boating?afloat_():null});if(document.body.dataset)document.body.dataset.riding=ride||outings.boating?'1':'';if(keysLeft>0)keysLeft-=.1;$('keys').classList?.toggle('gone',keysLeft<=0||!!ride||outings.boating)
+ hud_.update({S:game.S,dt:.1,on:game.on,health,stamina,winded,place:place_,safe:!!settings.opt.safe,digital:game.on?digital(game.S):0,busy:wet||game.talking||game.phone.open,driving:ride?dash_():null,boating:outings.boating?afloat_():null});if(document.body.dataset)document.body.dataset.riding=ride||outings.boating?'1':'';if(keysLeft>0)keysLeft-=.1;$('keys').classList?.toggle('gone',keysLeft<=0||!!ride||outings.boating)
  $('hit').style.opacity=max(0,flash*1.66);document.body.dataset&&(document.body.dataset.lens=game.lens?'1':'')
  let lead=game.lead();$('marker').hidden=!lead&&!stun
  if(lead){

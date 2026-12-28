@@ -42,6 +42,8 @@ What is left of the briefs, by requirement number: [TRACKER.md](TRACKER.md). Tes
 | Saves: version 8, migration from 1 to 7, backup copy, three slots, pictures kept beside the save | Working | Unit check, `browser.cjs`, `relaunch.cjs` |
 | PC and Android from one bundle | Builds | See the test report for what was run |
 
+Newest: hints at the right moment, shopkeepers who talk about what you did (save format 10), layouts for small phone screens, and hill roads without folds. What is and is not done of the plan: end of `ROADMAP.md`.
+
 ## Known issues
 - **Speed is unknown.** This work was done without a graphics card, a phone or loudspeakers. The frame rates in `PERFORMANCE.md` are from before the new models.
 - `game/Nainital.apk` and `game/NainiRun.apk` are still the original game. An APK built here has its own debug key, so Android refuses it over the original. Do not remove the original to get round that: its saved game would go with it.

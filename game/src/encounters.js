@@ -1,3 +1,4 @@
+import {heard} from './gossip.js'
 // People met by chance. Two come up on any day, at different places and hours, and nobody is met again within a week.
 // What the player did is kept in the save, and something comes of it a day or two later.
 const luck=(a,b)=>{const t=Math.sin(a*91.7+b*47.3)*15731.743;return t-Math.floor(t)}
@@ -27,6 +28,6 @@ export function today(S){
  return out
 }
 export const waiting=S=>today(S).filter(o=>S.hour>=o.M.from&&S.hour<o.M.to)
-export function settle(S,id,how){S.met[id]={day:S.day,how,told:false}}
+export function settle(S,id,how){S.met[id]={day:S.day,how,told:false};if(how==='good')heard(S,'met')}
 // Word that comes back after a day or two. Returns the ones that are due and marks them told.
 export function news(S){const out=[];for(const [id,m] of Object.entries(S.met))if(!m.told&&S.day>m.day&&S.hour>10){m.told=true;const L=MEET[id]?.later[m.how];if(L)out.push({id,who:L[0],text:L[1],gift:m.how==='good'?MEET[id].later.gift:null})}return out}
