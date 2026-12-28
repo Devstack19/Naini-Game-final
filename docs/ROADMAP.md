@@ -78,3 +78,18 @@ In the order it will be built. Ideas come from what works in other open-world ga
 ## Left out on purpose
 
 A bigger map, a change of engine, and more large systems. The game has enough of them; what is there should feel better first.
+
+## Where this list stands, 28 December 2026
+
+Built and in the game:
+
+- Opening film, animated title, menu with story, open world, characters, settings and more
+- Character page: clothes, colours, hair colour, cap, gloves, watch, sunglasses
+- New phone, pack and buttons, with sizes of their own for a small phone screen
+- Six new vehicles, a showroom with a turntable, and paint, finish, window tint, tyres, brakes and engine work on a vehicle of one's own
+- Warmer light, a fixed set of building colours, warm windows at night
+- Hill roads that no longer fold where they cross lake level. `node tools/check.cjs world` measures every carriageway for it
+- One hint at the moment it is needed (`src/hints.js`), and one open task named on coming back
+- Shopkeepers who bring up a crash, a fine, a finished job, a new vehicle or a stranger helped (`src/gossip.js`)
+
+Not built yet: seat covers, stickers and other wheels, scooters that filter past a line, a short story for each street, new long stories for main people, recorded voices, looks shown to a co-op partner. Roads missing from the map data have not been surveyed.

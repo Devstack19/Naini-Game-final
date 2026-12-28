@@ -14,6 +14,13 @@
 | The page held up for nine seconds at the end of the film: the fade still runs on time | Pass |
 | Android | Built only. Not run on a phone |
 
+## Roads, phone-size screens, hints and town talk
+
+- Every carriageway wider than 2.5 m sampled each 4 m, 22,754 points: 7 folds before, on two roads, the deepest about 5 m; none after. Kept as part of the world check, which fails on the old code
+- Pictures at 915x412 with touch: walking, driving, pack, showroom. The dial had covered the car and small text was about 8 pixels high; both changed
+- Unit tests: 66 pass, with town talk, hints and the move to save format 10 among them
+- Not tried: a real phone, a graphics card, a game controller
+
 ## Player life: fourth person, telephone, pack and body
 
 Same machine: **no graphics card, phone, gamepad or loudspeakers**.

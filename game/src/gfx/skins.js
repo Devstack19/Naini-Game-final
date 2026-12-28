@@ -172,7 +172,7 @@ vec3 room(vec3 p,vec3 d,float r,out float shade){ // p in metres from the pane c
      if(bars<.034||shut>.5){Surf w_=lib(${f(L.planks)},vec2(g.y,g.x));wall=frame*mix(vec3(1.),w_.color*3.+.25,.75);if(shut>.5)wall*=.72+.5*smoothstep(.0,.35,abs(fract(g.y*9.)-.5))*(bars<.034?1.4:1.);rough=.6;wall*=1.-.5*smoothstep(.09,.0,min(e.x,e.y))*(1.-step(bars,.034));}
      else{float sh;vec3 in_=room(vec3(g,.0),v,r,sh);float lit=step(.44,r2)*smoothstep(.02,.35,gNight),cur=abs(g.x)/H.x;vec3 cloth=mix(vec3(.50,.40,.30),vec3(.30,.12,.10),step(.5,fract(r*9.)));cloth=mix(cloth,vec3(.62,.60,.54),step(.6,fract(r*5.)));
       float drape=step(1.-.55*fract(r*3.7),cur);vec3 fold=cloth*(.55+.45*sin(g.x*52.+sin(g.y*3.)));wall=mix(in_*sh*.16,fold*.32,drape);
-      vec3 warm=mix(vec3(1.,.58,.24),vec3(.95,.86,.70),step(.7,fract(r2*17.)));totalEmissiveRadiance+=lit*gNight*warm*mix(in_*sh*1.5,cloth*(.55+.45*sin(g.x*52.))*.5,drape)*1.9;
+      vec3 warm=mix(vec3(1.,.50,.17),vec3(1.,.72,.40),step(.7,fract(r2*17.)));totalEmissiveRadiance+=lit*gNight*warm*mix(in_*sh*1.5,cloth*(.55+.45*sin(g.x*52.))*.5,drape)*1.9;
       wall*=1.-.5*smoothstep(.10,.0,min(e.x,e.y));glassy=1.-away*.35;rough=.05+.10*grime;tilt=vec3(hash22(id+floor(g/ (H*.99)+1.)+seed)-.5,0.)*.035;}
      bump=vec2(0.);}
    }else{wall=mix(paint*1.2,vec3(.66,.63,.56),.55)*(.78+.3*grime);if(o.y<-H.y){wall*=1.1;}}

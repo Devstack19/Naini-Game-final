@@ -19,6 +19,7 @@ import {landmarks,SITES,DISTRICTS} from './landmarks.js'
 import {OPENING,along,lens as lensOf,lengthOf} from './film.js'
 import {createSessions,MODES} from './sessions.js'
 import {createSettings,CAPTION,keyName} from './settings.js'
+import {hint} from './hints.js'
 import {createAtlas} from './atlas.js'
 import {createRadio} from './radio.js'
 import {createCoop} from './coop.js'
@@ -1488,6 +1489,15 @@ function tone(f,d,end=f,noise=false){
  v.gain.value=noise?.47:.185;v.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d)
  src.connect(v);v.connect(master);src.start();src.stop(ac.currentTime+d)
 }
+// Help with the controls, given when it is of use and in the words of the screen or keyboard in hand.
+const TOUCH={KeyB:'The backpack button',KeyF:'The yellow door button',Space:'The brake button',KeyL:'The word Lamps under the dial',KeyM:'a tap on the round map',KeyP:'The phone button'}
+let begunAt=null,helped=0
+function help(){
+ begunAt??=clock;const S=game.S,desk_=document.body.classList.contains('desk'),k=c=>desk_?keyName(settings.keys.at(c)):TOUCH[c]
+ if(notice>0)return;const h=hint(S,{fresh:clock-begunAt,near:!ride&&!!nearby(),riding:!!ride,v:abs(speed),hour:S.hour,rain:S.weather==='rain'||S.weather==='storm',food:S.needs.on?S.needs.food:100,rest:S.needs.on?S.needs.rest:100,stars:law.stars,
+  unread:game.unread(),busy:wet||game.talking||game.phone.open||game.calls.busy||wheel.on||!!flight||aboard()||filming()},clock,helped||-Infinity)
+ if(h){helped=clock;toast(h[2](k),6)}
+}
 function toast(s,t=2.25){$('toast').textContent=s;$('toast').style.opacity=1;notice=t}
 let notice=0
 
@@ -2297,6 +2307,7 @@ function render(){
  stand.visible=dist(a,hub)<290
  if(clock>next){
  next=clock+.097;game.hud();controls?.refresh()
+ if(live&&game.on&&screen==='hud')help()
  for(let v of vehicles)v.visible=dist(a,v.position)<167
  for(let o of details)o.visible=dist(a,o.position)<(o.userData.reach||240)
  for(let [o,reach] of far){let c=o.geometry.boundingSphere;o.visible=hypot(c.center.x-a.x,c.center.z-a.z)<reach*(hd?1:.7)+c.radius}
@@ -2306,7 +2317,7 @@ function render(){
  let q=near(a),street=roadAt(a.x,a.z)
  let here=SITES.find(t=>hypot(t.x-a.x,t.z-a.z)<(t.near||45));place_=wet||outings.boating?'Naini Lake':here?here.name:dist(a,hub)<140?'Tallital':dist(a,{x:-941,z:-1210})<239?'Mallital':street.gap<16&&street.name?street.name:dist(a,q)<70?zone(q.s):DISTRICTS.reduce((m,d)=>hypot(d[1]-a.x,d[2]-a.z)<hypot(m[1]-a.x,m[2]-a.z)?d:m)[0]
  $('toast').style.opacity=notice>0?1:0;{const n=law.stars,W=$('wanted');W.hidden=!n;if(n&&W.dataset.n!=n){W.dataset.n=n;for(let i=0;i<5;i++)W.children[i].classList.toggle('lit',i<n)}W.classList.toggle('search',law.searching)}
- hud_.update({S:game.S,dt:.1,on:game.on,health,stamina,winded,place:place_,safe:!!settings.opt.safe,digital:game.on?digital(game.S):0,busy:game.talking||game.phone.open,driving:ride?dash_():null,boating:outings.boating?afloat_():null});if(document.body.dataset)document.body.dataset.riding=ride||outings.boating?'1':'';if(keysLeft>0)keysLeft-=.1;$('keys').classList?.toggle('gone',keysLeft<=0||!!ride||outings.boating)
+ hud_.update({S:game.S,dt:.1,on:game.on,health,stamina,winded,place:place_,safe:!!settings.opt.safe,digital:game.on?digital(game.S):0,busy:wet||game.talking||game.phone.open,driving:ride?dash_():null,boating:outings.boating?afloat_():null});if(document.body.dataset)document.body.dataset.riding=ride||outings.boating?'1':'';if(keysLeft>0)keysLeft-=.1;$('keys').classList?.toggle('gone',keysLeft<=0||!!ride||outings.boating)
  $('hit').style.opacity=max(0,flash*1.66);document.body.dataset&&(document.body.dataset.lens=game.lens?'1':'')
  let lead=game.lead();$('marker').hidden=!lead&&!stun
  if(lead){

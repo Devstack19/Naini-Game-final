@@ -22,6 +22,7 @@ import {svg,TEMPLATES} from '../src/studio.js'
 import * as L from '../src/plots.js'
 import {restyle,wearOf,extrasOf} from '../src/looks.js'
 import {LOT,TWO,PAINTS,specOf,soldAt,tuned} from '../src/models.js'
+import {HINTS,hint,leftOff,GAP} from '../src/hints.js'
 import {heard,gossip,TALK} from '../src/gossip.js'
 import {start as startMachine,step as stepMachine} from '../src/machines.js'
 const read=f=>JSON.parse(fs.readFileSync(new URL('../src/'+f,import.meta.url)))
@@ -466,4 +467,12 @@ test('town talk: each shopkeeper brings a story up once, for three days, about t
  const a=gossip(s,'x');assert.match(a,/Ridge 4x4/);assert.equal(gossip(s,'x'),null);assert.ok(gossip(s,'y'));heard(s,'struck');assert.ok(TALK.struck.say.includes(gossip(s,'x')))
  s.who='meera';assert.equal(gossip(s,'z'),null,'not told to somebody else');s.who='ayaan';s.day+=3;assert.equal(gossip(s,'z'),null,'old news');for(let i=0;i<40;i++){s.day++;heard(s,'met')}assert.ok(s.deeds.length<=8)
  assert.deepEqual(parse(JSON.stringify({...fresh(),save_version:9,deeds:undefined})).deeds,[])
+})
+
+test('hints: one at the right moment, never twice, never on top of each other',()=>{
+ const s=fresh(),calm={fresh:1,riding:false,near:false,v:0,hour:12,rain:false,food:90,rest:90,stars:0,unread:0,busy:false},k=c=>'<'+c+'>'
+ assert.equal(hint(s,calm,0),null);assert.equal(hint(s,{...calm,near:true,busy:true},0),null);const h=hint(s,{...calm,near:true},5);assert.equal(h[0],'ride');assert.match(h[2](k),/<KeyF>/)
+ assert.equal(hint(s,{...calm,near:true},500),null,'told already');assert.equal(hint(s,{...calm,stars:2},5+GAP-1,5),null,'too soon');assert.equal(hint(s,{...calm,stars:2},5+GAP,5)[0],'police')
+ for(const [id,,say] of HINTS)assert.ok(say(k).length<120&&!/undefined/.test(say(k)),id);assert.equal(new Set(HINTS.map(h=>h[0])).size,HINTS.length)
+ assert.equal(leftOff(s,{title:'First Fare'}),'Day 1. Still waiting: First Fare.');assert.match(leftOff(s,null,{name:'Know the town'}),/You wanted: know the town\.$/)
 })

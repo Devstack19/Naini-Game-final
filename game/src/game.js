@@ -23,10 +23,12 @@ import {load as burden,pack as packOf,begin,NEW,thing,fits,HOLD,served} from './
 import {createKitbag,SAYS} from './kitbag.js'
 import {TITLE} from './models.js'
 import {heard,gossip} from './gossip.js'
+import {leftOff} from './hints.js'
 import {createShowroom} from './showroom.js'
 import {createDaily,receipt,daily as today_} from './daily.js'
 import {MOVES} from './gym.js'
-import {reached} from './goals.js'
+import {reached,goals} from './goals.js'
+import {unread as unreadOf} from './cell.js'
 import {createAlbum,pictures} from './album.js'
 import {body,able,live,slept,knock as bruise,summary,cured,firstAid,washed,drank} from './body.js'
 import {createCyber} from './cybercafe.js'
@@ -656,6 +658,7 @@ export function createGame(w){
   if(S.active&&!story.current())S.active=null
   placePeople();w.setFolk(S.folk);w.screenMode('hud')
   if(S.active?.failed)events.fail(story.current(),S.active.failed)
+  else if(!S.active)w.toast(leftOff(S,story.available()[0],goals(S).find(q=>!q.done)),5)
  }
  const happeningNow=()=>{const q=happening(S.day,S.hour,S.weather);return q.length?[q[0].name+' is on just now. Go and see.']:[]}
  // ---- journal
@@ -744,7 +747,7 @@ export function createGame(w){
   notify(I,s,phase){if(!on||visiting)return;const E=soil();if(phase==='tremor')return phone.text('works','A tremor was felt. Roads and walls are being looked at. Take care near steep banks.');const t={open:E.words(I)+'. '+shutFor(I)+'.',supplied:'Materials have reached '+s.road+'. The crew starts on the '+HAPPEN[I.kind].name.toLowerCase()+'.',done:s.road+' is open again. The new surface will need a season to darken.',reported:I.by==='resident'?'A resident has reported the '+HAPPEN[I.kind].name.toLowerCase()+' on '+s.road+'.':'Thank you. The '+HAPPEN[I.kind].name.toLowerCase()+' on '+s.road+' is in our book as '+I.id+'.'}[phase];if(t&&I.notes!==phase){I.notes=phase;phone.text('works',t[0].toUpperCase()+t.slice(1))}},
   photo(subject){keep_({...w.snap(),subject});w.tone(1500,.05,900);w.flash();save()},
   pass,commit,daily,trained(e){if(!e.reps)return;const b=body(S);b.water=Math.max(0,b.water-e.reps*.35);b.stress=Math.max(0,b.stress-Math.min(8,e.reps*.5));S.daily.sweat=Math.min(1,(S.daily.sweat||0)+e.reps*.02);const k=e.id;const best=(b.best||={})[k]||0;if(e.reps>best)b.best[k]=e.reps;w.toast(e.reps+' '+MOVES[k].name.toLowerCase()+(e.reps>best&&best?', your best yet':'')+(b.trained.n>=6?'. That is all a body learns in one day':''),3.5);save()},lock:()=>daily.lock(),enter:v=>!on||daily.enter(v),left(v){if(on)daily.left(v)},mounted(v){if(on)daily.mounted(v)},
-  heard:(k,name)=>heard(S,k,name),refund(n,why){commit(S,{paise:Math.round(n*100),why});save()},
+  heard:(k,name)=>heard(S,k,name),unread:()=>Object.keys(S.phone.threads).reduce((n,id)=>n+unreadOf(S,id),0),refund(n,why){commit(S,{paise:Math.round(n*100),why});save()},
   get on(){return on},get talking(){return !!talk||phone.open||bag.open||showroom.open||self.open||cyber.pahad.open||w.drafting()},get talk(){return talk},get grip(){return on?sky.now.grip:1},get rain(){return on?sky.now.rain:0},
   get quiet(){return on&&(sky.now.rain>.3||S.hour<6.5||S.hour>21.5)},get locked(){return on&&!!S.active}
  }
