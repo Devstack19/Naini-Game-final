@@ -16,7 +16,7 @@ export const follow=(w,random=Math.random,season)=>{const n=season==='monsoon'?m
 const smooth=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)}
 export const sunHeight=h=>Math.sin((h-6)/12*Math.PI)
 export function daylight({T,scene,cam,sun,hemi,dome,water,canopy,asphalt,night,lamps,hd,stage}){
- if(stage){stage.climate.lamps=lamps;return stage.climate}
+ if(stage){stage.climate.lamps=lamps;stage.climate.night=night;return stage.climate}
  const now={...WEATHER.clear},C=h=>new T.Color(h),mixed=new T.Color(),grey=C(0x9aa5ab),tint=C(0)
  const tones={night:C(0x0b1524),dusk:C(0xc89a86),day:C(0xb8cbd3),low:C(0xffa768),high:C(0xffe6c7),moon:C(0x8fa9dc)}
  dome.material.transparent=true;dome.renderOrder=-1

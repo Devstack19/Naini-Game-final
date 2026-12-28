@@ -433,3 +433,12 @@ test('a car feels a speed breaker, stays on its wheels and keeps its grip',async
  const flat=run(0,()=>0),hump=run(.085,(x,z)=>{const t=(z+8)/1.55;return Math.abs(t)<1?.085*(1-t*t):0})
  assert.ok(flat.knock<.05,'flat '+flat.knock);assert.ok(hump.knock>.25,'hump '+hump.knock);assert.ok(hump.tilt<.3);assert.ok(Math.abs(hump.s.x)<.2,'straight on')
 })
+
+test('every part of the page has its own name',()=>{
+ const html=fs.readFileSync(new URL('../app/src/main/assets/index.html',import.meta.url),'utf8'),ids=[...html.matchAll(/ id="([^"]+)"/g)].map(m=>m[1])
+ assert.deepEqual(ids.filter((x,i)=>ids.indexOf(x)!==i),[])
+})
+test('the whole game knows when it is night, whichever sky is drawn',async()=>{
+ const {daylight}=await import('../src/sky.js'),climate={},night={value:0};daylight({stage:{climate},lamps:[],night});assert.equal(climate.night,night)
+ assert.match(fs.readFileSync(new URL('../src/gfx/weather.js',import.meta.url),'utf8'),/shared\.value=smooth/)
+})

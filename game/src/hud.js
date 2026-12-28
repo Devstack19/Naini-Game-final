@@ -12,8 +12,8 @@ export function createHud({$,dpr=1}){
  const flip=(id,k,v)=>{const e=$(id);if(e&&last[id+k]!==!!v){last[id+k]=!!v;e.classList?.toggle(k,!!v)}}
  function dial(d,P){
   const c=cv?.getContext?.('2d');if(!c)return;const W=cv.width,H=cv.height,x=W*.5,y=H*.56,R=H*.43,A0=PI*.78,A1=PI*2.22,at=t=>A0+(A1-A0)*min(1,max(0,t))
-  c.clearRect(0,0,W,H);c.lineCap='round';const arc=(r,a,b,w,s)=>{c.beginPath();c.arc(x,y,r,a,b);c.lineWidth=w;c.strokeStyle=s;c.stroke()},say=(t,X,Y,s,col,al='center',w=700)=>{c.font=w+' '+s+'px Arial,sans-serif';c.textAlign=al;c.textBaseline='middle';c.fillStyle=col;c.fillText(t,X,Y)}
-  c.beginPath();c.arc(x,y,R*1.12,0,PI*2);c.fillStyle='#0c161cb0';c.fill()
+  c.clearRect(0,0,W,H);c.lineCap='round';const arc=(r,a,b,w,s)=>{c.beginPath();c.arc(x,y,r,a,b);c.lineWidth=w;c.strokeStyle=s;c.stroke()},say=(t,X,Y,s,col,al='center',w=600)=>{c.font='600 '+s*(w<600?1.12:1.22)+'px Khand,Arial,sans-serif';c.textAlign=al;c.textBaseline='middle';c.fillStyle=col;c.fillText(t,X,Y)}
+  c.beginPath();c.arc(x,y,R*1.12,0,PI*2);c.fillStyle='#17302bc8';c.fill()
   if(d.boat){
    for(let i=0;i<8;i++){const a=i*PI/4-d.h-PI/2;say(COMPASS[i],x+cos(a)*R*.93,y+sin(a)*R*.93,i%2?13:19,i?'#dbe6e4':P.bad)}
    say(d.kmh.toFixed(1),x,y-R*.18,50,'#fff');say('km/h  '+compass(d.h),x,y+R*.14,17,'#dbe6e4','center',500);say('shore '+round(d.shore)+' m',x,y+R*.38,17,'#dbe6e4','center',500)
@@ -39,7 +39,7 @@ export function createHud({$,dpr=1}){
    // ---- top right: money, and where it went
    if(S){const d=F.step(S.paise+o.digital,S.who,dt);if(d)purse=5.5;else purse=max(0,purse-dt)
     const k=d?(d>0?'+':'−')+inr(abs(d)/100):'';txt('delta',k);flip('delta','up',d>0);flip('delta','on',!!d)
-    const open=purse>0||o.busy;flip('purse','open',open);if(open){const t=today(S);txt('cash','Cash '+inr(S.paise/100)+'   ·   Phone and bank '+inr(o.digital/100));txt('spent','Today  +'+inr(t.up/100)+'   −'+inr(t.down/100))}}
+    const open=purse>0||o.busy;flip('purse','open',open);if(open){const t=today(S);txt('cash','Cash '+inr(S.paise/100)+'    Phone and bank '+inr(o.digital/100));txt('spent','Today  +'+inr(t.up/100)+'   −'+inr(t.down/100))}}
    // ---- top left: a place is named when it is reached, then steps back
    if(o.place!==place){held+=dt;if(held>.9||!place){place=o.place;held=0;const e=$('place');if(e)e.textContent=place;shown+=dt;if(!(seen[place]>shown-150))arrive=4.2;seen[place]=shown}}else held=0
    shown+=dt;arrive=max(0,arrive-dt);flip('loc','fresh',arrive>0)

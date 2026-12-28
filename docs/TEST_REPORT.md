@@ -6,6 +6,7 @@ Same machine: **no graphics card, phone, gamepad or loudspeakers**.
 
 | Check | What it does | Result |
 |---|---|---|
+| Full run at `cd0d0b0`, separate checkout | The same 43 checks with the new roads | 43 of 43 pass |
 | Full run at `7d0c7b4`, separate checkout | The same 43 checks on the last commit of this batch | 43 of 43 pass |
 | Full run at `919cfd9`, separate checkout | 43 checks: everything in the table below, with `person`, `life`, `browser.cjs` and `relaunch.cjs` | 43 of 43 pass |
 | `person` (new) | The 44 steps of the brief in one go: loads a save written by the older game, changes to Arjun, dresses, chats, plans, locks up, rides 1.8 km, buys samosas by NainiPay, meets Meera, eats, takes a selfie, posts it, changes what is in hand, stores the torch, changes person and back, charges, sleeps, saves, loads | Pass, 759 s played |

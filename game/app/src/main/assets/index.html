@@ -1,9 +1,14 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="icon" href="data:,"><title>Nainital</title>
 <style>
+@font-face{font-family:Khand;font-weight:600;font-display:swap;src:url(khand-600.woff2) format("woff2");unicode-range:U+0000-08FF,U+2000-20A7,U+2122-2215}
+@font-face{font-family:Khand;font-weight:600;font-display:swap;src:url(khand-hi.woff2) format("woff2");unicode-range:U+0900-097F,U+20B9}
+@font-face{font-family:Mukta;font-weight:400;font-display:swap;src:url(mukta-400.woff2) format("woff2");unicode-range:U+0000-08FF,U+2000-20A7,U+2122-2215}
+@font-face{font-family:Mukta;font-weight:600;font-display:swap;src:url(mukta-600.woff2) format("woff2");unicode-range:U+0000-08FF,U+2000-20A7,U+2122-2215}
+@font-face{font-family:Mukta;font-weight:400;font-display:swap;src:url(mukta-hi.woff2) format("woff2");unicode-range:U+0900-097F,U+20B9}
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-body{margin:0;background:#101d22;overflow:hidden;font:500 3.15vh Arial,sans-serif;color:#fff}
+body{margin:0;background:#101d22;overflow:hidden;font:400 3.15vh Mukta,"Noto Sans",Arial,sans-serif;color:#fff}
 body>canvas:first-child,#hud,#atlas,#pause,#journal,#start,#loading,#hit{position:fixed;inset:0;width:100%;height:100%}
 #hud{background:linear-gradient(#0b16254a,transparent 24%,transparent 74%,#0c111531);text-shadow:0 1px 4px #111}
 button{border:0;display:grid;place-items:center;font:inherit;color:white;background:#121d25a6;cursor:pointer}
@@ -39,11 +44,11 @@ svg{width:55%;height:55%;fill:none;stroke:currentColor;stroke-width:1.75;stroke-
 #wanted .lit{fill:#ffc94a;stroke:#ffe9ad}
 #wanted.search .lit{animation:hunt 1s steps(2,jump-none) infinite}
 @keyframes hunt{from{opacity:1}to{opacity:.25}}
-#curtain{position:fixed;inset:0;display:grid;place-items:center;background:#0a0f14;color:#f2d497;font:800 11vh Arial;letter-spacing:.08em;opacity:0;pointer-events:none;transition:opacity .8s;z-index:5}
+#curtain{position:fixed;inset:0;display:grid;place-items:center;background:#0a0f14;color:#f2d497;font:600 13vh Khand,Arial,sans-serif;opacity:0;pointer-events:none;transition:opacity .8s;z-index:5}
 #curtain.on{opacity:1}#curtain.quick{transition:opacity .28s}
 body[data-fly='1'] #hud>:not(#toast){opacity:0!important;pointer-events:none!important;transition:opacity .4s}
 .face{display:inline-block;width:6vh;height:6vh;border-radius:50%;background-color:#2b3a40;background-repeat:no-repeat;vertical-align:middle;flex:none}
-#wheel{position:fixed;inset:0;z-index:6;display:grid;place-items:center;background:radial-gradient(circle,#0b1418a8 0 42vh,#0b141866 70vh);color:#f3eee2;font:500 2.3vh/1.35 "Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;touch-action:none;animation:wheelIn .16s ease-out}
+#wheel{position:fixed;inset:0;z-index:6;display:grid;place-items:center;background:radial-gradient(circle,#0b1418a8 0 42vh,#0b141866 70vh);color:#f3eee2;font:500 2.3vh/1.35 Mukta,"Noto Sans",Arial,sans-serif;touch-action:none;animation:wheelIn .16s ease-out}
 #wheel[hidden]{display:none}
 @keyframes wheelIn{from{opacity:0;transform:scale(.96)}}
 #wheel .ring{position:relative;width:min(84vh,96vw);height:min(84vh,96vw)}
@@ -59,7 +64,7 @@ body[data-fly='1'] #hud>:not(#toast){opacity:0!important;pointer-events:none!imp
 #wheel .hub .bar{display:grid;grid-template-columns:9vh 1fr 4vh;align-items:center;gap:1vh;font-size:1.75vh;text-align:left}
 #wheel .hub .bar i{height:.8vh;border-radius:1vh;background:linear-gradient(90deg,var(--c,#81deb1) var(--v),#ffffff24 0)}
 #wheel .hub canvas{width:26vh;height:16vh;margin:0 auto;display:block}#wheel.kit button svg{width:6vh;height:6vh}#wheel.kit button span{font-size:1.75vh}
-#pack{position:fixed;top:0;right:0;bottom:0;left:0;z-index:5;display:grid;grid-template:auto 1fr auto/16vh minmax(0,1fr) minmax(0,40vh);grid-template-areas:'head head head' 'nav list side' 'nav foot side';gap:1.4vh 2vh;padding:3vh 4vh 3vh 34vw;background:linear-gradient(90deg,#0b141800 12vw,#0d191ee8 34vw);color:#f1ede2;font:500 2.2vh/1.35 "Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;text-shadow:none}
+#pack{position:fixed;top:0;right:0;bottom:0;left:0;z-index:5;display:grid;grid-template:auto 1fr auto/16vh minmax(0,1fr) minmax(0,40vh);grid-template-areas:'head head head' 'nav list side' 'nav foot side';gap:1.4vh 2vh;padding:3vh 4vh 3vh 34vw;background:linear-gradient(90deg,#0b141800 12vw,#0d191ee8 34vw);color:#f1ede2;font:500 2.2vh/1.35 Mukta,"Noto Sans",Arial,sans-serif;text-shadow:none}
 #pack[hidden]{display:none}
 #pack button{font:inherit;color:inherit;border:0;background:#ffffff14;border-radius:1vh;padding:1.1vh 1.7vh;cursor:pointer;touch-action:manipulation}#pack button:disabled{opacity:.35;cursor:default}#pack button:focus-visible{outline:.35vh solid #f2d497;outline-offset:.2vh}
 #pack svg{width:3vh;height:3vh;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
@@ -81,20 +86,20 @@ body.spy #hud::before{content:'';position:fixed;top:0;right:0;bottom:0;left:0;ba
 #atlas{background:#172829}
 #map{width:100%;height:100%;position:absolute}
 #brand,#credits,#tools,#pin{position:absolute}
-#brand{left:5vh;top:5vh;font:bold 5vh Arial;letter-spacing:.7vh;text-shadow:0 1px 1vh #152123}
-#brand small{font:normal 2.8vh Arial;display:block;letter-spacing:0;margin-top:1vh;color:#ecf1e8}
+#brand{left:5vh;top:5vh;font:600 6.4vh/1 Khand,Arial,sans-serif;text-shadow:0 1px 1vh #152123}
+#brand small{font:400 2.5vh Mukta,Arial,sans-serif;display:block;letter-spacing:0;margin-top:1vh;color:#ecf1e8}
 #tools{display:grid;gap:1.8vh;right:5vh;bottom:7vh}
 #tools button,#pin button,#pause button:not(.round){border-radius:1.7vh;background:#141f26e6;border:1px solid #fff3;padding:2.3vh 4vh}
 #tools button{width:11vh;height:11vh;padding:0;font-size:5.7vh}
-#credits{left:4vh;bottom:2vh;font:2.3vh Arial;color:#d2ded9;text-shadow:0 0 1vh #141d21}
+#credits{left:4vh;bottom:2vh;font:2vh Mukta,Arial,sans-serif;color:#d2ded9;text-shadow:0 0 1vh #141d21}
 #pin{bottom:7vh;left:50%;transform:translateX(-50%);display:flex;white-space:nowrap;gap:1vh}
 #pin button:first-child,#pause #continue{color:#16201f;background:#f2d497;font-weight:bold}
 #pause,#loading{display:grid;place-items:center;background:#0a151ee0}
 #pause section{width:min(80vw,134vh)}
-#pause h1{font-size:7vh;letter-spacing:.08em;margin:0 0 4vh}
+#pause h1{font-size:9vh;line-height:1;margin:0 0 1.5vh}
 #pause p{line-height:1.6;color:#d8e0e4}
-#pause nav{display:flex;gap:2vh;margin-top:5vh}
-#loading{background:#102327;letter-spacing:1.1vh;font-size:6vh}
+#pause nav{display:flex;gap:2vh;margin-top:2.5vh}
+#loading{background:#17302b;font:600 9vh Khand,Arial,sans-serif;color:#f7f5ee}
 #money{font-weight:700;font-size:3.7vh;color:#ffe2a4;margin-top:.7vh}
 #time{font-size:2.5vh;color:#e6ece9;margin-top:.3vh}
 #goal{position:absolute;left:5.2vh;top:31vh;width:44vh;padding:1.7vh 2.2vh;background:#0f1c23c4;border-radius:1.2vh}
@@ -304,7 +309,7 @@ button:focus-visible{outline:.4vh solid #ffd58c;outline-offset:.4vh}
 #dials{position:absolute;right:4vh;bottom:4vh;width:30vh;text-shadow:none}#dials[hidden]{display:none}#dial{width:30vh;height:30vh;display:block}#lights{display:grid;grid-template-columns:4.4vh 1fr 1fr 4.4vh;gap:.6vh;align-items:center;margin-top:.4vh;font-size:1.75vh;text-align:center}#lights[hidden]{display:none}#lights button,#lights span{padding:.7vh .3vh;border-radius:.8vh;background:#0c161cb0;color:#aebdba;font-weight:600}#lights button:first-child,#lights button:last-child{font-size:2.2vh}#lights .lit{color:#fff;background:#27414b}#lights .set{color:#f3b65a}#lights #sigL.lit,#lights #sigR.lit{background:#f3b65a;color:#1b1407}
 body:not(.desk) #dials{right:auto;left:50%;margin-left:-12vh;bottom:1.5vh;width:24vh}body:not(.desk) #dial{width:24vh;height:24vh}body:not(.desk)[data-riding='1'] #act{bottom:36vh}
 .desk #mini{left:4vh;top:auto;bottom:14.4vh}.desk #vitals{left:4vh;top:auto;bottom:4vh}.desk #loc{left:4.6vh}.desk #goal{left:4.6vh;top:13vh}.desk #menu,.desk #phoneBtn{width:7vh;height:7vh}.desk #phoneBtn{right:13.500vh}.desk #purse{right:23vh}.desk #info{right:4vh;top:auto;bottom:4vh;height:8vh}.desk #wanted{right:5vh;top:13.500vh}.desk #keys{bottom:14vh;font-size:2.1vh;transition:opacity .8s}.desk #keys.gone{opacity:0}.desk #toast{bottom:5vh}.desk #marker{top:5vh}
-#self{position:fixed;top:0;right:0;bottom:0;left:0;z-index:5;display:grid;grid-template-columns:minmax(0,46vh) minmax(0,1fr);gap:3vh;padding:3vh 4vh;background:linear-gradient(100deg,#1d3438f7,#0d191ef7 45%);color:#f1ede2;font:500 2.1vh/1.35 "Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;text-shadow:none}#self[hidden]{display:none}#self .fig{position:relative;min-height:0;display:flex;align-items:center;justify-content:center}#self canvas{max-width:100%;max-height:92vh;touch-action:none;cursor:grab}#self .fig small{position:absolute;bottom:0;left:0;right:0;text-align:center;color:#aebbb8;font-size:1.8vh}
+#self{position:fixed;top:0;right:0;bottom:0;left:0;z-index:5;display:grid;grid-template-columns:minmax(0,46vh) minmax(0,1fr);gap:3vh;padding:3vh 4vh;background:linear-gradient(100deg,#1d3438f7,#0d191ef7 45%);color:#f1ede2;font:500 2.1vh/1.35 Mukta,"Noto Sans",Arial,sans-serif;text-shadow:none}#self[hidden]{display:none}#self .fig{position:relative;min-height:0;display:flex;align-items:center;justify-content:center}#self canvas{max-width:100%;max-height:92vh;touch-action:none;cursor:grab}#self .fig small{position:absolute;bottom:0;left:0;right:0;text-align:center;color:#aebbb8;font-size:1.8vh}
 #self .page{display:flex;flex-direction:column;min-width:0;min-height:0}#self header{display:flex;align-items:flex-start;gap:2vh}#self header div{margin-right:auto}#self h2{margin:0;font-size:4.6vh;line-height:1.1;color:#f2d497}#self h3{margin:1.6vh 0 .5vh;font-size:2.1vh;color:#f2d497}#self section>h3:first-child{margin-top:0}#self p{margin:.2vh 0;color:#c7d1cd}#self button{font:inherit;color:inherit;border:0;background:#ffffff14;border-radius:1vh;padding:1.1vh 1.7vh;cursor:pointer;display:inline-block}#self button b{color:#f2d497;margin-left:.8vh}
 #self nav{display:flex;gap:1.2vh}#self .cols{flex:1;min-height:0;overflow:auto;touch-action:pan-y;display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:3.4vh;margin:2vh 0;align-content:start}#self dl{margin:0 0 .6vh}#self dl div{display:flex;justify-content:space-between;gap:2vh;padding:.45vh 0;border-bottom:1px solid #ffffff14}#self dt{color:#aebbb8;flex:none}#self dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
 #self .bars{display:grid;grid-template-columns:1fr 1fr;gap:.9vh 2.4vh;margin-top:1.4vh}#self .vb{display:grid;grid-template-columns:1fr auto;font-size:1.9vh}#self .vb i{grid-column:1/3;height:.9vh;border-radius:1vh;background:#ffffff1f;position:relative;overflow:hidden}#self .vb i::after{content:'';position:absolute;left:0;top:0;bottom:0;width:var(--v);background:var(--c);border-radius:1vh;animation:fill .7s var(--d) ease-out backwards}@keyframes fill{from{width:0}}#self .hurt{color:#ffb3a0;margin-top:1vh}
@@ -313,9 +318,23 @@ body:not(.desk) #dials{right:auto;left:50%;margin-left:-12vh;bottom:1.5vh;width:
 body[data-hud='cinema'] #hud>:not(#act):not(#talk):not(#toast):not(#phone):not(#pack):not(#captions){opacity:0!important}body[data-hud='cinema'] #hud::before{content:'';position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;border:solid #000;border-width:9vh 0;opacity:1!important}
 body[data-hud='minimal'] #vitals>:not(#life),body[data-hud='minimal'] #more,body[data-hud='minimal'] #lights{visibility:hidden}
 body[data-contrast='1'] #purse,body[data-contrast='1'] #vitals,body[data-contrast='1'] #dials{background:#000!important;outline:.3vh solid #ffe45c}
+/* ---- the look of the town: deodar green, lake, marigold, geru and rice paste. */
+:root{--deodar:#17302b;--lake:#2c8493;--gold:#f0a52b;--geru:#9c2f24;--rice:#f7f5ee}
+h1,h2,h3,#loc,#money,#delta,#goalTitle,#info,#act,#speaker,#brand,#marker,#start nav b{font-family:Khand,Arial,sans-serif;font-weight:600}
+#mini{border:0;border-radius:0;box-shadow:none;background:none;width:25vh;height:25vh;left:4.4vh;top:3.2vh;filter:drop-shadow(0 .4vh .9vh #0a1614a0);cursor:pointer}
+#loc{left:32vh;font-size:3.2vh;line-height:1}#loc.fresh{font-size:6.4vh;letter-spacing:0}#loc.fresh::before{background:var(--geru);height:.55vh;border-radius:0}
+#money{font-size:4.6vh;line-height:1;color:var(--rice)}#delta{font-size:3vh;top:0;right:auto;left:-1.4vh;transform:translate(-100%,.6vh);white-space:nowrap}#delta.on{transform:translate(-100%,0)}#cash,#spent{word-spacing:.15em;white-space:pre}#time{font-size:2.3vh;color:#e9efe9}
+#vitals{left:5.2vh;top:29vh;width:23.4vh}#vitals .track{height:1vh;border-radius:0;background:#17302bcc}#vitals .track i{border-radius:0}
+#goal{left:4vh;top:36vh;width:46vh;padding:1.3vh 2vh 1.5vh 2.2vh;background:#17302be0;border-radius:0 1.6vh 1.6vh 0;border-left:.7vh solid var(--gold)}#goalTitle{font-size:3vh;line-height:1.1;color:var(--gold)}#goalText{font-size:2.6vh;margin-top:.2vh}#goalMore{font-size:2.2vh;color:#bfe3dc}
+#act{background:var(--deodar);border-color:var(--gold)}#toast,#marker{background:#17302bea;border-radius:.6vh;border-bottom:.45vh solid var(--gold)}#marker{color:var(--rice);font-size:3.2vh;line-height:1}
+.round{background:#17302bb8;border-color:#f7f5eee0}#info{font-size:4.8vh}
+#atlas{background:#9fbb98}#map{z-index:-1}#atlas::before{content:'';position:absolute;left:0;top:0;width:56vh;height:28vh;pointer-events:none;background:linear-gradient(135deg,#f7f5eefa 45%,#f7f5ee00 80%)}#brand{color:var(--deodar);text-shadow:0 0 1vh #f7f5ee,0 0 .4vh #f7f5ee}#brand small{color:#2b463f}#credits{color:#2b463f;text-shadow:0 0 .6vh #f7f5ee}#tools button,#atlas .round{background:var(--deodar);color:var(--rice)}#pin button{background:var(--deodar)}#pin button:first-child,#pause #continue{background:var(--gold);color:#231703}
+#pause{background:linear-gradient(90deg,#17302bfa,#17302be6 60%,#17302ba8)}
+.desk #mini{left:3.4vh;bottom:9.6vh;top:auto}.desk #vitals{left:4.2vh;bottom:3.4vh;top:auto}.desk #loc{left:4.6vh}.desk #goal{left:4vh;top:13vh}.desk #keys{bottom:14vh}#search{top:18vh}#seek{background:#17302bf0;color:#f7f5ee}
+body[data-contrast='1'] #goal{border:.3vh solid #ffe45c}
 </style>
 <div id="hud">
-<canvas id="mini" width="300" height="300" aria-label="Open map"></canvas>
+<canvas id="mini" width="420" height="420" aria-label="Open map"></canvas>
 <div id="loc"><span id="place">Tallital</span></div>
 <div id="purse"><div id="delta"></div><div id="money"></div><div id="more"><div id="cash"></div><div id="spent"></div></div><div id="time"></div></div>
 <div id="vitals"><div id="life" title="Health"><svg viewBox="0 0 20 20"><path d="M3 10h14M10 3v14"/></svg><div class="track"><i id="hpWas"></i><i id="hp"></i></div></div><div id="breath" title="Stamina"><svg viewBox="0 0 20 20"><path d="M11 2 5 11h4l-1 7 7-10h-5z"/></svg><div class="track"><i id="wind"></i></div></div><div id="armour" title="Vest" hidden><svg viewBox="0 0 20 20"><path d="M10 2l6 2v5c0 4-2.500 7-6 9-3.500-2-6-5-6-9V4z"/></svg><div class="track"><i id="vest"></i></div></div><div id="hungry" title="Hungry" hidden><svg viewBox="0 0 20 20"><path d="M6 2v6a2 2 0 0 0 4 0V2M8 10v8M14 2c-2 2-2 6 0 8v8"/></svg><div class="track"><i id="foodBar"></i></div></div><div id="thirsty" title="Thirsty" hidden><svg viewBox="0 0 20 20"><path d="M10 2c3 4 5 7 5 10a5 5 0 0 1-10 0c0-3 2-6 5-10z"/></svg><div class="track"><i id="waterBar"></i></div></div></div>
@@ -344,7 +363,7 @@ body[data-contrast='1'] #purse,body[data-contrast='1'] #vitals,body[data-contras
 <button class="round" id="jump" aria-label="Jump"><svg viewBox="0 0 24 24"><circle cx="13" cy="5" r="2"/><path d="M5 9l5 1 5-2 4-5m-5 6-2 5 5-1 2 4M12 14l-2 5-6 1"/></svg></button>
 <button class="round" id="dash" aria-label="Sprint"></button>
 <input id="line" maxlength="160" placeholder="Say something, then Enter" hidden><div id="captions" hidden></div><div id="session" hidden></div><div id="toast"></div><div id="marker" hidden></div><div id="hit"></div></div>
-<div id="atlas" hidden><canvas id="map"></canvas><div id="brand">NAINITAL<small>Drag to explore · Tap to mark</small></div>
+<div id="atlas" hidden><canvas id="map"></canvas><div id="brand">Nainital<small>Tap to mark a place</small></div>
 <button class="round" id="close" aria-label="Close map">✕</button><div id="tools"><button id="plus">+</button><button id="minus">−</button><button id="center" aria-label="Center on me">◎</button></div>
 <div id="search"><input id="seek" type="search" placeholder="Find a shop, stop or place" aria-label="Find on the map" autocomplete="off"><div id="found"></div></div><nav id="pin" hidden><span id="trip"></span><button id="star">Save</button><button id="travel">Travel here</button><button id="guide">Set waypoint</button><button id="erase">Clear</button></nav><div id="credits">© OpenStreetMap contributors (ODbL) · Microsoft footprints (CDLA 2.0)</div></div>
 <div id="self" role="dialog" aria-label="Person" hidden></div>
@@ -355,11 +374,11 @@ body[data-contrast='1'] #purse,body[data-contrast='1'] #vitals,body[data-contras
 <p class="touch">Move with the left stick. Drag the view to look around. Hold and drag the right stick to fire and aim. Tap the pistol to reload.</p>
 <p class="touch">The arrow button sprints on foot and is the handbrake while driving. Walk up to a vehicle to enter. Steer on the left, push up or down on the right to drive or reverse. Release to brake. Walk into the lake to swim.</p>
 <dl class="pc"><div><dt>W A S D</dt><dd>Walk, drive and steer</dd></div><div><dt>Mouse</dt><dd>Look around, wheel for camera distance</dd></div><div><dt>Shift</dt><dd>Sprint</dd></div><div><dt>Ctrl</dt><dd>Stroll</dd></div><div><dt>Space</dt><dd>Jump, or handbrake when driving</dd></div><div><dt>E</dt><dd>Enter, leave, talk and use</dd></div><div><dt>Right / left click</dt><dd>Aim and fire</dd></div><div><dt>R</dt><dd>Reload</dd></div><div><dt>B</dt><dd>Pack</dd></div><div><dt>Tab (hold)</dt><dd>Things to hand</dd></div><div><dt>G / X</dt><dd>Quick thing, put away</dd></div><div><dt>F</dt><dd>Enter or leave a vehicle</dd></div><div><dt>H</dt><dd>Horn, or the siren in a police car</dd></div><div><dt>P</dt><dd>Phone: number keys pick, Esc goes back</dd></div><div><dt>M / J</dt><dd>Map and journal</dd></div><div><dt>N</dt><dd>Radio: next station, then off</dd></div><div><dt>V</dt><dd>Through the eyes, or from behind</dd></div><div><dt>C</dt><dd>Camera distance</dd></div><div><dt>I</dt><dd>Person: body, belongings, record</dd></div><div><dt>L</dt><dd>Lamps when driving, lock when on foot</dd></div><div><dt>, and .</dt><dd>Left and right indicator</dd></div><div><dt>` (above Tab)</dt><dd>Free the mouse</dd></div><div><dt>Gamepad</dt><dd>Sticks, triggers for gas and brake, Y to enter, D-pad up for the phone</dd></div></dl>
-<nav><button id="continue">Resume</button><button id="openMap">Map</button><button id="openJournal">Journal</button><button id="full">Full screen</button><button id="reset">Back to Tallital</button></nav>
+<nav><button id="continue">Resume</button><button id="openMap">Map</button><button id="openJournal">Journal</button><button id="wholeScreen">Full screen</button><button id="reset">Back to Tallital</button></nav>
 <div class="slots" id="keepSlots"></div><div class="slots" id="openSlots" style="margin-top:1.4vh"></div>
 <div id="prefs"><label>Graphics <select id="quality"><option value="auto">Auto</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option><option value="cinematic">Cinematic</option></select></label><label>On-screen help <select id="hudmode"><option value="full">Full</option><option value="minimal">Minimal</option><option value="hidden">Hidden</option><option value="cinema">Cinematic, with black bars</option></select></label><label>Size of the display <input id="hudsize" type="range" min=".8" max="1.35" step=".05"></label><label><input id="bigtext" type="checkbox"> Larger text</label><label>Volume <input id="volume" type="range" min="0" max="1" step=".05"></label><label>Look speed <input id="look" type="range" min=".3" max="2.5" step=".1"></label><label><input id="invert" type="checkbox"> Invert vertical look</label><label><input id="showfps" type="checkbox"> Show frame rate</label></div><h2>Comfort</h2><div id="comfort" class="prefs"></div><h2 class="pc">Keys</h2><div id="bindings" class="pc"></div></section></div>
 <div id="journal" hidden><button class="round" id="shut" aria-label="Close journal">✕</button><h1>Journal</h1><div id="journalBody"></div></div>
 <div id="start" hidden><h1>Nainital</h1><p>A lake, seven hills and a town going about its day. How do you want to spend yours?</p><nav><button id="continue2"><b>Continue</b><span id="savedAt"></span></button><button id="freeRoam"><b>Free roam</b><span>Walk, drive, shop, take jobs or find trouble. The story waits until you want it.</span></button><button id="newGame"><b>Story</b><span>You arrive on the last bus with an old camera and one name to ask for.</span></button><button id="modesBtn"><b>Other ways to spend time</b><span>Real life, a visit, driving and film making.</span></button></nav><div id="modes" hidden></div><form id="joinForm" hidden><b>Together</b><p>Up to four people, on one computer or one home network. Somebody first runs <code>node tools/coop.cjs</code> in the game folder. Outing money and things stay in the outing.</p><label>Your name <input id="who" maxlength="16" autocomplete="off"></label><label>As <select id="face"><option value="ayaan">Ayaan</option><option value="kabir">Kabir</option><option value="meera">Meera</option><option value="guest">A visitor</option></select></label><label>Invite code <input id="code" maxlength="6" placeholder="empty to start one" autocomplete="off"></label><label>Server <input id="where" value="ws://localhost:5190"></label><button>Go</button></form><div class="slots" id="openSlots2"></div><small>Map data © OpenStreetMap contributors (ODbL) · Buildings: Microsoft footprints (CDLA 2.0) · A fictional story in an interpreted town</small></div>
-<div id="loading">NAINITAL</div><script>window.onerror=(m,u,l,c)=>{let el=document.getElementById('loading');if(el.hidden)return;el.style.fontSize='3vh';el.textContent=m+' '+l+':'+c}</script><script src="run.js"></script></html>
+<div id="loading">Nainital</div><script>window.onerror=(m,u,l,c)=>{let el=document.getElementById('loading');if(el.hidden)return;el.style.fontSize='3vh';el.textContent=m+' '+l+':'+c}</script><script src="run.js"></script></html>
 
 
