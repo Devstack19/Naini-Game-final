@@ -171,6 +171,24 @@ def occlusion(tree,me,n,reach,ground):
    if h[0] is not None:hit+=1-h[3]/reach*.7
    elif ground and d.z<0 and p.z+d.z*reach<0:hit+=1-p.z/(-d.z)/reach*.7
   out[v.index]=1-hit/n
+ # A corner under a metal cap would darken the whole panel it belongs to. Such a corner takes the shade a little way into the panel instead.
+ fixed=0.
+ for f in me.polygons:
+  if f.area<.004:continue
+  low=[v for v in f.vertices if out[v]<.42]
+  if not low:continue
+  N=f.normal;a=Vector((1,0,0)) if abs(N.x)<.8 else Vector((0,1,0));t=N.cross(a).normalized();b=N.cross(t)
+  for v in low:
+   q=0
+   for way in(.18,.38,.55): # three places, in case a strap or a handle sits on one of them
+    p=me.vertices[v].co.lerp(f.center,way)+N*.004;hit=0
+    for x,y,z in D:
+     d=t*x+b*y+N*z;h=tree.ray_cast(p,d,reach)
+     if h[0] is not None:hit+=1-h[3]/reach*.7
+     elif ground and d.z<0 and p.z+d.z*reach<0:hit+=1-p.z/(-d.z)/reach*.7
+    q=max(q,1-hit/n)
+   if q>out[v]+.2:fixed+=f.area*(q-out[v])/len(f.vertices);out[v]=q*.9
+ if fixed>.002:print('  shade',me.name,round(fixed,4),flush=True)
  return np.maximum(out,.22) # deep corners stay readable
 def drape(V,F,cols,frames=60,pins=None,air=1.,stiff=8,mass=.35,thick=.008,quality=7):
  # Let a cloth fall on the given solids: V, F in game axes, cols a list of (V,F). Returns the settled points.

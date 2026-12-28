@@ -6,7 +6,7 @@ Written by `node tools/inventory.mjs` from the files themselves. Every piece bel
 
 ## Homes, hotel and shared furniture
 
-Source `tools/blender/props_home.py` and `blender/props-home.blend`, runtime `props-home.glb` (2578 kB, 120 pieces, 181,678 triangles).
+Source `tools/blender/props_home.py` and `blender/props-home.blend`, runtime `props-home.glb` (2565 kB, 120 pieces, 181,678 triangles).
 
 | Piece | Size (m) | Triangles | Used in |
 |---|---|---|---|
@@ -14,7 +14,7 @@ Source `tools/blender/props_home.py` and `blender/props-home.blend`, runtime `pr
 | basin | 0.52 × 0.98 × 0.46 | 1,388 | civic.js, homes.js, plots.js, site.js |
 | batten | 1.20 × 0.06 × 0.05 | 372 | civic.js, goods.js, homes.js, interiors.js |
 | bed_double | 1.89 × 1.11 × 2.07 | 9,984 | site.js |
-| bed_double_b | 1.90 × 1.10 × 2.14 | 10,108 | – |
+| bed_double_b | 1.90 × 1.11 × 2.14 | 10,108 | – |
 | bed_single | 1.29 × 1.11 × 2.11 | 8,696 | homes.js |
 | bed_single_b | 1.20 × 1.11 × 2.12 | 9,272 | homes.js |
 | bed_single_c | 1.20 × 1.11 × 2.11 | 9,260 | homes.js |
@@ -25,7 +25,7 @@ Source `tools/blender/props_home.py` and `blender/props-home.blend`, runtime `pr
 | books | 0.45 × 0.25 × 0.15 | 928 | civic.js, dealings.js, goods.js, homes.js, interiors.js |
 | bucket | 0.40 × 0.37 × 0.33 | 892 | goods.js, homes.js, offices.js |
 | bulkhead | 0.26 × 0.06 × 0.26 | 448 | homes.js |
-| bun | 0.08 × 0.07 × 0.08 | 224 | bag.js, goods.js, interiors.js |
+| bun | 0.08 × 0.07 × 0.08 | 224 | bag.js, game.js, goods.js, interiors.js |
 | cabinet_low | 1.42 × 0.65 × 0.48 | 1,764 | holding.js, homes.js, plots.js, site.js |
 | cake | 0.06 × 0.07 × 0.11 | 340 | daily.js, interiors.js |
 | cake_b | 0.07 × 0.06 × 0.11 | 564 | interiors.js |
@@ -103,7 +103,7 @@ Source `tools/blender/props_home.py` and `blender/props-home.blend`, runtime `pr
 | rug_a | 1.35 × 0.01 × 2.04 | 6,968 | goods.js, homes.js, site.js |
 | rug_b | 1.35 × 0.01 × 2.04 | 6,968 | homes.js, offices.js, site.js |
 | rug_c | 1.50 × 0.01 × 0.69 | 7,048 | homes.js |
-| sandwich | 0.12 × 0.04 × 0.11 | 200 | bag.js, interiors.js, gfx/meal.js |
+| sandwich | 0.12 × 0.04 × 0.11 | 200 | bag.js, game.js, interiors.js, gfx/meal.js |
 | sauce | 0.06 × 0.17 × 0.06 | 286 | goods.js |
 | shower | 0.24 × 1.07 × 0.34 | 716 | daily.js, homes.js, main.js |
 | sink | 0.50 × 0.25 × 0.42 | 1,032 | civic.js, homes.js, interiors.js |
@@ -133,7 +133,7 @@ Source `tools/blender/props_home.py` and `blender/props-home.blend`, runtime `pr
 
 ## Shops and food
 
-Source `tools/blender/props_shop.py` and `blender/props-shop.blend`, runtime `props-shop.glb` (3079 kB, 88 pieces, 182,136 triangles).
+Source `tools/blender/props_shop.py` and `blender/props-shop.blend`, runtime `props-shop.glb` (3032 kB, 88 pieces, 182,136 triangles).
 
 | Piece | Size (m) | Triangles | Used in |
 |---|---|---|---|
@@ -197,7 +197,7 @@ Source `tools/blender/props_shop.py` and `blender/props-shop.blend`, runtime `pr
 | sack_dal | 0.46 × 0.67 × 0.46 | 1,870 | goods.js |
 | sack_rajma | 0.46 × 0.67 × 0.46 | 1,870 | bag.js, goods.js |
 | sack_rice | 0.47 × 0.67 × 0.46 | 1,870 | goods.js |
-| samosa | 0.07 × 0.05 × 0.07 | 114 | bag.js, goods.js, gfx/meal.js |
+| samosa | 0.07 × 0.05 × 0.07 | 114 | bag.js, game.js, goods.js, gfx/meal.js |
 | scale | 0.30 × 0.11 × 0.32 | 864 | goods.js |
 | shawl_fold | 0.30 × 0.03 × 0.31 | 520 | bag.js, goods.js, offices.js |
 | shelf_bay | 1.00 × 2.33 × 0.44 | 2,176 | goods.js, site.js |
@@ -228,7 +228,7 @@ Source `tools/blender/props_shop.py` and `blender/props-shop.blend`, runtime `pr
 
 ## Hospital, school, cinema and offices
 
-Source `tools/blender/props_civic.py` and `blender/props-civic.blend`, runtime `props-civic.glb` (948 kB, 40 pieces, 65,088 triangles).
+Source `tools/blender/props_civic.py` and `blender/props-civic.blend`, runtime `props-civic.glb` (944 kB, 40 pieces, 65,088 triangles).
 
 | Piece | Size (m) | Triangles | Used in |
 |---|---|---|---|
@@ -275,7 +275,7 @@ Source `tools/blender/props_civic.py` and `blender/props-civic.blend`, runtime `
 
 ## Naini Crest residence and Hotel Mall Crescent
 
-Source `tools/blender/props_lux.py` and `blender/props-lux.blend`, runtime `props-lux.glb` (3101 kB, 71 pieces, 249,182 triangles).
+Source `tools/blender/props_lux.py` and `blender/props-lux.blend`, runtime `props-lux.glb` (3103 kB, 71 pieces, 249,182 triangles).
 
 | Piece | Size (m) | Triangles | Used in |
 |---|---|---|---|
@@ -353,7 +353,7 @@ Source `tools/blender/props_lux.py` and `blender/props-lux.blend`, runtime `prop
 
 ## House fronts, shore, market and boats
 
-Source `tools/blender/props_town.py` and `blender/props-town.blend`, runtime `props-town.glb` (3540 kB, 68 pieces, 197,980 triangles).
+Source `tools/blender/props_town.py` and `blender/props-town.blend`, runtime `props-town.glb` (3545 kB, 68 pieces, 197,980 triangles).
 
 | Piece | Size (m) | Triangles | Used in |
 |---|---|---|---|

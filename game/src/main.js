@@ -2533,10 +2533,27 @@ if(live)stage.ready.then(()=>loadCast(stage,renderer)).then(cast=>{
   else R.forEach((t,i)=>{g.fillStyle='rgba(244,239,229,.16)';g.fillRect(8,32+i*24,W-16,20);g.fillStyle=ink;g.font='10px Lato,sans-serif';g.fillText(t.slice(0,22),13,46+i*24)})
   glass_2.map.needsUpdate=true
  }
- hooks_.perch=()=>{perch();resting()}
+ hooks_.perch=()=>{perch();resting();cord()}
  // A helmet left with the machine sits on its saddle until the rider is back.
  const lids=new Map();function resting(){for(const [v,o] of lids)if(!game.S.fleet.some(f=>f.hung&&f.vid===v.userData.vid)||ride===v){v.remove(o);lids.delete(v)}for(const f of game.S.fleet){if(!f.hung||!props?.make)continue;const v=vehicles.find(v=>v.userData.vid===f.vid),b=v?.userData.body;if(!b||v===ride||lids.has(v))continue;const m=props.make('life_helmet',{color:0xc4c0b6});if(!m)continue;const g=new T.Group();g.add(m);g.position.set(.01,b.info.hip[1]+.045,b.info.hip[2]+.04);g.rotation.set(-.10,.35,.03);v.add(g);lids.set(v,g)}}
  // On the dashboard: a clip, the telephone in it, and the way ahead on its glass.
+ // The charger by the bed: plugged in by hand if the trunk is within reach, and a telephone lying on the lid at the end of its lead.
+ let cord_=null,fresh_=false,plugged_=null
+ function cord(){
+  const S=game.S,h=S.os?.plug==='home'?homes.of(S.who):null,on=!!h&&homes.at(avatar)===h
+  if((on?h.id:null)!==plugged_){plugged_=on?h.id:null;fresh_=on}
+  if(!on||!props?.make){if(cord_){scene.remove(cord_.g);cord_.line.geometry.dispose();cord_=null}return}
+  if(fresh_&&game.phone.open)return
+  if(fresh_&&!hands_.busy){fresh_=false;const [x,z]=h.r.cord.phone;if(hypot(x-avatar.x,z-avatar.z)<1.5&&!seated){const [qx,qz]=h.r.cord.plug;heading=yaw=atan2(qx-avatar.x,avatar.z-qz);hands_.play('plug',()=>{})}}
+  if(!cord_&&!hands_.busy){
+   const r=h.r,g=new T.Group(),p=props.make('phone_'+S.who),q=props.make('plug_wall');if(!p||!q)return;const [px,pz]=r.cord.phone,[qx,qz]=r.cord.plug,y=r.y+.492,d=new T.Vector3(sin(r.cord.ang),0,cos(r.cord.ang))
+   q.position.set(qx,r.y+.78,qz);q.rotation.y=r.cord.ang;p.position.set(px,y+.006,pz);p.rotation.set(-PI/2,0,r.cord.ang+.35,'YXZ');p.rotation.order='YXZ';p.rotation.set(-PI/2,r.cord.ang+.35,0)
+   const foot=new T.Vector3(px,y+.006,pz).add(new T.Vector3(sin(r.cord.ang+.35),0,cos(r.cord.ang+.35)).multiplyScalar(.078)),from=new T.Vector3(qx,r.y+.76,qz).addScaledVector(d,.02)
+   const line=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([from,from.clone().add(new T.Vector3(0,-.10,0)).addScaledVector(d,.015),new T.Vector3(qx,y+.05,qz).addScaledVector(d,.05),new T.Vector3(qx,y+.006,qz).addScaledVector(d,.10),new T.Vector3((qx*2+foot.x)/3,y+.004,(qz*2+foot.z)/3).addScaledVector(d,.19),new T.Vector3((qx+foot.x*2)/3,y+.004,(qz+foot.z*2)/3).addScaledVector(d,.13),foot.clone().addScaledVector(d,.045),foot]),36,.0019,6),new T.MeshStandardMaterial({color:0xe6e4de,roughness:.5}))
+   g.add(p,q,line);scene.add(g);cord_={g,p,line}
+  }
+  if(cord_)cord_.p.visible=!game.phone.open
+ }
  function perch(){const v=ride&&!ride.userData.bike&&ride.userData.body?.info.steer?ride:null;if(holder_&&holder_.v!==v){holder_.v.remove(holder_.g);holder_=null}if(!v||!props?.make)return;if(!holder_){const s=v.userData.body.info.steer.at,g=new T.Group(),c=props.make('holder_phone'),p=props.make('phone_'+game.S.who);if(!c||!p)return;const f=new T.Mesh(new T.PlaneGeometry(.066,.142),glass_2.m);f.position.z=.0062;g.add(c,p,f);g.position.set(s[0]-.23,s[1]+.185,s[2]-.10);g.rotation.set(-.12,.32,0);v.add(g);holder_={v,g,f,p}}holder_.p.visible=holder_.f.visible=!game.phone.open;lit(player.actor)}
  function ahead_(r){const t=r.next?.t?.turn||'on',key='way|'+t+'|'+r.words;if(key===glass_2.was)return;glass_2.was=key;const g=glass_2.g,W=144,H=304;g.fillStyle='#12322f';g.fillRect(0,0,W,H);g.strokeStyle='#f4c14f';g.fillStyle='#f4c14f';g.lineWidth=15;g.lineJoin='round';const s=/left/.test(t)?-1:/right/.test(t)?1:0;g.beginPath();g.moveTo(W/2-s*18,190);g.lineTo(W/2-s*18,s?110:74);if(s)g.lineTo(W/2+s*20,110);g.stroke();g.beginPath();if(s){g.moveTo(W/2+s*18,84);g.lineTo(W/2+s*48,110);g.lineTo(W/2+s*18,136)}else{g.moveTo(W/2-26,82);g.lineTo(W/2,46);g.lineTo(W/2+26,82)}g.fill();g.fillStyle='#f4efe5';g.textAlign='center';g.font='700 19px Lato,sans-serif';g.fillText(r.words.replace(' to go',''),W/2,232);g.font='13px Lato,sans-serif';g.fillText(r.name.slice(0,18),W/2,256);glass_2.map.needsUpdate=true}
  function trim(a){const reach=cuff_??game.S.net?.people[game.S.who]?.fit,on=reach!=null&&WARDROBE[game.S.who]?.[game.S.worn]?.[2]==='jacket';for(const c of a.cuffs||[]){c.g.visible=on&&a.level!==2;if(!on||c.cm===reach)continue;c.cm=reach;const end=reach/100,len=.07+end;c.m.scale.y=len;c.m.position.y=end-len/2;c.hem.position.y=end}}
